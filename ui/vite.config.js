@@ -9,8 +9,6 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    // The page may load nothing but its own files.
-    assetsInlineLimit: 0,
     // The catalogue's data is one chunk of about 3 MB, loaded from the player's own disk.
     chunkSizeWarningLimit: 4000,
   },

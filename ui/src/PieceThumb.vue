@@ -2,8 +2,8 @@
 import { computed, inject, ref, watch } from "vue";
 
 // A piece's picture. Most come from the public asset catalog. A piece the catalog has none of (a part of a house kit)
-// is drawn by the game, asked for once when a tile first shows it. A fire is drawn as a flame. Offline, or until a
-// picture is there, the piece shows its name.
+// is drawn by the game, asked for once when a tile first shows it. A fire is drawn as a flame. Offline, until a picture
+// is there, and for a key the catalogue does not hold, the piece shows its name.
 const props = defineProps({
   piece: { type: Object, default: null },
   thumbBase: { type: String, default: "" },
@@ -18,13 +18,16 @@ const isFire = computed(() => props.piece?.r === "FIRE");
 
 const fromCatalog = computed(() => (props.piece?.t && props.thumbBase && !failed.value ? props.thumbBase + props.piece.t : ""));
 
-const fromGame = computed(() => (props.piece && !props.piece.t && !isFire.value ? (pictures?.drawn.get(props.piece.k) ?? "") : ""));
+// The game draws what the catalogue holds and the catalog has no picture of.
+const drawnByGame = computed(() => Boolean(props.piece) && !props.piece.t && !props.piece.unknown && !isFire.value);
+
+const fromGame = computed(() => (drawnByGame.value ? (pictures?.drawn.get(props.piece.k) ?? "") : ""));
 
 watch(
-  () => props.piece?.k,
+  () => [props.piece?.k, drawnByGame.value],
   () => {
     failed.value = false;
-    if (props.piece && !props.piece.t && !isFire.value) pictures?.ask(props.piece.k);
+    if (drawnByGame.value) pictures?.ask(props.piece.k);
   },
   { immediate: true },
 );

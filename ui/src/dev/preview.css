@@ -1,0 +1,7 @@
+/* A browser has no game behind the page: an evening sky and a slab to read the page against. Loaded by the stand-in
+   for the game alone, so it is in no build. */
+html.preview body {
+  background:
+    linear-gradient(180deg, transparent 58%, #6f6a62 58%, #57534d 100%),
+    linear-gradient(180deg, #31476b 0%, #7d8fa8 34%, #e9b98a 56%, #caa06f 58%);
+}

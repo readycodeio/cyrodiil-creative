@@ -8,6 +8,7 @@ async function start() {
     // No game behind the page in a browser: a stand-in for it, and a sky to see the page against.
     const { installReadym } = await import("./dev/readym.js");
     const { pretendGame } = await import("./dev/pretend.js");
+    await import("./dev/preview.css");
     document.documentElement.classList.add("preview");
     pretendGame(installReadym());
   }

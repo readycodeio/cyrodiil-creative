@@ -1,5 +1,5 @@
 /* The page is drawn in rem and scales with the window: 16px at 1080p, the size it was drawn for. No other rule may set
-   the root's font size: one that did kept the page at 14px on every screen. */
+   the root's font size, or the page keeps one size on every screen. */
 html {
   font-size: calc(1.26vmin + 0.125vmax);
 }
@@ -10,7 +10,6 @@ html {
   --gold: #e0b760;
   --gold-deep: #8d6a2f;
   --panel: rgba(22, 17, 12, 0.9);
-  --panel-solid: #1a140e;
   --panel-raised: rgba(52, 40, 27, 0.92);
   --line: rgba(224, 183, 96, 0.34);
   --line-quiet: rgba(224, 183, 96, 0.16);
@@ -40,13 +39,6 @@ body {
 
 body {
   font-size: 0.875rem;
-}
-
-/* A browser has no game behind the page: an evening sky and a slab to read the page against. */
-html.preview body {
-  background:
-    linear-gradient(180deg, transparent 58%, #6f6a62 58%, #57534d 100%),
-    linear-gradient(180deg, #31476b 0%, #7d8fa8 34%, #e9b98a 56%, #caa06f 58%);
 }
 
 button,
@@ -233,8 +225,8 @@ kbd {
   border-color: var(--alarm);
 }
 
-/* As wide as the screen, with its rows in the middle: a box hung from the middle of the screen could grow no wider than
-   half of it, and the hints broke into two lines on a screen with room for one. */
+/* As wide as the screen, with its rows in the middle: a box hung from the middle of the screen can grow no wider than
+   half of it, and the hints then break into two lines on a screen with room for one. */
 .dock {
   position: absolute;
   left: 0;
@@ -463,11 +455,8 @@ kbd {
   pointer-events: none;
 }
 
-.gizmo-arm {
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
+/* The gizmo's lines and knobs are sized in rem as the rest of the page is, so they keep their size against it on any
+   screen. */
 .gizmo-x {
   --gizmo: #e0564a;
 }
@@ -482,17 +471,20 @@ kbd {
 
 .gizmo-arm {
   stroke: var(--gizmo);
+  stroke-width: 0.1875rem;
+  stroke-linecap: round;
 }
 
 .gizmo-tip {
+  r: 0.4375rem;
   fill: var(--gizmo);
   stroke: rgba(0, 0, 0, 0.6);
-  stroke-width: 1.5;
+  stroke-width: 0.09375rem;
 }
 
 .hot .gizmo-arm {
   stroke: #fff;
-  stroke-width: 4;
+  stroke-width: 0.25rem;
 }
 
 .hot .gizmo-tip {
@@ -503,7 +495,7 @@ kbd {
 .gizmo-grab {
   fill: none;
   stroke: transparent;
-  stroke-width: 22;
+  stroke-width: 1.375rem;
   stroke-linecap: round;
   pointer-events: stroke;
   cursor: grab;
@@ -512,18 +504,19 @@ kbd {
 .gizmo-ring {
   fill: none;
   stroke: #5a8be0;
-  stroke-width: 3;
+  stroke-width: 0.1875rem;
 }
 
 .gizmo-ring.hot {
   stroke: #fff;
-  stroke-width: 4;
+  stroke-width: 0.25rem;
 }
 
 .gizmo-middle {
+  r: 0.25rem;
   fill: var(--ink);
   stroke: rgba(0, 0, 0, 0.6);
-  stroke-width: 1.5;
+  stroke-width: 0.09375rem;
 }
 
 .precise-panel {

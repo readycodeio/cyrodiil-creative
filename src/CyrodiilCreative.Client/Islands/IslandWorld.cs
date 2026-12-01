@@ -28,6 +28,9 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
     private int _groundReportedFor;
     private float _askedAt;
 
+    // A part of the island the server is sending did not read: what came is not the whole island.
+    private bool _arrivalBroken;
+
     public PieceCatalogue Catalogue { get; } = PieceCatalogue.LoadShipped();
 
     public PieceMeasures Measures => _measures ??= new PieceMeasures(props, Catalogue);
@@ -73,7 +76,13 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         _model?.Clear();
     }
 
-    private void OnEnded(long island) => Model.End(island);
+    // An island of which a part did not read is not taken for whole: what is missing would come down. It stays
+    // incomplete, and the server is asked again.
+    private void OnEnded(long island)
+    {
+        if (!_arrivalBroken)
+            Model.End(island);
+    }
 
     private void OnOutOfReach() => OutOfReach?.Invoke();
 
@@ -114,9 +123,11 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         if (!IslandFrame.TryRead(numbers, out var frame))
         {
             logger.LogError("[CyrodiilCreative] The server sent island #{Island} with a frame of {Count} numbers that does not read.", island, numbers.Length);
+            _arrivalBroken = true;
             return;
         }
 
+        _arrivalBroken = false;
         Model.Begin(island, frame, mostPieces, mayBuild);
     }
 
@@ -124,6 +135,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
     {
         if (TryRead(ids, keys, numbers, out var spots))
             Model.AddArriving(island, ids, keys, spots);
+        else
+            _arrivalBroken = true;
     }
 
     private void OnPlaced(long island, int tag, long[] ids, string[] keys, float[] numbers)

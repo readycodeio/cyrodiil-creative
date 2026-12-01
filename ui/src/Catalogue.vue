@@ -4,7 +4,7 @@ import KeyGlyph from "./KeyGlyph.vue";
 import KeyHints from "./KeyHints.vue";
 import PieceThumb from "./PieceThumb.vue";
 import { columnsThatFit, rowsInView } from "./grid.js";
-import { KINDS, SIZES, formatSize, search } from "./pieces.js";
+import { KINDS, SIZES, findPiece, formatSize, search } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
 // The catalogue: every piece the builder may stand, by style pack and by words. Only the tiles in view are in the page,
@@ -57,7 +57,7 @@ const shown = computed(() => {
   return { from, pieces: found.value.slice(from * columns.value, to * columns.value) };
 });
 
-const slots = computed(() => props.bar.map((key) => (key ? (props.catalogue.index.get(key.toLowerCase()) ?? { k: key, name: key, t: "" }) : null)));
+const slots = computed(() => props.bar.map((key) => (key ? findPiece(props.catalogue, key) : null)));
 
 const total = computed(() => props.catalogue.pieces.length);
 
@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
           :key="index"
           type="button"
           class="slot"
-          :class="{ picked: index === pickedSlot, empty: !piece }"
+          :class="{ picked: index === pickedSlot }"
           data-test="slot"
           @click="emit('select-slot', index)"
           @contextmenu.prevent="emit('clear-slot', index)"

@@ -28,6 +28,8 @@ const hud = reactive({
   lift: 0,
   locked: false,
   fits: true,
+  moving: false,
+  hidden: false,
 });
 
 // The pictures the game drew of pieces the catalog has none of (the parts of the house kits), by key, and the keys
@@ -43,8 +45,8 @@ provide("pictures", {
   },
 });
 
-// The precise tool as the game says it, and the island's pieces for its list.
-const precise = ref({ on: false });
+// The precise tool as the game says it, whole anew with every message, and the island's pieces for its list.
+const precise = shallowRef({ on: false });
 const islandPieces = shallowRef([]);
 
 const bar = ref(loadBar());
@@ -105,9 +107,15 @@ onMounted(async () => {
   props.bridge.signalReady();
   props.bridge.setBar(bar.value);
 
-  const data = (await import("./data/catalogue.json")).default;
-  const pieces = prepare(data.pieces);
-  catalogue.value = { pieces, packs: data.packs, thumbBase: data.thumbBase, index: indexByKey(pieces) };
+  // The catalogue is a file of the page's own: one that does not load leaves the page without pieces, and says why
+  // where a page's errors are read.
+  try {
+    const data = (await import("./data/catalogue.json")).default;
+    const pieces = prepare(data.pieces);
+    catalogue.value = { pieces, packs: data.packs, thumbBase: data.thumbBase, index: indexByKey(pieces) };
+  } catch (error) {
+    console.error("The catalogue did not load.", error);
+  }
 });
 
 onBeforeUnmount(() => {

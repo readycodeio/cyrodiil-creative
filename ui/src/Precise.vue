@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import KeyHints from "./KeyHints.vue";
+import { findPiece } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
 // The precise tool: the page has the mouse and the keys, and says to the game what the builder does with them. A click
@@ -44,7 +45,7 @@ const picked = computed(() => new Set(props.state.picked ?? []));
 
 const pickedCount = computed(() => props.state.picked?.length ?? 0);
 
-const nameOf = (key) => props.catalogue.index.get(key.toLowerCase())?.name ?? key;
+const nameOf = (key) => findPiece(props.catalogue, key).name;
 
 const rows = computed(() => {
   const words = listQuery.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -83,8 +84,7 @@ function onWorldDown(event) {
   pressed = { x: event.clientX, y: event.clientY };
 }
 
-// The game's browser does not always say that a button went up (a recording of 2026-11-30: a click on a button of the
-// panel let go of the picked piece, as a click on the bare world does). A move with no button down says it then.
+// The game's browser does not always say that a button went up: a move with no button down says it then.
 function onMouseMove(event) {
   if (event.buttons === 0 && (dragging || pressed)) {
     if (dragging) endDrag(event);
@@ -186,6 +186,22 @@ const CTRL_KEYS = {
   y: () => act("redo"),
 };
 
+// The game took the keyboard from the page (a level load, another window): whatever the mouse was doing is over, and
+// no button's going up will be heard.
+function onBlur() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  pressed = null;
+  box.value = null;
+  if (dragging) {
+    dragging = null;
+    act("drag-cancel");
+  }
+}
+
+// The keys that switch something: held down, such a key would switch it back and forth as it repeats.
+const SWITCHES = new Set(["tab", "p", "g", "t", "r", "k", " "]);
+
 function onKeyDown(event) {
   if (props.state.looking) return;
   const typing = event.target instanceof HTMLInputElement;
@@ -204,6 +220,7 @@ function onKeyDown(event) {
   const run = event.ctrlKey ? CTRL_KEYS[key] : KEYS[key];
   if (!run) return;
   event.preventDefault();
+  if (event.repeat && (event.ctrlKey || SWITCHES.has(key))) return;
   run();
 }
 
@@ -217,6 +234,7 @@ onMounted(() => {
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("mouseup", onMouseUp);
   window.addEventListener("resize", onResize);
+  window.addEventListener("blur", onBlur);
 });
 
 onBeforeUnmount(() => {
@@ -224,6 +242,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("mousemove", onMouseMove);
   window.removeEventListener("mouseup", onMouseUp);
   window.removeEventListener("resize", onResize);
+  window.removeEventListener("blur", onBlur);
   cancelAnimationFrame(frame);
 });
 </script>
@@ -254,7 +273,7 @@ onBeforeUnmount(() => {
         <template v-for="axis in ['x', 'y', 'z']" :key="axis">
           <g v-if="shape[axis]" :class="[`gizmo-${axis}`, { hot: hoveredHandle === axis }]">
             <line class="gizmo-arm" :x1="shape.c.x" :y1="shape.c.y" :x2="shape[axis].x" :y2="shape[axis].y" />
-            <circle class="gizmo-tip" :cx="shape[axis].x" :cy="shape[axis].y" r="7" />
+            <circle class="gizmo-tip" :cx="shape[axis].x" :cy="shape[axis].y" />
             <line
               class="gizmo-grab"
               :x1="shape.c.x"
@@ -269,7 +288,7 @@ onBeforeUnmount(() => {
           </g>
         </template>
       </template>
-      <circle class="gizmo-middle" :cx="shape.c.x" :cy="shape.c.y" r="4" />
+      <circle class="gizmo-middle" :cx="shape.c.x" :cy="shape.c.y" />
     </svg>
 
     <aside class="precise-panel" data-test="precise-panel">

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import KeyHints from "./KeyHints.vue";
 import PieceThumb from "./PieceThumb.vue";
+import { findPiece } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
 // What the builder sees over the game: the crosshair's ring, what the tool is set to, the bar of nine pieces, how full
@@ -20,9 +21,9 @@ const props = defineProps({
 const WARN_SHARE = 0.85;
 const ALARM_SHARE = 0.98;
 
-const slots = computed(() => props.bar.map((key) => (key ? (props.catalogue.index.get(key.toLowerCase()) ?? { k: key, name: key, t: "" }) : null)));
+const slots = computed(() => props.bar.map((key) => (key ? findPiece(props.catalogue, key) : null)));
 
-const held = computed(() => (props.hud.held ? (props.catalogue.index.get(props.hud.held.toLowerCase()) ?? { k: props.hud.held, name: props.hud.held }) : null));
+const held = computed(() => (props.hud.held ? findPiece(props.catalogue, props.hud.held) : null));
 
 const share = computed(() => (props.hud.most > 0 ? Math.min(1, props.hud.count / props.hud.most) : 0));
 
@@ -87,7 +88,7 @@ const idleHints = computed(() => {
         </div>
 
         <div class="bar" data-test="bar">
-          <div v-for="(piece, slot) in slots" :key="slot" class="slot" :class="{ picked: slot === hud.slot, empty: !piece }">
+          <div v-for="(piece, slot) in slots" :key="slot" class="slot" :class="{ picked: slot === hud.slot }">
             <PieceThumb :piece="piece" :thumb-base="catalogue.thumbBase" />
             <span class="slot-key">{{ slot + 1 }}</span>
           </div>

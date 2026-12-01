@@ -3,6 +3,12 @@
 // one, r: the kind of record where it is no plain static, u: how many times the game's own world places it}.
 const CM_PER_METRE = 100;
 
+// The piece a key names, or a stand-in that shows the key where the catalogue holds no such piece (it has not loaded
+// yet, or the key is of a piece it no longer has).
+export function findPiece(catalogue, key) {
+  return catalogue.index.get(key.toLowerCase()) ?? { k: key, name: key, t: "", unknown: true };
+}
+
 // "StoneWallBend01LR" reads as "Stone Wall Bend 01 LR": a space where the case or the kind of character changes.
 export function readableName(key) {
   return key

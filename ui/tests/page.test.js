@@ -138,6 +138,13 @@ describe("the house kits", () => {
 });
 
 describe("a piece the catalog has no picture of", () => {
+  it("is not asked of the game for a key the catalogue does not hold", async () => {
+    localStorage.setItem("creative.bar.v1", JSON.stringify(["NoSuchPieceAnywhere"]));
+    await open();
+
+    expect(game.readSent("CreativePicture")).toEqual([]);
+  });
+
   it("is asked of the game once, and shows the picture the game drew", async () => {
     await open();
     await openCatalogue();
@@ -255,6 +262,27 @@ describe("the precise tool", () => {
     expect(page.find('[data-test="precise-panel"]').exists()).toBe(false);
     expect(page.find('[data-test="gizmo"]').exists()).toBe(false);
     expect(page.get('[data-test="precise-looking"]').text()).toContain("back to the cursor");
+  });
+
+  it("ends what the mouse was doing when the game takes the keyboard from the page", async () => {
+    await openPrecise();
+    await page.get('[data-test="gizmo-x"]').trigger("mousedown", { button: 0, clientX: 600, clientY: 384 });
+
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new MouseEvent("mouseup", { button: 0, clientX: 700, clientY: 384 }));
+
+    expect(did().map(([action]) => action)).toEqual(["drag-begin", "drag-cancel"]);
+  });
+
+  it("switches a setting once for a key held down, and steps a piece for as long as its key is held", async () => {
+    await openPrecise();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "k" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", repeat: true }));
+
+    expect(did().map(([action]) => action)).toEqual(["collide", "nudge", "nudge"]);
   });
 
   it("hears its keys, and not while a word is typed into the list's search", async () => {
