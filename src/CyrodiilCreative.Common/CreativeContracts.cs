@@ -12,10 +12,12 @@ namespace CyrodiilCreative.Common;
 [RpcContracts]
 public static partial class CreativeContracts
 {
-    // The game has a new pawn (the player joined, or a load ended): the server answers with IslandBegin, IslandPieces
-    // and IslandEnd, and brings the character to the island, flying.
+    // The game asks for its island, for the pawn it has: a number of the game's own, another for each pawn (the player
+    // joined, or a load ended). The server answers with IslandBegin, IslandPieces and IslandEnd, and for a pawn it had
+    // not heard of brings the character to the island, flying. A game asks again for the same pawn while the island
+    // has not come.
     [ClientToServer]
-    public static partial void AskIsland();
+    public static partial void AskIsland(int pawn);
 
     // The island the player is on: its id, its frame (IslandFrame says which numbers), the most pieces it may hold, and
     // whether this player may build on it. Its pieces follow. What the game shows of this island already stays until
@@ -71,9 +73,10 @@ public static partial class CreativeContracts
     [ServerToClient]
     public static partial void BuildRefused(int tag, string reason);
 
-    // The island's ground stands in the player's game, with its collision: from now the player may walk on it.
+    // The island's ground stands in the player's game for this pawn, with its collision: from now the player may walk
+    // on it.
     [ClientToServer]
-    public static partial void ReportGround();
+    public static partial void ReportGround(int pawn);
 
     // Fly (true) or walk. Walking is refused until the ground stands.
     [ClientToServer]

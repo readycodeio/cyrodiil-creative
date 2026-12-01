@@ -26,11 +26,11 @@ internal enum WorldEntry
 [Service]
 internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logger)
 {
-    public WorldEntry Enter(PlayerId player, Room room)
+    public WorldEntry Enter(PlayerId player, IslandSession session)
     {
         try
         {
-            if (room.World is { } world && dimensions.Exists(world))
+            if (session.World is { } world && dimensions.Exists(world))
             {
                 if (dimensions.GetPlayerDimension(player) == world)
                     return WorldEntry.AlreadyIn;
@@ -50,13 +50,13 @@ internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logge
                 throw;
             }
 
-            room.World = world;
-            logger.LogInformation("[CyrodiilCreative] Island #{Island} stands in a world of its own, {World}.", room.Island.Id, world);
+            session.World = world;
+            logger.LogInformation("[CyrodiilCreative] Island #{Island} stands in a world of its own, {World}.", session.Island.Id, world);
             return WorldEntry.Moved;
         }
         catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentException)
         {
-            logger.LogError(exception, "[CyrodiilCreative] {Player} could not be put in the world of island #{Island}.", player, room.Island.Id);
+            logger.LogError(exception, "[CyrodiilCreative] {Player} could not be put in the world of island #{Island}.", player, session.Island.Id);
             return WorldEntry.Refused;
         }
     }

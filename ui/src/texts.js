@@ -155,6 +155,7 @@ export const TEXTS = {
     TooMany: "Too many pieces at once.",
     NothingToUndo: "Nothing to undo.",
     NoGroundYet: "The ground is still rising. Walk in a moment.",
+    TooFast: "Too fast. Wait a moment.",
     OutOfReach: "Your island is out in the open world. Leave this place to reach it.",
   },
 };

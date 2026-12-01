@@ -31,4 +31,7 @@ public enum BuildRefusal
 
     // Walking was asked before the island's ground stood in the player's game.
     NoGroundYet = 9,
+
+    // More changes in a while than the server takes from one game.
+    TooFast = 10,
 }

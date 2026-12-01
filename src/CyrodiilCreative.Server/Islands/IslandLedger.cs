@@ -13,22 +13,19 @@ namespace CyrodiilCreative.Server.Islands;
 internal sealed partial class IslandLedger(CreativeConfig config, ILogger logger)
 {
     private IslandStore? _store;
-    private IslandBook? _book;
+    private IslandSessions? _sessions;
     private BuildDesk? _desk;
 
     public PieceCatalogue Catalogue { get; } = PieceCatalogue.LoadShipped();
 
     public IslandStore Store => _store ?? throw NotOpen();
 
-    public IslandBook Book => _book ?? throw NotOpen();
+    public IslandSessions Sessions => _sessions ?? throw NotOpen();
 
     public BuildDesk Desk => _desk ?? throw NotOpen();
 
     public void Open()
     {
-        if (_store is not null)
-            return;
-
         var island = config.Island;
         island.Check();
         var store = new IslandStore(config.Database.Resolve(), logger);
@@ -37,7 +34,7 @@ internal sealed partial class IslandLedger(CreativeConfig config, ILogger logger
         // The server never stops its mods in an orderly way: a change handed to the store in the last moment is
         // written before the process ends, as far as the process lets it.
         AppDomain.CurrentDomain.ProcessExit += (_, _) => FlushAtExit(store);
-        _book = new IslandBook(_store, island.Origin, island.Shape);
+        _sessions = new IslandSessions(_store);
         _desk = new BuildDesk(Catalogue, island.Shape, island.MostPieces, _store.TakeNextPieceId);
     }
 

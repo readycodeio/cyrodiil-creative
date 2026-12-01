@@ -1,24 +1,20 @@
-using System.Numerics;
-using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Server.Islands;
 using CyrodiilCreative.Tests.Fakes;
-using LiteNetLib.Utils;
 using ReadyM.Api.Idents;
-using ReadyM.Api.Serialization;
 
 namespace CyrodiilCreative.Tests.Islands;
 
 public sealed class IslandWorldsTests
 {
-    private static readonly PlayerId Ann = Player(1);
+    private static readonly PlayerId Ann = Players.Number(1);
 
-    private static readonly PlayerId Bob = Player(2);
+    private static readonly PlayerId Bob = Players.Number(2);
 
     private readonly FakeDimensions _dimensions = new();
 
     private readonly ListLogger _logger = new();
 
-    private readonly Room _seven = RoomOf(7);
+    private readonly IslandSession _seven = SessionOf(7);
 
     private readonly IslandWorlds _worlds;
 
@@ -46,7 +42,7 @@ public sealed class IslandWorldsTests
         Assert.Single(_dimensions.Created);
         Assert.Equal(_dimensions.GetPlayerDimension(Ann), _dimensions.GetPlayerDimension(Bob));
 
-        _worlds.Enter(Bob, RoomOf(8));
+        _worlds.Enter(Bob, SessionOf(8));
         Assert.Equal(2, _dimensions.Created.Count);
         Assert.NotEqual(_dimensions.GetPlayerDimension(Ann), _dimensions.GetPlayerDimension(Bob));
     }
@@ -87,16 +83,5 @@ public sealed class IslandWorldsTests
         Assert.Single(_logger.Errors);
     }
 
-    private static Room RoomOf(long islandId) =>
-        new(new Island(islandId, Guid.NewGuid(), []), new IslandFrame(Vector3.Zero, new IslandShape(12_800f, 12_800f, 1_600f)));
-
-    // A player id is the platform's to make: read here as it comes over the wire.
-    private static PlayerId Player(ushort number)
-    {
-        var writer = new NetDataWriter();
-        new VarUShort(number).Serialize(writer);
-        var id = default(PlayerId);
-        id.Deserialize(new NetDataReader(writer));
-        return id;
-    }
+    private static IslandSession SessionOf(long islandId) => new(new Island(islandId, Guid.NewGuid(), []));
 }

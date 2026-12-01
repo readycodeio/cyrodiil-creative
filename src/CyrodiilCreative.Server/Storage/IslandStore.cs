@@ -16,8 +16,9 @@ internal sealed class IslandStore : IDisposable
 {
     private const int SchemaVersion = 1;
 
-    // How long the update thread waits for a read before it gives up, so a stuck disk does not hang the server for good.
-    private static readonly TimeSpan ReadPatience = TimeSpan.FromSeconds(10);
+    // How long the update thread waits for a read before it gives up. While a read it gave up on is still out, the
+    // next one is not waited for at all: a stuck disk costs the server this long once, not at every ask.
+    private static readonly TimeSpan ReadPatience = TimeSpan.FromSeconds(3);
 
     private readonly BlockingCollection<Action<SqliteConnection>> _jobs = [];
     private readonly Thread _worker;
@@ -25,6 +26,9 @@ internal sealed class IslandStore : IDisposable
     private readonly string _path;
 
     private long _highestPieceId;
+
+    // A read the update thread gave up waiting for, until the store has answered it.
+    private Task? _unanswered;
 
     public IslandStore(string path, ILogger logger)
     {
@@ -42,8 +46,9 @@ internal sealed class IslandStore : IDisposable
 
     public string FilePath => _path;
 
-    // The next id for a new piece: above every id ever stored, on any island.
-    public long TakeNextPieceId() => Interlocked.Increment(ref _highestPieceId);
+    // The next id for a new piece: above every id the store held as it was opened and every id given since, on any
+    // island. Update thread only.
+    public long TakeNextPieceId() => ++_highestPieceId;
 
     // The owner's island with its pieces, made now if the owner has none. Waits for the store.
     public Island LoadOrCreate(Guid owner) => Ask(connection =>
@@ -99,6 +104,7 @@ internal sealed class IslandStore : IDisposable
                 ON CONFLICT (id) DO UPDATE SET key = excluded.key, x = excluded.x, y = excluded.y, z = excluded.z,
                     pitch = excluded.pitch, yaw = excluded.yaw, roll = excluded.roll, scale = excluded.scale,
                     collides = excluded.collides
+                WHERE pieces.island_id = excluded.island_id
                 """;
             var id = stand.Parameters.Add("$id", SqliteType.Integer);
             stand.Parameters.AddWithValue("$island", islandId);
@@ -143,12 +149,16 @@ internal sealed class IslandStore : IDisposable
     public void Dispose()
     {
         _jobs.CompleteAdding();
-        _worker.Join(ReadPatience);
-        _jobs.Dispose();
+        // A worker that has not ended still reads the queue.
+        if (_worker.Join(ReadPatience))
+            _jobs.Dispose();
     }
 
     private T Ask<T>(Func<SqliteConnection, T> read)
     {
+        if (_unanswered is { IsCompleted: false })
+            throw new TimeoutException("The island store has not answered an earlier read yet.");
+
         var answer = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _jobs.Add(connection =>
         {
@@ -163,7 +173,10 @@ internal sealed class IslandStore : IDisposable
         });
 
         if (!answer.Task.Wait(ReadPatience))
+        {
+            _unanswered = answer.Task;
             throw new TimeoutException($"The island store did not answer within {ReadPatience.TotalSeconds:0} s.");
+        }
 
         return answer.Task.GetAwaiter().GetResult();
     }
@@ -217,8 +230,10 @@ internal sealed class IslandStore : IDisposable
         if (version != 0)
             throw new InvalidOperationException($"{_path} holds schema {version} and this build's is {SchemaVersion}: move the file away, a new one is made.");
 
+        // Whole or not at all: a file left with half of it would be refused at the next start.
         Run(connection,
             $"""
+            BEGIN;
             CREATE TABLE islands (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 owner TEXT NOT NULL UNIQUE,
@@ -235,6 +250,7 @@ internal sealed class IslandStore : IDisposable
             );
             CREATE INDEX ix_pieces_island ON pieces (island_id);
             PRAGMA user_version = {SchemaVersion};
+            COMMIT;
             """);
     }
 

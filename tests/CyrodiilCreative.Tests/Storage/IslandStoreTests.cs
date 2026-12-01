@@ -109,7 +109,7 @@ public sealed class IslandStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_new_piece_never_gets_an_id_that_was_stored_before()
+    public void A_new_piece_gets_an_id_above_every_id_the_store_holds()
     {
         var owner = Guid.NewGuid();
         using (var store = Open())
@@ -142,6 +142,21 @@ public sealed class IslandStoreTests : IDisposable
 
         Assert.Equal(0, store.LoadOrCreate(theirOwner).Count);
         Assert.Equal(1, store.LoadOrCreate(mine.Owner).Count);
+    }
+
+    [Fact]
+    public void A_change_of_one_island_does_not_rewrite_a_piece_of_another()
+    {
+        var owner = Guid.NewGuid();
+        using var store = Open();
+        var theirs = store.LoadOrCreate(Guid.NewGuid()).Id;
+        var mine = store.LoadOrCreate(owner).Id;
+        store.Save(mine, Placed(Piece(5, x: 1f)));
+
+        store.Save(theirs, Placed(Piece(5, x: 99f)));
+        store.Flush();
+
+        Assert.Equal(1f, store.LoadOrCreate(owner).Pieces.Single().Spot.Position.X);
     }
 
     [Fact]

@@ -7,27 +7,27 @@ using ReadyM.SDK.Attributes;
 namespace CyrodiilCreative.Server.Network;
 
 // Raises what the games ask, so this class knows nothing of islands. A handler that throws is logged under the message
-// that brought it and the rest of the tick goes on.
+// that brought it and the rest of the tick goes on. An array a game sent empty comes as none at all.
 [RpcHandlersFor(typeof(CreativeContracts))]
 internal sealed partial class RpcHandlers(ILogger logger)
 {
-    public event Action<PlayerId>? IslandAsked;
+    public event Action<PlayerId, int>? IslandAsked;
 
-    public event Action<PlayerId, int, string[], float[]>? PiecesPlaceAsked;
+    public event Action<PlayerId, int, string[]?, float[]?>? PiecesPlaceAsked;
 
-    public event Action<PlayerId, int, long[], float[]>? PiecesMoveAsked;
+    public event Action<PlayerId, int, long[]?, float[]?>? PiecesMoveAsked;
 
-    public event Action<PlayerId, int, long[]>? PiecesRemoveAsked;
+    public event Action<PlayerId, int, long[]?>? PiecesRemoveAsked;
 
     public event Action<PlayerId>? UndoAsked;
 
     public event Action<PlayerId>? RedoAsked;
 
-    public event Action<PlayerId>? GroundReported;
+    public event Action<PlayerId, int>? GroundReported;
 
     public event Action<PlayerId, bool>? FlyingAsked;
 
-    partial void OnAskIsland(RpcContext context) => Run(nameof(OnAskIsland), () => IslandAsked?.Invoke(context.Sender));
+    partial void OnAskIsland(RpcContext context, int pawn) => Run(nameof(OnAskIsland), () => IslandAsked?.Invoke(context.Sender, pawn));
 
     partial void OnPlacePieces(RpcContext context, int tag, string[] keys, float[] numbers) =>
         Run(nameof(OnPlacePieces), () => PiecesPlaceAsked?.Invoke(context.Sender, tag, keys, numbers));
@@ -42,7 +42,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     partial void OnRedo(RpcContext context) => Run(nameof(OnRedo), () => RedoAsked?.Invoke(context.Sender));
 
-    partial void OnReportGround(RpcContext context) => Run(nameof(OnReportGround), () => GroundReported?.Invoke(context.Sender));
+    partial void OnReportGround(RpcContext context, int pawn) =>
+        Run(nameof(OnReportGround), () => GroundReported?.Invoke(context.Sender, pawn));
 
     partial void OnSetFlying(RpcContext context, bool flying) => Run(nameof(OnSetFlying), () => FlyingAsked?.Invoke(context.Sender, flying));
 

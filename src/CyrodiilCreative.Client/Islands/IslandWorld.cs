@@ -79,14 +79,14 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         if (_groundReportedFor != pawn.Number && Model.IsComplete && pawn.HasSettled(GroundSettleSeconds) && Model.GroundStands)
         {
             _groundReportedFor = pawn.Number;
-            rpc.SendReportGround();
+            rpc.SendReportGround(pawn.Number);
         }
     }
 
     private void Ask()
     {
         _askedAt = Time.Elapsed;
-        rpc.SendAskIsland();
+        rpc.SendAskIsland(pawn.Number);
     }
 
     private void OnBegan(long island, float[] numbers, int mostPieces, bool mayBuild)
