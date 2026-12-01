@@ -1,0 +1,17 @@
+<Solution>
+    <Folder Name="/Solution Items/">
+        <File Path="Directory.Build.props" />
+        <File Path="Directory.Packages.props" />
+        <File Path="global.json" />
+        <File Path="mod/manifest.json" />
+        <File Path="pack.ps1" />
+    </Folder>
+    <Folder Name="/src/">
+        <Project Path="src/CyrodiilCreative.Common/CyrodiilCreative.Common.csproj" />
+        <Project Path="src/CyrodiilCreative.Client/CyrodiilCreative.Client.csproj" />
+        <Project Path="src/CyrodiilCreative.Server/CyrodiilCreative.Server.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests/CyrodiilCreative.Tests/CyrodiilCreative.Tests.csproj" />
+    </Folder>
+</Solution>

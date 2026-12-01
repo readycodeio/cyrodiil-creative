@@ -1,0 +1,272 @@
+using System.Numerics;
+using CyrodiilCreative.Common.Building;
+using CyrodiilCreative.Common.Pieces;
+
+namespace CyrodiilCreative.Tests.Building;
+
+public sealed class BuildAimTests
+{
+    // A screen twice as wide as it is high.
+    private const float Wide = 2f;
+
+    // A view from a point, looking along X with Y to its right and the world's down as its down, opening so that a point
+    // at depth 100 shows at the screen's right edge 150 to the side, and at its bottom edge 50 below.
+    private static ScreenView MakeView(Vector3 eye)
+    {
+        var center = Vector3.UnitX;
+        var side = Vector3.Normalize(new Vector3(100f, 75f, 0f));
+        var below = Vector3.Normalize(new Vector3(100f, 0f, -25f));
+        Assert.True(ScreenView.TryMake(eye, center, side, 0.25f, below, 0.25f, out var view));
+        return view;
+    }
+
+    [Fact]
+    public void A_view_read_from_three_of_its_lines_says_where_any_point_shows()
+    {
+        var eye = new Vector3(1000f, 2000f, 300f);
+        var view = MakeView(eye);
+
+        Assert.True(view.TryProject(eye + new Vector3(500f, 0f, 0f), out var middle));
+        Assert.Equal(new Vector2(0.5f, 0.5f), middle);
+
+        // The lines it was read from come back where they were read
+        Assert.True(view.TryProject(eye + new Vector3(100f, 75f, 0f), out var side));
+        Assert.Equal(0.75f, side.X, 4);
+        Assert.Equal(0.5f, side.Y, 4);
+        Assert.True(view.TryProject(eye + new Vector3(100f, 0f, -25f), out var below));
+        Assert.Equal(0.5f, below.X, 4);
+        Assert.Equal(0.75f, below.Y, 4);
+
+        // The edges, at any depth, and a point up and to the left
+        Assert.True(view.TryProject(eye + new Vector3(400f, 600f, 200f), out var corner));
+        Assert.Equal(1f, corner.X, 4);
+        Assert.Equal(0f, corner.Y, 4);
+        Assert.True(view.TryProject(eye + new Vector3(200f, -150f, 50f), out var upLeft));
+        Assert.Equal(0.25f, upLeft.X, 4);
+        Assert.Equal(0.25f, upLeft.Y, 4);
+    }
+
+    [Fact]
+    public void A_view_shows_nothing_behind_the_eye_and_is_no_view_from_one_line()
+    {
+        var view = MakeView(Vector3.Zero);
+
+        Assert.False(view.TryProject(new Vector3(-100f, 0f, 0f), out _));
+        Assert.False(view.TryProject(Vector3.Zero, out _));
+        Assert.False(ScreenView.TryMake(Vector3.Zero, Vector3.UnitX, Vector3.UnitX, 0.25f, Vector3.UnitX, 0.25f, out _));
+        Assert.False(ScreenView.TryMake(Vector3.Zero, Vector3.Zero, Vector3.UnitY, 0.25f, Vector3.UnitZ, 0.25f, out _));
+    }
+
+    [Fact]
+    public void A_view_turned_any_way_keeps_its_own_right_and_down()
+    {
+        // Looking down at the ground from above, the screen's right along -Y and its down along -X
+        var eye = new Vector3(0f, 0f, 1000f);
+        Assert.True(ScreenView.TryMake(eye, -Vector3.UnitZ, Vector3.Normalize(new Vector3(0f, -50f, -100f)), 0.25f,
+            Vector3.Normalize(new Vector3(-50f, 0f, -100f)), 0.25f, out var view));
+
+        Assert.True(view.TryProject(new Vector3(-1000f, -1000f, 0f), out var corner));
+        Assert.Equal(1f, corner.X, 4);
+        Assert.Equal(1f, corner.Y, 4);
+        Assert.True(view.TryProject(new Vector3(500f, 0f, 0f), out var up));
+        Assert.Equal(0.5f, up.X, 4);
+        Assert.Equal(0.25f, up.Y, 4);
+    }
+
+    [Fact]
+    public void A_drag_along_an_axis_goes_as_far_as_the_axis_shows_on_the_screen()
+    {
+        var start = new Vector2(0.5f, 0.5f);
+        var tip = new Vector2(0.6f, 0.5f);
+
+        // The axis shows a tenth of the screen long for 200 cm: a drag of a twentieth along it is 100 cm
+        Assert.Equal(100f, PreciseMove.Along(new Vector2(0.3f, 0.3f), new Vector2(0.35f, 0.3f), start, tip, 200f, Wide), 2);
+        Assert.Equal(-100f, PreciseMove.Along(new Vector2(0.3f, 0.3f), new Vector2(0.25f, 0.9f), start, tip, 200f, Wide), 2);
+        // Across the axis nothing moves, and an axis seen end on moves nothing
+        Assert.Equal(0f, PreciseMove.Along(new Vector2(0.3f, 0.3f), new Vector2(0.3f, 0.8f), start, tip, 200f, Wide), 2);
+        Assert.Equal(0f, PreciseMove.Along(new Vector2(0.3f, 0.3f), new Vector2(0.9f, 0.8f), start, start, 200f, Wide));
+    }
+
+    [Fact]
+    public void A_drag_round_a_point_turns_by_the_angle_it_shows_whatever_the_screens_shape()
+    {
+        var center = new Vector2(0.5f, 0.5f);
+
+        // A quarter turn on the screen: as far right as it then is down, in pixels
+        Assert.Equal(90f, PreciseMove.AngleRound(center, new Vector2(0.6f, 0.5f), new Vector2(0.5f, 0.7f), Wide), 2);
+        Assert.Equal(-90f, PreciseMove.AngleRound(center, new Vector2(0.6f, 0.5f), new Vector2(0.5f, 0.3f), Wide), 2);
+        Assert.Equal(0f, PreciseMove.AngleRound(center, center, new Vector2(0.5f, 0.3f), Wide));
+    }
+
+    [Fact]
+    public void Pieces_turned_together_go_round_their_middle_and_turn_by_as_much()
+    {
+        var pivot = new Vector3(100f, 100f, 0f);
+        var east = new PieceSpot(new Vector3(300f, 100f, 50f), new Vector3(10f, 350f, 5f), 2f, Collides: false);
+
+        var turned = PreciseMove.TurnRound(east, pivot, 90f);
+
+        Assert.Equal(100f, turned.Position.X, 2);
+        Assert.Equal(300f, turned.Position.Y, 2);
+        Assert.Equal(50f, turned.Position.Z);
+        Assert.Equal(new Vector3(10f, 80f, 5f), turned.Rotation);
+        Assert.Equal((2f, false), (turned.Scale, turned.Collides));
+    }
+
+    [Theory]
+    [InlineData(1f, 0.2f, 0f, 1f, 0f)]
+    [InlineData(-0.9f, 0.3f, 0f, -1f, 0f)]
+    [InlineData(0.3f, 0.9f, 0f, 0f, 1f)]
+    [InlineData(0.3f, -0.9f, 0f, 0f, -1f)]
+    [InlineData(1f, 0.2f, 90f, 1f, 0f)]
+    [InlineData(0.6f, 0.8f, 45f, 0.7071f, 0.7071f)]
+    public void Away_from_the_builder_is_the_grids_line_nearest_the_view(float viewX, float viewY, float yaw, float x, float y)
+    {
+        var forward = PreciseMove.Forward(new Vector3(viewX, viewY, -0.7f), yaw);
+
+        Assert.Equal(x, forward.X, 3);
+        Assert.Equal(y, forward.Y, 3);
+        Assert.Equal(0f, forward.Z);
+        // The right is a quarter turn on, as the game counts a yaw
+        Assert.Equal(PreciseMove.TurnRound(forward, Vector3.Zero, 90f).X, PreciseMove.RightOf(forward).X, 3);
+    }
+
+    [Theory]
+    [InlineData(0f, 1f, 0f, 400f, 0f)]
+    [InlineData(0f, -1f, 0f, -400f, 0f)]
+    [InlineData(90f, 0f, 1f, 0f, 400f)]
+    [InlineData(90f, 0f, -1f, 0f, -400f)]
+    public void The_next_piece_of_a_row_stands_a_length_along_the_longer_side_toward_the_view(float yaw, float viewX, float viewY, float x, float y)
+    {
+        var wall = new PieceBox(new Vector3(-200f, -20f, 0f), new Vector3(200f, 20f, 300f));
+        var last = new PieceSpot(new Vector3(1000f, 2000f, 50f), new Vector3(0f, yaw, 0f), 1f, Collides: false);
+
+        var next = BuildRow.Next(last, wall, new Vector3(viewX, viewY, -0.5f));
+
+        Assert.Equal(1000f + x, next.Position.X, 2);
+        Assert.Equal(2000f + y, next.Position.Y, 2);
+        Assert.Equal(50f, next.Position.Z);
+        Assert.Equal(last.Rotation, next.Rotation);
+        Assert.False(next.Collides);
+    }
+
+    [Fact]
+    public void A_row_goes_along_the_side_that_is_longer_and_a_piece_of_no_size_stays()
+    {
+        var deep = new PieceBox(new Vector3(-10f, -150f, 0f), new Vector3(10f, 150f, 300f));
+        var last = new PieceSpot(Vector3.Zero, new Vector3(0f, 30f, 0f), 1f);
+
+        var next = BuildRow.Next(last, deep, new Vector3(-0.5f, 0.86f, 0f));
+
+        // The piece's right at 30 degrees is (-0.5, 0.866)
+        Assert.Equal(-150f, next.Position.X, 1);
+        Assert.Equal(259.8f, next.Position.Y, 1);
+        Assert.Equal(last, BuildRow.Next(last, default, Vector3.UnitX));
+    }
+
+    private static readonly Vector3 Eye = new(0f, 0f, 500f);
+
+    private static readonly Vector3 Ahead = Vector3.UnitX;
+
+    // A wall two metres high whose origin is 20 cm over its foot.
+    private static readonly PieceBox WallBox = new(new Vector3(-90f, -10f, -20f), new Vector3(90f, 10f, 180f));
+
+    private static PieceSpot Aim(Vector3? hit, int stepsPerTile = 0, float lift = 0f, float? lockedZ = null, Vector3 rotation = default, float scale = 1f) =>
+        BuildAim.Find(hit, Eye, Ahead, WallBox, rotation, scale, stepsPerTile, lift, lockedZ);
+
+    [Fact]
+    public void A_piece_rests_its_lowest_point_on_what_the_crosshair_hits()
+    {
+        var spot = Aim(new Vector3(310f, 40f, 0f));
+
+        Assert.Equal(new Vector3(310f, 40f, 20f), spot.Position);
+    }
+
+    [Fact]
+    public void On_the_grid_a_piece_stands_on_the_nearest_step_and_keeps_the_height_of_what_it_rests_on()
+    {
+        var spot = Aim(new Vector3(BuildGrid.TileCentimetres * 1.9f, BuildGrid.TileCentimetres * -0.2f, 37f), stepsPerTile: 1);
+
+        Assert.Equal(BuildGrid.TileCentimetres * 2f, spot.Position.X, precision: 2);
+        Assert.Equal(0f, spot.Position.Y, precision: 2);
+        Assert.Equal(57f, spot.Position.Z, precision: 2);
+    }
+
+    [Fact]
+    public void In_the_open_air_a_piece_stands_a_fixed_way_ahead()
+    {
+        var spot = Aim(hit: null);
+
+        Assert.Equal(Eye + Ahead * BuildAim.FreeDistance, spot.Position);
+    }
+
+    [Fact]
+    public void A_lift_raises_the_piece_from_where_it_rests()
+    {
+        var spot = Aim(new Vector3(0f, 0f, 0f), lift: 50f);
+
+        Assert.Equal(70f, spot.Position.Z);
+    }
+
+    [Fact]
+    public void A_held_height_stays_whatever_the_crosshair_passes_over()
+    {
+        var overTheGround = Aim(new Vector3(100f, 0f, 0f), lockedZ: 365f);
+        var overARoof = Aim(new Vector3(200f, 0f, 900f), lockedZ: 365f, lift: 50f);
+
+        Assert.Equal(365f, overTheGround.Position.Z);
+        Assert.Equal(365f, overARoof.Position.Z);
+    }
+
+    [Fact]
+    public void A_piece_laid_on_its_side_rests_on_what_is_then_its_lowest_point()
+    {
+        // Rolled a quarter turn, the wall's 10 cm half thickness is what is under its origin
+        var spot = Aim(new Vector3(0f, 0f, 0f), rotation: new Vector3(0f, 0f, 90f));
+
+        Assert.Equal(10f, spot.Position.Z, precision: 2);
+    }
+
+    [Fact]
+    public void The_spot_carries_the_turn_and_the_size_of_the_piece_in_hand()
+    {
+        var spot = Aim(new Vector3(0f, 0f, 0f), rotation: new Vector3(0f, 45f, 0f), scale: 2.5f);
+
+        Assert.Equal(new Vector3(0f, 45f, 0f), spot.Rotation);
+        Assert.Equal(2.5f, spot.Scale);
+    }
+
+    [Theory]
+    [InlineData(1f, 1, 1.25f)]
+    [InlineData(1f, -1, 0.75f)]
+    [InlineData(10f, 1, 10f)]
+    [InlineData(0.1f, -1, 0.1f)]
+    [InlineData(1.1f, 1, 1.25f)]
+    [InlineData(1.1f, -1, 1f)]
+    public void On_the_grid_a_size_goes_to_the_next_of_the_fixed_sizes(float scale, int direction, float expected)
+    {
+        Assert.Equal(expected, BuildSteps.NextScale(scale, direction, onGrid: true), precision: 3);
+    }
+
+    [Fact]
+    public void Off_the_grid_a_size_changes_a_little_at_a_time_and_stays_within_what_a_piece_may_have()
+    {
+        var bigger = BuildSteps.NextScale(1f, 1, onGrid: false);
+
+        Assert.InRange(bigger, 1.01f, 1.1f);
+        Assert.Equal(1f, BuildSteps.NextScale(bigger, -1, onGrid: false), precision: 3);
+        Assert.Equal(PieceSpot.MostScale, BuildSteps.NextScale(PieceSpot.MostScale, 1, onGrid: false));
+        Assert.Equal(PieceSpot.LeastScale, BuildSteps.NextScale(PieceSpot.LeastScale, -1, onGrid: false));
+    }
+
+    [Fact]
+    public void A_box_turned_a_quarter_about_the_upright_axis_swaps_its_length_and_width()
+    {
+        var turned = WallBox.Turned(new Vector3(0f, 90f, 0f));
+
+        Assert.Equal(20f, turned.Size.X, precision: 2);
+        Assert.Equal(180f, turned.Size.Y, precision: 2);
+        Assert.Equal(200f, turned.Size.Z, precision: 2);
+        Assert.Equal(WallBox, WallBox.Turned(Vector3.Zero));
+    }
+}

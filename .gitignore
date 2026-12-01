@@ -1,0 +1,33 @@
+bin/
+obj/
+out/
+node_modules/
+TestResults/
+.vs/
+.vscode/
+.idea/
+*.user
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+*.trx
+*.binlog
+*.log
+*.log.*
+.env
+.env.*
+.claude/settings.local.json
+
+# The pages as built, and their test output.
+ui/dist/
+ui/test-results/
+ui/playwright-report/
+
+# The server package is a download, not source.
+oblivion-server-*/
+
+# An island store made by a local run.
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

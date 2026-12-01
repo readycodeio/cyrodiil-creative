@@ -1,0 +1,143 @@
+using CyrodiilCreative.Common.Building;
+using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Common.Pieces;
+using Microsoft.Extensions.Logging;
+using OblivionMP.SDK;
+using ReadyM.SDK.Attributes;
+
+namespace CyrodiilCreative.Client.Islands;
+
+// The island in this game: asks the server for it after every new pawn, hands what the server says to the model, stands
+// the pieces that wait a few a frame, and tells the server once the ground stands so the player may walk.
+[Service]
+internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, RpcHandlers rpc, ILogger logger) : IBuildLink
+{
+    // How many waiting pieces are stood a frame: an island of two thousand is up within a second at 60 frames a second.
+    private const int StoodPerFrame = 40;
+
+    // The game stands solid props again 5 seconds after a new pawn, and one that stood sooner blocks nothing: the
+    // ground is not said to stand before that, with a second to spare.
+    private const float GroundSettleSeconds = 6f;
+
+    // The server is asked again this often while the island has not come: an answer can be lost to a failed read.
+    private const float AskAgainSeconds = 5f;
+
+    private IslandModel? _model;
+
+    // The pawn (PawnWatch.Number) the server was last asked for, and the one whose ground was reported.
+    private int _askedFor;
+    private int _groundReportedFor;
+    private float _askedAt;
+
+    public PieceCatalogue Catalogue { get; } = PieceCatalogue.LoadShipped();
+
+    public IslandModel Model => _model ??= new IslandModel(props, Catalogue, this);
+
+    // The server refused a change, or the island cannot be reached from where the character is.
+    public event Action<BuildRefusal>? Refused;
+
+    public event Action? OutOfReach;
+
+    public void PlacePieces(int tag, string[] keys, float[] numbers) => rpc.SendPlacePieces(tag, keys, numbers);
+
+    public void MovePieces(int tag, long[] ids, float[] numbers) => rpc.SendMovePieces(tag, ids, numbers);
+
+    public void RemovePieces(int tag, long[] ids) => rpc.SendRemovePieces(tag, ids);
+
+    private void Start()
+    {
+        rpc.IslandBegan += OnBegan;
+        rpc.IslandPiecesArrived += OnPiecesArrived;
+        rpc.IslandEnded += island => Model.End(island);
+        rpc.IslandOutOfReach += () => OutOfReach?.Invoke();
+        rpc.PiecesPlaced += OnPlaced;
+        rpc.PiecesMoved += OnMoved;
+        rpc.PiecesRemoved += (island, ids) => Model.OnRemoved(island, ids);
+        rpc.BuildRefused += OnRefused;
+    }
+
+    private void Stop() => _model?.Clear();
+
+    [UpdateOrder(10)]
+    private void Update()
+    {
+        if (!pawn.InWorld)
+            return;
+
+        if (pawn.Number != _askedFor)
+        {
+            _askedFor = pawn.Number;
+            Model.Expect();
+            Ask();
+        }
+        else if (!Model.IsComplete && Time.Elapsed - _askedAt >= AskAgainSeconds)
+        {
+            Ask();
+        }
+
+        Model.StandWaiting(StoodPerFrame);
+        if (_groundReportedFor != pawn.Number && Model.IsComplete && pawn.HasSettled(GroundSettleSeconds) && Model.GroundStands)
+        {
+            _groundReportedFor = pawn.Number;
+            rpc.SendReportGround();
+        }
+    }
+
+    private void Ask()
+    {
+        _askedAt = Time.Elapsed;
+        rpc.SendAskIsland();
+    }
+
+    private void OnBegan(long island, float[] numbers, int mostPieces, bool mayBuild)
+    {
+        if (!IslandFrame.TryRead(numbers, out var frame))
+        {
+            logger.LogError("[CyrodiilCreative] The server sent island #{Island} with a frame of {Count} numbers that does not read.", island, numbers.Length);
+            return;
+        }
+
+        Model.Begin(island, frame, mostPieces, mayBuild);
+    }
+
+    private void OnPiecesArrived(long island, long[] ids, string[] keys, float[] numbers)
+    {
+        if (TryRead(ids, keys, numbers, out var spots))
+            Model.AddArriving(island, ids, keys, spots);
+    }
+
+    private void OnPlaced(long island, int tag, long[] ids, string[] keys, float[] numbers)
+    {
+        if (TryRead(ids, keys, numbers, out var spots))
+            Model.OnPlaced(island, tag, ids, keys, spots);
+    }
+
+    private void OnMoved(long island, long[] ids, float[] numbers)
+    {
+        if (TryRead(ids, null, numbers, out var spots))
+            Model.OnMoved(island, ids, spots);
+    }
+
+    private void OnRefused(int tag, string reason)
+    {
+        Model.OnRefused(tag);
+        if (!Enum.TryParse<BuildRefusal>(reason, out var refusal))
+        {
+            logger.LogError("[CyrodiilCreative] The server refused a change for '{Reason}', which is no reason this build knows.", reason);
+            refusal = BuildRefusal.Malformed;
+        }
+
+        Refused?.Invoke(refusal);
+    }
+
+    private bool TryRead(long[] ids, string[]? keys, float[] numbers, out PieceSpot[] spots)
+    {
+        if ((keys is null || keys.Length == ids.Length) && PieceWire.TryRead(numbers, ids.Length, out spots))
+            return true;
+
+        logger.LogError("[CyrodiilCreative] The server sent {Ids} pieces with {Keys} keys and {Numbers} numbers, which is not {PerPiece} numbers a piece.",
+            ids.Length, keys?.Length ?? ids.Length, numbers.Length, PieceWire.NumbersPerPiece);
+        spots = [];
+        return false;
+    }
+}

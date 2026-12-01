@@ -1,0 +1,46 @@
+// Pictures of the page in a browser, with the stand-in game of src/dev behind it: one for each scenario and screen
+// size, into test-results/shots. For looking at by eye after a change of the page.
+//
+//   npm run shots            every scenario at 1920x1080
+//   npm run shots -- all     every scenario at every size
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+import { createServer } from "vite";
+
+const SCENARIOS = ["", "catalogue", "idle", "full", "empty", "precise", "turning"];
+const SIZES = process.argv.includes("all")
+  ? [[1920, 1080], [1366, 768], [1280, 1024], [2560, 1080], [3440, 1440]]
+  : [[1920, 1080]];
+
+// Long enough for the catalogue's data and the first pictures to arrive.
+const SETTLE_MS = 2500;
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const out = fileURLToPath(new URL("../test-results/shots/", import.meta.url));
+mkdirSync(out, { recursive: true });
+
+const server = await createServer({ root, logLevel: "error" });
+await server.listen();
+const address = server.resolvedUrls.local[0];
+const browser = await chromium.launch();
+
+try {
+  for (const [width, height] of SIZES) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    for (const scenario of SCENARIOS) {
+      await page.goto("about:blank");
+      await page.goto(`${address}#${scenario}`);
+      await page.waitForTimeout(SETTLE_MS);
+      await page.waitForLoadState("networkidle");
+      const file = `${out}${scenario || "building"}-${width}x${height}.png`;
+      await page.screenshot({ path: file });
+      console.log(file);
+    }
+
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

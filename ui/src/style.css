@@ -1,0 +1,937 @@
+/* The page is drawn in rem and scales with the window: 16px at 1080p, the size it was drawn for. No other rule may set
+   the root's font size: one that did kept the page at 14px on every screen. */
+html {
+  font-size: calc(1.26vmin + 0.125vmax);
+}
+
+:root {
+  --ink: #f1e6cc;
+  --ink-quiet: #b9ab8c;
+  --gold: #e0b760;
+  --gold-deep: #8d6a2f;
+  --panel: rgba(22, 17, 12, 0.9);
+  --panel-solid: #1a140e;
+  --panel-raised: rgba(52, 40, 27, 0.92);
+  --line: rgba(224, 183, 96, 0.34);
+  --line-quiet: rgba(224, 183, 96, 0.16);
+  --warn: #e7a23c;
+  --alarm: #e2584a;
+  --shadow: 0 0.125rem 0.75rem rgba(0, 0, 0, 0.55);
+  --serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.35;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-size: 0.875rem;
+}
+
+/* A browser has no game behind the page: an evening sky and a slab to read the page against. */
+html.preview body {
+  background:
+    linear-gradient(180deg, transparent 58%, #6f6a62 58%, #57534d 100%),
+    linear-gradient(180deg, #31476b 0%, #7d8fa8 34%, #e9b98a 56%, #caa06f 58%);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+/* A key as it sits on a keyboard: a cap with a thicker lower edge. */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-bottom-width: 0.1875rem;
+  border-radius: 0.3125rem;
+  background: linear-gradient(180deg, #4a3b28 0%, #2a2016 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The mouse, with the button to press lit. */
+.mouse {
+  width: 1.1875rem;
+  height: 1.6875rem;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+.mouse-body {
+  fill: #2a2016;
+  stroke: var(--ink-quiet);
+  stroke-width: 1.5;
+}
+
+.mouse-line {
+  fill: none;
+  stroke: var(--ink-quiet);
+  stroke-width: 1.25;
+}
+
+.mouse-lit {
+  fill: var(--gold);
+}
+
+.mouse-wheel {
+  fill: #2a2016;
+  stroke: var(--ink-quiet);
+  stroke-width: 1.25;
+}
+
+.mouse-wheel.lit {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.key-plus {
+  color: var(--ink-quiet);
+  font-size: 0.75rem;
+}
+
+/* ---- Over the game ---- */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+/* Under the open catalogue only the game shows. */
+.hud.dimmed {
+  opacity: 0;
+}
+
+.corner {
+  position: absolute;
+  top: 1.5rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.corner-left {
+  left: 1.75rem;
+}
+
+.corner-right {
+  right: 1.75rem;
+}
+
+.chip {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.chip.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.chip.quiet {
+  color: var(--ink-quiet);
+}
+
+.meter {
+  width: 15rem;
+  padding: 0.5rem 0.75rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.meter-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.meter-count {
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--ink-quiet);
+}
+
+.meter-track {
+  height: 0.3125rem;
+  margin-top: 0.375rem;
+  border-radius: 0.1875rem;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: width 0.2s ease;
+}
+
+.meter.warn .meter-fill {
+  background: var(--warn);
+}
+
+.meter.alarm .meter-fill {
+  background: var(--alarm);
+}
+
+.meter-note {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+/* A ring round the game's own crosshair: building is on, and red where the piece may not stand. */
+.reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: -0.6875rem 0 0 -0.6875rem;
+  border: 0.125rem solid rgba(241, 230, 204, 0.85);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.reticle.unfit {
+  border-color: var(--alarm);
+}
+
+/* As wide as the screen, with its rows in the middle: a box hung from the middle of the screen could grow no wider than
+   half of it, and the hints broke into two lines on a screen with room for one. */
+.dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 0.15s ease;
+}
+
+.toast {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0.25rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-family: var(--serif);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.875rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.875rem;
+  border-radius: 0.25rem;
+  background: rgba(12, 9, 6, 0.6);
+  white-space: nowrap;
+}
+
+.readout-name {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+
+.readout-name.quiet,
+.readout-setting {
+  color: var(--ink-quiet);
+}
+
+.readout-setting {
+  font-size: 0.8125rem;
+}
+
+.readout-moving {
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0.25rem;
+  color: var(--gold);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.readout-unfit {
+  color: var(--alarm);
+  font-weight: 600;
+}
+
+.bar {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.slot {
+  position: relative;
+  width: 4.25rem;
+  height: 4.25rem;
+  padding: 0;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.slot.picked {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 0.75rem rgba(224, 183, 96, 0.45);
+  background: rgba(224, 183, 96, 0.14);
+}
+
+.slot-key {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.3125rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-shadow: 0 1px 2px #000;
+}
+
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* A piece the catalog has no picture of, drawn as what it is. */
+.thumb-icon {
+  width: 46%;
+  height: 46%;
+  color: #f0a045;
+  filter: drop-shadow(0 0 0.375rem rgba(240, 130, 40, 0.55));
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.thumb-name {
+  padding: 0.25rem;
+  font-size: 0.625rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--ink-quiet);
+  overflow-wrap: anywhere;
+}
+
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem 0;
+  max-width: min(96vw, 84rem);
+  padding: 0.375rem 0.125rem;
+  border-radius: 0.375rem;
+  background: rgba(12, 9, 6, 0.66);
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+/* Groups are told apart by the room between them, which holds when they break onto a second line. */
+.hint-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1.125rem;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.hint-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+}
+
+.hints.idle {
+  font-size: 0.9375rem;
+}
+
+/* In a panel of the page's own: no plate behind the hints. */
+.hints.plain {
+  flex-basis: 100%;
+  justify-content: flex-start;
+  padding: 0;
+  background: none;
+  color: var(--ink-quiet);
+}
+
+.hints.plain .hint-group {
+  padding: 0;
+  gap: 1.25rem;
+}
+
+/* ---- The precise tool ---- */
+
+.precise {
+  position: fixed;
+  inset: 0;
+  user-select: none;
+}
+
+/* While the builder looks round the game has the mouse: only the keys that lead back show. */
+.precise.looking {
+  pointer-events: none;
+}
+
+.precise-world {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.precise-box {
+  position: absolute;
+  border: 1px solid var(--gold);
+  background: rgba(224, 183, 96, 0.12);
+  pointer-events: none;
+}
+
+.precise-hints {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  width: max-content;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.gizmo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.gizmo-arm {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.gizmo-x {
+  --gizmo: #e0564a;
+}
+
+.gizmo-y {
+  --gizmo: #5fbf5a;
+}
+
+.gizmo-z {
+  --gizmo: #5a8be0;
+}
+
+.gizmo-arm {
+  stroke: var(--gizmo);
+}
+
+.gizmo-tip {
+  fill: var(--gizmo);
+  stroke: rgba(0, 0, 0, 0.6);
+  stroke-width: 1.5;
+}
+
+.hot .gizmo-arm {
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.hot .gizmo-tip {
+  fill: #fff;
+}
+
+/* What the mouse grabs: wider than what is drawn, and not drawn itself. */
+.gizmo-grab {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.gizmo-ring {
+  fill: none;
+  stroke: #5a8be0;
+  stroke-width: 3;
+}
+
+.gizmo-ring.hot {
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.gizmo-middle {
+  fill: var(--ink);
+  stroke: rgba(0, 0, 0, 0.6);
+  stroke-width: 1.5;
+}
+
+.precise-panel {
+  position: absolute;
+  top: 4.5rem;
+  left: 1.5rem;
+  bottom: 6rem;
+  width: 21rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.875rem;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+.precise-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.precise-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.precise-picked {
+  margin: 0;
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.precise-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.precise-label {
+  flex: 0 0 5.25rem;
+  font-size: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+.precise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.precise-actions.idle {
+  opacity: 0.45;
+}
+
+.chip-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chip-button.danger {
+  border-color: rgba(226, 88, 74, 0.5);
+  color: var(--alarm);
+}
+
+.precise-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.search.small {
+  flex: none;
+  height: 2rem;
+  font-size: 0.8125rem;
+}
+
+.precise-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.precise-piece {
+  display: block;
+  width: 100%;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: none;
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.precise-piece:hover {
+  border-color: var(--line);
+}
+
+.precise-piece.picked {
+  border-color: var(--gold);
+  background: rgba(224, 183, 96, 0.14);
+  color: var(--gold);
+}
+
+.precise-more {
+  margin: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+/* ---- The catalogue ---- */
+
+.catalogue {
+  position: fixed;
+  inset: 3.5% 6%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: 0 1rem 4rem rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
+  user-select: none;
+}
+
+.catalogue-head {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.catalogue-head h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 1rem;
+  outline: none;
+  user-select: text;
+}
+
+.search:focus {
+  border-color: var(--gold);
+}
+
+.search::placeholder {
+  color: rgba(185, 171, 140, 0.6);
+}
+
+.found {
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.close {
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--panel-raised);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.close kbd {
+  margin-left: 0.5rem;
+}
+
+.close:hover,
+.pack:hover {
+  border-color: var(--gold);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chips.wide {
+  flex-basis: 100%;
+}
+
+.chip-button {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.875rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip-button:hover {
+  border-color: var(--gold);
+}
+
+.chip-button.picked {
+  border-color: var(--gold);
+  background: rgba(224, 183, 96, 0.14);
+  color: var(--gold);
+}
+
+.catalogue-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.packs {
+  width: 15rem;
+  padding: 0.75rem;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.pack {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0.4375rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: transparent;
+  font-family: var(--serif);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pack.picked {
+  border-color: var(--gold);
+  background: rgba(224, 183, 96, 0.14);
+  color: var(--gold);
+}
+
+.pack-count {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-quiet);
+}
+
+.grid-scroller {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+.grid-space {
+  position: relative;
+}
+
+.grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  width: 8.25rem;
+  height: 9rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--gold);
+  background: rgba(224, 183, 96, 0.12);
+}
+
+.tile .thumb {
+  flex: 1;
+  min-height: 0;
+}
+
+.tile-name {
+  height: 1.875rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink-quiet);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.nothing {
+  margin: 3rem 0;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  color: var(--ink-quiet);
+}
+
+.catalogue-foot {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.625rem 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  max-height: 4.25rem;
+  overflow: hidden;
+}
+
+.detail strong {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--gold);
+}
+
+.detail-size {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.detail-text {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  color: var(--ink-quiet);
+}
+
+.bar.in-catalogue {
+  box-shadow: none;
+}
+
+.bar.in-catalogue .slot {
+  cursor: pointer;
+}
+
+.packs::-webkit-scrollbar,
+.grid-scroller::-webkit-scrollbar {
+  width: 0.625rem;
+}
+
+.packs::-webkit-scrollbar-thumb,
+.grid-scroller::-webkit-scrollbar-thumb {
+  border-radius: 0.3125rem;
+  background: rgba(224, 183, 96, 0.35);
+}

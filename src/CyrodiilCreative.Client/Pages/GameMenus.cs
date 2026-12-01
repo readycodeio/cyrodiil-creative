@@ -1,0 +1,25 @@
+using OblivionMp.ChatMod;
+using ReadyM.SDK.Attributes;
+
+namespace CyrodiilCreative.Client.Pages;
+
+// Whether something other than the world has the player's mouse and keys. The game draws its mouse cursor exactly
+// while one of its own menus is up (the inventory, the map, a dialogue), and tells a mod nothing else about them: it
+// hands the cursor to every page each tick, so the mode's page, which is always there, says when it comes and goes.
+// The page's own catalogue shows a cursor too, which is the page's and not a menu of the game. The chat's line takes
+// the keyboard alone, with no cursor, so the chat is asked: nothing else tells a mod that a text field has the keys
+// (IInput.CanApplyInput is true for as long as the game runs).
+[Service]
+internal sealed partial class GameMenus(IChat chat)
+{
+    private bool _cursorShown;
+
+    // The mode's page holds the mouse and keys (its catalogue is open).
+    public bool IsPageHolding { get; set; }
+
+    public bool IsGameMenuOpen => _cursorShown && !IsPageHolding;
+
+    public bool IsAnyOpen => _cursorShown || IsPageHolding || chat.IsOpen;
+
+    public void ReportCursor(bool shown) => _cursorShown = shown;
+}

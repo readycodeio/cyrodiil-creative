@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>CyrodiilCreative.Client</RootNamespace>
+        <!-- The chat package asks for the released SDK 1.2.0, and .sdk/ holds a build of the rp-framework branch, which
+             NuGet counts as older. The SDK of .sdk/ is the one used. -->
+        <NoWarn>$(NoWarn);NU1605</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ReadyM.SDK.Oblivion.Client" />
+        <!-- The chat mod ships its own DLLs: pack.ps1 leaves them out of this one. -->
+        <PackageReference Include="ReadyM.Oblivion.Chat.Client" />
+        <ProjectReference Include="..\CyrodiilCreative.Common\CyrodiilCreative.Common.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="CyrodiilCreative.Tests" />
+    </ItemGroup>
+
+</Project>

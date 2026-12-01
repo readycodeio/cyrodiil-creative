@@ -1,0 +1,21 @@
+<Project>
+  <ItemGroup>
+    <!-- One version for the three SDK packages: the one in .sdk/ (Directory.Build.props). -->
+    <PackageVersion Include="ReadyM.SDK.Oblivion.Common" Version="$(OblivionSdkVersion)" />
+    <PackageVersion Include="ReadyM.SDK.Oblivion.Client" Version="$(OblivionSdkVersion)" />
+    <PackageVersion Include="ReadyM.SDK.Oblivion.Server" Version="$(OblivionSdkVersion)" />
+
+    <!-- The platform's chat mod, as a client mod sees it (IChat): building keeps its hands off the keys while the chat's
+         line has the keyboard. -->
+    <PackageVersion Include="ReadyM.Oblivion.Chat.Client" Version="1.2.0" />
+
+    <!-- The islands' store. The version the relay server's own admin panel uses, so one copy serves both. -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.8" />
+    <!-- Named here to lift the SQLite build that Microsoft.Data.Sqlite 10.0.8 asks for (2.1.11) past GHSA-2m69-gcr7-jv3q. -->
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+{
+  "uniqueId": "CyrodiilCreative",
+  "version": "0.1.0",
+  "name": "Cyrodiil Creative",
+  "author": "ReadyM",
+  "description": "Creative building: every player gets an island of their own and builds on it with the game's own pieces.",
+  "dependencies": [
+    {
+      "uniqueId": "OblivionMP.SDK",
+      "minimumVersion": "1.0.0"
+    },
+    {
+      "uniqueId": "OblivionMP.Chat",
+      "minimumVersion": "1.2.0"
+    }
+  ]
+}

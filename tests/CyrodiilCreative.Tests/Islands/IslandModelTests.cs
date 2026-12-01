@@ -1,0 +1,464 @@
+using System.Numerics;
+using CyrodiilCreative.Client.Islands;
+using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Common.Pieces;
+using CyrodiilCreative.Tests.Fakes;
+
+namespace CyrodiilCreative.Tests.Islands;
+
+public sealed class IslandModelTests
+{
+    private const long IslandId = 7;
+    private const int MostPieces = 2_000;
+    private const string Wall = "StoneWall01";
+    private const string WallAsset = "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01";
+    private const string Chair = "Chair01";
+    private const string ChairAsset = "/Game/Forms/worldobjects/furniture/Chair01.Chair01";
+    private const string Wheat = "WheatPlant";
+    private const string WheatAsset = "/Game/Forms/worldobjects/flora/WheatPlant.WheatPlant";
+    private const string Fire = "fire.campfire";
+    private const string FireAsset = "/Game/Art/FX/Environment/NS_Static_Campfire_01.NS_Static_Campfire_01";
+
+    private static readonly IslandFrame Frame = new(new Vector3(-294_400f, 68_200f, 250f), new IslandShape(12_800f, 12_800f, 1_600f));
+
+    private readonly FakeLocalProps _props = new();
+
+    private readonly RecordingLink _link = new();
+
+    private readonly IslandModel _model;
+
+    public IslandModelTests()
+    {
+        var catalogue = new PieceCatalogue([
+            new PieceEntry(Wall, WallAsset),
+            new PieceEntry(Chair, ChairAsset),
+            new PieceEntry(Wheat, WheatAsset, Collides: false),
+            new PieceEntry(Fire, FireAsset, Collides: false, Light: new PieceLight(255, 150, 60, 900f)),
+        ]);
+        _model = new IslandModel(_props, catalogue, _link);
+    }
+
+    private static PieceSpot At(float x, float yaw = 0f, float scale = 1f) => new(new Vector3(x, 0f, 0f), new Vector3(0f, yaw, 0f), scale);
+
+    // The server sends the island whole, and the game stands all that waits.
+    private void Arrive(params (long Id, string Key, PieceSpot Spot)[] pieces)
+    {
+        _model.Begin(IslandId, Frame, MostPieces, mayBuild: true);
+        _model.AddArriving(IslandId, pieces.Select(piece => piece.Id).ToArray(), pieces.Select(piece => piece.Key).ToArray(),
+            pieces.Select(piece => piece.Spot).ToArray());
+        _model.End(IslandId);
+        _model.StandWaiting(int.MaxValue);
+    }
+
+    [Fact]
+    public void A_new_piece_blocks_the_way_or_not_as_the_catalogue_says_of_its_kind()
+    {
+        Arrive();
+
+        _model.Place(Wall, At(0f));
+        _model.Place(Wheat, At(200f));
+
+        var wall = _props.Standing.Single(prop => prop.Value.Asset == WallAsset).Key;
+        var wheat = _props.Standing.Single(prop => prop.Value.Asset == WheatAsset).Key;
+        Assert.True(_props.Collides[wall]);
+        Assert.False(_props.Collides[wheat]);
+        // The server is told, so every other game stands it the same way
+        Assert.Equal([1f, 0f], _link.Placed.Select(sent => sent.Numbers[PieceWire.NumbersPerPiece - 1]));
+    }
+
+    [Fact]
+    public void A_piece_stood_anew_when_it_stops_blocking_the_way()
+    {
+        Arrive((1, Wall, At(100f)));
+        var before = _props.Placements;
+
+        _model.OnMoved(IslandId, [1], [At(100f) with { Collides = false }]);
+
+        var wall = _props.Standing.Single(prop => prop.Value.Asset == WallAsset).Key;
+        Assert.False(_props.Collides[wall]);
+        Assert.Equal(before + 1, _props.Placements);
+    }
+
+    [Fact]
+    public void Pieces_moved_together_are_one_change_which_the_server_can_refuse_whole()
+    {
+        Arrive((1, Wall, At(100f)), (2, Chair, At(500f)), (3, Wall, At(900f)));
+
+        // The third stands as asked already: it is left out
+        Assert.True(_model.MoveMany([1, 2, 3], [At(150f), At(550f), At(900f)]));
+
+        var sent = Assert.Single(_link.Moved);
+        Assert.Equal([1L, 2L], sent.Ids);
+        Assert.Equal(2 * PieceWire.NumbersPerPiece, sent.Numbers.Length);
+        Assert.Contains(_props.StandingAs(WallAsset), wall => wall.Position == Frame.Origin + new Vector3(150f, 0f, 0f));
+
+        Assert.True(_model.OnRefused(sent.Tag));
+        Assert.Contains(_props.StandingAs(WallAsset), wall => wall.Position == Frame.Origin + new Vector3(100f, 0f, 0f));
+        Assert.Equal(Frame.Origin + new Vector3(500f, 0f, 0f), Assert.Single(_props.StandingAs(ChairAsset)).Position);
+        Assert.False(_model.MoveMany([1], [At(100f)]));
+    }
+
+    [Fact]
+    public void Copies_stood_together_take_the_servers_ids_and_say_so()
+    {
+        Arrive((1, Wall, At(100f)));
+        var renamed = new List<(long Was, long Now)>();
+        _model.Renamed += (was, now) => renamed.Add((was, now));
+
+        var copies = _model.PlaceMany([Wall, Wheat], [At(300f), At(400f) with { Collides = false }]);
+
+        Assert.Equal(2, copies.Count);
+        Assert.All(copies, id => Assert.True(id < 0));
+        var sent = Assert.Single(_link.Placed);
+        Assert.Equal([Wall, Wheat], sent.Keys);
+
+        _model.OnPlaced(IslandId, sent.Tag, [10, 11], [Wall, Wheat], [At(300f), At(400f) with { Collides = false }]);
+
+        Assert.Equal([(copies[0], 10L), (copies[1], 11L)], renamed);
+        Assert.True(_model.TryFind(10, out _));
+        Assert.False(_model.TryFind(copies[0], out _));
+        Assert.Empty(_model.PlaceMany(["NoSuchPiece"], [At(0f)]));
+    }
+
+    [Fact]
+    public void Pieces_taken_away_together_come_back_together_when_the_server_refuses()
+    {
+        Arrive((1, Wall, At(100f)), (2, Chair, At(500f)));
+
+        Assert.True(_model.RemoveMany([1, 2, 99]));
+
+        Assert.Equal(0, _model.Count);
+        var sent = Assert.Single(_link.Removed);
+        Assert.Equal([1L, 2L], sent.Ids);
+
+        _model.OnRefused(sent.Tag);
+        Assert.Equal(2, _model.Count);
+        Assert.Single(_props.StandingAs(WallAsset));
+        Assert.Single(_props.StandingAs(ChairAsset));
+    }
+
+    [Fact]
+    public void A_piece_shown_elsewhere_for_a_drag_is_still_where_the_island_has_it()
+    {
+        Arrive((1, Wall, At(100f)));
+
+        _model.Preview(1, At(700f, yaw: 30f));
+        Assert.Equal(Frame.Origin + new Vector3(700f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+        Assert.True(_model.TryFind(1, out var piece));
+        Assert.Equal(At(100f), piece.Spot);
+        Assert.Empty(_link.Moved);
+
+        _model.Unpreview(1);
+        Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+    }
+
+    [Fact]
+    public void A_piece_lifted_comes_down_and_stands_again_put_back_or_moved()
+    {
+        Arrive((1, Wall, At(100f)), (2, Chair, At(500f)));
+
+        Assert.True(_model.Lift(1));
+        Assert.Empty(_props.StandingAs(WallAsset));
+        Assert.Equal(2, _model.Count);
+
+        _model.PutBack(1);
+        Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+        Assert.Empty(_link.Moved);
+
+        Assert.True(_model.Lift(1));
+        Assert.True(_model.Move(1, At(900f, yaw: 45f)));
+        var wall = Assert.Single(_props.StandingAs(WallAsset));
+        Assert.Equal(Frame.Origin + new Vector3(900f, 0f, 0f), wall.Position);
+        Assert.Equal([1L], Assert.Single(_link.Moved).Ids);
+    }
+
+    [Fact]
+    public void A_piece_the_server_has_not_named_yet_cannot_be_lifted()
+    {
+        Arrive();
+        var own = _model.Place(Wall, At(0f));
+
+        Assert.False(_model.Lift(own!.Value));
+        Assert.Single(_props.StandingAs(WallAsset));
+    }
+
+    [Fact]
+    public void A_fire_is_found_by_the_line_that_passes_near_its_flames()
+    {
+        Arrive((1, Fire, At(1000f) with { Collides = false }), (2, Fire, At(3000f) with { Collides = false }), (3, Wall, At(2000f)));
+        var eye = Frame.Origin + new Vector3(0f, 0f, 30f);
+
+        Assert.True(_model.TryFindOnLine(eye, Vector3.UnitX, 8000f, out var first));
+        Assert.Equal(1, first.Id);
+        // Nothing nearer than the first fire, and nothing off the line
+        Assert.False(_model.TryFindOnLine(eye, Vector3.UnitX, 900f, out _));
+        Assert.False(_model.TryFindOnLine(eye, Vector3.UnitY, 8000f, out _));
+        Assert.False(_model.TryFindOnLine(eye + new Vector3(0f, 200f, 0f), Vector3.UnitX, 8000f, out _));
+    }
+
+    [Fact]
+    public void A_fire_brings_its_light_which_moves_and_goes_with_it()
+    {
+        Arrive((1, Fire, At(100f) with { Collides = false }));
+
+        var light = Assert.Single(_props.Lights.Values);
+        Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 40f), light.Position);
+        Assert.Equal((255, 150, 60, 900f), (light.Red, light.Green, light.Blue, light.Radius));
+
+        _model.OnMoved(IslandId, [1], [At(300f) with { Collides = false }]);
+        Assert.Equal(Frame.Origin + new Vector3(300f, 0f, 40f), Assert.Single(_props.Lights.Values).Position);
+
+        _model.OnRemoved(IslandId, [1]);
+        Assert.Empty(_props.Lights);
+        Assert.Empty(_props.StandingAs(FireAsset));
+    }
+
+    [Fact]
+    public void The_island_arrives_as_a_slab_and_its_pieces_stood_in_the_world()
+    {
+        Arrive((1, Wall, At(100f, yaw: 90f, scale: 2f)));
+
+        var slab = Assert.Single(_props.StandingAs(IslandShape.SlabAsset));
+        Assert.Equal(Frame.Origin + new Vector3(0f, 0f, -6_400f), slab.Position);
+        Assert.Equal(128f, slab.Scale);
+
+        var wall = Assert.Single(_props.StandingAs(WallAsset));
+        Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 0f), wall.Position);
+        Assert.Equal(new Vector3(0f, 90f, 0f), wall.Rotation);
+        Assert.Equal(2f, wall.Scale);
+        Assert.True(_model.IsComplete);
+        Assert.True(_model.MayBuild);
+    }
+
+    [Fact]
+    public void A_big_island_is_stood_a_few_pieces_at_a_time()
+    {
+        _model.Begin(IslandId, Frame, MostPieces, mayBuild: true);
+        var ids = Enumerable.Range(1, 100).Select(id => (long)id).ToArray();
+        _model.AddArriving(IslandId, ids, ids.Select(_ => Wall).ToArray(), ids.Select(id => At(id * 10f)).ToArray());
+        _model.End(IslandId);
+
+        Assert.Empty(_props.StandingAs(WallAsset));
+        _model.StandWaiting(40);
+
+        Assert.Equal(40, _props.StandingAs(WallAsset).Count());
+        Assert.Equal(60, _model.WaitingToStand);
+        Assert.Equal(100, _model.Count);
+    }
+
+    [Fact]
+    public void After_a_load_what_still_stands_is_left_alone_and_only_the_difference_changes()
+    {
+        Arrive((1, Wall, At(0f)), (2, Wall, At(100f)), (3, Chair, At(200f)));
+        var placedBefore = _props.Placements;
+
+        // Piece 2 moved and piece 3 went while the game was loading; piece 4 is new
+        Arrive((1, Wall, At(0f)), (2, Wall, At(150f)), (4, Chair, At(400f)));
+
+        Assert.Equal(placedBefore + 1, _props.Placements);
+        Assert.Equal([Frame.Origin + new Vector3(0f, 0f, 0f), Frame.Origin + new Vector3(150f, 0f, 0f)],
+            _props.StandingAs(WallAsset).Select(prop => prop.Position).OrderBy(position => position.X));
+        Assert.Equal(Frame.Origin + new Vector3(400f, 0f, 0f), Assert.Single(_props.StandingAs(ChairAsset)).Position);
+        Assert.Single(_props.StandingAs(IslandShape.SlabAsset));
+    }
+
+    [Fact]
+    public void An_island_somewhere_else_in_the_world_is_stood_anew()
+    {
+        Arrive((1, Wall, At(0f)));
+        var elsewhere = Frame with { Origin = Frame.Origin + new Vector3(-25_000f, 0f, 0f) };
+
+        _model.Begin(IslandId, elsewhere, MostPieces, mayBuild: true);
+        _model.AddArriving(IslandId, [1], [Wall], [At(0f)]);
+        _model.End(IslandId);
+        _model.StandWaiting(int.MaxValue);
+
+        Assert.Equal(elsewhere.Origin, Assert.Single(_props.StandingAs(WallAsset)).Position);
+        Assert.Equal(elsewhere.Origin + new Vector3(0f, 0f, -6_400f), Assert.Single(_props.StandingAs(IslandShape.SlabAsset)).Position);
+    }
+
+    [Fact]
+    public void A_piece_the_builder_places_stands_at_once_and_takes_the_servers_id_when_it_answers()
+    {
+        Arrive();
+
+        var own = _model.Place(Wall, At(300f));
+
+        Assert.NotNull(own);
+        Assert.True(own < 0);
+        Assert.Single(_props.StandingAs(WallAsset));
+        var asked = Assert.Single(_link.Placed);
+        Assert.Equal([Wall], asked.Keys);
+
+        _model.OnPlaced(IslandId, asked.Tag, [42], [Wall], [At(300f)]);
+
+        Assert.False(_model.TryFind(own.Value, out _));
+        Assert.True(_model.TryFind(42, out var named));
+        // The mesh that stood ahead of the answer is the one that stands: nothing was stood twice
+        Assert.Single(_props.StandingAs(WallAsset));
+        Assert.True(_model.TryFind(named.Handle!.Value, out var byHandle));
+        Assert.Equal(42, byHandle.Id);
+        Assert.Equal(1, _model.Count);
+    }
+
+    [Fact]
+    public void A_placed_piece_stands_as_the_server_says_where_the_two_differ()
+    {
+        Arrive();
+        _model.Place(Wall, At(300f, yaw: 450f));
+
+        _model.OnPlaced(IslandId, _link.Placed.Single().Tag, [42], [Wall], [At(300f, yaw: 90f)]);
+
+        Assert.Equal(new Vector3(0f, 90f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Rotation);
+    }
+
+    [Fact]
+    public void A_placement_the_server_refuses_is_taken_back()
+    {
+        Arrive();
+        _model.Place(Wall, At(300f));
+
+        Assert.True(_model.OnRefused(_link.Placed.Single().Tag));
+
+        Assert.Empty(_props.StandingAs(WallAsset));
+        Assert.Equal(0, _model.Count);
+    }
+
+    [Fact]
+    public void A_piece_removed_before_the_server_named_it_is_removed_as_soon_as_it_has()
+    {
+        Arrive();
+        var own = _model.Place(Wall, At(300f))!.Value;
+
+        Assert.True(_model.Remove(own));
+        Assert.Empty(_props.StandingAs(WallAsset));
+        Assert.Empty(_link.Removed);
+
+        _model.OnPlaced(IslandId, _link.Placed.Single().Tag, [42], [Wall], [At(300f)]);
+
+        Assert.Equal([42], Assert.Single(_link.Removed).Ids);
+        Assert.Empty(_props.StandingAs(WallAsset));
+        Assert.Equal(0, _model.Count);
+    }
+
+    [Fact]
+    public void A_removal_shows_at_once_and_a_refused_one_stands_the_piece_again()
+    {
+        Arrive((1, Wall, At(0f, yaw: 30f, scale: 1.5f)));
+
+        Assert.True(_model.Remove(1));
+        Assert.Empty(_props.StandingAs(WallAsset));
+        var asked = Assert.Single(_link.Removed);
+
+        Assert.True(_model.OnRefused(asked.Tag));
+
+        var back = Assert.Single(_props.StandingAs(WallAsset));
+        Assert.Equal(new Vector3(0f, 30f, 0f), back.Rotation);
+        Assert.Equal(1.5f, back.Scale);
+        Assert.True(_model.TryFind(1, out _));
+    }
+
+    [Fact]
+    public void A_removal_the_server_made_cannot_be_taken_back_by_a_late_refusal()
+    {
+        Arrive((1, Wall, At(0f)));
+        _model.Remove(1);
+        var tag = _link.Removed.Single().Tag;
+
+        _model.OnRemoved(IslandId, [1]);
+
+        Assert.False(_model.OnRefused(tag));
+        Assert.Empty(_props.StandingAs(WallAsset));
+    }
+
+    [Fact]
+    public void A_move_keeps_the_mesh_and_a_new_size_stands_it_anew()
+    {
+        Arrive((1, Wall, At(0f)));
+        var placedBefore = _props.Placements;
+
+        Assert.True(_model.Move(1, At(500f, yaw: 45f)));
+        Assert.Equal(placedBefore, _props.Placements);
+        Assert.Equal(Frame.Origin + new Vector3(500f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+
+        Assert.True(_model.Move(1, At(500f, yaw: 45f, scale: 3f)));
+        Assert.Equal(placedBefore + 1, _props.Placements);
+        Assert.Equal(3f, Assert.Single(_props.StandingAs(WallAsset)).Scale);
+        Assert.Equal(2, _link.Moved.Count);
+    }
+
+    [Fact]
+    public void A_refused_move_puts_the_piece_back_where_it_stood()
+    {
+        Arrive((1, Wall, At(0f)));
+        _model.Move(1, At(500f));
+
+        Assert.True(_model.OnRefused(_link.Moved.Single().Tag));
+
+        Assert.Equal(Frame.Origin, Assert.Single(_props.StandingAs(WallAsset)).Position);
+    }
+
+    [Fact]
+    public void What_others_change_on_the_island_shows_here()
+    {
+        Arrive((1, Wall, At(0f)));
+
+        _model.OnPlaced(IslandId, tag: 0, [2], [Chair], [At(100f)]);
+        _model.StandWaiting(int.MaxValue);
+        _model.OnMoved(IslandId, [1], [At(900f)]);
+        Assert.Single(_props.StandingAs(ChairAsset));
+        Assert.Equal(Frame.Origin + new Vector3(900f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+
+        _model.OnRemoved(IslandId, [1, 2]);
+        Assert.Empty(_props.StandingAs(WallAsset));
+        Assert.Empty(_props.StandingAs(ChairAsset));
+    }
+
+    [Fact]
+    public void A_change_of_another_island_is_not_shown()
+    {
+        Arrive();
+
+        _model.OnPlaced(IslandId + 1, tag: 0, [2], [Chair], [At(100f)]);
+        _model.StandWaiting(int.MaxValue);
+
+        Assert.Empty(_props.StandingAs(ChairAsset));
+    }
+
+    [Fact]
+    public void A_piece_the_catalogue_does_not_list_is_not_placed_and_one_that_arrives_stands_as_nothing()
+    {
+        Arrive((1, "GoneFromTheCatalogue", At(0f)));
+
+        Assert.Null(_model.Place("NoSuchThing", At(0f)));
+        Assert.Empty(_link.Placed);
+        // The island still counts it: the server holds it, and a later catalogue may know it again
+        Assert.Equal(1, _model.Count);
+        Assert.Single(_props.Standing);
+    }
+
+    [Fact]
+    public void The_ground_stands_once_the_game_gives_the_slab_its_collision()
+    {
+        _props.SolidsStand = false;
+        Arrive();
+        Assert.False(_model.GroundStands);
+
+        _props.SolidsStand = true;
+
+        Assert.True(_model.GroundStands);
+    }
+
+    [Fact]
+    public void Leaving_takes_everything_down()
+    {
+        Arrive((1, Wall, At(0f)));
+        _model.Place(Chair, At(100f));
+
+        _model.Clear();
+
+        Assert.Empty(_props.Standing);
+        Assert.Equal(0, _model.Count);
+        Assert.Null(_model.Frame);
+    }
+}

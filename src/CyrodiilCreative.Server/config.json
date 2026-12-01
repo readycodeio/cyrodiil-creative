@@ -1,0 +1,36 @@
+{
+  "database": {
+    // The SQLite file the islands are kept in. Not absolute: from the server's own folder. Outside the mod's folder,
+    // which a deploy replaces.
+    "path": "creative/islands.sqlite"
+  },
+
+  "island": {
+    // The area every island stands in. The platform cannot move a player to another area, so a player who joins
+    // somewhere else (inside a house, in a city) has to walk out into this one first.
+    "area": "L_Tamriel",
+
+    // The middle of the top of every island's slab, in the server's centimetres: over the Abecean Sea south-west of
+    // Anvil, a little above the water. Each island in use stands in a world of its own, so all stand in this place.
+    "originX": -294400,
+    "originY": 68200,
+    "originZ": 250,
+
+    // The slab's side, how high over it pieces may stand, and how deep under its top.
+    "side": 12800,
+    "height": 12800,
+    "depth": 1600,
+
+    "mostPieces": 2000,
+
+    // How high over the middle of the slab a player arrives, flying.
+    "arrivalHeight": 400
+  },
+
+  // Nobody takes harm.
+  "noHarm": true,
+
+  // A flying player's character is drawn by nobody, their own game included: the game swings an arm at every click of
+  // the mouse, and a hidden character shows none of it. Walking, the character shows again.
+  "hideFlyers": true
+}

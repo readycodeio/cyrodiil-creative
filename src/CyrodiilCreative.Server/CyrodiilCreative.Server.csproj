@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>CyrodiilCreative.Server</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ReadyM.SDK.Oblivion.Server" />
+        <PackageReference Include="Microsoft.Data.Sqlite" />
+        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+        <ProjectReference Include="..\CyrodiilCreative.Common\CyrodiilCreative.Common.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="config.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="CyrodiilCreative.Tests" />
+    </ItemGroup>
+
+</Project>
