@@ -7,14 +7,11 @@ using ReadyM.SDK.Attributes;
 
 namespace CyrodiilCreative.Client.Islands;
 
-// The island in this game: asks the server for it after every new pawn, hands what the server says to the model, stands
-// the pieces that wait a few a frame, and tells the server once the ground stands so the player may walk.
+// The island in this game: asks the server for it after every new pawn, hands what the server says to the model, and
+// tells the server once the ground stands so the player may walk.
 [Service]
 internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, RpcHandlers rpc, ILogger logger) : IBuildLink
 {
-    // How many waiting pieces are stood a frame: an island of two thousand is up within a second at 60 frames a second.
-    private const int StoodPerFrame = 40;
-
     // The game stands solid props again 5 seconds after a new pawn, and one that stood sooner blocks nothing: the
     // ground is not said to stand before that, with a second to spare.
     private const float GroundSettleSeconds = 6f;
@@ -24,6 +21,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     private IslandModel? _model;
 
+    private PieceMeasures? _measures;
+
     // The pawn (PawnWatch.Number) the server was last asked for, and the one whose ground was reported.
     private int _askedFor;
     private int _groundReportedFor;
@@ -31,7 +30,9 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     public PieceCatalogue Catalogue { get; } = PieceCatalogue.LoadShipped();
 
-    public IslandModel Model => _model ??= new IslandModel(props, Catalogue, this);
+    public PieceMeasures Measures => _measures ??= new PieceMeasures(props, Catalogue);
+
+    public IslandModel Model => _model ??= new IslandModel(props, Catalogue, Measures, this);
 
     // The server refused a change, or the island cannot be reached from where the character is.
     public event Action<BuildRefusal>? Refused;
@@ -52,7 +53,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandOutOfReach += () => OutOfReach?.Invoke();
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
-        rpc.PiecesRemoved += (island, ids) => Model.OnRemoved(island, ids);
+        rpc.PiecesRemoved += (island, tag, ids) => Model.OnRemoved(island, tag, ids ?? []);
         rpc.BuildRefused += OnRefused;
     }
 
@@ -75,7 +76,6 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
             Ask();
         }
 
-        Model.StandWaiting(StoodPerFrame);
         if (_groundReportedFor != pawn.Number && Model.IsComplete && pawn.HasSettled(GroundSettleSeconds) && Model.GroundStands)
         {
             _groundReportedFor = pawn.Number;
@@ -112,10 +112,10 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
             Model.OnPlaced(island, tag, ids, keys, spots);
     }
 
-    private void OnMoved(long island, long[] ids, float[] numbers)
+    private void OnMoved(long island, int tag, long[] ids, float[] numbers)
     {
         if (TryRead(ids, null, numbers, out var spots))
-            Model.OnMoved(island, ids, spots);
+            Model.OnMoved(island, tag, ids ?? [], spots);
     }
 
     private void OnRefused(int tag, string reason)
@@ -130,13 +130,15 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         Refused?.Invoke(refusal);
     }
 
-    private bool TryRead(long[] ids, string[]? keys, float[] numbers, out PieceSpot[] spots)
+    // The platform hands over an array sent empty as none at all.
+    private bool TryRead(long[]? ids, string[]? keys, float[]? numbers, out PieceSpot[] spots)
     {
-        if ((keys is null || keys.Length == ids.Length) && PieceWire.TryRead(numbers, ids.Length, out spots))
+        var count = ids?.Length ?? 0;
+        if ((keys is null || keys.Length == count) && PieceWire.TryRead(numbers, count, out spots))
             return true;
 
         logger.LogError("[CyrodiilCreative] The server sent {Ids} pieces with {Keys} keys and {Numbers} numbers, which is not {PerPiece} numbers a piece.",
-            ids.Length, keys?.Length ?? ids.Length, numbers.Length, PieceWire.NumbersPerPiece);
+            count, keys?.Length ?? count, numbers?.Length ?? 0, PieceWire.NumbersPerPiece);
         spots = [];
         return false;
     }

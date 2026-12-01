@@ -284,7 +284,6 @@ internal sealed partial class BuildOverlay(
             json.WriteString("held", tool.Held);
             json.WriteNumber("count", model.Count);
             json.WriteNumber("most", model.MostPieces);
-            json.WriteNumber("waiting", model.WaitingToStand);
             json.WriteNumber("grid", tool.StepsPerTile);
             json.WriteString("axis", tool.Axis.ToString());
             json.WriteNumber("scale", MathF.Round(tool.Scale, 2));

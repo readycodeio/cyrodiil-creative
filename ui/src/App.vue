@@ -23,7 +23,6 @@ const hud = reactive({
   held: "",
   count: 0,
   most: 0,
-  waiting: 0,
   grid: 1,
   axis: "Yaw",
   scale: 1,

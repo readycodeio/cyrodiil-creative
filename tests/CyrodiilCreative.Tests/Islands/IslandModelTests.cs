@@ -35,19 +35,18 @@ public sealed class IslandModelTests
             new PieceEntry(Wheat, WheatAsset, Collides: false),
             new PieceEntry(Fire, FireAsset, Collides: false, Light: new PieceLight(255, 150, 60, 900f)),
         ]);
-        _model = new IslandModel(_props, catalogue, _link);
+        _model = new IslandModel(_props, catalogue, new PieceMeasures(_props, catalogue), _link);
     }
 
     private static PieceSpot At(float x, float yaw = 0f, float scale = 1f) => new(new Vector3(x, 0f, 0f), new Vector3(0f, yaw, 0f), scale);
 
-    // The server sends the island whole, and the game stands all that waits.
+    // The server sends the island whole.
     private void Arrive(params (long Id, string Key, PieceSpot Spot)[] pieces)
     {
         _model.Begin(IslandId, Frame, MostPieces, mayBuild: true);
         _model.AddArriving(IslandId, pieces.Select(piece => piece.Id).ToArray(), pieces.Select(piece => piece.Key).ToArray(),
             pieces.Select(piece => piece.Spot).ToArray());
         _model.End(IslandId);
-        _model.StandWaiting(int.MaxValue);
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public sealed class IslandModelTests
         Arrive((1, Wall, At(100f)));
         var before = _props.Placements;
 
-        _model.OnMoved(IslandId, [1], [At(100f) with { Collides = false }]);
+        _model.OnMoved(IslandId, tag: 0, [1], [At(100f) with { Collides = false }]);
 
         var wall = _props.Standing.Single(prop => prop.Value.Asset == WallAsset).Key;
         Assert.False(_props.Collides[wall]);
@@ -183,6 +182,35 @@ public sealed class IslandModelTests
     }
 
     [Fact]
+    public void A_piece_walked_through_is_found_by_the_line_through_its_box_as_it_is_turned()
+    {
+        _props.Bounds[WheatAsset] = new(new Vector3(-100f, -10f, 0f), new Vector3(100f, 10f, 150f));
+        Arrive((1, Wheat, At(1000f, yaw: 90f) with { Collides = false }), (2, Wall, At(2000f)));
+        var eye = Frame.Origin + new Vector3(0f, 0f, 50f);
+
+        // Turned a quarter, the box is 20 deep along the line and 200 wide across it.
+        Assert.True(_model.TryFindOnLine(eye, Vector3.UnitX, 8000f, out var found));
+        Assert.Equal(1, found.Id);
+        Assert.True(_model.TryFindOnLine(eye + new Vector3(0f, 90f, 0f), Vector3.UnitX, 8000f, out _));
+        Assert.False(_model.TryFindOnLine(eye + new Vector3(0f, 110f, 0f), Vector3.UnitX, 8000f, out _));
+        Assert.False(_model.TryFindOnLine(eye, Vector3.UnitX, 980f, out _));
+        Assert.False(_model.TryFindOnLine(eye + new Vector3(0f, 0f, 200f), Vector3.UnitX, 8000f, out _));
+    }
+
+    [Fact]
+    public void A_mesh_is_measured_once_whatever_its_size()
+    {
+        _props.Bounds[WheatAsset] = new(new Vector3(-100f, -10f, 0f), new Vector3(100f, 10f, 150f));
+        Arrive((1, Wheat, At(1000f) with { Collides = false }), (2, Wheat, At(3000f, scale: 2f) with { Collides = false }));
+        var eye = Frame.Origin + new Vector3(0f, 0f, 50f);
+
+        _model.TryFindOnLine(eye, Vector3.UnitX, 8000f, out _);
+        _model.TryFindOnLine(eye, Vector3.UnitX, 8000f, out _);
+
+        Assert.Equal(1, _props.Measurements);
+    }
+
+    [Fact]
     public void A_fire_is_found_by_the_line_that_passes_near_its_flames()
     {
         Arrive((1, Fire, At(1000f) with { Collides = false }), (2, Fire, At(3000f) with { Collides = false }), (3, Wall, At(2000f)));
@@ -205,10 +233,10 @@ public sealed class IslandModelTests
         Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 40f), light.Position);
         Assert.Equal((255, 150, 60, 900f), (light.Red, light.Green, light.Blue, light.Radius));
 
-        _model.OnMoved(IslandId, [1], [At(300f) with { Collides = false }]);
+        _model.OnMoved(IslandId, tag: 0, [1], [At(300f) with { Collides = false }]);
         Assert.Equal(Frame.Origin + new Vector3(300f, 0f, 40f), Assert.Single(_props.Lights.Values).Position);
 
-        _model.OnRemoved(IslandId, [1]);
+        _model.OnRemoved(IslandId, tag: 0, [1]);
         Assert.Empty(_props.Lights);
         Assert.Empty(_props.StandingAs(FireAsset));
     }
@@ -228,22 +256,6 @@ public sealed class IslandModelTests
         Assert.Equal(2f, wall.Scale);
         Assert.True(_model.IsComplete);
         Assert.True(_model.MayBuild);
-    }
-
-    [Fact]
-    public void A_big_island_is_stood_a_few_pieces_at_a_time()
-    {
-        _model.Begin(IslandId, Frame, MostPieces, mayBuild: true);
-        var ids = Enumerable.Range(1, 100).Select(id => (long)id).ToArray();
-        _model.AddArriving(IslandId, ids, ids.Select(_ => Wall).ToArray(), ids.Select(id => At(id * 10f)).ToArray());
-        _model.End(IslandId);
-
-        Assert.Empty(_props.StandingAs(WallAsset));
-        _model.StandWaiting(40);
-
-        Assert.Equal(40, _props.StandingAs(WallAsset).Count());
-        Assert.Equal(60, _model.WaitingToStand);
-        Assert.Equal(100, _model.Count);
     }
 
     [Fact]
@@ -271,7 +283,6 @@ public sealed class IslandModelTests
         _model.Begin(IslandId, elsewhere, MostPieces, mayBuild: true);
         _model.AddArriving(IslandId, [1], [Wall], [At(0f)]);
         _model.End(IslandId);
-        _model.StandWaiting(int.MaxValue);
 
         Assert.Equal(elsewhere.Origin, Assert.Single(_props.StandingAs(WallAsset)).Position);
         Assert.Equal(elsewhere.Origin + new Vector3(0f, 0f, -6_400f), Assert.Single(_props.StandingAs(IslandShape.SlabAsset)).Position);
@@ -342,6 +353,52 @@ public sealed class IslandModelTests
     }
 
     [Fact]
+    public void A_piece_moved_before_the_server_named_it_is_moved_there_as_soon_as_it_has()
+    {
+        Arrive();
+        var own = _model.Place(Wall, At(300f))!.Value;
+
+        Assert.True(_model.Move(own, At(500f)));
+        Assert.Equal(Frame.Origin + new Vector3(500f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+        Assert.Empty(_link.Moved);
+
+        _model.OnPlaced(IslandId, _link.Placed.Single().Tag, [42], [Wall], [At(300f)]);
+
+        Assert.Equal([42], Assert.Single(_link.Moved).Ids);
+        Assert.Equal(Frame.Origin + new Vector3(500f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+    }
+
+    [Fact]
+    public void The_answer_to_an_older_move_does_not_undo_a_newer_one()
+    {
+        Arrive((1, Wall, At(0f)));
+        _model.Move(1, At(100f));
+        _model.Move(1, At(200f));
+        var position = () => Assert.Single(_props.StandingAs(WallAsset)).Position;
+
+        _model.OnMoved(IslandId, _link.Moved[0].Tag, [1], [At(100f)]);
+        Assert.Equal(Frame.Origin + new Vector3(200f, 0f, 0f), position());
+
+        // The newer move is refused: the piece is where the server has it, not where it began.
+        _model.OnRefused(_link.Moved[1].Tag);
+        Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 0f), position());
+    }
+
+    [Fact]
+    public void A_listener_finds_a_renamed_piece_under_its_new_id()
+    {
+        Arrive();
+        var own = _model.Place(Wall, At(300f))!.Value;
+        var found = false;
+        _model.Renamed += (_, now) => found = _model.TryFind(now, out var piece) && piece.Handle is not null;
+
+        _model.OnPlaced(IslandId, _link.Placed.Single().Tag, [42], [Wall], [At(300f)]);
+
+        Assert.True(found);
+        Assert.False(_model.TryFind(own, out _));
+    }
+
+    [Fact]
     public void A_removal_shows_at_once_and_a_refused_one_stands_the_piece_again()
     {
         Arrive((1, Wall, At(0f, yaw: 30f, scale: 1.5f)));
@@ -365,7 +422,7 @@ public sealed class IslandModelTests
         _model.Remove(1);
         var tag = _link.Removed.Single().Tag;
 
-        _model.OnRemoved(IslandId, [1]);
+        _model.OnRemoved(IslandId, tag, [1]);
 
         Assert.False(_model.OnRefused(tag));
         Assert.Empty(_props.StandingAs(WallAsset));
@@ -404,12 +461,11 @@ public sealed class IslandModelTests
         Arrive((1, Wall, At(0f)));
 
         _model.OnPlaced(IslandId, tag: 0, [2], [Chair], [At(100f)]);
-        _model.StandWaiting(int.MaxValue);
-        _model.OnMoved(IslandId, [1], [At(900f)]);
+        _model.OnMoved(IslandId, tag: 0, [1], [At(900f)]);
         Assert.Single(_props.StandingAs(ChairAsset));
         Assert.Equal(Frame.Origin + new Vector3(900f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
 
-        _model.OnRemoved(IslandId, [1, 2]);
+        _model.OnRemoved(IslandId, tag: 0, [1, 2]);
         Assert.Empty(_props.StandingAs(WallAsset));
         Assert.Empty(_props.StandingAs(ChairAsset));
     }
@@ -420,7 +476,6 @@ public sealed class IslandModelTests
         Arrive();
 
         _model.OnPlaced(IslandId + 1, tag: 0, [2], [Chair], [At(100f)]);
-        _model.StandWaiting(int.MaxValue);
 
         Assert.Empty(_props.StandingAs(ChairAsset));
     }

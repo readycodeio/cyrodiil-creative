@@ -2,7 +2,7 @@
 //
 // From the game:
 //   Hud        the tool and the island as JSON: {building, onIsland, mayBuild, flying, groundStands, slot, held, count,
-//              most, waiting, grid, axis, scale, lift, locked, fits}
+//              most, grid, axis, scale, lift, locked, fits}
 //   Catalogue  true as the catalogue opens (the page then has the mouse and keys), false as it closes
 //   Toast      a short line for the builder, by its code (texts.js)
 //   Precise    the precise tool as JSON: {on, looking, dragging, picked, primary, collides, gizmo, along, grid, turn,

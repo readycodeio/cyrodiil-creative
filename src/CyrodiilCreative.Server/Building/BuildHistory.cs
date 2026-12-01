@@ -28,21 +28,21 @@ internal sealed class BuildHistory(int depth = BuildHistory.DefaultDepth)
 
     public bool TryPeekRedo(out BuildChange change) => _undone.TryPeek(out change!);
 
-    // The newest change was taken back: it can be made again.
-    public void MarkUndone()
+    // The newest change was taken back, as far as the island allowed: that much of it can be made again.
+    public void MarkUndone(BuildChange takenBack)
     {
-        if (_done.Last is not { } last)
+        if (_done.Last is null)
             return;
 
         _done.RemoveLast();
-        _undone.Push(last.Value);
+        _undone.Push(takenBack.Reverse());
     }
 
-    // The change last taken back was made again.
-    public void MarkRedone()
+    // The change last taken back was made again, as far as the island allowed: that much of it can be taken back.
+    public void MarkRedone(BuildChange madeAgain)
     {
-        if (_undone.TryPop(out var change))
-            Push(change);
+        if (_undone.TryPop(out _))
+            Push(madeAgain);
     }
 
     // The newest change can no longer be taken back (another builder undid its pieces): it goes, and the one before it

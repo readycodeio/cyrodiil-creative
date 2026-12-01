@@ -2,6 +2,7 @@ using System.Numerics;
 using CyrodiilCreative.Client.Islands;
 using CyrodiilCreative.Client.Pages;
 using CyrodiilCreative.Common.Building;
+using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using OblivionMP.SDK;
 using OblivionMP.SDK.Common.Props;
@@ -30,14 +31,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private const float OutlineThickness = 3f;
 
-    // Half the box drawn round a fire the crosshair is on, in centimetres, at scale 1.
-    private static readonly Vector3 FlameBox = new(35f, 35f, 40f);
-
     private static readonly BuildAxis[] Axes = [BuildAxis.Yaw, BuildAxis.Pitch, BuildAxis.Roll];
 
     private readonly string?[] _bar = new string?[Slots];
-
-    private readonly Dictionary<(string Asset, float Scale), PieceBox?> _boxes = [];
 
     private string? _held;
     private Vector3 _rotation;
@@ -94,11 +90,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     // The builder asked for something that cannot be: why.
     public event Action<BuildRefusal>? Refused;
-
-    // A piece was stood, or taken away, by the builder: for the page's and the game's answer to it.
-    public event Action? Placed;
-
-    public event Action? Removed;
 
     public void Toggle()
     {
@@ -177,7 +168,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Changed?.Invoke();
     }
 
-    // The next of yaw, pitch and roll for Turn. Held again on the last, the piece stands straight and whole again.
+    // The next of yaw, pitch and roll for Turn.
     public void NextAxis()
     {
         Axis = Axes[(Array.IndexOf(Axes, Axis) + 1) % Axes.Length];
@@ -238,7 +229,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
                 island.Model.PutBack(moved.Id);
 
             EndMove(moved);
-            Placed?.Invoke();
             return;
         }
 
@@ -247,7 +237,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         _last = new HeldPiece(key, spot.Rotation, spot.Scale);
         _lastSpot = spot;
-        Placed?.Invoke();
     }
 
     // The next piece of a row: the like of the last one stood, edge to edge with it along its own longer side, toward
@@ -255,7 +244,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     public void PlaceNext()
     {
         if (!CanAct || _moving is not null || _last is not { } piece || _lastSpot is not { } last || island.Model.Frame is not { } frame
-            || !island.Catalogue.TryFindAsset(piece.Key, out var asset) || Measure(asset, last.Scale) is not { } box)
+            || !island.Measures.TryMeasure(piece.Key, last.Scale, out var box))
         {
             return;
         }
@@ -264,20 +253,15 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         if (next.Position == last.Position)
             return;
 
-        var unfit = !frame.Shape.Contains(next.Position) ? BuildRefusal.OutsideIsland
-            : island.Model.Count >= island.Model.MostPieces ? BuildRefusal.IslandFull
-            : BuildRefusal.None;
+        var unfit = Judge(frame, next, added: 1);
         if (unfit != BuildRefusal.None)
         {
             Refused?.Invoke(unfit);
             return;
         }
 
-        if (island.Model.Place(piece.Key, next) is null)
-            return;
-
-        _lastSpot = next;
-        Placed?.Invoke();
+        if (island.Model.Place(piece.Key, next) is not null)
+            _lastSpot = next;
     }
 
     // The piece at the crosshair taken away. With a piece of the island in hand, that one put back instead.
@@ -296,8 +280,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         Unhover();
-        if (island.Model.Remove(piece.Id))
-            Removed?.Invoke();
+        island.Model.Remove(piece.Id);
     }
 
     // The piece at the crosshair into the hand as itself, to be stood somewhere else: the next press of the place key
@@ -364,13 +347,12 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         }
 
         Unhover();
-        var box = Measure(asset, _scale);
+        PieceBox? box = island.Measures.TryMeasure(key, _scale, out var measured) ? measured : null;
         HoldHeight(input.IsKeyDown(ModifierKeys.Alt));
         Vector3? hit = trace.Hit == ScreenHit.Nothing ? null : frame.ToLocal(trace.Location);
         var spot = BuildAim.Find(hit, frame.ToLocal(trace.Origin), trace.Direction, box ?? default, _rotation, _scale, StepsPerTile, _lift, _lockedZ);
-        var unfit = !frame.Shape.Contains(spot.Position) ? BuildRefusal.OutsideIsland
-            : _moving is null && island.Model.Count >= island.Model.MostPieces ? BuildRefusal.IslandFull
-            : BuildRefusal.None;
+        // A piece the builder carries is on the island already: putting it down adds none.
+        var unfit = Judge(frame, spot, added: _moving is null ? 1 : 0);
 
         var changed = unfit != _unfit || _aimed is null;
         _aimed = spot;
@@ -422,20 +404,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             Changed?.Invoke();
     }
 
+    // Whether the piece may stand so with this many more on the island, as the server will judge it.
+    private BuildRefusal Judge(IslandFrame frame, PieceSpot spot, int added) =>
+        BuildRules.Judge(frame.Shape, spot) is var refusal and not BuildRefusal.None
+            ? refusal
+            : BuildRules.JudgeCount(island.Model.Count, added, island.Model.MostPieces);
+
     private bool TryFindAimed(out LocalPiece piece)
     {
         piece = null!;
-        return props.TryTraceScreen(Crosshair, Crosshair, Reach, out var trace) && TryFindAimed(trace, out piece);
-    }
-
-    // The piece the line is on: the mesh it hits first, or a fire it passes before that (a flame has no mesh to hit).
-    private bool TryFindAimed(ScreenTrace trace, out LocalPiece piece)
-    {
-        var reach = trace.Hit == ScreenHit.Nothing ? Reach : Vector3.Distance(trace.Origin, trace.Location);
-        if (island.Model.TryFindOnLine(trace.Origin, trace.Direction, reach, out piece!))
-            return true;
-
-        return trace.Hit == ScreenHit.LocalProp && island.Model.TryFind(trace.Prop, out piece!);
+        return props.TryTraceScreen(Crosshair, Crosshair, Reach, out var trace) && island.Model.TryFindAimed(trace, Reach, out piece!);
     }
 
     private void Take(string key, Vector3 rotation, float scale)
@@ -458,7 +436,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // With an empty hand the game outlines the piece the crosshair is on: the one a press would take away or pick.
     private void Hover(ScreenTrace trace)
     {
-        var aimed = TryFindAimed(trace, out var piece) ? piece : null;
+        var aimed = island.Model.TryFindAimed(trace, Reach, out var piece) ? piece : null;
         if (aimed?.Id == _hoveredId)
             return;
 
@@ -467,12 +445,11 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _hoveredId = aimed.Id;
-        if (island.Catalogue.TryFind(aimed.Key, out var entry) && entry.Light is not null)
+        if (island.Catalogue.TryFind(aimed.Key, out var entry) && entry.IsFlame && island.Measures.TryMeasure(aimed.Key, aimed.Spot.Scale, out var flames))
         {
             // A flame has no mesh for the game to outline: a box marks it.
-            var middle = frame.ToWorld(aimed.Spot.Position) + new Vector3(0f, 0f, FlameBox.Z * aimed.Spot.Scale);
-            _hoverBox = props.PlaceBox(new BoxOutline(middle, FlameBox * aimed.Spot.Scale, 0f, Colour.Fits.Red, Colour.Fits.Green, Colour.Fits.Blue,
-                OutlineThickness));
+            _hoverBox = props.PlaceBox(new BoxOutline(frame.ToWorld(aimed.Spot.Position) + flames.Center, flames.Size / 2f, 0f,
+                Colour.Fits.Red, Colour.Fits.Green, Colour.Fits.Blue, OutlineThickness));
         }
         else
         {
@@ -543,19 +520,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         HideGhost();
         Unhover();
         _aimed = null;
-    }
-
-    // The game measures a mesh once for each size it is held at.
-    private PieceBox? Measure(string asset, float scale)
-    {
-        if (_boxes.TryGetValue((asset, scale), out var known))
-            return known;
-
-        PieceBox? box = props.TryMeasure(asset, scale, out var bounds) ? new PieceBox(bounds.Min, bounds.Max) : null;
-        // No world yet is no answer to keep.
-        if (box is not null)
-            _boxes[(asset, scale)] = box;
-        return box;
     }
 
     private void Remove(ref LocalPropHandle? handle)

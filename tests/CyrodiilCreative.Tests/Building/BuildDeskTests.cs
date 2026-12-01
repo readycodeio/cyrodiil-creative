@@ -229,4 +229,53 @@ public sealed class BuildDeskTests
         Assert.Single(undone.Placed);
         Assert.Equal(MostPieces, _island.Count);
     }
+
+    [Fact]
+    public void An_array_the_game_sent_empty_or_not_at_all_is_malformed_and_changes_nothing()
+    {
+        Desk.TryPlace(_island, [Wall], Numbers(At(0f)), out _);
+
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryPlace(_island, null, null, out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryPlace(_island, [Wall], null, out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryMove(_island, null, Numbers(At(5f)), out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryMove(_island, [1], null, out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryRemove(_island, null, out _));
+        Assert.Equal(BuildRefusal.UnknownPiece, Desk.TryPlace(_island, [null!], Numbers(At(0f)), out _));
+        Assert.Equal(1, _island.Count);
+    }
+
+    [Fact]
+    public void More_pieces_than_a_message_carries_are_too_many_before_anything_of_them_is_read()
+    {
+        var many = Enumerable.Range(1, PieceWire.MostPerMessage + 1).Select(id => (long)id).ToArray();
+
+        // The numbers do not even match the count: the count is judged first.
+        Assert.Equal(BuildRefusal.TooMany, Desk.TryMove(_island, many, [], out _));
+        Assert.Equal(BuildRefusal.TooMany, Desk.TryRemove(_island, many, out _));
+        Assert.Equal(BuildRefusal.TooMany, Desk.TryPlace(_island, [.. many.Select(_ => Wall)], [], out _));
+    }
+
+    [Fact]
+    public void Taking_a_move_back_leaves_alone_a_piece_someone_moved_since()
+    {
+        Desk.TryPlace(_island, [Wall, Wall], Numbers(At(0f), At(100f)), out var placed);
+        var ids = placed.Placed.Select(piece => piece.Id).ToArray();
+        Desk.TryMove(_island, ids, Numbers(At(700f), At(800f)), out var moved);
+        // Another builder moves the second piece on
+        Desk.TryMove(_island, [ids[1]], Numbers(At(900f)), out _);
+
+        Assert.Equal(BuildRefusal.None, Desk.TryReplay(_island, moved, reversed: true, out var undone));
+
+        Assert.Equal([ids[0]], undone.Moved.Select(piece => piece.Id));
+        _island.TryFind(ids[1], out var theirs);
+        Assert.Equal(At(900f), theirs.Spot);
+    }
+
+    [Fact]
+    public void A_piece_keeps_whether_it_is_walked_through()
+    {
+        Desk.TryPlace(_island, [Wall], Numbers(At(0f) with { Collides = false }), out var placed);
+
+        Assert.False(placed.Placed.Single().Spot.Collides);
+    }
 }

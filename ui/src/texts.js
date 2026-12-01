@@ -5,7 +5,6 @@ export const TEXTS = {
   walking: "Walking",
   visiting: "Visiting",
   island: "Island",
-  standing: (waiting) => `Raising the island, ${waiting} to go`,
   emptyHand: "Empty hand",
   moving: "Moving",
   gridOff: "Grid off",

@@ -63,7 +63,6 @@ const idleHints = computed(() => {
           <span class="meter-count">{{ hud.count.toLocaleString("en") }} / {{ hud.most.toLocaleString("en") }}</span>
         </div>
         <div class="meter-track"><div class="meter-fill" :style="{ width: `${share * 100}%` }" /></div>
-        <div v-if="hud.waiting > 0" class="meter-note">{{ TEXTS.standing(hud.waiting) }}</div>
       </div>
     </div>
 

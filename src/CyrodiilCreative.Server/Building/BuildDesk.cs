@@ -6,27 +6,31 @@ using CyrodiilCreative.Server.Islands;
 namespace CyrodiilCreative.Server.Building;
 
 // The rules of building: what a builder asked for is checked whole, then made whole on the island, or refused and
-// nothing changes. A game checks the same before it asks, but the server is the one that decides. Update thread only.
+// nothing changes. A game checks a stance by the same rule before it asks (BuildRules), but the server is the one that
+// decides. What a game sends is taken for nothing: the platform hands over an array sent empty as none at all.
+// Update thread only.
 internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int mostPieces, Func<long> takeNextId)
 {
     public int MostPieces => mostPieces;
 
-    public BuildRefusal TryPlace(Island island, string[] keys, float[] numbers, out BuildChange change)
+    public BuildRefusal TryPlace(Island island, string[]? keys, float[]? numbers, out BuildChange change)
     {
         change = Nothing;
-        if (keys.Length == 0 || !PieceWire.TryRead(numbers, keys.Length, out var spots))
+        if (keys is null || keys.Length == 0)
             return BuildRefusal.Malformed;
         if (keys.Length > PieceWire.MostPerMessage)
             return BuildRefusal.TooMany;
-        if (island.Count + keys.Length > mostPieces)
-            return BuildRefusal.IslandFull;
+        if (!PieceWire.TryRead(numbers, keys.Length, out var spots))
+            return BuildRefusal.Malformed;
+        if (BuildRules.JudgeCount(island.Count, keys.Length, mostPieces) is var full and not BuildRefusal.None)
+            return full;
 
         var normalized = new string[keys.Length];
         for (var index = 0; index < keys.Length; index++)
         {
             if (keys[index] is not { Length: > 0 and <= PieceWire.LongestKey } key || !catalogue.TryNormalize(key, out var known))
                 return BuildRefusal.UnknownPiece;
-            if (Judge(spots[index]) is var refusal and not BuildRefusal.None)
+            if (BuildRules.Judge(shape, spots[index]) is var refusal and not BuildRefusal.None)
                 return refusal;
 
             normalized[index] = known;
@@ -35,7 +39,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         var edits = new List<PieceEdit>(keys.Length);
         for (var index = 0; index < keys.Length; index++)
         {
-            var piece = new StandingPiece(takeNextId(), normalized[index], Tidy(spots[index]));
+            var piece = new StandingPiece(takeNextId(), normalized[index], BuildRules.Tidy(spots[index]));
             island.Stand(piece);
             edits.Add(new PieceEdit(null, piece));
         }
@@ -44,19 +48,21 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         return BuildRefusal.None;
     }
 
-    public BuildRefusal TryMove(Island island, long[] ids, float[] numbers, out BuildChange change)
+    public BuildRefusal TryMove(Island island, long[]? ids, float[]? numbers, out BuildChange change)
     {
         change = Nothing;
-        if (ids.Length == 0 || !PieceWire.TryRead(numbers, ids.Length, out var spots) || ids.Distinct().Count() != ids.Length)
+        if (ids is null || ids.Length == 0)
             return BuildRefusal.Malformed;
         if (ids.Length > PieceWire.MostPerMessage)
             return BuildRefusal.TooMany;
+        if (!PieceWire.TryRead(numbers, ids.Length, out var spots) || ids.Distinct().Count() != ids.Length)
+            return BuildRefusal.Malformed;
 
         for (var index = 0; index < ids.Length; index++)
         {
             if (!island.TryFind(ids[index], out _))
                 return BuildRefusal.NoSuchPiece;
-            if (Judge(spots[index]) is var refusal and not BuildRefusal.None)
+            if (BuildRules.Judge(shape, spots[index]) is var refusal and not BuildRefusal.None)
                 return refusal;
         }
 
@@ -64,7 +70,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         for (var index = 0; index < ids.Length; index++)
         {
             island.TryFind(ids[index], out var before);
-            var after = before with { Spot = Tidy(spots[index]) };
+            var after = before with { Spot = BuildRules.Tidy(spots[index]) };
             if (after == before)
                 continue;
 
@@ -76,13 +82,15 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         return BuildRefusal.None;
     }
 
-    public BuildRefusal TryRemove(Island island, long[] ids, out BuildChange change)
+    public BuildRefusal TryRemove(Island island, long[]? ids, out BuildChange change)
     {
         change = Nothing;
-        if (ids.Length == 0 || ids.Distinct().Count() != ids.Length)
+        if (ids is null || ids.Length == 0)
             return BuildRefusal.Malformed;
         if (ids.Length > PieceWire.MostPerMessage)
             return BuildRefusal.TooMany;
+        if (ids.Distinct().Count() != ids.Length)
+            return BuildRefusal.Malformed;
         if (ids.Any(id => !island.TryFind(id, out _)))
             return BuildRefusal.NoSuchPiece;
 
@@ -99,8 +107,8 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
     }
 
     // Makes a recorded change again, or with reversed takes it back, as far as the island still allows: a piece someone
-    // else removed since is left out, and so is one that would stand over the island's limit. What was done comes back
-    // as the change made, with nothing in it when the island allowed none of it.
+    // else removed or moved since is left out, and so is one that would stand over the island's limit. What was done
+    // comes back as the change made, with nothing in it when the island allowed none of it.
     public BuildRefusal TryReplay(Island island, BuildChange recorded, bool reversed, out BuildChange change)
     {
         var wanted = reversed ? recorded.Reverse() : recorded;
@@ -110,7 +118,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
             switch (edit)
             {
                 case { Before: null, After: { } stood }:
-                    if (island.TryFind(stood.Id, out _) || island.Count >= mostPieces || !catalogue.Holds(stood.Key))
+                    if (island.TryFind(stood.Id, out _) || island.Count >= mostPieces)
                         continue;
 
                     island.Stand(stood);
@@ -126,11 +134,11 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
                     break;
 
                 case { Before: { } from, After: { } to }:
-                    if (!island.TryFind(from.Id, out var now) || now == to)
+                    if (!island.TryFind(from.Id, out var now) || now != from)
                         continue;
 
                     island.Stand(to);
-                    edits.Add(new PieceEdit(now, to));
+                    edits.Add(new PieceEdit(from, to));
                     break;
             }
         }
@@ -138,18 +146,6 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         change = new BuildChange(edits);
         return edits.Count == 0 ? BuildRefusal.NothingToUndo : BuildRefusal.None;
     }
-
-    private BuildRefusal Judge(PieceSpot spot)
-    {
-        if (!spot.IsSound)
-            return BuildRefusal.Malformed;
-
-        return shape.Contains(spot.Position) ? BuildRefusal.None : BuildRefusal.OutsideIsland;
-    }
-
-    // Every angle within one turn, so the same stance is stored the same way.
-    private static PieceSpot Tidy(PieceSpot spot) =>
-        spot with { Rotation = new(BuildGrid.WrapDegrees(spot.Rotation.X), BuildGrid.WrapDegrees(spot.Rotation.Y), BuildGrid.WrapDegrees(spot.Rotation.Z)) };
 
     private static readonly BuildChange Nothing = new([]);
 }

@@ -19,7 +19,6 @@ const BASE = {
   held: "StoneWall01",
   count: 312,
   most: 2000,
-  waiting: 0,
   grid: 1,
   axis: "Yaw",
   scale: 1,

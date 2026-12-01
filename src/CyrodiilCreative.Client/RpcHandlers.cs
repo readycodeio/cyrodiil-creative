@@ -18,9 +18,9 @@ internal sealed partial class RpcHandlers
 
     public event Action<long, int, long[], string[], float[]>? PiecesPlaced;
 
-    public event Action<long, long[], float[]>? PiecesMoved;
+    public event Action<long, int, long[], float[]>? PiecesMoved;
 
-    public event Action<long, long[]>? PiecesRemoved;
+    public event Action<long, int, long[]>? PiecesRemoved;
 
     public event Action<int, string>? BuildRefused;
 
@@ -34,9 +34,9 @@ internal sealed partial class RpcHandlers
 
     partial void OnPiecesPlaced(long island, int tag, long[] ids, string[] keys, float[] numbers) => PiecesPlaced?.Invoke(island, tag, ids, keys, numbers);
 
-    partial void OnPiecesMoved(long island, long[] ids, float[] numbers) => PiecesMoved?.Invoke(island, ids, numbers);
+    partial void OnPiecesMoved(long island, int tag, long[] ids, float[] numbers) => PiecesMoved?.Invoke(island, tag, ids, numbers);
 
-    partial void OnPiecesRemoved(long island, long[] ids) => PiecesRemoved?.Invoke(island, ids);
+    partial void OnPiecesRemoved(long island, int tag, long[] ids) => PiecesRemoved?.Invoke(island, tag, ids);
 
     partial void OnBuildRefused(int tag, string reason) => BuildRefused?.Invoke(tag, reason);
 }

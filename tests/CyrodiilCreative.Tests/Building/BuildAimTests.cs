@@ -269,4 +269,32 @@ public sealed class BuildAimTests
         Assert.Equal(200f, turned.Size.Z, precision: 2);
         Assert.Equal(WallBox, WallBox.Turned(Vector3.Zero));
     }
+
+    [Fact]
+    public void A_line_comes_into_a_box_where_its_nearest_face_is_as_the_box_is_turned()
+    {
+        // 180 long, 20 wide, from 20 under its origin to 180 over it.
+        var from = new Vector3(-1000f, 0f, 50f);
+
+        Assert.Equal(910f, WallBox.FindEntry(from, Vector3.UnitX, Vector3.Zero)!.Value, precision: 2);
+        // A quarter round the upright axis: its width faces the line now.
+        Assert.Equal(990f, WallBox.FindEntry(from, Vector3.UnitX, new Vector3(0f, 90f, 0f))!.Value, precision: 2);
+        Assert.NotNull(WallBox.FindEntry(from + new Vector3(0f, 80f, 0f), Vector3.UnitX, new Vector3(0f, 90f, 0f)));
+        Assert.Null(WallBox.FindEntry(from + new Vector3(0f, 80f, 0f), Vector3.UnitX, Vector3.Zero));
+    }
+
+    [Fact]
+    public void A_line_that_passes_a_box_by_or_leaves_it_behind_does_not_come_into_it()
+    {
+        Assert.Null(WallBox.FindEntry(new Vector3(-1000f, 0f, 500f), Vector3.UnitX, Vector3.Zero));
+        Assert.Null(WallBox.FindEntry(new Vector3(1000f, 0f, 50f), Vector3.UnitX, Vector3.Zero));
+        Assert.Null(WallBox.FindEntry(new Vector3(-1000f, 50f, 50f), Vector3.UnitX, Vector3.Zero));
+        Assert.Equal(0f, WallBox.FindEntry(new Vector3(0f, 0f, 50f), Vector3.UnitX, Vector3.Zero));
+    }
+
+    [Fact]
+    public void A_box_at_another_size_is_the_box_scaled_from_the_origin()
+    {
+        Assert.Equal(new PieceBox(new Vector3(-180f, -20f, -40f), new Vector3(180f, 20f, 360f)), WallBox.Scaled(2f));
+    }
 }

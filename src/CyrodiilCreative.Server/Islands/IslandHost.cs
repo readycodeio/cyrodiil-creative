@@ -16,10 +16,11 @@ using ReadyM.SDK.Server.Events;
 
 namespace CyrodiilCreative.Server.Islands;
 
-// Every player's island, between the games and the ledger. A game asks for its island each time it has a new pawn (a
-// join, the end of a load): the server sends the island whole, brings the character to it and has it fly, since the
-// ground stands in a game only some seconds after a load. From then every change a builder asks for is checked, made,
-// written and told to everyone on the island as it happens, a piece at a time and not the island again.
+// Every player's island, between the games and the ledger. A player is put in their island's world as they connect.
+// Their game asks for the island each time it has a new pawn (a join, the end of a load): the server sends the island
+// whole, brings the character to it and has it fly, since the ground stands in a game only some seconds after a load.
+// From then every change a builder asks for is checked, made, written and told to everyone on the island as it
+// happens, a piece at a time and not the island again.
 [Service]
 internal sealed partial class IslandHost(
     IServerEvents events,
@@ -36,6 +37,9 @@ internal sealed partial class IslandHost(
     private const float ArrivalCheckSeconds = 0.75f;
     private const int MostArrivalTries = 6;
     private const int ArrivalSightingsNeeded = 2;
+
+    // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
+    private const int NoTag = 0;
 
     private readonly Dictionary<PlayerId, Visitor> _visitors = [];
 
@@ -96,9 +100,9 @@ internal sealed partial class IslandHost(
             _visitors[id] = new Visitor(id, account);
             _idOf[id.RawValue] = id;
 
-            // Before their game joins an area: it then joins the island's world and needs no reload. The island is
-            // read for it now and not as the game first asks.
-            worlds.TryEnter(id, ledger.Book.Enter(id.RawValue, account));
+            // Before their game joins an area: it then joins the island's world and needs no reload. Refused, the
+            // player is put in it as their game asks for the island.
+            worlds.Enter(id, ledger.Book.Enter(id.RawValue, account));
         }
         catch (Exception exception)
         {
@@ -135,10 +139,17 @@ internal sealed partial class IslandHost(
         // A new pawn: whatever stood in the game before the load is gone, the ground with it.
         visitor.HasGround = false;
         var room = ledger.Book.Enter(id.RawValue, visitor.Account);
-
-        // In the island's world already, the player stays as they are. Outside it and standing in an area, the
-        // platform has their game reload, and it asks for the island again with its new pawn.
-        worlds.TryEnter(id, room);
+        switch (worlds.Enter(id, room))
+        {
+            case WorldEntry.Moved:
+                // The platform has the game reload into the island's world, and it asks again with its new pawn.
+                return;
+            case WorldEntry.Refused:
+                // In the world they are in, the player would stand at the one origin with everyone else refused.
+                logger.LogError("[CyrodiilCreative] {Player} has no world for island #{Island}, kicking.", id, room.Island.Id);
+                players.Kick(id);
+                return;
+        }
 
         Send(id, room, room.MayBuild(visitor.Account));
         Bring(visitor, room, firstTry: true);
@@ -224,7 +235,7 @@ internal sealed partial class IslandHost(
 
         if (!flying && !visitor.HasGround)
         {
-            rpc.SendBuildRefused(id, 0, nameof(BuildRefusal.NoGroundYet));
+            Refuse(id, NoTag, BuildRefusal.NoGroundYet);
             return;
         }
 
@@ -270,7 +281,7 @@ internal sealed partial class IslandHost(
 
     private void Replay(PlayerId id, bool undo)
     {
-        if (!TryFindBuilder(id, tag: 0, out var room))
+        if (!TryFindBuilder(id, NoTag, out var room))
             return;
 
         var history = room.HistoryOf(id.RawValue);
@@ -280,11 +291,11 @@ internal sealed partial class IslandHost(
             if (refusal == BuildRefusal.None)
             {
                 if (undo)
-                    history.MarkUndone();
+                    history.MarkUndone(change);
                 else
-                    history.MarkRedone();
+                    history.MarkRedone(change);
 
-                Finish(id, tag: 0, room, refusal, change, record: false);
+                Finish(id, NoTag, room, refusal, change, record: false);
                 return;
             }
 
@@ -295,7 +306,7 @@ internal sealed partial class IslandHost(
                 history.DropRedo();
         }
 
-        rpc.SendBuildRefused(id, 0, nameof(BuildRefusal.NothingToUndo));
+        Refuse(id, NoTag, BuildRefusal.NothingToUndo);
     }
 
     private bool TryFindBuilder(PlayerId id, int tag, out Room room)
@@ -307,9 +318,11 @@ internal sealed partial class IslandHost(
             return true;
         }
 
-        rpc.SendBuildRefused(id, tag, nameof(BuildRefusal.NotYours));
+        Refuse(id, tag, BuildRefusal.NotYours);
         return false;
     }
+
+    private void Refuse(PlayerId id, int tag, BuildRefusal refusal) => rpc.SendBuildRefused(id, tag, refusal.ToString());
 
     // A change made is written, kept for the builder's undo, and told to everyone on the island. The tag goes back to
     // the builder alone, with the pieces their game stood ahead of this answer.
@@ -317,37 +330,45 @@ internal sealed partial class IslandHost(
     {
         if (refusal != BuildRefusal.None)
         {
-            rpc.SendBuildRefused(builder, tag, refusal.ToString());
+            Refuse(builder, tag, refusal);
             return;
         }
 
-        // A move to where the pieces stand already changes nothing.
+        // A move to where the pieces stand already changes nothing: the builder's game still hears that its tag is
+        // answered.
         if (change.Edits.Count == 0)
+        {
+            rpc.SendPiecesMoved(builder, room.Island.Id, tag, [], []);
             return;
+        }
 
         ledger.Store.Save(room.Island.Id, change);
         if (record)
             room.HistoryOf(builder.RawValue).Record(change);
 
+        var island = room.Island.Id;
         var placed = change.Placed.ToArray();
         var moved = change.Moved.ToArray();
         var removed = change.Removed.ToArray();
+        long[] placedIds = [.. placed.Select(piece => piece.Id)];
+        string[] placedKeys = [.. placed.Select(piece => piece.Key)];
+        var placedNumbers = PieceWire.Write([.. placed.Select(piece => piece.Spot)]);
+        long[] movedIds = [.. moved.Select(piece => piece.Id)];
+        var movedNumbers = PieceWire.Write([.. moved.Select(piece => piece.Spot)]);
         foreach (var number in room.Visitors)
         {
             if (!_idOf.TryGetValue(number, out var visitor))
                 continue;
 
+            var theirs = visitor == builder ? tag : NoTag;
             if (placed.Length > 0)
-            {
-                rpc.SendPiecesPlaced(visitor, room.Island.Id, visitor == builder ? tag : 0, placed.Select(piece => piece.Id).ToArray(),
-                    placed.Select(piece => piece.Key).ToArray(), PieceWire.Write(placed.Select(piece => piece.Spot).ToArray()));
-            }
+                rpc.SendPiecesPlaced(visitor, island, theirs, placedIds, placedKeys, placedNumbers);
 
             if (moved.Length > 0)
-                rpc.SendPiecesMoved(visitor, room.Island.Id, moved.Select(piece => piece.Id).ToArray(), PieceWire.Write(moved.Select(piece => piece.Spot).ToArray()));
+                rpc.SendPiecesMoved(visitor, island, theirs, movedIds, movedNumbers);
 
             if (removed.Length > 0)
-                rpc.SendPiecesRemoved(visitor, room.Island.Id, removed);
+                rpc.SendPiecesRemoved(visitor, island, theirs, removed);
         }
     }
 }

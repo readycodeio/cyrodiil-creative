@@ -216,12 +216,6 @@ kbd {
   background: var(--alarm);
 }
 
-.meter-note {
-  margin-top: 0.375rem;
-  font-size: 0.75rem;
-  color: var(--ink-quiet);
-}
-
 /* A ring round the game's own crosshair: building is on, and red where the piece may not stand. */
 .reticle {
   position: absolute;

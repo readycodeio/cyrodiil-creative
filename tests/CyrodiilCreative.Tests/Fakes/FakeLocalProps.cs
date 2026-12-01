@@ -18,6 +18,11 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public int Placements { get; private set; }
 
+    // What the game would measure of an asset, at its own size: none for an asset a test gave no box.
+    public Dictionary<string, PropBounds> Bounds { get; } = [];
+
+    public int Measurements { get; private set; }
+
     // Whether a solid mesh has its actor yet: the game stands none for some seconds after a load.
     public bool SolidsStand { get; set; } = true;
 
@@ -93,7 +98,18 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public PropRest FindRest(Prop prop, Vector3 from, float maxDrop, out Vector3 rest) => throw new NotSupportedException();
 
-    public bool TryMeasure(string asset, float scale, out PropBounds bounds) => throw new NotSupportedException();
+    public bool TryMeasure(string asset, float scale, out PropBounds bounds)
+    {
+        Measurements++;
+        if (!Bounds.TryGetValue(asset, out var own))
+        {
+            bounds = default;
+            return false;
+        }
+
+        bounds = new PropBounds(own.Min * scale, own.Max * scale);
+        return true;
+    }
 
     public bool TryTraceScreen(float screenX, float screenY, float maxDistance, out ScreenTrace trace) => throw new NotSupportedException();
 

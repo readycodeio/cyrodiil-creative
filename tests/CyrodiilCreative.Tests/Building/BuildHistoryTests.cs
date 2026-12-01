@@ -21,7 +21,7 @@ public sealed class BuildHistoryTests
 
         Assert.True(history.TryPeekUndo(out var newest));
         Assert.Same(second, newest);
-        history.MarkUndone();
+        history.MarkUndone(second.Reverse());
         Assert.True(history.TryPeekUndo(out var next));
         Assert.Same(first, next);
     }
@@ -32,10 +32,10 @@ public sealed class BuildHistoryTests
         var history = new BuildHistory();
         var first = Change(1);
         history.Record(first);
-        history.MarkUndone();
+        history.MarkUndone(first.Reverse());
 
         Assert.True(history.TryPeekRedo(out var again));
-        Assert.Same(first, again);
+        Assert.Equal(first.Edits, again.Edits);
 
         history.Record(Change(2));
         Assert.False(history.TryPeekRedo(out _));
@@ -47,12 +47,26 @@ public sealed class BuildHistoryTests
         var history = new BuildHistory();
         var first = Change(1);
         history.Record(first);
-        history.MarkUndone();
-        history.MarkRedone();
+        history.MarkUndone(first.Reverse());
+        history.MarkRedone(first);
 
         Assert.True(history.TryPeekUndo(out var newest));
         Assert.Same(first, newest);
         Assert.Equal(0, history.RedoCount);
+    }
+
+    [Fact]
+    public void Only_what_was_taken_back_can_be_made_again()
+    {
+        var history = new BuildHistory();
+        var both = new BuildChange([.. Change(1).Edits, .. Change(2).Edits]);
+        history.Record(both);
+
+        // Another builder removed piece 2 meanwhile: the undo took back piece 1 alone.
+        history.MarkUndone(Change(1).Reverse());
+
+        Assert.True(history.TryPeekRedo(out var again));
+        Assert.Equal(Change(1).Edits, again.Edits);
     }
 
     [Fact]
@@ -72,7 +86,7 @@ public sealed class BuildHistoryTests
 
         Assert.False(history.TryPeekUndo(out _));
         Assert.False(history.TryPeekRedo(out _));
-        history.MarkUndone();
+        history.MarkUndone(Change(1));
         history.DropUndo();
         Assert.Equal(0, history.UndoCount);
     }

@@ -37,7 +37,13 @@ internal sealed class FakeDimensions : IDimensions
         return id;
     }
 
-    public void Delete(DimensionId id) => throw new NotSupportedException();
+    public List<DimensionId> Deleted { get; } = [];
+
+    public void Delete(DimensionId id)
+    {
+        _live.Remove(id);
+        Deleted.Add(id);
+    }
 
     public DimensionId GetPlayerDimension(PlayerId player) => _of.GetValueOrDefault(player, DimensionId.Main);
 
