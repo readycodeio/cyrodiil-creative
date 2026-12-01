@@ -1,6 +1,6 @@
 // Builds the mode's catalogue of pieces from the OB:MP asset catalog's bundle (its catalog.json, the props):
 //
-//   node tools/catalogue/build.mjs <path to the catalog's bundle folder>
+//   node tools/catalogue/build.mjs <path to the catalog's bundle folder> [--allow-drop] [--allow-remap]
 //
 // It writes two files, both committed, so a clone builds without the bundle:
 //   src/CyrodiilCreative.Common/Pieces/pieces.tsv   key, a tab, the asset: what both halves name a piece by. Then,
@@ -9,8 +9,10 @@
 //   ui/src/data/catalogue.json                      what the catalogue page shows of each piece
 //
 // A piece is a prop the game can stand as a mesh. Its key is the form's editor id, which a saved island keeps, so a key
-// never changes meaning: a prop that leaves the bundle leaves the catalogue, and the islands that hold it say so.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// never changes meaning. The tool holds itself to that: it reads the pieces.tsv that is there before it writes, and
+// stops, writing nothing, when a key of it would be gone (--allow-drop lets it) or would stand as something else
+// (--allow-remap lets it), naming the keys either way.
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIRES, LIGHTS_PACK } from "./fires.mjs";
@@ -28,16 +30,25 @@ const THUMB_FOLDER = "images/thumbs/";
 // PieceWire.LongestKey: the server refuses a longer key.
 const LONGEST_KEY = 96;
 
-const bundle = process.argv[2];
-if (!bundle) {
-  console.error("Usage: node tools/catalogue/build.mjs <path to the catalog's bundle folder>");
+const FLAGS = ["--allow-drop", "--allow-remap"];
+const given = process.argv.slice(2);
+const bundle = given.find((word) => !word.startsWith("--"));
+const unknown = given.filter((word) => word.startsWith("--") && !FLAGS.includes(word));
+if (!bundle || unknown.length > 0) {
+  console.error(`Usage: node tools/catalogue/build.mjs <path to the catalog's bundle folder> [${FLAGS.join("] [")}]`);
   process.exit(2);
 }
 
-const catalog = JSON.parse(readFileSync(join(resolve(bundle), "catalog.json"), "utf8"));
-const props = Array.isArray(catalog) ? catalog : catalog.props ?? Object.values(catalog).find(Array.isArray);
+const catalogPath = join(resolve(bundle), "catalog.json");
+if (!existsSync(catalogPath)) {
+  console.error(`No catalog.json in ${resolve(bundle)}: that is not the asset catalog's bundle folder.`);
+  process.exit(2);
+}
+
+const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
+const props = catalog.props;
 if (!Array.isArray(props))
-  throw new Error("catalog.json holds no list of props.");
+  throw new Error('catalog.json holds no list of props under "props".');
 
 // Nothing to build with: a mesh the game uses for collision alone, a trigger or a marker of a quest, a developer's
 // test piece, and a mesh the game ships without its texture (the catalog's description says so).
@@ -57,15 +68,27 @@ const WALKED_THROUGH = new Set(["FLOR"]);
 // The most common kind of record needs no saying in the page's file.
 const PLAIN = "STAT";
 
+// Why a prop is left out, null for one that is a piece.
+const findWhyNot = (prop) => {
+  if (!prop.editorId || !prop.asset) return "no key or no asset";
+  if (!prop.mesh || prop.noVisibleMesh) return "no mesh to stand";
+  if (!prop.mesh.bounds) return "a mesh of no size";
+  if (COLLISION_HELPER.test(prop.editorId)) return "a collision helper, a trigger, a marker or a test piece";
+  if (UNFINISHED.test(prop.description ?? "")) return "shipped untextured";
+  return null;
+};
+
 const pieces = [];
 const seen = new Set();
-let skipped = 0;
+const leftOut = new Map();
 for (const prop of props) {
-  const bounds = prop.mesh?.bounds;
-  if (!prop.mesh || prop.noVisibleMesh || !bounds || !prop.asset || !prop.editorId || COLLISION_HELPER.test(prop.editorId) || UNFINISHED.test(prop.description ?? "")) {
-    skipped++;
+  const whyNot = findWhyNot(prop);
+  if (whyNot) {
+    leftOut.set(whyNot, (leftOut.get(whyNot) ?? 0) + 1);
     continue;
   }
+
+  const bounds = prop.mesh.bounds;
 
   const key = prop.editorId;
   if (key.length > LONGEST_KEY || /[\t\r\n.]/.test(key) || /[\t\r\n]/.test(prop.asset))
@@ -85,10 +108,7 @@ for (const prop of props) {
     d: prop.description ?? "",
     w: (prop.keywords ?? []).join(" "),
     s: size,
-    // Whether the mesh's origin is at its foot: 0 when its lowest point is the origin, otherwise how far below it.
-    z: Math.round(bounds.min[2]),
     t: prop.thumbnail?.startsWith(THUMB_FOLDER) ? prop.thumbnail.slice(THUMB_FOLDER.length) : "",
-    n: prop.mesh.naniteTriangles ?? prop.mesh.triangles ?? 0,
     // The kind of record, where it is not a plain static, and how many times the game's own world places the piece.
     ...(prop.recordType && prop.recordType !== PLAIN ? { r: prop.recordType } : {}),
     ...(prop.placements?.count > 0 ? { u: prop.placements.count } : {}),
@@ -100,7 +120,7 @@ for (const fire of FIRES) {
   if (seen.has(fire.k.toLowerCase()))
     throw new Error(`Two pieces share the key ${fire.k}.`);
   seen.add(fire.k.toLowerCase());
-  pieces.push({ k: fire.k, m: fire.m, a: fire.a, walk: true, light: fire.light, p: LIGHTS_PACK, c: "fire", d: fire.d, w: "fire flame light burn", s: [0, 0, 0], z: 0, t: "", n: 0, r: "FIRE" });
+  pieces.push({ k: fire.k, m: fire.m, a: fire.a, walk: true, light: fire.light, p: LIGHTS_PACK, c: "fire", d: fire.d, w: "fire flame light burn", s: [0, 0, 0], t: "", r: "FIRE" });
 }
 
 // The parts of the game's town houses, a kit a house. A part's key is "kit." and its mesh's name without the "SM_" every
@@ -116,21 +136,29 @@ const partName = (bare) => {
   return `${words.map((word) => word.replace(/([a-z])([A-Z])/g, "$1 $2")).join(" ")}${number ? ` ${number}` : ""}`;
 };
 
+const kitParts = new Map();
 for (const kit of KITS) {
   for (const path of kit.meshes) {
     const mesh = path.slice(path.lastIndexOf("/") + 1);
     const bare = mesh.replace(MESH_PREFIX, "");
     const key = `kit.${bare.toLowerCase()}`;
+    const asset = `${ARCHITECTURE}${path}.${mesh}`;
     if (key.length > LONGEST_KEY)
       throw new Error(`The kit part ${key} has a key the catalogue cannot hold.`);
-    // A mesh two kits share is one piece, of the first.
-    if (seen.has(key))
+    // A mesh two kits share is one piece, of the first. Two meshes of one name are two pieces that would share a key.
+    if (kitParts.has(key)) {
+      if (kitParts.get(key) !== asset)
+        throw new Error(`Two meshes share the key ${key}: ${kitParts.get(key)} and ${asset}.`);
       continue;
+    }
+    if (seen.has(key))
+      throw new Error(`Two pieces share the key ${key}.`);
     seen.add(key);
+    kitParts.set(key, asset);
     pieces.push({
-      k: key, m: partName(bare), a: `${ARCHITECTURE}${path}.${mesh}`, p: KITS_PACK, c: `kits/${kit.name}`,
+      k: key, m: partName(bare), a: asset, p: KITS_PACK, c: `kits/${kit.name}`,
       d: `A part of the kit "${kit.name}": made for that house, not a block that fits any other.`,
-      w: `kit house part ${kit.name.toLowerCase()}`, s: [0, 0, 0], z: 0, t: "", n: 0, r: "KIT",
+      w: `kit house part ${kit.name.toLowerCase()}`, s: [0, 0, 0], t: "",
     });
   }
 }
@@ -145,10 +173,30 @@ const packs = [...PACKS, OTHER_PACK]
   .map((pack) => ({ id: pack.id, name: pack.name, count: counts.get(pack.id) ?? 0 }))
   .filter((pack) => pack.count > 0);
 
-mkdirSync(dirname(TSV_PATH), { recursive: true });
-writeFileSync(TSV_PATH, pieces.map((piece) => `${piece.k}\t${piece.a}${piece.walk ? "\twalk" : ""}${piece.light ? `\tlight=${piece.light.join(",")}` : ""}\n`).join(""));
+const tsv = pieces.map((piece) => `${piece.k}\t${piece.a}${piece.walk ? "\twalk" : ""}${piece.light ? `\tlight=${piece.light.join(",")}` : ""}\n`).join("");
 
-mkdirSync(dirname(JSON_PATH), { recursive: true });
+// A key is forever: what the catalogue that is there says of a key, the new one says too, unless a flag lets it differ.
+const meaningOf = (text) => new Map(text.split("\n").filter(Boolean).map((line) => [line.slice(0, line.indexOf("\t")).toLowerCase(), line]));
+if (existsSync(TSV_PATH)) {
+  const before = meaningOf(readFileSync(TSV_PATH, "utf8"));
+  const after = meaningOf(tsv);
+  const dropped = [...before.keys()].filter((key) => !after.has(key));
+  const remapped = [...before.keys()].filter((key) => after.has(key) && after.get(key).toLowerCase() !== before.get(key).toLowerCase());
+  const say = (what, keys, describe) => {
+    if (keys.length === 0) return;
+    console.error(`${keys.length} key(s) ${what}:`);
+    for (const key of keys.slice(0, 40)) console.error(`  ${describe(key)}`);
+    if (keys.length > 40) console.error(`  and ${keys.length - 40} more`);
+  };
+  say("would leave the catalogue", dropped, (key) => before.get(key).split("\t")[0]);
+  say("would stand as something else", remapped, (key) => `${before.get(key).replace(/\t/g, " | ")}  ->  ${after.get(key).replace(/\t/g, " | ")}`);
+  const refused = (dropped.length > 0 && !given.includes("--allow-drop")) || (remapped.length > 0 && !given.includes("--allow-remap"));
+  if (refused) {
+    console.error("Nothing was written. An island that holds such a key would lose the piece or show another: pass --allow-drop or --allow-remap only when that is meant.");
+    process.exit(1);
+  }
+}
+
 // The page shows the packs one after another, and within a pack the pieces of one folder together (a kit's halls, its
 // rooms, its rubble), each folder in the order of its keys.
 const packOrder = new Map(packs.map((pack, index) => [pack.id, index]));
@@ -162,8 +210,18 @@ const page = {
   // The asset stays out of the page's file: the page names a piece by its key alone.
   pieces: shownOrder.map(({ a, walk, light, ...shown }) => shown),
 };
-writeFileSync(JSON_PATH, `${JSON.stringify(page)}\n`);
+// Both files or neither: each is written beside its place first, and both are put in place at the end.
+const written = [[TSV_PATH, tsv], [JSON_PATH, `${JSON.stringify(page)}\n`]];
+for (const [path, text] of written) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(`${path}.new`, text);
+}
+for (const [path] of written)
+  renameSync(`${path}.new`, path);
 
-console.log(`${pieces.length} pieces in ${packs.length} packs, ${skipped} props left out (no mesh to stand, or nothing to build with).`);
+console.log(`${pieces.length} pieces in ${packs.length} packs.`);
 for (const pack of packs)
   console.log(`  ${pack.name}: ${pack.count}`);
+console.log(`${[...leftOut.values()].reduce((sum, count) => sum + count, 0)} props left out:`);
+for (const [why, count] of leftOut)
+  console.log(`  ${why}: ${count}`);

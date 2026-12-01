@@ -18,21 +18,15 @@ public sealed class PieceCatalogue
     // A key reads the same in any letter case, as the game's own editor ids do.
     private readonly Dictionary<string, PieceEntry> _byKey = new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<string, string> _keyOfAsset = new(StringComparer.OrdinalIgnoreCase);
-
+    // A key names one piece: a second piece under a key, in any letter case, would change what the islands that hold
+    // the key show.
     public PieceCatalogue(IEnumerable<PieceEntry> pieces)
     {
         foreach (var piece in pieces)
         {
-            _byKey[piece.Key] = piece;
-            // Several forms can stand as one asset: the first key names it when a game points at a mesh.
-            _keyOfAsset.TryAdd(piece.Asset, piece.Key);
+            if (!_byKey.TryAdd(piece.Key, piece))
+                throw new FormatException($"The catalogue names two pieces by the key '{piece.Key}'.");
         }
-    }
-
-    public PieceCatalogue(IEnumerable<KeyValuePair<string, string>> pieces)
-        : this(pieces.Select(piece => new PieceEntry(piece.Key, piece.Value)))
-    {
     }
 
     public int Count => _byKey.Count;
@@ -56,8 +50,6 @@ public sealed class PieceCatalogue
         return asset is not null;
     }
 
-    public bool TryFindKey(string asset, [NotNullWhen(true)] out string? key) => _keyOfAsset.TryGetValue(asset, out key);
-
     // The catalogue this assembly carries.
     public static PieceCatalogue LoadShipped()
     {
@@ -72,7 +64,7 @@ public sealed class PieceCatalogue
     {
         foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            var parts = line.TrimEnd('\r').Split(Separator);
+            var parts = line.Split(Separator);
             if (parts.Length < 2 || parts[0].Length == 0 || parts[1].Length == 0)
                 throw new FormatException($"The line '{line}' of {Resource} is not a key, a tab and an asset.");
 

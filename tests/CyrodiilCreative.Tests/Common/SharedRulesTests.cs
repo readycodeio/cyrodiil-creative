@@ -67,7 +67,6 @@ public sealed class SharedRulesTests
 
         Assert.True(catalogue.Count > 5_000);
         Assert.All(catalogue.Keys, key => Assert.InRange(key.Length, 1, PieceWire.LongestKey));
-        Assert.Equal(catalogue.Count, catalogue.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(catalogue.Keys, key =>
         {
             Assert.True(catalogue.TryFindAsset(key, out var asset));
@@ -78,17 +77,16 @@ public sealed class SharedRulesTests
     [Fact]
     public void A_catalogue_finds_a_key_in_any_letter_case_and_the_key_of_an_asset()
     {
-        var catalogue = new PieceCatalogue(PieceCatalogue.Parse("StoneWall01\t/Game/A.A\nStoneWall01Copy\t/Game/A.A\nChair01\t/Game/B.B\r\n"));
+        var catalogue = new PieceCatalogue(PieceCatalogue.Parse("StoneWall01\t/Game/A.A\nStoneWall01Copy\t/Game/A.A\nChair01\t/Game/B.B\n"));
 
         Assert.Equal(3, catalogue.Count);
         Assert.True(catalogue.TryNormalize("STONEWALL01", out var key));
         Assert.Equal("StoneWall01", key);
         Assert.True(catalogue.TryFindAsset("chair01", out var asset));
         Assert.Equal("/Game/B.B", asset);
-        // Two forms that stand as one asset: the first names it
-        Assert.True(catalogue.TryFindKey("/Game/A.A", out var first));
-        Assert.Equal("StoneWall01", first);
         Assert.False(catalogue.Holds("Nothing"));
+        // A key written twice, in any letter case, would change what the islands that hold it show.
+        Assert.Throws<FormatException>(() => new PieceCatalogue(PieceCatalogue.Parse("StoneWall01\t/Game/A.A\nstonewall01\t/Game/B.B\n")));
         Assert.Throws<FormatException>(() => PieceCatalogue.Parse("NoTabHere\n").ToList());
     }
 

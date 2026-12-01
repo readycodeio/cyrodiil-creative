@@ -1,7 +1,6 @@
 // The catalogue's pieces as the page shows and searches them. A piece of the data file is {k: key, p: pack, c: category,
-// d: description, w: keywords, s: [x, y, z] size in cm, z: lowest point from the origin, t: thumbnail file, n: triangles,
-// m: its name where the key does not read as one, r: the kind of record where it is no plain static, u: how many times
-// the game's own world places it}.
+// d: description, w: keywords, s: [x, y, z] size in cm, t: thumbnail file, m: its name where the key does not read as
+// one, r: the kind of record where it is no plain static, u: how many times the game's own world places it}.
 const CM_PER_METRE = 100;
 
 // "StoneWallBend01LR" reads as "Stone Wall Bend 01 LR": a space where the case or the kind of character changes.

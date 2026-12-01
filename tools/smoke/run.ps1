@@ -45,7 +45,8 @@ try
     if ($linux)
     {
         $name = "creative-smoke-$PID"
-        docker run --rm --name $name -v "${copy}:/srv" -w /srv $Image bash -c "chmod +x ./server; timeout $Seconds ./server 2>&1" *> $log
+        # The clock ends the run: a server that does not stop when told is killed 5 seconds later.
+        docker run --rm --name $name -v "${copy}:/srv" -w /srv $Image bash -c "chmod +x ./server; timeout -k 5 $Seconds ./server 2>&1" *> $log
     }
     else
     {
@@ -54,8 +55,9 @@ try
         if (-not $server.HasExited) { $server.Kill($true); $server.WaitForExit() }
     }
 
-    $lines = Get-Content $log
-    $errors = @($lines | Where-Object { $_ -match '^\[[\d:]+ (ERR|FTL)\]' })
+    # A Windows server writes its errors apart.
+    $lines = @(Get-Content $log) + @(Get-Content "$log.err" -ErrorAction Ignore)
+    $errors = @($lines | Where-Object { $_ -match ' (ERR|FTL)\]' -or $_ -match 'Unhandled exception' })
     $up = @($lines | Where-Object { $_ -match "\[$modId\] Server half up" })
     $store = Join-Path $copy 'creative/islands.sqlite'
 

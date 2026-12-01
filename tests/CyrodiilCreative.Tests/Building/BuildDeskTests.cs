@@ -16,8 +16,8 @@ public sealed class BuildDeskTests
     private static readonly IslandShape Shape = new(Side: 12_800f, Height: 12_800f, Depth: 1_600f);
 
     private static readonly PieceCatalogue Catalogue = new([
-        KeyValuePair.Create(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01"),
-        KeyValuePair.Create(Chair, "/Game/Forms/worldobjects/furniture/Chair01.Chair01"),
+        new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01"),
+        new PieceEntry(Chair, "/Game/Forms/worldobjects/furniture/Chair01.Chair01"),
     ]);
 
     private long _lastId;
@@ -84,7 +84,7 @@ public sealed class BuildDeskTests
     }
 
     [Fact]
-    public void Numbers_that_are_not_seven_a_piece_are_refused()
+    public void Numbers_that_are_not_as_many_as_a_piece_takes_are_refused()
     {
         Assert.Equal(BuildRefusal.Malformed, Desk.TryPlace(_island, [Wall, Chair], Numbers(At(0f)), out _));
         Assert.Equal(BuildRefusal.Malformed, Desk.TryPlace(_island, [], [], out _));

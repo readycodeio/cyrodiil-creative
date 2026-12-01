@@ -6,7 +6,6 @@ export const KITS_PACK = "kits";
 
 export const KITS = [
   {
-    id: "bruma-lower",
     name: "Bruma house, lower",
     meshes: [
       "bruma/Bruma_HouseLowerExt_Kit/SM_brumahouselower01_Porch_A",
@@ -45,7 +44,6 @@ export const KITS = [
     ],
   },
   {
-    id: "bruma-middle",
     name: "Bruma house, middle",
     meshes: [
       "bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Base_A",
@@ -90,7 +88,6 @@ export const KITS = [
     ],
   },
   {
-    id: "bruma-middle-inside",
     name: "Bruma house, middle, inside",
     meshes: [
       "bruma/Bruma_House_MiddleInt_Kit/SM_brumahousemid04divider01",
@@ -183,7 +180,6 @@ export const KITS = [
     ],
   },
   {
-    id: "town-lower",
     name: "Town house, lower",
     meshes: [
       "lowerclass/LowerClass_Exterior_Kit/SM_houselower01_BasementEntrance_A",
@@ -218,7 +214,6 @@ export const KITS = [
     ],
   },
   {
-    id: "town-lower-inside",
     name: "Town house, inside",
     meshes: [
       "lowerclass/houselowerinterior01_Kit/SM_houselowerinterior01_Ceiling_A_01",
@@ -234,7 +229,6 @@ export const KITS = [
     ],
   },
   {
-    id: "coastal-cottage-1",
     name: "Coastal cottage 1",
     meshes: [
       "anvil/Anvillchouse01/SM_anvillchouse01_Column_A",
@@ -261,7 +255,6 @@ export const KITS = [
     ],
   },
   {
-    id: "coastal-cottage-2",
     name: "Coastal cottage 2",
     meshes: [
       "anvil/Anvillchouse02/SM_anvillchouse02_Chimney_A",
@@ -285,7 +278,6 @@ export const KITS = [
     ],
   },
   {
-    id: "coastal-cottage-3",
     name: "Coastal cottage 3",
     meshes: [
       "anvil/Anvillchouse03/SM_anvillchouse03_Chimnery_A",
@@ -302,7 +294,6 @@ export const KITS = [
     ],
   },
   {
-    id: "coastal-cottage-inside",
     name: "Coastal cottage, inside",
     meshes: [
       "anvil/anvillchouse_interior/SM_anvillchouse_balk_a_01",
@@ -346,7 +337,6 @@ export const KITS = [
     ],
   },
   {
-    id: "coastal-middle",
     name: "Coastal town house",
     meshes: [
       "anvil/anvilhousemc/SM_anvildoorframe01",
@@ -436,7 +426,6 @@ export const KITS = [
     ],
   },
   {
-    id: "coastal-middle-inside",
     name: "Coastal town house, inside",
     meshes: [
       "anvil/anvilhousemcinterior/SM_anvilhousemcinterior_Arch_A",

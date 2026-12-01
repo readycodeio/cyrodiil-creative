@@ -2,26 +2,22 @@
 
 Creative building for [OblivionMP](https://docs.ready.mp/oblivion-mp/docs/what-is-oblivion-mp), multiplayer Oblivion
 Remastered on the ReadyM platform. Every player gets an island of their own, flat to begin with, and builds on it with
-the game's own pieces: about 8,500 of them, from fort walls and Ayleid columns to chairs, braziers and trees.
+the game's own pieces: about 9,000 of them, from fort walls and Ayleid columns to chairs, braziers and trees.
 
 It is a server mod with a client half, a server half and one page over the game.
 
 ## Status
 
-A first playable. Tested outside the game, and once in it:
+A first playable: one player has built on an island in the game. What is checked outside the game and what was seen
+in it are two different things:
 
-- 136 C# tests and 52 page tests pass.
-- The packed mod starts on a real Linux server (`tools/smoke/run.ps1`): the server loads its DLLs, its SQLite library and
-  its config, and makes the island store.
-- An independent review of the code against the SDK's source found five faults, all fixed (keys heard while the chat's
-  line is open, the ground said to stand too soon, an arrival trusted after one look, an island never asked for again,
-  writes lost at a stop).
-- **One player has built on an island in the game** (at 3440x1440). The slab stands, the player arrives on it, pieces
-  stand at the crosshair, the bar and the catalogue show with their pictures. The first sessions found three faults,
-  all fixed and seen fixed in the game: the outline of the piece in hand was made anew every frame (the game ran
-  better once it was moved instead), the page kept one size on every screen, and the page made in the world's first
-  frame twice never came up. The drawn key hints have not run in the game yet. What is still open is under
-  [Not checked in the game](#not-checked-in-the-game).
+- **Outside the game:** the C# tests and the page tests pass, and the packed mod starts on a real Linux server
+  (`tools/smoke/run.ps1`): the server loads its DLLs, its SQLite library and its config, and makes the island store.
+- **In the game** (at 3440x1440): the slab stands, the player arrives on it, pieces stand at the crosshair, the bar and
+  the catalogue show with their pictures, and the view of a flying builder stands still.
+
+Much of the code is newer than the last session in the game: what of it has not run there is under
+[Not checked in the game](#not-checked-in-the-game).
 
 What is in:
 
@@ -139,7 +135,7 @@ the chat's line has the keyboard, so that typing there does not turn a piece or 
 ```powershell
 ./pack.ps1 -PackOnly       # the mod into out/mods/CyrodiilCreative
 ./pack.ps1 -PackOnly -Test # the tests first
-./pack.ps1 -ServerDir <an unpacked oblivion-server-* folder>   # build and install, the deployed config.json kept
+./pack.ps1 -ServerDir <an unpacked oblivion-server-* folder>   # build and install, with the build's config.json
 ```
 
 Tests on their own:
@@ -171,11 +167,12 @@ another. The chat mod's client API comes from nuget.org (`ReadyM.Oblivion.Chat.C
 `tools/catalogue/build.mjs <bundle>` reads the props of the [OB:MP asset catalog](https://catalog.obmp.readym.io)'s
 bundle and writes `src/CyrodiilCreative.Common/Pieces/pieces.tsv` and `ui/src/data/catalogue.json`. It leaves out what
 there is nothing to build with: collision helpers, quest triggers and markers, the developers' test pieces, and meshes
-the game ships untextured. Both are committed,
-so a clone builds without the bundle. The catalogue page shows each piece's picture from the public catalog site. Without
+the game ships untextured. Both are in the repository, so a clone builds without the bundle. The catalogue page shows each piece's picture from the public catalog site. Without
 a connection a piece shows its name.
 
-A piece's key is kept by every island that holds it: never change what a key means.
+A piece's key is kept by every island that holds it: never change what a key means. The tool holds to it: it reads
+the `pieces.tsv` that is there first and writes nothing when a key of it would be gone or would stand as something
+else, unless `--allow-drop` or `--allow-remap` says that is meant. The catalogue itself refuses a key written twice.
 
 ## Configuration
 
@@ -200,6 +197,16 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 
 Still open, in the order to check them:
 
+0. **What the cleanup of the code changed**, none of it run in the game:
+   - a click with Alt, Ctrl or Shift held places, removes and picks (the binds are registered for every set of them);
+   - a piece that is walked through, and a fire, is found by the crosshair and by the cursor (by its box);
+   - a change made before the server answered the last one stays as made, a copy can be moved or removed at once,
+     and a refused change falls back to what the server holds (`IslandDraft`);
+   - L and then P shows the precise tool's page;
+   - the gizmo and the box drawn round pieces sit on the pieces (the view's eye is where two of its lines cross);
+   - H does not set a flyer down before the server would let them walk, and a piece let fall says why it did not;
+   - the server's side: a game that asks again for the same pawn, more changes than one game may ask in a while
+     (`TooFast`), a player the platform would not put in their island's world (kicked, with an error in the log).
 1. **What SDK `1.2.0-rp.d7b38c78` brought** (the repository is on `1.2.0-rp.1ca78aca` since), which everything below
    was written against and nothing of it has run on in the game: that light forms shine and burn, that a fire's
    effect plays where its piece stands and its light is the right brightness, and that pieces left alone turn Static
@@ -213,7 +220,9 @@ Still open, in the order to check them:
    `ILocalProps.TryTraceScreen`), not asked of the game a point at a time, which cost Cyrodiil Roleplay's gizmo most of
    its frames. That a drag
    along an arrow moves the way the arrow points and a drag round the ring turns the way the mouse goes, that the
-   game outlines what is picked, and that Space lets a piece fall onto what is under it (`ILocalProps.FindRest`).
+   game outlines what is picked, and that Space lets a piece fall onto what is under it (`ILocalProps.FindRest`): the
+   game's sweep says a piece that stands in another is blocked, and pieces here pass through each other freely, so a
+   piece that touches a neighbour may not fall at all.
 4. **The house kits' pictures** (`ILocalProps.DrawPicture`), half a second each, and that a part stands as modelled.
 5. **The slab underfoot.** One engine cube (`/Engine/BasicShapes/Cube`) at scale 128: that it is solid to walk on (H).
    It is plain grey: a mesh of the mod's own with a game material is the next step.
@@ -240,7 +249,9 @@ Still open, in the order to check them:
    **Going from flying to walking** dropped the character, which cried out as it landed though it takes no harm. The
    flyer is now set down first, onto what is under it (`Flight.Land`): not run in the game.
 9. **How smooth it is with a full island.** With a handful of pieces it runs well. Not measured: an island of
-   hundreds of pieces.
+   hundreds of pieces. The platform holds a solid piece back until the pawn has settled, 5 seconds after a join or a
+   load, and then stands every one of them in a single tick (`PropControl::Tick`): a big island comes up in one frame.
+   Spreading that is the platform's to do, a mod cannot.
 10. **How many pieces an island can hold.** Each piece is an actor of its own. The limit of 2,000 is a guess until an
     island of that size has been stood in a second player's game.
 
