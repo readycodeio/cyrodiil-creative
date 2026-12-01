@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../src/bar.js";
+import { columnsThatFit, rowsInView } from "../src/grid.js";
 import { formatSize, prepare, readableName, search } from "../src/pieces.js";
 import { TEXTS } from "../src/texts.js";
 
@@ -148,5 +149,27 @@ describe("the page's size", () => {
     const onRoot = rules.filter((rule) => rule.selectors.some((one) => one === "html" || one === ":root") && /font(-size)?\s*:/.test(rule.body));
 
     expect(onRoot.map((rule) => rule.body.match(/font(-size)?\s*:\s*([^;]+)/)[2].trim())).toEqual(["calc(1.26vmin + 0.125vmax)"]);
+  });
+});
+
+describe("a long grid", () => {
+  it("has as many columns as fit, and one when none does", () => {
+    expect(columnsThatFit(1000, 140)).toBe(7);
+    expect(columnsThatFit(979, 140)).toBe(6);
+    expect(columnsThatFit(50, 140)).toBe(1);
+    expect(columnsThatFit(1000, 0)).toBe(1);
+  });
+
+  it("keeps the rows in view and some spare either side, and none past its ends", () => {
+    const grid = { rowPx: 152, viewRows: 5, rowCount: 100, spare: 2 };
+
+    expect(rowsInView({ ...grid, scrollTop: 0 })).toEqual({ from: 0, to: 7 });
+    expect(rowsInView({ ...grid, scrollTop: 151 })).toEqual({ from: 0, to: 7 });
+    expect(rowsInView({ ...grid, scrollTop: 152 * 10 })).toEqual({ from: 8, to: 17 });
+    expect(rowsInView({ ...grid, scrollTop: 152 * 98 })).toEqual({ from: 96, to: 100 });
+  });
+
+  it("shows its first rows where nothing was measured", () => {
+    expect(rowsInView({ scrollTop: 500, rowPx: 0, viewRows: 6, rowCount: 40, spare: 2 })).toEqual({ from: 0, to: 8 });
   });
 });

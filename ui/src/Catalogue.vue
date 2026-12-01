@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import KeyGlyph from "./KeyGlyph.vue";
 import KeyHints from "./KeyHints.vue";
 import PieceThumb from "./PieceThumb.vue";
+import { columnsThatFit, rowsInView } from "./grid.js";
 import { KINDS, SIZES, formatSize, search } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
@@ -16,9 +17,8 @@ const props = defineProps({
 
 const emit = defineEmits(["pick", "select-slot", "clear-slot", "close"]);
 
-// A tile's width and height, in rem, as style.css draws it, and the rows kept ready above and below the view.
-const TILE_REM = 8.75;
-const ROW_REM = 9.5;
+// The rows kept ready above and below the view. How far apart tiles and rows are is style.css's to say (--tile-pitch
+// and --row-pitch on the scroller), and is read from there.
 const SPARE_ROWS = 2;
 
 // Where the page cannot be measured (a test without a layout): a grid of this many columns and rows.
@@ -42,7 +42,7 @@ const scroller = ref(null);
 const searchBox = ref(null);
 const columns = ref(FALLBACK_COLUMNS);
 const viewRows = ref(FALLBACK_ROWS);
-const firstRow = ref(0);
+const scrollTop = ref(0);
 const rowPx = ref(0);
 
 const found = computed(() => {
@@ -53,8 +53,7 @@ const found = computed(() => {
 const rowCount = computed(() => Math.ceil(found.value.length / columns.value));
 
 const shown = computed(() => {
-  const from = Math.max(0, firstRow.value - SPARE_ROWS);
-  const to = Math.min(rowCount.value, firstRow.value + viewRows.value + SPARE_ROWS);
+  const { from, to } = rowsInView({ scrollTop: scrollTop.value, rowPx: rowPx.value, viewRows: viewRows.value, rowCount: rowCount.value, spare: SPARE_ROWS });
   return { from, pieces: found.value.slice(from * columns.value, to * columns.value) };
 });
 
@@ -64,27 +63,45 @@ const total = computed(() => props.catalogue.pieces.length);
 
 function measure() {
   const element = scroller.value;
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   if (!element || element.clientWidth === 0) return;
-  columns.value = Math.max(1, Math.floor(element.clientWidth / (TILE_REM * rem)));
-  rowPx.value = ROW_REM * rem;
-  viewRows.value = Math.ceil(element.clientHeight / rowPx.value);
+  const style = getComputedStyle(element);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const tilePx = parseFloat(style.getPropertyValue("--tile-pitch")) * rem;
+  const rowPitchPx = parseFloat(style.getPropertyValue("--row-pitch")) * rem;
+  if (!(tilePx > 0) || !(rowPitchPx > 0)) return;
+  // The tiles stand inside the scroller's padding.
+  const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  columns.value = columnsThatFit(width, tilePx);
+  rowPx.value = rowPitchPx;
+  viewRows.value = Math.ceil(element.clientHeight / rowPitchPx);
   onScroll();
 }
 
 function onScroll() {
-  if (rowPx.value > 0) firstRow.value = Math.floor(scroller.value.scrollTop / rowPx.value);
+  scrollTop.value = scroller.value.scrollTop;
 }
 
-// A new search starts at its top.
+// A new search starts at its top, and says nothing of a piece that may no longer be in it.
 watch([pack, query, kind, size, mostUsedFirst, kit], () => {
-  firstRow.value = 0;
+  scrollTop.value = 0;
+  hovered.value = null;
   if (scroller.value) scroller.value.scrollTop = 0;
 });
+
+function focusSearch() {
+  searchBox.value?.focus();
+}
+
+// A press on a button would take the keyboard from the search box: the box keeps it, and the button is still clicked.
+function keepSearchFocused(event) {
+  if (event.target.closest("button")) event.preventDefault();
+}
 
 let observer = null;
 
 onMounted(async () => {
+  // The game takes the keyboard from the page at a level load and gives it back without a caret.
+  window.addEventListener("focus", focusSearch);
   await nextTick();
   measure();
   if (typeof ResizeObserver !== "undefined" && scroller.value) {
@@ -92,14 +109,17 @@ onMounted(async () => {
     observer.observe(scroller.value);
   }
 
-  searchBox.value?.focus();
+  focusSearch();
 });
 
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  window.removeEventListener("focus", focusSearch);
+  observer?.disconnect();
+});
 </script>
 
 <template>
-  <div class="catalogue" data-test="catalogue" @contextmenu.prevent>
+  <div class="catalogue" data-test="catalogue" @contextmenu.prevent @mousedown="keepSearchFocused">
     <header class="catalogue-head">
       <h1>{{ TEXTS.catalogueTitle }}</h1>
       <input
@@ -158,10 +178,10 @@ onBeforeUnmount(() => observer?.disconnect());
         </button>
       </nav>
 
-      <div ref="scroller" class="grid-scroller" @scroll.passive="onScroll">
+      <div ref="scroller" class="grid-scroller" @scroll.passive="onScroll" @mouseleave="hovered = null">
         <p v-if="found.length === 0 && total > 0" class="nothing">{{ TEXTS.nothingFound }}</p>
-        <div class="grid-space" :style="{ height: `${rowCount * ROW_REM}rem` }">
-          <div class="grid" :style="{ transform: `translateY(${shown.from * ROW_REM}rem)`, gridTemplateColumns: `repeat(${columns}, ${TILE_REM}rem)` }">
+        <div class="grid-space" :style="{ '--rows': rowCount }">
+          <div class="grid" :style="{ '--columns': columns, '--from': shown.from }">
             <button
               v-for="piece in shown.pieces"
               :key="piece.k"

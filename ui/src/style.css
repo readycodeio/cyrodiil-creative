@@ -821,7 +821,11 @@ kbd {
   color: var(--ink-quiet);
 }
 
+/* How far apart tiles and rows are, a tile and the gap after it: Catalogue.vue reads both to know what is in view. */
 .grid-scroller {
+  --tile-pitch: 8.75rem;
+  --row-pitch: 9.5rem;
+  --tile-gap: 0.5rem;
   flex: 1;
   min-width: 0;
   padding: 0.75rem;
@@ -830,6 +834,7 @@ kbd {
 
 .grid-space {
   position: relative;
+  height: calc(var(--rows) * var(--row-pitch));
 }
 
 .grid {
@@ -837,13 +842,16 @@ kbd {
   top: 0;
   left: 0;
   display: grid;
+  grid-template-columns: repeat(var(--columns), var(--tile-pitch));
+  grid-auto-rows: var(--row-pitch);
+  transform: translateY(calc(var(--from) * var(--row-pitch)));
 }
 
 .tile {
   display: flex;
   flex-direction: column;
-  width: 8.25rem;
-  height: 9rem;
+  width: calc(var(--tile-pitch) - var(--tile-gap));
+  height: calc(var(--row-pitch) - var(--tile-gap));
   padding: 0.25rem;
   border: 1px solid var(--line-quiet);
   border-radius: 0.25rem;

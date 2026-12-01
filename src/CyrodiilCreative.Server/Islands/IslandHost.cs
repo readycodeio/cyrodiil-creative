@@ -62,8 +62,20 @@ internal sealed partial class IslandHost(
     {
         foreach (var visitor in _visitors.Values)
         {
-            if (visitor.ArrivalCheckAt is { } at && Time.Elapsed >= at)
+            if (visitor.ArrivalCheckAt is not { } at || Time.Elapsed < at)
+                continue;
+
+            // Nothing above this catches: a throw would skip every later service of every mod this tick, and come
+            // again at the next.
+            try
+            {
                 CheckArrival(visitor);
+            }
+            catch (Exception exception)
+            {
+                visitor.ArrivalCheckAt = null;
+                logger.LogError(exception, "[CyrodiilCreative] The arrival of {Player} could not be looked at, and is not again.", visitor.Id);
+            }
         }
     }
 

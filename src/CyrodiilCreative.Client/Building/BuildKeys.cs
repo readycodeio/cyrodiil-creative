@@ -17,7 +17,9 @@ namespace CyrodiilCreative.Client.Building;
 // ends.
 //
 // The mouse buttons cannot be taken from the game: a press is heard here and by the game both, which swings the
-// character's arm at it. The server hides a flying builder's character, so nothing of that shows.
+// character's arm at it. The server hides a flying builder's character, so nothing of that shows. B, H and the
+// buttons are heard with any of Alt, Ctrl and Shift held, which all three are while building: Alt holds the height,
+// Shift and Ctrl fly faster and down.
 [Service]
 internal sealed partial class BuildKeys(
     IInput input,
@@ -31,6 +33,9 @@ internal sealed partial class BuildKeys(
 {
     private static readonly Key[] SlotKeys = [Key.ONE, Key.TWO, Key.THREE, Key.FOUR, Key.FIVE, Key.SIX, Key.SEVEN, Key.EIGHT, Key.NINE];
 
+    // Every set of Alt, Ctrl and Shift. A polled bind fires only when exactly its own modifiers are held.
+    private static readonly ModifierKeys[] AnyModifiers = [.. Enumerable.Range(0, 8).Select(held => (ModifierKeys)held)];
+
     // How long R is held to set the piece straight again, in seconds: a tap changes the axis.
     private const float StraightenAfterSeconds = 0.5f;
 
@@ -43,11 +48,17 @@ internal sealed partial class BuildKeys(
 
     private void Start()
     {
-        input.RegisterKeyBind(Key.B, OnToggleBuilding, KeySource.Polled);
-        input.RegisterKeyBind(Key.H, OnToggleFlying, KeySource.Polled);
-        input.RegisterKeyBind(Key.LEFT_MOUSE_BUTTON, () => WhileAiming(tool.Place), KeySource.Polled);
-        input.RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, () => WhileAiming(tool.RemoveAimed), KeySource.Polled);
-        input.RegisterKeyBind(Key.MIDDLE_MOUSE_BUTTON, () => WhileAiming(tool.PickAimed), KeySource.Polled);
+        Hear(Key.B, OnToggleBuilding);
+        Hear(Key.H, OnToggleFlying);
+        Hear(Key.LEFT_MOUSE_BUTTON, tool.Place);
+        Hear(Key.RIGHT_MOUSE_BUTTON, tool.RemoveAimed);
+        Hear(Key.MIDDLE_MOUSE_BUTTON, tool.PickAimed);
+    }
+
+    private void Hear(Key key, Action action)
+    {
+        foreach (var held in AnyModifiers)
+            input.RegisterKeyBind(held, key, action, KeySource.Polled);
     }
 
     private void Stop()
@@ -158,11 +169,5 @@ internal sealed partial class BuildKeys(
             flight.Land();
 
         rpc.SendSetFlying(!flying);
-    }
-
-    private void WhileAiming(Action act)
-    {
-        if (tool.CanAct)
-            act();
     }
 }

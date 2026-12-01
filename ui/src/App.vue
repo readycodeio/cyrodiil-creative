@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Hud :hud="hud" :bar="bar" :catalogue="catalogue" :toast="toast" :dimmed="catalogueOpen" :precise="precise.on" />
-  <Precise v-if="precise.on && !hud.hidden" :state="precise" :pieces="islandPieces" :catalogue="catalogue" @do="(action, numbers) => bridge.precise(action, numbers)" />
+  <Precise v-if="precise.on" :state="precise" :pieces="islandPieces" :catalogue="catalogue" @do="(action, numbers) => bridge.precise(action, numbers)" />
   <Catalogue
     v-if="catalogueOpen"
     :catalogue="catalogue"

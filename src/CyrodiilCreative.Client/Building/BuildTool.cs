@@ -369,7 +369,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Vector3? hit = trace.Hit == ScreenHit.Nothing ? null : frame.ToLocal(trace.Location);
         var spot = BuildAim.Find(hit, frame.ToLocal(trace.Origin), trace.Direction, box ?? default, _rotation, _scale, StepsPerTile, _lift, _lockedZ);
         var unfit = !frame.Shape.Contains(spot.Position) ? BuildRefusal.OutsideIsland
-            : island.Model.Count >= island.Model.MostPieces ? BuildRefusal.IslandFull
+            : _moving is null && island.Model.Count >= island.Model.MostPieces ? BuildRefusal.IslandFull
             : BuildRefusal.None;
 
         var changed = unfit != _unfit || _aimed is null;

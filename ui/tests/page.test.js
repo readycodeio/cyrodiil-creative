@@ -171,6 +171,16 @@ describe("the precise tool", () => {
     await flushPromises();
   }
 
+  it("shows also while the rest of the page is hidden, so the builder is never left without its keys", async () => {
+    await open({ ...HUD, hidden: true });
+    game.emit("Precise", JSON.stringify(PRECISE));
+    await flushPromises();
+
+    expect(page.find('[data-test="precise-panel"]').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "p" }));
+    expect(did()).toContainEqual(["leave", ""]);
+  });
+
   it("shows its panel in place of the bar, with what is picked by name", async () => {
     await openPrecise();
 
@@ -394,6 +404,40 @@ describe("the catalogue", () => {
     const detail = page.get('[data-test="detail"]').text();
     expect(detail).toContain("Stone Wall 01");
     expect(detail).toContain("1.8 x 0.50 x 1.8 m");
+  });
+
+  it("forgets the piece under the mouse when the mouse leaves the tiles, and at a new search", async () => {
+    await open();
+    await openCatalogue();
+    await page.get('[data-test="search"]').setValue("StoneWall01");
+    const detail = () => page.get('[data-test="detail"]').text();
+
+    await page.get('[data-test="tile"]').trigger("mouseenter");
+    await page.get(".grid-scroller").trigger("mouseleave");
+    expect(detail()).not.toContain("Stone Wall 01");
+
+    await page.get('[data-test="tile"]').trigger("mouseenter");
+    await page.get('[data-test="search"]').setValue("column");
+    expect(detail()).not.toContain("Stone Wall 01");
+  });
+
+  it("keeps the keyboard in the search box: a press on a button does not take it, and it comes back with the window", async () => {
+    await open();
+    await openCatalogue();
+    const box = page.get('[data-test="search"]').element;
+    expect(document.activeElement).toBe(box);
+
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    page.get('[data-test="kind"]').element.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+
+    const pressOnBox = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    box.dispatchEvent(pressOnBox);
+    expect(pressOnBox.defaultPrevented).toBe(false);
+
+    box.blur();
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(box);
   });
 
   it("closes on Tab and on Esc, and not while it is shut", async () => {

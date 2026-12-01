@@ -185,6 +185,10 @@ internal sealed partial class BuildOverlay(
             cef.SetVisible(_viewport, true);
         }
 
+        // The precise tool is worked on the page, which then shows whatever L hid.
+        if (precise.IsOn)
+            _hidden = false;
+
         ApplyHold();
         if (!_ready)
             return;
