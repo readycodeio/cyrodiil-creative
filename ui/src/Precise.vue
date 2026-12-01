@@ -7,7 +7,7 @@ import { TEXTS } from "./texts.js";
 // on the world picks a piece, a drag over it draws a box that picks every piece inside, and a drag on the gizmo moves or
 // turns what is picked. The gizmo is drawn here, over everything, at the points of the screen the game gives.
 const props = defineProps({
-  // {on, looking, dragging, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
+  // {on, looking, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
   //  shape: {c, x, y, z, ring} in shares of the screen, or absent}
   state: { type: Object, required: true },
   // The island's pieces: [[id, key], ...].

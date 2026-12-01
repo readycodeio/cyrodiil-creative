@@ -14,12 +14,10 @@ using ReadyM.SDK.Attributes;
 namespace CyrodiilCreative.Client.Building;
 
 // The mode's page, over the whole screen. While the player builds it is a picture the mouse passes through: the dot at
-// the crosshair, the bar of nine pieces, how full the island is and what the keys do. Tab opens its catalogue, and only
-// then does the page hold the mouse and keys. The page keeps the bar's pieces and says them when it loads.
-//
-// In the precise tool (PreciseTool) the page holds the mouse and keys too, except while the builder looks round: it
-// draws the gizmo and the panel, and says every click, drag and key as one message, PreciseDo, an action and its
-// numbers.
+// the crosshair, the bar of nine pieces, how full the island is and what the keys do. The page holds the mouse and keys
+// while its catalogue is open (Tab), and in the precise tool (PreciseTool) except while the builder looks round: there
+// it draws the gizmo and the panel, and says every click, drag and key as one message, PreciseDo, an action and its
+// numbers. The page keeps the bar's pieces and says them when it loads.
 [Service]
 internal sealed partial class BuildOverlay(
     CefHost cef,
@@ -47,8 +45,6 @@ internal sealed partial class BuildOverlay(
 
     private const float PiecesEverySeconds = 0.5f;
 
-    private const float GroundEverySeconds = 0.5f;
-
     // A point of the screen is said to the page to this many places: a ten-thousandth of the screen is under a pixel,
     // and a view that sways by less than that sends nothing.
     private const int ScreenPlaces = 4;
@@ -64,19 +60,15 @@ internal sealed partial class BuildOverlay(
     // round.
     private bool _holding;
 
-    private string _lastPrecise = string.Empty;
-
-    // Whether the island's ground stands in this game, as last asked, and when: asking is a call into the engine, and
-    // the page is written every frame.
-    private bool _groundStands;
-    private float _groundAskedAt = float.NegativeInfinity;
+    // What the page shows of the tool and the island, and of the precise tool.
+    private readonly PageJson _hud = new();
+    private readonly PageJson _precise = new();
 
     // The island's pieces changed since the page was last sent them, and when it was.
     private bool _piecesChanged = true;
     private float _piecesSentAt;
     private int? _shownFor;
     private float _lastHeld;
-    private string _lastHud = string.Empty;
 
     // Only in Start: CEF freezes its configuration once the mods have started.
     private void Start()
@@ -84,10 +76,10 @@ internal sealed partial class BuildOverlay(
         var directory = Path.GetDirectoryName(typeof(BuildOverlay).Assembly.Location)!;
         cef.RegisterFolder(Host, Path.Combine(directory, "web"));
         tool.Refused += Toast;
-        tool.Changed += OnToolChanged;
         island.Refused += Toast;
         island.OutOfReach += OnOutOfReach;
         precise.Refused += Toast;
+        precise.Noticed += Toast;
         island.Model.Changed += OnIslandChanged;
         pictures.Drawn += OnPictureDrawn;
     }
@@ -95,13 +87,20 @@ internal sealed partial class BuildOverlay(
     private void Stop()
     {
         tool.Refused -= Toast;
-        tool.Changed -= OnToolChanged;
         island.Refused -= Toast;
         island.OutOfReach -= OnOutOfReach;
         precise.Refused -= Toast;
+        precise.Noticed -= Toast;
         island.Model.Changed -= OnIslandChanged;
         pictures.Drawn -= OnPictureDrawn;
-        CloseCatalogue();
+        _catalogueOpen = false;
+        if (_holding)
+        {
+            // Whatever the tools say as the mod stops: the game has its mouse and keys back.
+            _holding = false;
+            menus.IsPageHolding = false;
+            LetGo();
+        }
     }
 
     private void OnPictureDrawn(string key, string picture)
@@ -153,6 +152,11 @@ internal sealed partial class BuildOverlay(
             return;
         }
 
+        LetGo();
+    }
+
+    private void LetGo()
+    {
         cef.SetInputMode(_viewport, CefInputMode.DisplayOnly);
         cef.SetFocused(_viewport, false);
         cef.SetCursorVisible(false);
@@ -166,17 +170,14 @@ internal sealed partial class BuildOverlay(
             return;
 
         // The page is made once the pawn has settled, not in the frame the world came up in, and shown in the frame it
-        // is made in: the order Cyrodiil Roleplay's pages keep, which has never left one out. Made in the world's first
-        // frame and shown a second later, this page twice stayed 1 by 1 and never came up (the game's log then never
-        // says "Viewport 1 page shown: wants" the screen's size).
+        // is made in. A page made in the world's first frame and shown later can stay 1 by 1 and never come up: the
+        // game's log then never says "Viewport 1 page shown: wants" the screen's size.
         if (!_created)
         {
             if (!pawn.HasSettled(OverlaySettleSeconds))
                 return;
 
             Create();
-            _shownFor = pawn.Number;
-            cef.SetVisible(_viewport, true);
         }
 
         if (_shownFor != pawn.Number && pawn.HasSettled(OverlaySettleSeconds))
@@ -189,6 +190,10 @@ internal sealed partial class BuildOverlay(
         if (precise.IsOn)
             _hidden = false;
 
+        // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go.
+        if (!tool.IsOn)
+            CloseCatalogue();
+
         ApplyHold();
         if (!_ready)
             return;
@@ -196,19 +201,13 @@ internal sealed partial class BuildOverlay(
         if (_holding && Time.Elapsed - _lastHeld >= HoldAgainSeconds)
             Hold();
 
-        var hud = WriteHud();
-        if (hud != _lastHud)
-        {
-            _lastHud = hud;
+        WriteHud(_hud.Begin());
+        if (_hud.TryEnd(out var hud))
             SendHud(_browser, hud);
-        }
 
-        var state = WritePrecise();
-        if (state != _lastPrecise)
-        {
-            _lastPrecise = state;
+        WritePrecise(_precise.Begin());
+        if (_precise.TryEnd(out var state))
             SendPrecise(_browser, state);
-        }
 
         // The island's pieces for the page's list, while the precise tool shows it: again when they change, not more
         // often than this.
@@ -244,16 +243,10 @@ internal sealed partial class BuildOverlay(
         cef.SetPageFocused(_browser, true);
     }
 
-    // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go.
-    private void OnToolChanged()
-    {
-        if (!tool.IsOn)
-            CloseCatalogue();
-    }
-
     private void OnOutOfReach() => Toast(BuildNotice.OutOfReach);
 
-    private void Toast(BuildRefusal refusal) => Toast(refusal.ToString());
+    // A short line for the builder: a refusal, or a BuildNotice.
+    public void Toast(BuildRefusal refusal) => Toast(refusal.ToString());
 
     private void Toast(string code)
     {
@@ -261,87 +254,70 @@ internal sealed partial class BuildOverlay(
             SendToast(_browser, code);
     }
 
-    // What the page shows of the tool and the island, as JSON.
-    private string WriteHud()
+    // What the page shows of the tool and the island.
+    private void WriteHud(Utf8JsonWriter json)
     {
         var model = island.Model;
-        if (Time.Elapsed - _groundAskedAt >= GroundEverySeconds)
-        {
-            _groundAskedAt = Time.Elapsed;
-            _groundStands = model.GroundStands;
-        }
-
-        using var buffer = new MemoryStream();
-        using (var json = new Utf8JsonWriter(buffer))
-        {
-            json.WriteStartObject();
-            json.WriteBoolean("building", tool.IsOn);
-            json.WriteBoolean("onIsland", model.Frame is not null);
-            json.WriteBoolean("mayBuild", model.MayBuild);
-            json.WriteBoolean("flying", flight.IsFlying);
-            json.WriteBoolean("groundStands", _groundStands);
-            json.WriteNumber("slot", tool.Slot);
-            json.WriteString("held", tool.Held);
-            json.WriteNumber("count", model.Count);
-            json.WriteNumber("most", model.MostPieces);
-            json.WriteNumber("grid", tool.StepsPerTile);
-            json.WriteString("axis", tool.Axis.ToString());
-            json.WriteNumber("scale", MathF.Round(tool.Scale, 2));
-            json.WriteNumber("lift", MathF.Round(tool.Lift));
-            json.WriteBoolean("locked", tool.IsHeightLocked);
-            json.WriteBoolean("fits", tool.Fits);
-            json.WriteBoolean("moving", tool.IsMoving);
-            json.WriteBoolean("hidden", _hidden && tool.IsOn);
-            json.WriteEndObject();
-        }
-
-        return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+        json.WriteStartObject();
+        json.WriteBoolean("building", tool.IsOn);
+        json.WriteBoolean("onIsland", model.Frame is not null);
+        json.WriteBoolean("mayBuild", model.MayBuild);
+        json.WriteBoolean("flying", flight.IsFlying);
+        json.WriteNumber("slot", tool.Slot);
+        json.WriteString("held", tool.Held);
+        json.WriteNumber("count", model.Count);
+        json.WriteNumber("most", model.MostPieces);
+        json.WriteNumber("grid", tool.StepsPerTile);
+        json.WriteString("axis", AxisNames[(int)tool.Axis]);
+        json.WriteNumber("scale", MathF.Round(tool.Scale, 2));
+        json.WriteNumber("lift", MathF.Round(tool.Lift));
+        json.WriteBoolean("locked", tool.IsHeightLocked);
+        json.WriteBoolean("fits", tool.Fits);
+        json.WriteBoolean("moving", tool.IsMoving);
+        json.WriteBoolean("hidden", _hidden && tool.IsOn);
+        json.WriteEndObject();
     }
 
-    // What the page shows of the precise tool, as JSON: what is picked, how the tool is set, and where the gizmo is on
-    // the screen.
-    private string WritePrecise()
+    // What the page shows of the precise tool: what is picked, how the tool is set, and where the gizmo is on the
+    // screen.
+    private void WritePrecise(Utf8JsonWriter json)
     {
-        using var buffer = new MemoryStream();
-        using (var json = new Utf8JsonWriter(buffer))
+        json.WriteStartObject();
+        json.WriteBoolean("on", precise.IsOn);
+        if (precise.IsOn)
         {
-            json.WriteStartObject();
-            json.WriteBoolean("on", precise.IsOn);
-            if (precise.IsOn)
+            json.WriteBoolean("looking", precise.IsLooking);
+            json.WriteStartArray("picked");
+            foreach (var id in precise.Picked)
+                json.WriteNumberValue(id);
+            json.WriteEndArray();
+            json.WriteString("primary", precise.Primary?.Key ?? string.Empty);
+            json.WriteBoolean("collides", precise.AllCollide);
+            json.WriteString("gizmo", precise.Gizmo == PreciseGizmo.Turn ? "turn" : "move");
+            json.WriteBoolean("along", precise.AlongPiece);
+            json.WriteNumber("grid", precise.StepsPerTile);
+            json.WriteNumber("turn", precise.TurnStep);
+            json.WriteNumber("lift", precise.LiftStep);
+            if (precise.TryDescribeGizmo(out var shape))
             {
-                json.WriteBoolean("looking", precise.IsLooking);
-                json.WriteBoolean("dragging", precise.IsDragging);
-                json.WriteStartArray("picked");
-                foreach (var id in precise.Picked)
-                    json.WriteNumberValue(id);
+                json.WriteStartObject("shape");
+                WritePoint(json, "c", shape.Center);
+                WritePoint(json, "x", shape.X);
+                WritePoint(json, "y", shape.Y);
+                WritePoint(json, "z", shape.Z);
+                json.WriteStartArray("ring");
+                foreach (var point in shape.Ring)
+                    WritePoint(json, null, point);
                 json.WriteEndArray();
-                json.WriteString("primary", precise.Primary?.Key ?? string.Empty);
-                json.WriteBoolean("collides", precise.AllCollide);
-                json.WriteString("gizmo", precise.Gizmo == PreciseGizmo.Turn ? "turn" : "move");
-                json.WriteBoolean("along", precise.AlongPiece);
-                json.WriteNumber("grid", precise.StepsPerTile);
-                json.WriteNumber("turn", precise.TurnStep);
-                json.WriteNumber("lift", precise.LiftStep);
-                if (precise.TryDescribeGizmo(out var shape))
-                {
-                    json.WriteStartObject("shape");
-                    WritePoint(json, "c", shape.Center);
-                    WritePoint(json, "x", shape.X);
-                    WritePoint(json, "y", shape.Y);
-                    WritePoint(json, "z", shape.Z);
-                    json.WriteStartArray("ring");
-                    foreach (var point in shape.Ring)
-                        WritePoint(json, null, point);
-                    json.WriteEndArray();
-                    json.WriteEndObject();
-                }
+                json.WriteEndObject();
             }
-
-            json.WriteEndObject();
         }
 
-        return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+        json.WriteEndObject();
     }
+
+    // The axes by the names the page knows them by, in BuildAxis's order.
+    private static readonly string[] AxisNames = Enum.GetNames<BuildAxis>();
 
     private static void WritePoint(Utf8JsonWriter json, string? name, Vector2? point)
     {
@@ -388,8 +364,8 @@ internal sealed partial class BuildOverlay(
     private void OnCreativeReady(BrowserHandle browser)
     {
         _ready = true;
-        _lastHud = string.Empty;
-        _lastPrecise = string.Empty;
+        _hud.Forget();
+        _precise.Forget();
         _piecesChanged = true;
         SendCatalogue(browser, _catalogueOpen);
     }
@@ -492,10 +468,6 @@ internal sealed partial class BuildOverlay(
     // The bar's nine pieces as the page keeps them, by key, an empty one for an empty slot.
     [ReceiveFromCef]
     private void OnCreativeBar(BrowserHandle browser, string keys) => tool.SetBar(keys.Split(BarSeparator));
-
-    // A piece of the catalogue into the hand.
-    [ReceiveFromCef]
-    private void OnCreativeHold(BrowserHandle browser, string key) => tool.Hold(key);
 
     // A slot of the bar picked on the page, or -1 for the empty hand.
     [ReceiveFromCef]

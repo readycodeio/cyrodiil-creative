@@ -1,5 +1,7 @@
+using CyrodiilCreative.Client.Islands;
 using CyrodiilCreative.Client.Pages;
 using CyrodiilCreative.Client.Players;
+using CyrodiilCreative.Common.Building;
 using OblivionMP.SDK;
 using OblivionMpCSharpMod.Input;
 using ReadyM.SDK.Attributes;
@@ -13,8 +15,8 @@ namespace CyrodiilCreative.Client.Building;
 //
 // While building, the tool's keys are taken before the game sees them, so Q does not also toggle the game's autorun
 // and Tab does not also open its menu. Such a bind fires whatever has the keyboard, a text field too, so the keys are
-// the tool's only while building and are given back the moment the catalogue or the chat's line opens, or building
-// ends.
+// the tool's only while building and are given back the moment the page takes the keyboard (its catalogue, the
+// precise tool) or the chat's line opens, or building ends.
 //
 // The mouse buttons cannot be taken from the game: a press is heard here and by the game both, which swings the
 // character's arm at it. The server hides a flying builder's character, so nothing of that shows. B, H and the
@@ -26,6 +28,7 @@ internal sealed partial class BuildKeys(
     BuildTool tool,
     PreciseTool precise,
     BuildOverlay overlay,
+    IslandWorld island,
     Flight flight,
     GameMenus menus,
     PawnWatch pawn,
@@ -64,6 +67,11 @@ internal sealed partial class BuildKeys(
     private void Stop()
     {
         GiveBack();
+        GiveBackLookKeys();
+    }
+
+    private void GiveBackLookKeys()
+    {
         foreach (var bind in _lookKeys)
             bind.Dispose();
 
@@ -89,10 +97,7 @@ internal sealed partial class BuildKeys(
         }
         else if (!looking && _lookKeys.Count > 0)
         {
-            foreach (var bind in _lookKeys)
-                bind.Dispose();
-
-            _lookKeys.Clear();
+            GiveBackLookKeys();
         }
 
         // R held: the piece straight and whole again, once.
@@ -158,7 +163,8 @@ internal sealed partial class BuildKeys(
             tool.Toggle();
     }
 
-    // Flying to walking and back. The server refuses walking until the island's ground stands in this game.
+    // Flying to walking and back. The server lets a flyer walk only once it has heard that the island's ground stands
+    // in this game: asked sooner, the flyer would be set down and then left flying.
     private void OnToggleFlying()
     {
         if (!pawn.InWorld || menus.IsAnyOpen)
@@ -166,7 +172,15 @@ internal sealed partial class BuildKeys(
 
         var flying = flight.IsFlying;
         if (flying)
+        {
+            if (!island.HasReportedGround)
+            {
+                overlay.Toast(BuildRefusal.NoGroundYet);
+                return;
+            }
+
             flight.Land();
+        }
 
         rpc.SendSetFlying(!flying);
     }

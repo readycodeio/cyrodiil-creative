@@ -40,6 +40,25 @@ public readonly record struct ScreenView(Vector3 Eye, Vector3 Forward, Vector3 R
         return true;
     }
 
+    // Where two of the view's lines cross: the eye. The game gives a line of the screen from a point a little way in
+    // front of the eye, another point for each line, so the eye is where the lines meet and not where one starts. Each
+    // line is a point on it and the way it goes. Two lines that are one give the first one's point.
+    public static Vector3 FindEye(Vector3 centerFrom, Vector3 center, Vector3 sideFrom, Vector3 side)
+    {
+        if (center.LengthSquared() < Tiny || side.LengthSquared() < Tiny)
+            return centerFrom;
+
+        var first = Vector3.Normalize(center);
+        var second = Vector3.Normalize(side);
+        var lean = Vector3.Dot(first, second);
+        var apart = 1f - lean * lean;
+        if (apart < Tiny)
+            return centerFrom;
+
+        var between = centerFrom - sideFrom;
+        return centerFrom + first * ((lean * Vector3.Dot(second, between) - Vector3.Dot(first, between)) / apart);
+    }
+
     // False for a point behind the view or at the eye.
     public bool TryProject(Vector3 point, out Vector2 screen)
     {

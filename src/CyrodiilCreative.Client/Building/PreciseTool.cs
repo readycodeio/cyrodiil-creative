@@ -39,9 +39,6 @@ internal sealed partial class PreciseTool(
 
     public static readonly float[] LiftSteps = [100f, 50f, 25f, 10f, 5f, 1f];
 
-    private const float Reach = 8000f;
-    private const float Middle = 0.5f;
-
     // The view is read through the middle of the screen and through a point this share of it to the side and below, no
     // further than this into the world (only the lines matter, not what they hit).
     private const float ViewShare = 0.25f;
@@ -53,8 +50,9 @@ internal sealed partial class PreciseTool(
     private const float MostGizmo = 6000f;
     private const int RingPoints = 32;
 
-    // How far a piece moves a step with the grid off, in centimetres.
+    // How far a piece moves a step of a key with the grid off, in centimetres, and what a drag then snaps to.
     private const float FreeStep = 10f;
+    private const float FreeDragStep = 1f;
 
     // A piece let fall is dropped from this far over where it stands, and falls at most this far.
     private const float RestLift = 10f;
@@ -63,10 +61,17 @@ internal sealed partial class PreciseTool(
     // A look held with the right mouse button ends when the button is up, asked no sooner than this after it began.
     private const float HoldSettleSeconds = 0.15f;
 
-    private const float OutlineThickness = 3f;
 
     // The pieces picked, in the order they were picked: the last is the one the gizmo's own axes follow.
-    private readonly List<long> _picked = [];
+    private readonly PreciseSelection _picked = new();
+
+    // What of the picked pieces was last shown, and whether the island changed since: the outlines are worked out anew
+    // only when one of the two did.
+    private (int Version, bool Dragging)? _shown;
+    private bool _islandChanged = true;
+
+    // The ring's points on the screen, written anew every frame the ring shows.
+    private readonly Vector2[] _ring = new Vector2[RingPoints];
 
     private readonly Dictionary<long, LocalPropHandle> _lit = [];
 
@@ -97,20 +102,30 @@ internal sealed partial class PreciseTool(
 
     public float LiftStep { get; private set; } = 25f;
 
-    public IReadOnlyList<long> Picked => _picked;
+    public IReadOnlyList<long> Picked => _picked.Ids;
 
     public bool IsDragging => _drag is not null;
 
     // The builder asked for something that cannot be: why.
     public event Action<BuildRefusal>? Refused;
 
-    private void Start() => island.Model.Renamed += OnRenamed;
+    // Something to tell the builder that is no refusal: a BuildNotice.
+    public event Action<string>? Noticed;
+
+    private void Start()
+    {
+        island.Model.Renamed += OnRenamed;
+        island.Model.Changed += OnIslandChanged;
+    }
 
     private void Stop()
     {
         island.Model.Renamed -= OnRenamed;
+        island.Model.Changed -= OnIslandChanged;
         Leave();
     }
+
+    private void OnIslandChanged() => _islandChanged = true;
 
     public void Enter()
     {
@@ -176,10 +191,10 @@ internal sealed partial class PreciseTool(
     // A click on nothing lets go of everything.
     public void Point(float x, float y, bool add)
     {
-        if (!CanAct || !props.TryTraceScreen(x, y, Reach, out var trace))
+        if (!CanAct || !props.TryTraceScreen(x, y, Aim.Reach, out var trace))
             return;
 
-        if (!island.Model.TryFindAimed(trace, Reach, out var found))
+        if (!island.Model.TryFindAimed(trace, Aim.Reach, out var found))
         {
             if (!add)
                 _picked.Clear();
@@ -196,10 +211,7 @@ internal sealed partial class PreciseTool(
             return;
 
         if (!add)
-        {
-            _picked.Clear();
-            _picked.Add(id);
-        }
+            _picked.Replace([id]);
         else if (!_picked.Remove(id))
         {
             Join(id);
@@ -248,7 +260,7 @@ internal sealed partial class PreciseTool(
     // piece's own, with AlongPiece), right is to the builder's right.
     public void Nudge(int forward, int right)
     {
-        var step = StepsPerTile > 0 ? BuildGrid.TileCentimetres / StepsPerTile : FreeStep;
+        var step = BuildGrid.StepCentimetres(StepsPerTile, FreeStep);
         var away = PreciseMove.Forward(_view, AlongPiece ? Primary?.Spot.Rotation.Y ?? 0f : 0f);
         var by = (away * forward + PreciseMove.RightOf(away) * right) * step;
         Change(piece => piece.Spot with { Position = piece.Spot.Position + by });
@@ -287,7 +299,7 @@ internal sealed partial class PreciseTool(
     // What is picked blocks the way, or is walked through: all alike, the other way round from how all of it is.
     public void ToggleCollision()
     {
-        var blocks = !PickedPieces().All(piece => piece.Spot.Collides);
+        var blocks = !AllCollide;
         Change(piece => piece.Spot with { Collides = blocks });
     }
 
@@ -297,7 +309,7 @@ internal sealed partial class PreciseTool(
             return;
 
         CancelDrag();
-        if (island.Model.RemoveMany(_picked))
+        if (island.Model.RemoveMany(_picked.Ids))
             _picked.Clear();
     }
 
@@ -322,30 +334,38 @@ internal sealed partial class PreciseTool(
         if (copies.Count == 0)
             return;
 
-        _picked.Clear();
-        _picked.AddRange(copies);
+        _picked.Replace(copies);
     }
 
-    // The one picked piece let fall onto what is under its whole footprint.
+    // The one picked piece let fall onto what is under its whole footprint, as it would fall standing upright. The
+    // builder hears when it does not fall.
     public void DropToFloor()
     {
-        if (!CanAct || _picked.Count != 1 || Primary is not { Id: >= 0 } piece || island.Model.Frame is not { } frame
+        if (!CanAct || _picked.Count != 1 || Primary is not { } piece || island.Model.Frame is not { } frame
             || !island.Catalogue.TryFindAsset(piece.Key, out var asset))
         {
             return;
         }
 
-        // Taken down for the fall, so it does not land on itself.
+        CancelDrag();
+
+        // Taken down for the fall, so it does not land on itself. A piece the server has not named cannot be yet.
         if (!island.Model.Lift(piece.Id))
+        {
+            Noticed?.Invoke(BuildNotice.NotYet);
             return;
+        }
 
         var from = frame.ToWorld(piece.Spot.Position) + new Vector3(0f, 0f, RestLift);
         var falling = new Prop(asset, from, new Vector3(0f, piece.Spot.Rotation.Y, 0f), piece.Spot.Scale);
-        if (props.FindRest(falling, from, RestDrop, out var rest) != PropRest.Rests
-            || !island.Model.Move(piece.Id, piece.Spot with { Position = frame.ToLocal(rest) }))
-        {
-            island.Model.PutBack(piece.Id);
-        }
+        var found = props.FindRest(falling, from, RestDrop, out var rest);
+        var fallen = piece.Spot with { Position = frame.ToLocal(rest) };
+        if (found == PropRest.Rests && Fits(frame, [fallen], added: 0) && island.Model.Move(piece.Id, fallen))
+            return;
+
+        island.Model.PutBack(piece.Id);
+        if (found != PropRest.Rests)
+            Noticed?.Invoke(found == PropRest.Blocked ? BuildNotice.InTheWay : BuildNotice.NothingUnder);
     }
 
     // A drag on the gizmo: Begin with the handle grabbed and where the mouse is, Move as it goes, End where it is let
@@ -420,8 +440,7 @@ internal sealed partial class PreciseTool(
         if (copies.Count == 0)
             return;
 
-        _picked.Clear();
-        _picked.AddRange(copies);
+        _picked.Replace(copies);
     }
 
     public void CancelDrag()
@@ -456,25 +475,25 @@ internal sealed partial class PreciseTool(
         var length = GizmoLength(screen, world);
         if (Gizmo == PreciseGizmo.Turn)
         {
-            var ring = new List<Vector2>(RingPoints);
+            var points = 0;
             for (var index = 0; index < RingPoints; index++)
             {
                 var at = PreciseMove.TurnRound(world + new Vector3(length, 0f, 0f), world, 360f * index / RingPoints);
                 if (screen.TryProject(at, out var point))
-                    ring.Add(point);
+                    _ring[points++] = point;
             }
 
-            shape = new GizmoShape(center, null, null, null, ring.ToArray());
+            shape = new GizmoShape(center, null, null, null, new ArraySegment<Vector2>(_ring, 0, points));
             return true;
         }
 
-        shape = new GizmoShape(center, TipOf(PreciseHandle.X), TipOf(PreciseHandle.Y), TipOf(PreciseHandle.Z), []);
+        shape = new GizmoShape(center, TipOf(PreciseHandle.X), TipOf(PreciseHandle.Y), TipOf(PreciseHandle.Z), default);
         return true;
 
         Vector2? TipOf(PreciseHandle handle) => screen.TryProject(world + AxisOf(handle) * length, out var tip) ? tip : null;
     }
 
-    public LocalPiece? Primary => _picked.Count > 0 && island.Model.TryFind(_picked[^1], out var piece) ? piece : null;
+    public LocalPiece? Primary => _picked.Last is { } last && island.Model.TryFind(last, out var piece) ? piece : null;
 
     public bool AllCollide => PickedPieces().All(piece => piece.Spot.Collides);
 
@@ -493,22 +512,32 @@ internal sealed partial class PreciseTool(
         }
 
         if (IsLooking && _lookHeld && Time.Elapsed - _lookSince >= HoldSettleSeconds && !input.IsKeyDown(Key.RIGHT_MOUSE_BUTTON))
-            IsLooking = false;
+            Look(looking: false, held: false);
 
         if (!IsLooking)
             ReadView();
 
-        _picked.RemoveAll(id => !island.Model.TryFind(id, out _));
-        ShowPicked();
+        if (_islandChanged)
+            _picked.Keep(id => island.Model.TryFind(id, out _));
+
+        var showing = (_picked.Version, _drag is not null);
+        if (_islandChanged || showing != _shown)
+        {
+            _islandChanged = false;
+            _shown = showing;
+            ShowPicked();
+        }
     }
 
     // The view as the game has it now: its lines through the middle of the screen, beside it and below it.
     private void ReadView()
     {
-        _screen = props.TryTraceScreen(Middle, Middle, ViewReach, out var center)
-            && props.TryTraceScreen(Middle + ViewShare, Middle, ViewReach, out var side)
-            && props.TryTraceScreen(Middle, Middle + ViewShare, ViewReach, out var below)
-            && ScreenView.TryMake(center.Origin, center.Direction, side.Direction, ViewShare, below.Direction, ViewShare, out var view)
+        const float middle = Aim.ScreenMiddle;
+        _screen = props.TryTraceScreen(middle, middle, ViewReach, out var center)
+            && props.TryTraceScreen(middle + ViewShare, middle, ViewReach, out var side)
+            && props.TryTraceScreen(middle, middle + ViewShare, ViewReach, out var below)
+            && ScreenView.TryMake(ScreenView.FindEye(center.Origin, center.Direction, side.Origin, side.Direction),
+                center.Direction, side.Direction, ViewShare, below.Direction, ViewShare, out var view)
             ? view
             : null;
         if (_screen is { } read)
@@ -541,7 +570,7 @@ internal sealed partial class PreciseTool(
         if (island.Model.Frame is not { } frame)
             return;
 
-        foreach (var id in _picked)
+        foreach (var id in _picked.Ids)
         {
             if (!island.Model.TryFind(id, out var piece) || piece.Handle is not { } handle)
                 continue;
@@ -552,7 +581,7 @@ internal sealed partial class PreciseTool(
                     continue;
 
                 _marked[id] = (props.PlaceBox(new BoxOutline(frame.ToWorld(piece.Spot.Position) + flames.Center, flames.Size / 2f, 0f,
-                    MarkColour.Red, MarkColour.Green, MarkColour.Blue, OutlineThickness)), piece.Spot);
+                    MarkColour.Red, MarkColour.Green, MarkColour.Blue, Aim.OutlineThickness)), piece.Spot);
             }
             else if (!_lit.ContainsKey(id))
             {
@@ -604,7 +633,7 @@ internal sealed partial class PreciseTool(
 
     private IEnumerable<LocalPiece> PickedPieces()
     {
-        foreach (var id in _picked)
+        foreach (var id in _picked.Ids)
         {
             if (island.Model.TryFind(id, out var piece))
                 yield return piece;
@@ -652,21 +681,17 @@ internal sealed partial class PreciseTool(
             return [.. drag.From.Select(spot => PreciseMove.TurnRound(spot, drag.Pivot, degrees))];
         }
 
-        var step = drag.Handle == PreciseHandle.Z ? LiftStep : StepsPerTile > 0 ? BuildGrid.TileCentimetres / StepsPerTile : 1f;
+        var step = drag.Handle == PreciseHandle.Z ? LiftStep : BuildGrid.StepCentimetres(StepsPerTile, FreeDragStep);
         var by = drag.Axis * BuildGrid.SnapTo(PreciseMove.Along(drag.Grabbed, mouse, drag.Center, drag.Tip, drag.Length, drag.Aspect), step);
         return [.. drag.From.Select(spot => spot with { Position = spot.Position + by })];
     }
 
-    private float Stepped(float degrees, int direction) =>
-        BuildGrid.WrapDegrees(BuildGrid.StepToward(degrees, 0f, TurnStep * Math.Sign(direction)));
+    private float Stepped(float degrees, int direction) => BuildGrid.TurnBy(degrees, TurnStep * Math.Sign(direction));
 
     // A copy this game stood has the server's id from now: it stays picked, and dragged, under it.
     private void OnRenamed(long was, long now)
     {
-        var at = _picked.IndexOf(was);
-        if (at >= 0)
-            _picked[at] = now;
-
+        _picked.Rename(was, now);
         if (_drag is { } drag && Array.IndexOf(drag.Ids, was) is >= 0 and var dragged)
             drag.Ids[dragged] = now;
     }
@@ -708,4 +733,4 @@ internal enum PreciseHandle
 }
 
 // The gizmo as the page draws it over the game, in shares of the screen.
-internal readonly record struct GizmoShape(Vector2 Center, Vector2? X, Vector2? Y, Vector2? Z, Vector2[] Ring);
+internal readonly record struct GizmoShape(Vector2 Center, Vector2? X, Vector2? Y, Vector2? Z, ArraySegment<Vector2> Ring);

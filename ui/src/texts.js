@@ -156,6 +156,9 @@ export const TEXTS = {
     NothingToUndo: "Nothing to undo.",
     NoGroundYet: "The ground is still rising. Walk in a moment.",
     TooFast: "Too fast. Wait a moment.",
+    NothingUnder: "Nothing under it to land on.",
+    InTheWay: "It stands in something: move it clear first.",
+    NotYet: "A moment: the piece is still being placed.",
     OutOfReach: "Your island is out in the open world. Leave this place to reach it.",
   },
 };

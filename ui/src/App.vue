@@ -18,7 +18,6 @@ const hud = reactive({
   onIsland: false,
   mayBuild: false,
   flying: false,
-  groundStands: false,
   slot: NO_SLOT,
   held: "",
   count: 0,

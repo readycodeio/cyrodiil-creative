@@ -50,4 +50,11 @@ public static class BuildGrid
         var wrapped = degrees % 360f;
         return wrapped < 0f ? wrapped + 360f : wrapped;
     }
+
+    // An angle a step on: to the next whole step of the size of by, the way by points.
+    public static float TurnBy(float degrees, float by) => WrapDegrees(StepToward(degrees, 0f, by));
+
+    // How long a step of the grid is, in centimetres, at this many steps to a tile. With the grid off (0), the length
+    // given.
+    public static float StepCentimetres(int stepsPerTile, float whenOff) => stepsPerTile > 0 ? TileCentimetres / stepsPerTile : whenOff;
 }

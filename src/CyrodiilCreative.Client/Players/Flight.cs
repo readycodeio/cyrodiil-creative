@@ -14,16 +14,13 @@ namespace CyrodiilCreative.Client.Players;
 [Service]
 internal sealed partial class Flight(IPlayers players, ILocalCharacter character, ICamera camera, ILocalProps props, IInput input, GameMenus menus)
 {
-    // The middle of the screen, in shares of it: the line through it starts at the eyes.
-    private const float Middle = 0.5f;
-
     public bool IsFlying => players.LocalPlayer is { IsFrozen: true, IgnoresCollision: true };
 
     // Down onto what is under the flyer, the island's ground or a piece on it, before the server gives the character
     // back to the game: thawed in the air it would fall, and cry out as it landed.
     public void Land()
     {
-        if (!IsFlying || !props.TryTraceScreen(Middle, Middle, 1f, out var view))
+        if (!IsFlying || !props.TryTraceScreen(Building.Aim.ScreenMiddle, Building.Aim.ScreenMiddle, 1f, out var view))
             return;
 
         var eyes = view.Origin;

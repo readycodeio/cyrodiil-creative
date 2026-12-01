@@ -14,10 +14,8 @@ internal sealed partial class GameMenus(IChat chat)
 {
     private bool _cursorShown;
 
-    // The mode's page holds the mouse and keys (its catalogue is open).
+    // The mode's page holds the mouse and keys: its catalogue is open, or the precise tool has the cursor.
     public bool IsPageHolding { get; set; }
-
-    public bool IsGameMenuOpen => _cursorShown && !IsPageHolding;
 
     public bool IsAnyOpen => _cursorShown || IsPageHolding || chat.IsOpen;
 

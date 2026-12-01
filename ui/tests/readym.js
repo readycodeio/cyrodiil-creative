@@ -31,7 +31,6 @@ export const HUD = {
   onIsland: true,
   mayBuild: true,
   flying: true,
-  groundStands: true,
   slot: 1,
   held: "StoneWall01",
   count: 312,

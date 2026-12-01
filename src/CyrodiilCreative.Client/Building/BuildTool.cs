@@ -23,14 +23,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The hand holds nothing, or a piece that is on no slot of the bar (taken with the crosshair, or from the catalogue).
     public const int NoSlot = -1;
 
-    // How far the crosshair reaches into the world, in centimetres.
-    private const float Reach = 8000f;
-
-    // The middle of the screen, where the game's crosshair is, in shares of it.
-    private const float Crosshair = 0.5f;
-
-    private const float OutlineThickness = 3f;
-
     private static readonly BuildAxis[] Axes = [BuildAxis.Yaw, BuildAxis.Pitch, BuildAxis.Roll];
 
     private readonly string?[] _bar = new string?[Slots];
@@ -85,9 +77,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     public bool Fits => _aimed is not null && _unfit == BuildRefusal.None;
 
-    // Anything the page shows of the tool changed.
-    public event Action? Changed;
-
     // The builder asked for something that cannot be: why.
     public event Action<BuildRefusal>? Refused;
 
@@ -99,8 +88,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             CancelMove();
             ClearView();
         }
-
-        Changed?.Invoke();
     }
 
     // The bar's pieces, as the page keeps them: a key a slot, empty for none.
@@ -125,20 +112,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             Empty();
         else
             Take(key, Vector3.Zero, 1f);
-
-        Changed?.Invoke();
-    }
-
-    // A piece into the hand that is on no slot: out of the catalogue.
-    public void Hold(string key)
-    {
-        if (!island.Catalogue.TryNormalize(key, out var known))
-            return;
-
-        CancelMove();
-        Slot = Array.IndexOf(_bar, known);
-        Take(known, Vector3.Zero, 1f);
-        Changed?.Invoke();
     }
 
     // The last piece stood, into the hand as it stood.
@@ -150,7 +123,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         CancelMove();
         Slot = Array.IndexOf(_bar, last.Key);
         Take(last.Key, last.Rotation, last.Scale);
-        Changed?.Invoke();
     }
 
     public void Turn(int direction)
@@ -161,18 +133,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         var by = BuildSteps.TurnDegrees(StepsPerTile > 0) * Math.Sign(direction);
         _rotation = Axis switch
         {
-            BuildAxis.Yaw => _rotation with { Y = Stepped(_rotation.Y, by) },
-            BuildAxis.Pitch => _rotation with { X = Stepped(_rotation.X, by) },
-            BuildAxis.Roll => _rotation with { Z = Stepped(_rotation.Z, by) },
+            BuildAxis.Yaw => _rotation with { Y = BuildGrid.TurnBy(_rotation.Y, by) },
+            BuildAxis.Pitch => _rotation with { X = BuildGrid.TurnBy(_rotation.X, by) },
+            BuildAxis.Roll => _rotation with { Z = BuildGrid.TurnBy(_rotation.Z, by) },
         };
-        Changed?.Invoke();
     }
 
     // The next of yaw, pitch and roll for Turn.
     public void NextAxis()
     {
         Axis = Axes[(Array.IndexOf(Axes, Axis) + 1) % Axes.Length];
-        Changed?.Invoke();
     }
 
     public void Straighten()
@@ -181,7 +151,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         _scale = 1f;
         _lift = 0f;
         Axis = BuildAxis.Yaw;
-        Changed?.Invoke();
     }
 
     public void Resize(int direction)
@@ -190,7 +159,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _scale = BuildSteps.NextScale(_scale, direction, StepsPerTile > 0);
-        Changed?.Invoke();
     }
 
     // Up or down from where the piece rests, a step at a time.
@@ -200,13 +168,11 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _lift = BuildGrid.StepToward(_lift, 0f, BuildSteps.LiftCentimetres(StepsPerTile > 0) * Math.Sign(direction));
-        Changed?.Invoke();
     }
 
     public void NextGrid()
     {
         _stepIndex = (_stepIndex + 1) % BuildGrid.Steps.Length;
-        Changed?.Invoke();
     }
 
     // The piece in hand stood where it hangs.
@@ -306,7 +272,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         _moving = new MovedPiece(piece.Id, _held is { } held ? new HeldPiece(held, _rotation, _scale) : null, Slot);
         Slot = NoSlot;
         Take(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
-        Changed?.Invoke();
     }
 
     // The like of the piece at the crosshair into the hand, turned and sized as that one stands.
@@ -318,7 +283,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         CancelMove();
         Slot = Array.IndexOf(_bar, piece.Key);
         Take(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
-        Changed?.Invoke();
     }
 
     // Building, in the world, on an island of one's own, with nothing else holding the mouse and keys.
@@ -331,7 +295,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         if (_moving is { } moved && !island.Model.TryFind(moved.Id, out _))
             EndMove(moved);
 
-        if (!CanAct || island.Model.Frame is not { } frame || !props.TryTraceScreen(Crosshair, Crosshair, Reach, out var trace))
+        if (!CanAct || island.Model.Frame is not { } frame || !props.TryTraceScreen(Aim.ScreenMiddle, Aim.ScreenMiddle, Aim.Reach, out var trace))
         {
             ClearView();
             return;
@@ -354,12 +318,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         // A piece the builder carries is on the island already: putting it down adds none.
         var unfit = Judge(frame, spot, added: _moving is null ? 1 : 0);
 
-        var changed = unfit != _unfit || _aimed is null;
         _aimed = spot;
         _unfit = unfit;
         ShowGhost(asset, frame.ToWorld(spot.Position), spot, box);
-        if (changed)
-            Changed?.Invoke();
     }
 
     private void Stop()
@@ -386,22 +347,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             Take(hand.Key, hand.Rotation, hand.Scale);
         else
             Empty();
-
-        Changed?.Invoke();
     }
 
     // While the key is held the piece keeps the height it had when the key went down, so a row of walls or a floor over
     // nothing stays level whatever the crosshair passes over.
     private void HoldHeight(bool held)
     {
-        var was = _lockedZ is not null;
         if (!held)
             _lockedZ = null;
         else if (_lockedZ is null && _aimed is { } aimed)
             _lockedZ = aimed.Position.Z;
-
-        if (was != (_lockedZ is not null))
-            Changed?.Invoke();
     }
 
     // Whether the piece may stand so with this many more on the island, as the server will judge it.
@@ -413,7 +368,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private bool TryFindAimed(out LocalPiece piece)
     {
         piece = null!;
-        return props.TryTraceScreen(Crosshair, Crosshair, Reach, out var trace) && island.Model.TryFindAimed(trace, Reach, out piece!);
+        return props.TryTraceScreen(Aim.ScreenMiddle, Aim.ScreenMiddle, Aim.Reach, out var trace) && island.Model.TryFindAimed(trace, Aim.Reach, out piece!);
     }
 
     private void Take(string key, Vector3 rotation, float scale)
@@ -436,7 +391,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // With an empty hand the game outlines the piece the crosshair is on: the one a press would take away or pick.
     private void Hover(ScreenTrace trace)
     {
-        var aimed = island.Model.TryFindAimed(trace, Reach, out var piece) ? piece : null;
+        var aimed = island.Model.TryFindAimed(trace, Aim.Reach, out var piece) ? piece : null;
         if (aimed?.Id == _hoveredId)
             return;
 
@@ -449,7 +404,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         {
             // A flame has no mesh for the game to outline: a box marks it.
             _hoverBox = props.PlaceBox(new BoxOutline(frame.ToWorld(aimed.Spot.Position) + flames.Center, flames.Size / 2f, 0f,
-                Colour.Fits.Red, Colour.Fits.Green, Colour.Fits.Blue, OutlineThickness));
+                Colour.Fits.Red, Colour.Fits.Green, Colour.Fits.Blue, Aim.OutlineThickness));
         }
         else
         {
@@ -490,8 +445,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
         }
 
-        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, spot.Rotation.Y * MathF.PI / 180f);
-        var center = position + Vector3.Transform(bounds.Center, turn);
+        var center = position + PreciseMove.TurnRound(bounds.Center, Vector3.Zero, spot.Rotation.Y);
         (Vector3 Half, bool Fits) shown = (Vector3.Max(bounds.Size / 2f, Vector3.One), Fits);
 
         // The outline follows the piece by a move. The game makes one anew only for another size or colour: the aim
@@ -505,7 +459,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         Remove(ref _ghostBox);
         var colour = shown.Fits ? Colour.Fits : Colour.Unfit;
-        _ghostBox = props.PlaceBox(new BoxOutline(center, shown.Half, spot.Rotation.Y, colour.Red, colour.Green, colour.Blue, OutlineThickness));
+        _ghostBox = props.PlaceBox(new BoxOutline(center, shown.Half, spot.Rotation.Y, colour.Red, colour.Green, colour.Blue, Aim.OutlineThickness));
         _ghostBoxOf = shown;
     }
 
@@ -529,8 +483,6 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         handle = null;
     }
-
-    private static float Stepped(float degrees, float by) => BuildGrid.WrapDegrees(BuildGrid.StepToward(degrees, 0f, by));
 
     private readonly record struct HeldPiece(string Key, Vector3 Rotation, float Scale);
 

@@ -14,7 +14,6 @@ const BASE = {
   onIsland: true,
   mayBuild: true,
   flying: true,
-  groundStands: true,
   slot: 1,
   held: "StoneWall01",
   count: 312,
@@ -45,7 +44,6 @@ const RING = Array.from({ length: 32 }, (_, index) => {
 const PRECISE = {
   on: true,
   looking: false,
-  dragging: false,
   picked: [3, 7],
   primary: "StoneWall01",
   collides: true,
@@ -97,11 +95,6 @@ export function pretendGame(readym) {
         break;
       case "CreativeSlot":
         selectSlot(args[0]);
-        break;
-      case "CreativeHold":
-        state.held = args[0];
-        state.slot = bar.indexOf(args[0]);
-        sendHud();
         break;
       case "CreativeCloseCatalogue":
         setOpen(false);

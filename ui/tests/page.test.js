@@ -159,7 +159,7 @@ describe("a piece the catalog has no picture of", () => {
 
 describe("the precise tool", () => {
   const PRECISE = {
-    on: true, looking: false, dragging: false, picked: [3], primary: "StoneWall01", collides: true, gizmo: "move", along: false,
+    on: true, looking: false, picked: [3], primary: "StoneWall01", collides: true, gizmo: "move", along: false,
     grid: 1, turn: 15, lift: 25, shape: { c: [0.5, 0.5], x: [0.6, 0.5], y: [0.5, 0.6], z: [0.5, 0.4], ring: [] },
   };
   const did = () => game.readSent("PreciseDo");

@@ -17,14 +17,17 @@ internal sealed partial class PiecePictures(ILocalProps props, IslandWorld islan
     // The game draws a picture only in the world, a moment after the character is in it.
     private const float SettleSeconds = 1f;
 
-    private readonly Dictionary<string, string> _drawn = new(StringComparer.OrdinalIgnoreCase);
+    // A picture the game has not answered for after this long is given up on, so the others are drawn.
+    private const float DrawPatienceSeconds = 15f;
 
-    private readonly HashSet<string> _failed = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _drawn = [];
+
+    private readonly HashSet<string> _failed = [];
 
     private readonly Queue<string> _waiting = new();
 
-    // A picture is being drawn: the next waits for it.
-    private bool _drawing;
+    // The picture being drawn, which the next waits for: its piece, the pawn it was begun for and when.
+    private (string Key, int Pawn, float Since)? _drawing;
 
     // A picture is there: the piece's key, and the picture.
     public event Action<string, string>? Drawn;
@@ -32,7 +35,7 @@ internal sealed partial class PiecePictures(ILocalProps props, IslandWorld islan
     // The page shows a piece and has no picture of it.
     public void Ask(string key)
     {
-        if (!island.Catalogue.TryNormalize(key, out var known) || _failed.Contains(known) || _waiting.Contains(known))
+        if (!island.Catalogue.TryNormalize(key, out var known) || _failed.Contains(known) || _waiting.Contains(known) || _drawing?.Key == known)
             return;
 
         if (_drawn.TryGetValue(known, out var picture))
@@ -43,23 +46,49 @@ internal sealed partial class PiecePictures(ILocalProps props, IslandWorld islan
 
     private void Update()
     {
-        if (_drawing || !pawn.HasSettled(SettleSeconds) || !_waiting.TryDequeue(out var key) || !island.Catalogue.TryFindAsset(key, out var asset))
+        if (_drawing is { } stuck && Time.Elapsed - stuck.Since >= DrawPatienceSeconds)
+            Fail(stuck.Key, "the game did not answer");
+
+        if (_drawing is not null || !pawn.HasSettled(SettleSeconds) || !_waiting.TryDequeue(out var key))
             return;
 
-        _drawing = true;
+        if (!island.Catalogue.TryFindAsset(key, out var asset))
+        {
+            _failed.Add(key);
+            return;
+        }
+
+        var begun = (Key: key, Pawn: pawn.Number, Since: Time.Elapsed);
+        _drawing = begun;
         props.DrawPicture(asset, 1f, Size, png =>
         {
-            _drawing = false;
-            if (png is null)
-            {
-                _failed.Add(key);
-                logger.LogWarning("[CyrodiilCreative] No picture could be drawn of the piece {Piece} ({Asset}).", key, asset);
+            // An answer to a picture given up on is no longer waited for.
+            if (_drawing != begun)
                 return;
-            }
 
-            var picture = DataUrl + Convert.ToBase64String(png);
-            _drawn[key] = picture;
-            Drawn?.Invoke(key, picture);
+            _drawing = null;
+            if (png is not null)
+            {
+                var picture = DataUrl + Convert.ToBase64String(png);
+                _drawn[key] = picture;
+                Drawn?.Invoke(key, picture);
+            }
+            else if (pawn.Number != begun.Pawn)
+            {
+                // The world went before it was drawn (a load): it is drawn in the next.
+                _waiting.Enqueue(key);
+            }
+            else
+            {
+                Fail(key, "the game drew none");
+            }
         });
+    }
+
+    private void Fail(string key, string why)
+    {
+        _drawing = null;
+        _failed.Add(key);
+        logger.LogWarning("[CyrodiilCreative] No picture of the piece {Piece}: {Why}.", key, why);
     }
 }

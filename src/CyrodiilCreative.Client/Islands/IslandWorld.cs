@@ -45,19 +45,39 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     public void RemovePieces(int tag, long[] ids) => rpc.SendRemovePieces(tag, ids);
 
+    // The server heard that the ground stands for the pawn the game has now: it lets the player walk.
+    public bool HasReportedGround => _groundReportedFor == pawn.Number;
+
     private void Start()
     {
         rpc.IslandBegan += OnBegan;
         rpc.IslandPiecesArrived += OnPiecesArrived;
-        rpc.IslandEnded += island => Model.End(island);
-        rpc.IslandOutOfReach += () => OutOfReach?.Invoke();
+        rpc.IslandEnded += OnEnded;
+        rpc.IslandOutOfReach += OnOutOfReach;
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
-        rpc.PiecesRemoved += (island, tag, ids) => Model.OnRemoved(island, tag, ids ?? []);
+        rpc.PiecesRemoved += OnRemoved;
         rpc.BuildRefused += OnRefused;
     }
 
-    private void Stop() => _model?.Clear();
+    private void Stop()
+    {
+        rpc.IslandBegan -= OnBegan;
+        rpc.IslandPiecesArrived -= OnPiecesArrived;
+        rpc.IslandEnded -= OnEnded;
+        rpc.IslandOutOfReach -= OnOutOfReach;
+        rpc.PiecesPlaced -= OnPlaced;
+        rpc.PiecesMoved -= OnMoved;
+        rpc.PiecesRemoved -= OnRemoved;
+        rpc.BuildRefused -= OnRefused;
+        _model?.Clear();
+    }
+
+    private void OnEnded(long island) => Model.End(island);
+
+    private void OnOutOfReach() => OutOfReach?.Invoke();
+
+    private void OnRemoved(long island, int tag, long[] ids) => Model.OnRemoved(island, tag, ids ?? []);
 
     [UpdateOrder(10)]
     private void Update()
