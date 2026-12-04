@@ -230,12 +230,13 @@ export const TEXTS = {
     daysAgo: (count) => `${count} days ago`,
   },
   // What the keys do while building, in groups: the mouse, the piece in hand, the tool, the catalogue. A key is named
-  // as KeyGlyph draws it: lmb, rmb and mmb are the mouse's buttons.
+  // as KeyGlyph draws it: lmb, rmb and mmb are the mouse's buttons, scroll its wheel turned.
   hints: [
     [
       { keys: ["lmb"], does: "place" },
       { keys: ["rmb"], does: "remove" },
       { keys: ["mmb"], does: "copy" },
+      { keys: ["scroll"], does: "slot" },
       { keys: ["M"], does: "move" },
     ],
     [
@@ -256,9 +257,10 @@ export const TEXTS = {
   toolHints: [
     { keys: ["Tab"], does: "catalogue" },
     { keys: ["P"], does: "precise" },
-    { keys: ["L"], does: "hide" },
+    { keys: ["F5"], does: "view" },
+    { keys: ["F1"], does: "hide" },
   ],
-  hideHints: { keys: ["F1"], does: "hide hints" },
+  hideHints: { keys: ["H"], does: "hide hints" },
   flightHints: [
     { keys: ["Space"], does: "up" },
     { keys: ["Ctrl"], does: "down" },
@@ -357,8 +359,8 @@ export const TEXTS = {
             ? `A slab of your own over the sea: ${side} by ${side} metres, room for ${most.toLocaleString("en")} pieces.`
             : `A slab of your own over the sea, with room for ${most.toLocaleString("en")} pieces.`,
         ],
-        ["Fly, or press ", { key: "H" }, " to walk on what you build."],
-        ["Press ", { key: "B" }, " to build: ", { key: "lmb" }, " places, ", { key: "rmb" }, " removes, ", { key: "Tab" }, " opens the Catalogue."],
+        ["Build at once: ", { key: "lmb" }, " places, ", { key: "rmb" }, " removes, ", { key: "Tab" }, " opens the Catalogue."],
+        ["Press ", { key: "Space" }, { key: "Space" }, " to fly, and twice again to land on what you build."],
       ],
       footer: "The ? at the top of the Catalogue shows this again.",
     },

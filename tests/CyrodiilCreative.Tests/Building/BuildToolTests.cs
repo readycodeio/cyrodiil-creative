@@ -168,4 +168,111 @@ public sealed class BuildToolTests
         _tool.End();
         Assert.False(_tool.IsOn);
     }
+
+    // Building comes on by itself once an arrival, as in Minecraft's creative mode: B turns it off there for good, and the
+    // next arrival (a load, another island) has it on again.
+    [Fact]
+    public void Building_comes_on_by_itself_once_an_arrival_and_stays_off_when_turned_off()
+    {
+        _tool.Toggle();
+        Assert.False(_tool.IsOn);
+
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _island.Model.Begin(7, Frame, 2000, IslandRole.Owner, mayBuild: true);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _island.Model.End(7);
+        _tool.FollowIsland(inWorld: false, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.True(_tool.IsOn);
+
+        _tool.Toggle();
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _tool.FollowIsland(inWorld: true, pawnNumber: 2);
+        Assert.True(_tool.IsOn);
+    }
+
+    // A visit asked ends building before the load: the island the game still shows does not have it come back on, nor
+    // the new pawn while the model still holds that island (the game asks for the other one only then), and the island
+    // loaded does once it has come whole.
+    [Fact]
+    public void Building_stays_off_after_a_visit_is_asked_until_the_other_island_has_come()
+    {
+        _tool.Toggle();
+        _island.Model.Begin(7, Frame, 2000, IslandRole.Owner, mayBuild: true);
+        _island.Model.End(7);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.True(_tool.IsOn);
+
+        _tool.End();
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _island.Model.Expect();
+        _tool.FollowIsland(inWorld: true, pawnNumber: 2);
+        Assert.False(_tool.IsOn);
+
+        _island.Model.Begin(8, Frame, 2000, IslandRole.CoBuilder, mayBuild: true);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 2);
+        Assert.False(_tool.IsOn);
+
+        _island.Model.End(8);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 2);
+        Assert.True(_tool.IsOn);
+    }
+
+    // A co-builder whose owner leaves stops building, and builds again by itself as the owner comes back. On an island
+    // the player may not build on, building never comes on.
+    [Fact]
+    public void A_co_builders_building_comes_back_as_they_may_build_again()
+    {
+        _tool.Toggle();
+        _island.Model.Begin(7, Frame, 2000, IslandRole.CoBuilder, mayBuild: true);
+        _island.Model.End(7);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.True(_tool.IsOn);
+
+        _island.Model.SetRole(7, "Valen", IslandRole.CoBuilder, mayBuild: false);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _island.Model.SetRole(7, "Valen", IslandRole.CoBuilder, mayBuild: true);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.True(_tool.IsOn);
+    }
+
+    // The mouse wheel goes through the bar as Minecraft's does, round from the last slot to the first and back, and from
+    // the empty hand to the first or the last.
+    [Fact]
+    public void The_wheel_steps_through_the_bar_and_round()
+    {
+        _tool.SelectSlot(BuildTool.NoSlot);
+        _tool.StepSlot(1);
+        Assert.Equal(0, _tool.Slot);
+
+        _tool.StepSlot(-1);
+        Assert.Equal(BuildTool.Slots - 1, _tool.Slot);
+
+        _tool.StepSlot(1);
+        Assert.Equal(0, _tool.Slot);
+
+        _tool.StepSlot(1);
+        Assert.Equal(1, _tool.Slot);
+
+        _tool.SelectSlot(BuildTool.NoSlot);
+        _tool.StepSlot(-1);
+        Assert.Equal(BuildTool.Slots - 1, _tool.Slot);
+
+        _tool.StepSlot(0);
+        Assert.Equal(BuildTool.Slots - 1, _tool.Slot);
+    }
 }

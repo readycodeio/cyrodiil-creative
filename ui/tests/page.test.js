@@ -100,10 +100,13 @@ describe("the bar over the game", () => {
     await open();
 
     const hints = page.find("[data-test=hints]");
-    expect(hints.findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb", "mmb"]);
-    expect(hints.findAll("svg.mouse .mouse-lit, svg.mouse .mouse-wheel.lit")).toHaveLength(3);
+    expect(hints.findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb", "mmb", "scroll"]);
+    expect(hints.findAll("svg.mouse .mouse-lit, svg.mouse .mouse-wheel.lit")).toHaveLength(4);
+    // The wheel turned is ridged, and told from the wheel pressed by it
+    expect(hints.find('svg.mouse[data-key="scroll"]').findAll(".mouse-ridges")).toHaveLength(1);
+    expect(hints.find('svg.mouse[data-key="mmb"]').findAll(".mouse-ridges")).toHaveLength(0);
     const keys = TEXTS.hints.flat().flatMap((hint) => hint.keys);
-    expect(hints.findAll("kbd").map((cap) => cap.text())).toEqual(keys.filter((key) => !/^.mb$/.test(key) && key !== "+"));
+    expect(hints.findAll("kbd").map((cap) => cap.text())).toEqual(keys.filter((key) => !/^(.mb|scroll)$/.test(key) && key !== "+"));
     expect(hints.findAll(".key-plus")).toHaveLength(keys.filter((key) => key === "+").length);
     expect(hints.text()).not.toMatch(/LMB|RMB|MMB/i);
   });
@@ -161,7 +164,7 @@ describe("the bar over the game", () => {
     expect(walking).not.toContain(TEXTS.flightHints[0].does);
   });
 
-  it("hides every key hint on F1, and keeps them hidden for the next start", async () => {
+  it("hides every key hint on H, and keeps them hidden for the next start", async () => {
     await open();
 
     game.emit("ToggleHints");
@@ -385,21 +388,36 @@ describe("the precise tool", () => {
     expect(did()).toEqual([["nudge", "1,0"], ["turn", "1"], ["duplicate", ""], ["set", "grid,2"], ["delete", ""]]);
   });
 
-  it("undoes and redoes on Ctrl+Z and Ctrl+Y alone", async () => {
+  it("hides its key hints on H and shows them again, as the game's H does while it has the keys", async () => {
+    await openPrecise();
+    expect(page.find('[data-test="precise-hints"]').exists()).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "h" }));
+    await flushPromises();
+    expect(page.find('[data-test="precise-hints"]').exists()).toBe(false);
+    expect(did()).toEqual([]);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "H" }));
+    await flushPromises();
+    expect(page.find('[data-test="precise-hints"]').exists()).toBe(true);
+  });
+
+  it("undoes on Ctrl+Z, and redoes on Ctrl+Y and Ctrl+Shift+Z", async () => {
     await openPrecise();
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "z" }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "y" }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Z", ctrlKey: true, shiftKey: true }));
 
-    expect(did()).toEqual([["undo", ""], ["redo", ""]]);
+    expect(did()).toEqual([["undo", ""], ["redo", ""], ["redo", ""]]);
   });
 
   it("takes no key held with another modifier for its own", async () => {
     await openPrecise();
 
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Z", ctrlKey: true, shiftKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "D", ctrlKey: true, shiftKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, altKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", altKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "d", metaKey: true }));
@@ -1823,7 +1841,7 @@ describe("the guides", () => {
 
     expect(guide().attributes("data-guide")).toBe("welcome");
     expect(guide().text()).toContain("128 by 128 metres, room for 2,000 pieces");
-    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["H", "B", "Tab", "Enter"]);
+    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["Tab", "Space", "Space", "Enter"]);
     expect(guide().findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb"]);
     expect(guide().text()).toContain(TEXTS.guides.welcome.footer);
     expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false]]);

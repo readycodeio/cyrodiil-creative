@@ -70,6 +70,12 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The island building was turned on for, 0 until it stood in this game.
     private long _builtOn;
 
+    // The arrival building last came on by itself for: the pawn's number (PawnWatch.Number) and the island's id.
+    private (int Pawn, long Island) _cameOnFor;
+
+    // The pawn's number as the last frame saw it.
+    private int _pawnNumber;
+
     public bool IsMoving => _moving is not null;
 
     // The precise tool has the island for now (PreciseTool): the crosshair stands and takes nothing.
@@ -129,6 +135,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // (OnTheWay).
     public void End()
     {
+        _cameOnFor = (_pawnNumber, island.Model.IslandId);
         if (IsOn)
             Toggle();
     }
@@ -191,6 +198,17 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         HandChoices++;
         TakeSlot(slot);
+    }
+
+    // The mouse wheel, as in Minecraft: the next slot of the bar (1 to the right, -1 to the left), round from the last to
+    // the first. From the empty hand, the first slot or the last.
+    public void StepSlot(int direction)
+    {
+        if (direction == 0)
+            return;
+
+        var from = Slot == NoSlot ? (direction > 0 ? -1 : Slots) : Slot;
+        SelectSlot(((from + Math.Sign(direction)) % Slots + Slots) % Slots);
     }
 
     // The last piece stood, into the hand as it stood.
@@ -421,16 +439,38 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The player may no longer build on the island the game shows (a co-builder whose owner left), or the game shows
     // another island (a visit, the way home): building ends, and what the hand held of the island is let go, the moved
     // piece back where it stood and a group let go. The bar stays. Every frame, before the rest of the tool's.
-    public void FollowIsland()
+    //
+    // Building comes on by itself, as in Minecraft's creative mode, once for each arrival (the pawn of a load and the
+    // island it shows) on an island the player may build on, once the island has come whole: B turns it off there for
+    // good, and a visit asked, which ends it before the load, does not have it come back on the island the game still
+    // shows, which the model keeps until the other island begins to come. A co-builder's comes back as they may build
+    // again.
+    public void FollowIsland() => FollowIsland(pawn.InWorld, pawn.Number);
+
+    public void FollowIsland(bool inWorld, int pawnNumber)
     {
-        if (!IsOn || island.Model.Frame is null)
+        _pawnNumber = pawnNumber;
+        if (IsOn && island.Model.Frame is not null)
+        {
+            if (_builtOn == 0)
+                _builtOn = island.Model.IslandId;
+
+            if (!island.Model.MayBuild)
+            {
+                Toggle();
+                _cameOnFor = default;
+            }
+            else if (island.Model.IslandId != _builtOn)
+            {
+                Toggle();
+            }
+        }
+
+        if (IsOn || !inWorld || island.Model is not { Frame: not null, MayBuild: true, IsComplete: true } model || (pawnNumber, model.IslandId) == _cameOnFor)
             return;
 
-        if (_builtOn == 0)
-            _builtOn = island.Model.IslandId;
-
-        if (!island.Model.MayBuild || island.Model.IslandId != _builtOn)
-            Toggle();
+        _cameOnFor = (pawnNumber, model.IslandId);
+        Toggle();
     }
 
     [UpdateOrder(20)]

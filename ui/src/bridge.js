@@ -13,7 +13,7 @@
 //   Account    the account's piece lists as JSON, {ready, favourites, recent}: keys, the newest and the last first; ready
 //              once the server has sent them, and no star is offered before
 //   Picture    a piece's picture as the game drew it, by the piece's key: a PNG as a data URL
-//   ToggleHints  F1 was pressed: the key hints go, or come back
+//   ToggleHints  H was pressed: the key hints go, or come back
 //   Backups    the island's backups as JSON, {ready, saved, pieces, slots: [{slot, saved, note, weather, age, pieces,
 //              changes}]}: ready once the server has told its owner; saved the slot its last answer saved (0 for none),
 //              pieces how many the island holds now, age the seconds since a slot was saved, changes how many pieces

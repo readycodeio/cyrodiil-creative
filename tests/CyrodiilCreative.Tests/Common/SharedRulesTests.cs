@@ -92,14 +92,77 @@ public sealed class SharedRulesTests
     }
 
     [Theory]
-    [InlineData(5000f, 0f, 4795f)]
-    [InlineData(300f, 0f, 95f)]
-    [InlineData(205f, 0f, 0f)]
+    [InlineData(5000f, 0f, 4875f)]
+    [InlineData(300f, 0f, 175f)]
+    [InlineData(125f, 0f, 0f)]
     [InlineData(100f, 0f, 0f)]
-    [InlineData(1200f, 800f, 195f)]
-    public void A_flyer_is_set_down_with_its_feet_a_little_over_the_ground_and_never_raised(float eyeZ, float groundZ, float descent)
+    [InlineData(1200f, 800f, 275f)]
+    public void A_flyer_is_set_down_with_its_feet_a_little_over_the_ground_and_never_raised(float middleZ, float groundZ, float descent)
     {
-        Assert.Equal(descent, FlightRules.FindDescent(eyeZ, groundZ));
+        Assert.Equal(descent, FlightRules.FindDescent(middleZ, groundZ));
+    }
+
+    [Fact]
+    public void A_flyer_brought_down_goes_at_its_speed_and_stops_where_the_descent_ends()
+    {
+        Assert.Equal(FlightRules.DescentSpeed * 0.05f, FlightRules.FindDescentStep(5000f, 0.05f), precision: 3);
+        Assert.Equal(20f, FlightRules.FindDescentStep(20f, 0.05f));
+        Assert.Equal(0f, FlightRules.FindDescentStep(0f, 0.05f));
+        // A hitch carries it no farther than the longest step
+        Assert.Equal(FlightRules.DescentSpeed * FlightRules.LongestStepSeconds, FlightRules.FindDescentStep(5000f, 3f), precision: 3);
+    }
+
+    [Fact]
+    public void A_flyer_going_down_lands_once_a_step_reaches_the_ground_and_not_before()
+    {
+        Assert.True(FlightRules.ReachesGround(40f, new Vector3(0f, 0f, -45f)));
+        Assert.True(FlightRules.ReachesGround(0f, new Vector3(5f, 0f, -1f)));
+        Assert.False(FlightRules.ReachesGround(40f, new Vector3(0f, 0f, -30f)));
+        // Level or up never lands, however close the ground
+        Assert.False(FlightRules.ReachesGround(0f, new Vector3(30f, 0f, 0f)));
+        Assert.False(FlightRules.ReachesGround(0f, new Vector3(0f, 0f, 10f)));
+    }
+
+    [Fact]
+    public void Ctrl_takes_a_flyer_down_only_once_held_a_moment_and_never_for_an_undo_or_a_redo()
+    {
+        var down = new DownKey();
+
+        Assert.False(down.Read(ctrl: true, letter: false, now: 10f));
+        Assert.False(down.Read(ctrl: true, letter: false, now: 10.1f));
+        Assert.True(down.Read(ctrl: true, letter: false, now: 10.25f));
+        Assert.False(down.Read(ctrl: false, letter: false, now: 10.3f));
+
+        // Ctrl+Z: Ctrl a moment before Z, and the rest of the hold after it, take the flyer nowhere
+        Assert.False(down.Read(ctrl: true, letter: false, now: 20f));
+        Assert.False(down.Read(ctrl: true, letter: true, now: 20.1f));
+        Assert.False(down.Read(ctrl: true, letter: false, now: 21f));
+
+        // Let go and held again, it goes down as before
+        Assert.False(down.Read(ctrl: false, letter: false, now: 22f));
+        Assert.False(down.Read(ctrl: true, letter: false, now: 23f));
+        Assert.True(down.Read(ctrl: true, letter: false, now: 23.5f));
+    }
+
+    [Fact]
+    public void Space_twice_in_quick_succession_counts_once_and_a_third_press_starts_anew()
+    {
+        var tap = new DoubleTap(FlightRules.DoubleTapSeconds);
+
+        Assert.False(tap.Press(10f));
+        Assert.True(tap.Press(10.2f));
+        Assert.False(tap.Press(10.3f));
+        Assert.True(tap.Press(10.5f));
+
+        // Too slow, the second press is the first of a new pair
+        Assert.False(tap.Press(20f));
+        Assert.False(tap.Press(21f));
+        Assert.True(tap.Press(21.1f));
+
+        // A press forgotten (heard under a page) is no first of a pair
+        Assert.False(tap.Press(30f));
+        tap.Forget();
+        Assert.False(tap.Press(30.1f));
     }
 
     [Fact]

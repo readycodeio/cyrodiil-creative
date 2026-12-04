@@ -11,7 +11,7 @@ import { TEXTS } from "./texts.js";
 // picked is saved as a group from a card beside the panel (Save as group, Ctrl+G), under a name. A "?" in the panel's
 // header shows the tool's guide again.
 const props = defineProps({
-  // The key hints, which F1 hides and shows again.
+  // The key hints, which H hides and shows again.
   hintsShown: { type: Boolean, default: true },
   // {on, looking, most, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
   //  shape: {c, x, y, z, ring} in shares of the screen, or absent, size: [x, y, z] of what is picked in cm}: most, how
@@ -25,7 +25,7 @@ const props = defineProps({
 });
 
 // An action for the game, by name, and its numbers; a name to save what is picked under, as a group; and the "?" clicked.
-const emit = defineEmits(["do", "save-group", "guide"]);
+const emit = defineEmits(["do", "save-group", "guide", "hints"]);
 
 // The parts of the gizmo, by the number the game knows each by.
 const HANDLES = { x: 0, y: 1, z: 2, ring: 3 };
@@ -217,6 +217,8 @@ const KEYS = {
   r: () => emit("do", "set", ["along", props.state.along ? "0" : "1"]),
   " ": () => act("floor"),
   k: () => act("collide"),
+  // The key hints away or back: the game hears H itself only while it has the keys.
+  h: () => emit("hints"),
   delete: () => act("delete"),
   backspace: () => act("delete"),
 };
@@ -227,6 +229,11 @@ const CTRL_KEYS = {
   a: () => mayPickAll.value && act("all"),
   z: () => act("undo"),
   y: () => act("redo"),
+};
+
+// With Ctrl and Shift held: redo, as in many editors.
+const CTRL_SHIFT_KEYS = {
+  z: () => act("redo"),
 };
 
 // The game took the keyboard from the page (a level load, another window): whatever the mouse was doing is over, and
@@ -243,7 +250,7 @@ function onBlur() {
 }
 
 // The keys that switch something: held down, such a key would switch it back and forth as it repeats.
-const SWITCHES = new Set(["tab", "p", "g", "t", "r", "k", " "]);
+const SWITCHES = new Set(["tab", "p", "g", "t", "r", "k", "h", " "]);
 
 function onKeyDown(event) {
   if (props.state.looking) return;
@@ -260,8 +267,8 @@ function onKeyDown(event) {
     return;
   }
   if (typing || event.altKey || event.metaKey) return;
-  // Ctrl and nothing else: Ctrl+Shift+Z is redo elsewhere, and is not undo here
-  const run = event.ctrlKey ? !event.shiftKey && CTRL_KEYS[key] : KEYS[key];
+  // Ctrl alone, or Ctrl and Shift: Ctrl+Shift+Z is redo, never undo
+  const run = event.ctrlKey ? (event.shiftKey ? CTRL_SHIFT_KEYS : CTRL_KEYS)[key] : KEYS[key];
   if (!run) return;
   event.preventDefault();
   if (event.repeat && (event.ctrlKey || SWITCHES.has(key))) return;

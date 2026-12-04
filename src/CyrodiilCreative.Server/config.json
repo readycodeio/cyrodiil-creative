@@ -30,7 +30,7 @@
   // Nobody takes harm.
   "noHarm": true,
 
-  // A flying player's character is drawn by nobody, their own game included: the game swings an arm at every click of
-  // the mouse, and a hidden character shows none of it. Walking, the character shows again.
-  "hideFlyers": true
+  // A flying player's character is drawn by nobody, their own game included; walking, it shows again. Off, the builder
+  // sees their character: the mode takes building's clicks from the game, which then swings no arm at them.
+  "hideFlyers": false
 }

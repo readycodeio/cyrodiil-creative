@@ -469,8 +469,8 @@ internal sealed partial class IslandHost(
         SetFlying(visitor, flying);
     }
 
-    // A flyer is out of the game's physics, and its own game moves it. With the setting on nobody draws it either, the
-    // flyer included: the game still swings an arm at every click of the mouse, and a hidden character shows none of it.
+    // A flyer is out of the game's physics, and its own game moves it. With HideFlyers on nobody draws it either, the
+    // flyer included.
     private void SetFlying(Visitor visitor, bool flying)
     {
         if (!entities.TryLookup(visitor.Id, out Player player))

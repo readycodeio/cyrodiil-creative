@@ -23,8 +23,10 @@ What is in:
 
 - **An island a player.** A slab of 128 by 128 m, building room 128 m up and 16 m down, 2,000 pieces. Kept in SQLite
   through EF Core, written as each change is made.
-- **Building from the player's own view**, flying. The piece in hand hangs at the crosshair where it would stand.
-  Pieces pass through each other freely: nothing is ever refused for touching a neighbour.
+- **Building as in a creative mode** ([audit](docs/audit-controls-2026-12-03.md)). The player sees their character
+  (third person, F5 for the others), walks, and flies with Space twice. Building is on as they arrive on an island they
+  may build on. The piece in hand hangs at the crosshair where it would stand. Pieces pass through each other freely:
+  nothing is ever refused for touching a neighbour.
 - **A grid on the game's own measure.** A tile is 128 game units, what the game's building kits are modelled on, so a
   kit's walls and floors meet without gaps. Whole, half and quarter tiles, or off.
 - **Turn, size, raise.** Any of three axes, sizes from 0.1x to 10x, a height that can be held while a row is laid.
@@ -96,14 +98,14 @@ What is in:
   says why; another says when they may build again. Visit and Back to your island end building at once, and nothing is
   built until the other island has loaded: every island stands in the same place.
 - **First steps** ([plan](docs/plans/07-first-steps.md)). The first time an owner arrives on their own island, after a
-  moment of open sky, black bands slide in, the game darkens, and a card says what the island is, that H walks, and
-  that B builds (the mouse places and removes, Tab opens the Catalogue). Then, on an island with no pieces, a small
-  checklist under the island card ticks itself off: a piece placed, turned, the Catalogue opened; done, it glows and
-  goes, once the HUD shows it. The first time the precise tool opens, a card of its own. Each once an account, kept on
-  the server, so never again on another machine; an owner who had built before never sees the welcome or the
-  checklist. Space, Enter, Esc or a click closes a card, and only as the key comes up again, so nothing of it reaches
-  the game; a key held as the card rose does nothing. A card never rises over a menu of the game's own, and a "?" in
-  the Catalogue's header and in the precise tool's panel shows it again.
+  moment of open sky, black bands slide in, the game darkens, and a card says what the island is, that building is on at
+  once (the mouse places and removes, Tab opens the Catalogue), and that Space twice flies. Then, on an island with no
+  pieces, a small checklist under the island card ticks itself off: a piece placed, turned, the Catalogue opened; done,
+  it glows and goes, once the HUD shows it. The first time the precise tool opens, a card of its own. Each once an
+  account, kept on the server, so never again on another machine; an owner who had built before never sees the welcome
+  or the checklist. Space, Enter, Esc or a click closes a card, and only as the key comes up again, so nothing of it
+  reaches the game; a key held as the card rose does nothing. A card never rises over a menu of the game's own, and a
+  "?" in the Catalogue's header and in the precise tool's panel shows it again.
 
 What is not in yet: taking a whole house of the game's apart into its kit's parts, standing a kit's part upright by
 itself (some kits are modelled lying down: tip the part with R or the precise tool), and turning many pieces together
@@ -113,12 +115,13 @@ round any axis but the upright one.
 
 | Key | What |
 |---|---|
-| B | Building on and off. On an island the player may not build on: the Islands tab, with the way home |
-| H | Fly or walk (walking waits until the island's ground stands, some seconds after a load) |
-| W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster |
+| B | Building off and on (it is on as the player arrives on an island they may build on). On an island the player may not build on: the Islands tab, with the way home |
+| Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump |
+| W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Right mouse | Remove the piece at the crosshair. With a saved group in hand: let it go |
 | Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands |
+| Mouse wheel | The next or the last slot of the bar, round |
 | M | Take the piece at the crosshair into the hand as itself, to put it down somewhere else. Again, or right mouse: back where it stood |
 | N | The next piece of a row: the like of the last one stood, edge to edge with it, toward where the builder looks |
 | 1 to 9, 0 | A slot of the bar into the hand, 0 for the empty hand |
@@ -128,11 +131,16 @@ round any axis but the upright one.
 | F, V | Raise, lower |
 | Alt (held) | Keep the piece at the height it has |
 | G | Grid: whole, half, quarter tile, off |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | T | The last piece placed, as it stood |
-| L | Everything of the page away, and back: for a look at the island alone |
-| F1 | The key hints away, and back; the page keeps which for the next start. The hand's keys are under the bar, the mode's (B, H, Tab, P, L, flight) in a column at the right |
+| F5 | The view: first person, third person, third person further back |
+| F1 | Everything of the page away, and back: for a look at the island alone |
+| H | The key hints away, and back; the page keeps which for the next start. The hand's keys are under the bar, the mode's (B, Space twice, Tab, P, F5, F1, flight) in a column at the right |
 | P | The precise tool, and back. Right after a saved group was stamped: with its pieces picked |
+
+While building, the mouse's buttons and wheel, F1, F5 and the tool's keys are taken from the game, which otherwise
+attacks and blocks on the buttons, switches the view on the middle one, and opens its menus on Tab and F1. B, Space and
+H are heard and still reach the game, which jumps on Space. Building off, every key is the game's again.
 
 In the precise tool the page has the mouse and the keys:
 
@@ -150,9 +158,9 @@ In the precise tool the page has the mouse and the keys:
 | K | Walked through, or blocking the way |
 | Ctrl+D, Ctrl+A, Delete | Duplicate, pick all, remove |
 | Ctrl+G | Save what is picked as a group |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
+| H | The key hints away, and back |
 | Esc | Let go of what is picked, then leave. P leaves at once |
-| Tab | The catalogue |
 
 On a guide's card the page has the mouse and keys: Space, Enter, Esc or a click closes it, as the key comes up again.
 A key held as the card rose does nothing until it comes up.
@@ -227,11 +235,11 @@ npm run shots           # pictures of every scenario into ui/test-results/shots,
 ### The SDK
 
 The code compiles against the six `ReadyM.SDK.*.nupkg` packages in `.sdk/`, one version of them, named by
-`nuget.config`. The client half needs the SDK of oblivion-mod's `rp-framework` branch (`ILocalProps`, `ICamera`,
-`ILocalCharacter`, key binds that come before the game). A server must be built with the same SDK: `pack.ps1` refuses
-another. The chat mod's client API comes from nuget.org (`ReadyM.Oblivion.Chat.Client`). It asks for the released SDK
-1.2.0, which NuGet counts as newer than a build of the branch, so the client project silences that one warning
-(NU1605) and uses the SDK of `.sdk/`.
+`nuget.config`. The client half needs the SDK of oblivion-mod's `rp-framework` branch (`ILocalProps`, `ICamera` with
+the game's views, `ILocalCharacter`, key, mouse button and wheel binds that come before the game). A server must be
+built with the same SDK: `pack.ps1` refuses another. The chat mod's client API comes from nuget.org
+(`ReadyM.Oblivion.Chat.Client`). It asks for the released SDK 1.2.0, which NuGet counts as newer than a build of the
+branch, so the client project silences that one warning (NU1605) and uses the SDK of `.sdk/`.
 
 ### The catalogue
 
@@ -268,7 +276,7 @@ what it stands as). The catalogue itself refuses a key written twice.
 | `island.mostPieces` | The most pieces an island holds |
 | `island.arrivalHeight` | How high over the slab a player arrives |
 | `noHarm` | Nobody takes harm |
-| `hideFlyers` | A flying player's character is drawn by nobody (see below) |
+| `hideFlyers` | A flying player's character is drawn by nobody. Off as shipped: the builder sees their character |
 
 ## Not checked in the game
 
@@ -276,20 +284,41 @@ Seen working in one session: the slab stands and is lit, the shipped origin is o
 arrives on the island, the tool's keys and Tab are heard, and the catalogue's pictures load from
 `https://catalog.obmp.readym.io` in the game's browser.
 
+First, the controls of the [audit of 2026-12-03](docs/audit-controls-2026-12-03.md), none of it run in the game. They
+need the platform's build they were written against: the SDK in `.sdk/` is `1.2.0-rp.c5cf78c4`, oblivion-mod's
+`rp-framework` at `c5cf78c4`, packed on this machine, and the game needs that build's mod as well as the server its
+SDK:
+
+- the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;
+- arriving, the player hangs in the air until the island stands, then comes down onto it and walks; after a backup
+  is brought back, which puts everyone in flight, the same once the island has risen again, and not before; Space twice
+  flies, twice again comes down, and Ctrl held down onto the ground lands there, each time without the game's cry of a
+  fall (the game's middle of a character is taken to be at most 110 cm over its feet, `FlightRules.MiddleHeight`);
+- Ctrl never crouches the character while building or flying, Ctrl+Z neither, and the Ctrl of an undo does not take
+  a flyer down (Ctrl goes down only once held 0.2 s alone, `FlightRules.DownAfterSeconds`);
+- a flyer faces where the camera looks, in third person and to the others, and nobody's character is hidden;
+- building is on as the player arrives on an island they may build on, B turns it off there, and a visit asked does
+  not have it come back before the load;
+- a click while building places, removes or copies and the game does nothing with it: no swing, no guard, no change
+  of view, with Alt, Ctrl or Shift held too, and a double click alike; the wheel goes through the bar and does not
+  zoom the game's camera; F1 hides the page and opens no menu; F5 saves nothing, and Ctrl+Shift+F5 reloads the pages
+  without changing the view;
+- in the precise tool, while looking round, a click does nothing at all; H hides the hints there too.
+
 Still open, in the order to check them:
 
 0. **What the cleanup of the code changed**, none of it run in the game:
-   - a click with Alt, Ctrl or Shift held places, removes and picks (the binds are registered for every set of them);
    - a piece that is walked through, a fire, and a piece whose mesh the game's line cannot hit (`nohit`: a shrub, a
      cobweb, a door's body) is found by the crosshair and by the cursor (by its box);
    - a change made before the server answered the last one stays as made, a copy can be moved or removed at once,
      and a refused change falls back to what the server holds (`IslandDraft`);
-   - L and then P shows the precise tool's page;
+   - F1 and then P shows the precise tool's page;
    - the gizmo and the box drawn round pieces sit on the pieces (the view's eye is where two of its lines cross);
-   - H does not set a flyer down before the server would let them walk, and a piece let fall says why it did not;
+   - Space twice does not bring a flyer down before the server would let them walk, and a piece let fall says why it
+     did not;
    - the server's side: a game that asks again for the same pawn, more changes than one game may ask in a while
      (`TooFast`), a player the platform would not put in their island's world (kicked, with an error in the log).
-1. **What SDK `1.2.0-rp.d7b38c78` brought** (the repository is on `1.2.0-rp.58315eff` since), which everything below
+1. **What SDK `1.2.0-rp.d7b38c78` brought** (the repository is on later SDKs since), which everything below
    was written against and nothing of it has run on in the game: that light forms shine and burn, that a fire's
    effect plays where its piece stands and its light is the right brightness, and that pieces left alone turn Static
    (the game's log says so).
@@ -314,9 +343,9 @@ Still open, in the order to check them:
    worse than before. Not seen: an empty world (`Seed` off, as it is now), whether the frame rate is back with it,
    what the game's own actors do where the server holds none of them (the place a character stands in before the
    island), and that two players on two islands do not see each other.
-7. **The mouse.** The platform cannot take mouse buttons from the game: a click is heard by the mod and by the game
-   both, and the game swings the character's arm (its log shows the swings). `hideFlyers` hides a flying character so
-   none of it shows. Is that enough, and does anything else react to the clicks?
+7. **The mouse.** Before the audit's SDK the platform could not take mouse buttons from the game: a click was heard by
+   the mod and by the game both, and the game swung the character's arm (its log showed the swings), so `hideFlyers`
+   hid a flyer. Now building takes them (see the audit's list above) and `hideFlyers` is off.
 8. **The island's weather.** That a weather picked in the catalogue shows at once for everyone on the island and stays
    (the game's own weather does not take over), that it is there again at the next visit, and that the server's log
    has no stream of refused weather reports. Written against the platform's code (`WeatherSyncSystem`,
@@ -327,20 +356,19 @@ Still open, in the order to check them:
    island card says RAISING ISLAND with the count; that building and walking wait for the whole island and then work;
    and that walls block after the 5-second re-stand. With the platform build the servers run now, the card shows
    RAISING for the 6 s the pawn takes to settle and the island still comes up in one frame.
-10. **Ctrl**, down in flight, cannot be taken from the game and also toggles its sneaking.
-   **The view rocked in flight**, up and down by 5% of the screen's height every 1.6 s, and stood still on foot
-   (measured on a recording of 2026-11-30). It was the game's: a character the server holds frozen has no movement
-   mode, the game takes it to be in the air, and its settings name a camera shake for that (`BP_InAirCameraShake`).
-   A mod cannot change that. SDK `1.2.0-rp.3ffe6f38` holds a frozen character's state machine in the game's
-   standing state, so that the game does not take it to be in the air at all (`LocalPlayerMovementControl`). Seen in
-   the game on 2026-11-30: the view no longer rocks, the game's log says
-   `The state machine of ... is held in State.Character.Locomotion.OnGround.Idle` as the flight starts and
-   `... runs again` as it ends, and after the flight the character casts and swings again. Not looked at: that the
-   body stands instead of falling in third person. A held character takes none of the game's character states, so
-   the arm's swing on a click and the sneaking on Ctrl (points 7 and 8) may be gone in flight as well: the log of
-   that session has no swing in flight and one on foot, nobody looked.
+10. **Ctrl**, down in flight, is taken from the game while flying (the audit's SDK), so it no longer toggles the game's
+   crouch. **The view rocked in flight**, up and down by 5% of the screen's height every 1.6 s, and stood still on foot
+   (measured on a recording of 2026-11-30). It was the game's: a character the server holds frozen has no movement mode,
+   the game takes it to be in the air, and its settings name a camera shake for that (`BP_InAirCameraShake`). A mod
+   cannot change that. SDK `1.2.0-rp.3ffe6f38` holds a frozen character's state machine in the game's standing state, so
+   that the game does not take it to be in the air at all (`LocalPlayerMovementControl`). Seen in the game on
+   2026-11-30: the view no longer rocks, the game's log says `The state machine of ... is held in
+   State.Character.Locomotion.OnGround.Idle` as the flight starts and `... runs again` as it ends, and after the flight
+   the character casts and swings again. Not looked at: that the body stands instead of falling in third person. A held
+   character takes none of the game's character states, so the arm's swing on a click and the sneaking on Ctrl (points 7
+   and 8) may be gone in flight as well: the log of that session has no swing in flight and one on foot, nobody looked.
    **Going from flying to walking** dropped the character, which cried out as it landed though it takes no harm. The
-   flyer is now set down first, onto what is under it (`Flight.Land`): not run in the game.
+   flyer is now brought down first, onto what is under it (`Flight`): not run in the game.
 11. **How smooth it is with a full island.** With a handful of pieces it runs well. Not measured: an island of
    hundreds of pieces as the platform now raises them, over a few frames (item 9).
 12. **How many pieces an island can hold.** Each piece is an actor of its own. The limit of 2,000 is a guess until an

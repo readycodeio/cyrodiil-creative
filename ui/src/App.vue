@@ -114,7 +114,7 @@ function visit(action, value) {
 const catalogueTab = ref("catalogue");
 const islandSection = ref("weather");
 
-// The key hints, which F1 hides and shows again, as this machine last left them.
+// The key hints, which H hides and shows again, as this machine last left them.
 const HINTS_HIDDEN = "creative.hintsHidden";
 const hintsShown = ref(localStorage.getItem(HINTS_HIDDEN) !== "1");
 
@@ -349,6 +349,7 @@ onBeforeUnmount(() => {
     @do="(action, numbers) => bridge.precise(action, numbers)"
     @save-group="(name) => bridge.group('save', 0, name)"
     @guide="raiseCard(GUIDES.precise, true)"
+    @hints="toggleHints"
   />
   <Catalogue
     v-if="catalogueOpen"

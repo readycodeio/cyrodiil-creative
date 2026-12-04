@@ -188,10 +188,11 @@ internal sealed partial class BuildOverlay(
         SendCatalogue(_browser, true);
     }
 
-    // Everything of the page away, for a look at the island alone or a picture of it, and back.
+    // F1 while building, as in Minecraft: everything of the page away, for a look at the island alone or a picture of
+    // it, and back.
     public void ToggleHidden() => _hidden = !_hidden;
 
-    // F1: the key hints away, or back. The page keeps which, for the next time the game starts too.
+    // H: the key hints away, or back. The page keeps which, for the next time the game starts too.
     public void ToggleHints()
     {
         if (_ready && pawn.InWorld)
@@ -261,7 +262,7 @@ internal sealed partial class BuildOverlay(
             cef.SetVisible(_viewport, true);
         }
 
-        // The precise tool is worked on the page, which then shows whatever L hid.
+        // The precise tool is worked on the page, which then shows whatever F1 hid.
         if (precise.IsOn)
             _hidden = false;
 

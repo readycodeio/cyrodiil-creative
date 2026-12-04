@@ -103,6 +103,12 @@ kbd {
   stroke: var(--gold);
 }
 
+.mouse-ridges {
+  fill: none;
+  stroke: #2a2016;
+  stroke-width: 0.9;
+}
+
 .key-plus {
   color: var(--ink-quiet);
   font-size: 0.75rem;

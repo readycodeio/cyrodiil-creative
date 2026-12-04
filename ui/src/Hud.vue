@@ -17,7 +17,7 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 // island is said under the card for a moment, and an invitation at the top of the screen for twenty seconds. A new
 // builder's first steps stand under the card until all are done. Nothing here takes the mouse.
 const props = defineProps({
-  // The key hints, which F1 hides and shows again.
+  // The key hints, which H hides and shows again.
   hintsShown: { type: Boolean, default: true },
   hud: { type: Object, required: true },
   bar: { type: Array, required: true },
@@ -180,8 +180,8 @@ const sideHints = computed(() => {
   const mode = [];
   if (props.hud.mayBuild) mode.push({ keys: ["B"], does: props.hud.building ? TEXTS.stopBuilding : TEXTS.startBuilding });
   else mode.push({ keys: ["B"], does: TEXTS.openIslands });
-  // Walking waits while the island rises: a floor not yet standing is air
-  mode.push({ keys: ["H"], does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
+  // Space twice, as in Minecraft. Walking waits while the island rises: a floor not yet standing is air
+  mode.push({ keys: ["Space", "Space"], does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
   const groups = [props.hud.building ? [...mode, ...TEXTS.toolHints] : mode];
   if (props.hud.flying) groups.push(TEXTS.flightHints);
   groups.push([TEXTS.hideHints]);

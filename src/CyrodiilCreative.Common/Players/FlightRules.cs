@@ -9,18 +9,35 @@ public static class FlightRules
 
     public const float HurriedSpeed = 3200f;
 
-    // A flyer who goes back to walking is set down first: the game deals a fall as it finds it, with the cry and the
-    // stagger of one even where no harm is taken. The eyes are taken to be this high over the feet, a little more than
-    // any character's are, and the feet are left this far over what is under them, so the game sets the character down
-    // by a drop too short to count as a fall and never starts it inside the ground. Further down than the reach
-    // nothing is looked for: over the open sea the flyer falls.
-    public const float EyeHeight = 190f;
+    // Space pressed twice within this long starts a flight, or ends one, as in Minecraft's creative mode. The first
+    // press is the game's own jump.
+    public const float DoubleTapSeconds = 0.35f;
+
+    // A flyer who goes back to walking is first brought down onto what is under it, at this speed: the game deals a
+    // fall as it finds it, with the cry and the stagger of one even where no harm is taken. The game keeps a character
+    // at its middle, half its height over its feet; that is taken to be this high, a little more than any character's
+    // is, and the feet are left this far over what is under them, so the game sets the character down by a drop too
+    // short to count as a fall and never starts it inside the ground. Further down than the reach nothing is looked
+    // for: over the open sea the flyer falls.
+    public const float DescentSpeed = 2400f;
+    public const float MiddleHeight = 110f;
     public const float LandingGap = 15f;
     public const float LandingReach = 30_000f;
 
-    // How far down a flyer goes to stand on what is under it: from the eyes' height to the ground's, both in
+    // How far down a flyer goes to stand on what is under it: from the height of its middle to the ground's, both in
     // centimetres. Zero for a flyer that low already.
-    public static float FindDescent(float eyeZ, float groundZ) => MathF.Max(0f, eyeZ - (groundZ + EyeHeight + LandingGap));
+    public static float FindDescent(float middleZ, float groundZ) => MathF.Max(0f, middleZ - (groundZ + MiddleHeight + LandingGap));
+
+    // How far a flyer being brought down goes this frame, out of the descent still before it: all of it once that is
+    // closer than a frame's way.
+    public static float FindDescentStep(float descent, float seconds) => MathF.Min(MathF.Max(descent, 0f), DescentSpeed * Math.Clamp(seconds, 0f, LongestStepSeconds));
+
+    // A flyer going down on its own key reaches the ground with this frame's step: it lands there, and walks.
+    public static bool ReachesGround(float descent, Vector3 step) => step.Z < 0f && -step.Z >= descent;
+
+    // Ctrl takes a flyer down only once it was held this long with neither Z nor Y: the Ctrl of an undo or a redo goes
+    // down a moment before its letter, and would take the flyer down, or land them, on the way.
+    public const float DownAfterSeconds = 0.2f;
 
     // A hitch, or the first frame after a load, carries a flyer no farther than this.
     public const float LongestStepSeconds = 0.1f;
@@ -35,4 +52,50 @@ public static class FlightRules
             way = Vector3.Normalize(way);
         return way * (speed * Math.Clamp(seconds, 0f, LongestStepSeconds));
     }
+}
+
+// Ctrl as a flyer's way down (FlightRules.DownAfterSeconds): down once held a moment, and not at all for the rest of a
+// hold that was part of an undo or a redo.
+public sealed class DownKey
+{
+    private float? _since;
+    private bool _chord;
+
+    // Ctrl held now, Z or Y held with it, at this time by a clock that goes forward. True while the flyer goes down.
+    public bool Read(bool ctrl, bool letter, float now)
+    {
+        if (!ctrl)
+        {
+            _since = null;
+            _chord = false;
+            return false;
+        }
+
+        _since ??= now;
+        _chord |= letter;
+        return !_chord && now - _since.Value >= FlightRules.DownAfterSeconds;
+    }
+}
+
+// Two presses of one key in quick succession, as a double click: the second of a pair counts, and a third right after
+// it starts a new pair rather than making another.
+public sealed class DoubleTap(float seconds)
+{
+    private float? _firstAt;
+
+    // A press at this time, by a clock that goes forward. True for the second of a pair.
+    public bool Press(float now)
+    {
+        if (_firstAt is { } first && now >= first && now - first <= seconds)
+        {
+            _firstAt = null;
+            return true;
+        }
+
+        _firstAt = now;
+        return false;
+    }
+
+    // A press that did not count (one heard while a page or a menu had the keys): the next one starts a pair anew.
+    public void Forget() => _firstAt = null;
 }
