@@ -1,4 +1,5 @@
 using CyrodiilCreative.Common.Building;
+using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Server.Islands;
 using ReadyM.Api.Idents;
@@ -15,32 +16,81 @@ internal interface IBuildAnswers
     void Moved(PlayerId to, long island, int tag, long[] ids, float[] numbers);
 
     void Removed(PlayerId to, long island, int tag, long[] ids);
+
+    // The island's weather changed: it goes on the island's world and to everyone on it.
+    void WeatherSet(IslandSession session);
+
+    // The builder placed pieces of these keys, in this order: the account's recent pieces take them.
+    void Used(PlayerId builder, string[] keys);
 }
 
 // A change a builder asks for, from the ask to the answer: it is checked and made (BuildDesk), written, kept for the
-// builder's undo, and told to everyone on the island as it happens. The tag goes back to the builder alone. Update
-// thread only.
-internal sealed class IslandBuilds(IslandSessions sessions, BuildDesk desk, Action<long, BuildChange> save, IBuildAnswers answers)
+// builder's undo, and told to everyone on the island as it happens. The tag goes back to the builder alone. Who builds
+// is the island's owner, and a co-builder while the owner is on it (IslandSession.MayBuild); each one's undo takes back
+// their own changes alone. Nobody builds while on their way to another island (onTheWay: a visit, the way home, sent
+// home, until their game asks for the island it loaded): every island stands in the same place, so what their game,
+// still on the island they leave, asks would land on the one they go to. Update thread only.
+internal sealed class IslandBuilds(
+    IslandSessions sessions,
+    BuildDesk desk,
+    Action<long, BuildChange> save,
+    Action<long, string> saveWeather,
+    IBuildAnswers answers,
+    Func<PlayerId, bool>? onTheWay = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
 
     public void Place(PlayerId builder, Guid account, int tag, string[]? keys, float[]? numbers)
     {
-        if (TryFindOwn(builder, account, tag, out var session))
-            Finish(builder, tag, session, desk.TryPlace(session.Island, keys, numbers, out var change), change, record: true);
+        if (!TryFindOwn(builder, account, tag, out var session))
+            return;
+
+        var refusal = desk.TryPlace(session.Island, keys, numbers, out var change);
+        Finish(builder, tag, session, refusal, change, record: true);
+
+        // Only a placing of the builder's own uses a piece: an undo or a redo does not
+        if (refusal == BuildRefusal.None && change.Placed.Any())
+            answers.Used(builder, [.. change.Placed.Select(piece => piece.Key)]);
     }
 
     public void Move(PlayerId builder, Guid account, int tag, long[]? ids, float[]? numbers)
     {
-        if (TryFindOwn(builder, account, tag, out var session))
+        if (TryFindOwn(builder, account, tag, out var session) && WithinCoBuildersShare(builder, account, tag, session, ids))
             Finish(builder, tag, session, desk.TryMove(session.Island, ids, numbers, out var change), change, record: true);
     }
 
     public void Remove(PlayerId builder, Guid account, int tag, long[]? ids)
     {
-        if (TryFindOwn(builder, account, tag, out var session))
+        if (TryFindOwn(builder, account, tag, out var session) && WithinCoBuildersShare(builder, account, tag, session, ids))
             Finish(builder, tag, session, desk.TryRemove(session.Island, ids, out var change), change, record: true);
+    }
+
+    // The owner holds the island in a weather (IslandWeathers), or gives it back to the game's own. It is no change of
+    // pieces, so no undo takes it back. A co-builder may not: the island's settings are its owner's.
+    public void SetWeather(PlayerId builder, Guid account, string? weather)
+    {
+        if (!TryFindOwn(builder, account, NoTag, out var session))
+            return;
+
+        if (account != session.Island.Owner)
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.NotYours);
+            return;
+        }
+
+        if (weather is null || !IslandWeathers.IsKnown(weather))
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.Malformed);
+            return;
+        }
+
+        if (session.Island.Weather == weather)
+            return;
+
+        session.Island.Weather = weather;
+        saveWeather(session.Island.Id, weather);
+        answers.WeatherSet(session);
     }
 
     public void Undo(PlayerId builder, Guid account) => Replay(builder, account, undo: true);
@@ -78,8 +128,28 @@ internal sealed class IslandBuilds(IslandSessions sessions, BuildDesk desk, Acti
         answers.Refused(builder, NoTag, BuildRefusal.NothingToUndo);
     }
 
+    // A co-builder moves or removes at most VisitWire.MostPickedByCoBuilder pieces at once: the owner's undo does not take
+    // their change back. Placing is not held to it, so a saved group of theirs stands whole.
+    private bool WithinCoBuildersShare(PlayerId builder, Guid account, int tag, IslandSession session, long[]? ids)
+    {
+        if (account == session.Island.Owner || ids is null || ids.Length <= VisitWire.MostPickedByCoBuilder)
+            return true;
+
+        answers.Refused(builder, tag, BuildRefusal.TooMany);
+        return false;
+    }
+
+    // The builder on an island they may build on now: its owner, or a co-builder while the owner is on it, and not on
+    // their way to another.
     private bool TryFindOwn(PlayerId builder, Guid account, int tag, out IslandSession session)
     {
+        if (onTheWay?.Invoke(builder) == true)
+        {
+            session = null!;
+            answers.Refused(builder, tag, BuildRefusal.OnTheWay);
+            return false;
+        }
+
         if (sessions.TryFind(builder, out var found) && found.MayBuild(account))
         {
             session = found;

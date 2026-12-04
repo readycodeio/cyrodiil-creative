@@ -6,9 +6,8 @@
 
     <ItemGroup>
         <PackageReference Include="ReadyM.SDK.Oblivion.Server" />
-        <PackageReference Include="Microsoft.Data.Sqlite" />
-        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
         <ProjectReference Include="..\CyrodiilCreative.Common\CyrodiilCreative.Common.csproj" />
+        <ProjectReference Include="..\CyrodiilCreative.Data\CyrodiilCreative.Data.csproj" />
     </ItemGroup>
 
     <ItemGroup>

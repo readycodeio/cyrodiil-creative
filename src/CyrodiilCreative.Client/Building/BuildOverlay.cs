@@ -6,6 +6,7 @@ using CyrodiilCreative.Client.Islands;
 using CyrodiilCreative.Client.Pages;
 using CyrodiilCreative.Client.Players;
 using CyrodiilCreative.Common.Building;
+using CyrodiilCreative.Common.Islands;
 using Microsoft.Extensions.Logging;
 using ReadyM.Cef;
 using ReadyM.Cef.Rpc;
@@ -17,13 +18,23 @@ namespace CyrodiilCreative.Client.Building;
 // the crosshair, the bar of nine pieces, how full the island is and what the keys do. The page holds the mouse and keys
 // while its catalogue is open (Tab), and in the precise tool (PreciseTool) except while the builder looks round: there
 // it draws the gizmo and the panel, and says every click, drag and key as one message, PreciseDo, an action and its
-// numbers. The page keeps the bar's pieces and says them when it loads.
+// numbers. The page keeps the bar's pieces and says them when it loads, and is sent the account's piece lists
+// (AccountPieces), its saved groups (OwnGroups), the island's backups (OwnBackups) and its access (OwnAccess), and the
+// islands the player may visit (OwnVisits) and the guides the account has seen (OwnGuides) as they change. On an island
+// the player may not build on, B opens the catalogue at its Islands tab, which is all it shows them. The page decides
+// when a guide's card rises, and holds the mouse and keys while one is up, as it does for its catalogue.
 [Service]
 internal sealed partial class BuildOverlay(
     CefHost cef,
     BuildTool tool,
     PreciseTool precise,
     PiecePictures pictures,
+    AccountPieces account,
+    OwnBackups backups,
+    OwnGroups groups,
+    OwnAccess access,
+    OwnVisits visits,
+    OwnGuides guides,
     IslandWorld island,
     Flight flight,
     GameMenus menus,
@@ -56,6 +67,12 @@ internal sealed partial class BuildOverlay(
     private bool _catalogueOpen;
     private bool _hidden;
 
+    // A guide's card is up on the page.
+    private bool _cardOpen;
+
+    // The catalogue was opened by B on an island the player may not build on: it stays open without building.
+    private bool _islandsOnly;
+
     // The page has the mouse and keys: its catalogue is open, or the precise tool is on and the builder is not looking
     // round.
     private bool _holding;
@@ -70,16 +87,37 @@ internal sealed partial class BuildOverlay(
     private int? _shownFor;
     private float _lastHeld;
 
+    // The version of the account's lists the page was last sent, -1 for none.
+    private int _accountSent = -1;
+
+    // The version of the backups the page was last sent, and for which island: -1 for none.
+    private (int Version, long Island) _backupsSent = (-1, 0);
+
+    // The version of the saved groups the page was last sent, -1 for none.
+    private int _groupsSent = -1;
+
+    // The version of the island's access the page was last sent, and for which island: -1 for none.
+    private (int Version, long Island) _accessSent = (-1, 0);
+
+    // The version of the islands to visit the page was last sent, -1 for none.
+    private int _visitsSent = -1;
+
+    // The version of the guides seen the page was last sent, -1 for none.
+    private int _guidesSent = -1;
+
     // Only in Start: CEF freezes its configuration once the mods have started.
     private void Start()
     {
         var directory = Path.GetDirectoryName(typeof(BuildOverlay).Assembly.Location)!;
         cef.RegisterFolder(Host, Path.Combine(directory, "web"));
         tool.Refused += Toast;
+        tool.Noticed += Toast;
         island.Refused += Toast;
         island.OutOfReach += OnOutOfReach;
+        island.BroughtBack += OnBroughtBack;
         precise.Refused += Toast;
         precise.Noticed += Toast;
+        groups.Noticed += Toast;
         island.Model.Changed += OnIslandChanged;
         pictures.Drawn += OnPictureDrawn;
     }
@@ -87,13 +125,17 @@ internal sealed partial class BuildOverlay(
     private void Stop()
     {
         tool.Refused -= Toast;
+        tool.Noticed -= Toast;
         island.Refused -= Toast;
         island.OutOfReach -= OnOutOfReach;
+        island.BroughtBack -= OnBroughtBack;
         precise.Refused -= Toast;
         precise.Noticed -= Toast;
+        groups.Noticed -= Toast;
         island.Model.Changed -= OnIslandChanged;
         pictures.Drawn -= OnPictureDrawn;
         _catalogueOpen = false;
+        _cardOpen = false;
         if (_holding)
         {
             // Whatever the tools say as the mod stops: the game has its mouse and keys back.
@@ -111,13 +153,37 @@ internal sealed partial class BuildOverlay(
 
     private void OnIslandChanged() => _piecesChanged = true;
 
-    // Tab while building.
+    // The island card says so once (the page's Hud).
+    private void OnBroughtBack()
+    {
+        if (_ready)
+            SendBroughtBack(_browser);
+    }
+
+    // Tab while building. A group in hand is let go: the catalogue gives the hand something else. The owner's backups
+    // are asked for anew, so their card says how each differs from the island as it is now.
     public void OpenCatalogue()
     {
         if (_catalogueOpen || !_ready || !tool.IsOn || precise.IsOn)
             return;
 
+        tool.LetGoOfGroup();
         _catalogueOpen = true;
+        _islandsOnly = false;
+        ApplyHold();
+        SendCatalogue(_browser, true);
+        if (island.Model.Role == IslandRole.Owner)
+            backups.Ask();
+    }
+
+    // B on an island the player may not build on: the catalogue, at its Islands tab, the only one it shows them.
+    public void OpenIslands()
+    {
+        if (_catalogueOpen || !_ready || precise.IsOn)
+            return;
+
+        _catalogueOpen = true;
+        _islandsOnly = true;
         ApplyHold();
         SendCatalogue(_browser, true);
     }
@@ -125,21 +191,30 @@ internal sealed partial class BuildOverlay(
     // Everything of the page away, for a look at the island alone or a picture of it, and back.
     public void ToggleHidden() => _hidden = !_hidden;
 
+    // F1: the key hints away, or back. The page keeps which, for the next time the game starts too.
+    public void ToggleHints()
+    {
+        if (_ready && pawn.InWorld)
+            SendToggleHints(_browser);
+    }
+
     public void CloseCatalogue()
     {
         if (!_catalogueOpen)
             return;
 
         _catalogueOpen = false;
+        _islandsOnly = false;
         ApplyHold();
         if (_ready)
             SendCatalogue(_browser, false);
     }
 
-    // The page takes the mouse and keys, or gives them back to the game, as its catalogue and the precise tool say.
+    // The page takes the mouse and keys, or gives them back to the game, as its catalogue, a guide's card and the precise
+    // tool say.
     private void ApplyHold()
     {
-        var wanted = _created && (_catalogueOpen || (precise.IsOn && !precise.IsLooking));
+        var wanted = _created && (_catalogueOpen || _cardOpen || (precise.IsOn && !precise.IsLooking));
         if (wanted == _holding)
             return;
 
@@ -190,8 +265,9 @@ internal sealed partial class BuildOverlay(
         if (precise.IsOn)
             _hidden = false;
 
-        // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go.
-        if (!tool.IsOn)
+        // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go. One opened
+        // for the Islands tab alone was never building.
+        if (!tool.IsOn && !_islandsOnly)
             CloseCatalogue();
 
         ApplyHold();
@@ -204,6 +280,56 @@ internal sealed partial class BuildOverlay(
         WriteHud(_hud.Begin());
         if (_hud.TryEnd(out var hud))
             SendHud(_browser, hud);
+
+        if (account.Version != _accountSent)
+        {
+            _accountSent = account.Version;
+            SendAccount(_browser, WriteAccount());
+        }
+
+        if ((backups.Version, island.Model.IslandId) != _backupsSent)
+        {
+            _backupsSent = (backups.Version, island.Model.IslandId);
+            SendBackups(_browser, WriteBackups());
+        }
+
+        if (groups.Version != _groupsSent)
+        {
+            _groupsSent = groups.Version;
+            SendGroups(_browser, Write(groups.Write));
+        }
+
+        if ((access.Version, island.Model.IslandId) != _accessSent)
+        {
+            _accessSent = (access.Version, island.Model.IslandId);
+            SendAccess(_browser, Write(access.Write));
+        }
+
+        if (visits.Version != _visitsSent)
+        {
+            _visitsSent = visits.Version;
+            SendIslands(_browser, Write(visits.Write));
+        }
+
+        if (guides.Version != _guidesSent)
+        {
+            _guidesSent = guides.Version;
+            SendGuides(_browser, Write(guides.Write));
+        }
+
+        // Why the player was sent home, once the page shows over their own island; who invited them; and as a co-builder
+        // whether they may build now: once the page shows over the island they are on.
+        if (_shownFor == pawn.Number)
+        {
+            if (access.TryTakeSentHome(out var code, out var owner))
+                SendToast(_browser, code, owner);
+
+            if (visits.TryTakeNotice(out var notice, out var by))
+                SendToast(_browser, notice, by);
+
+            if (visits.TryTakeInvitation(out var invitedBy))
+                SendInvited(_browser, invitedBy);
+        }
 
         WritePrecise(_precise.Begin());
         if (_precise.TryEnd(out var state))
@@ -251,7 +377,7 @@ internal sealed partial class BuildOverlay(
     private void Toast(string code)
     {
         if (_ready)
-            SendToast(_browser, code);
+            SendToast(_browser, code, "");
     }
 
     // What the page shows of the tool and the island.
@@ -262,10 +388,15 @@ internal sealed partial class BuildOverlay(
         json.WriteBoolean("building", tool.IsOn);
         json.WriteBoolean("onIsland", model.Frame is not null);
         json.WriteBoolean("mayBuild", model.MayBuild);
+        json.WriteString("role", AccessCopy.RoleName(model.Role));
+        json.WriteString("owner", model.OwnerName);
+        json.WriteString("weather", model.Weather);
         json.WriteBoolean("flying", flight.IsFlying);
         json.WriteNumber("slot", tool.Slot);
         json.WriteString("held", tool.Held);
         json.WriteNumber("count", model.Count);
+        json.WriteNumber("standing", model.Standing);
+        json.WriteBoolean("rising", model.IsRising && model.Frame is not null);
         json.WriteNumber("most", model.MostPieces);
         json.WriteNumber("grid", tool.StepsPerTile);
         json.WriteString("axis", AxisNames[(int)tool.Axis]);
@@ -274,7 +405,16 @@ internal sealed partial class BuildOverlay(
         json.WriteBoolean("locked", tool.IsHeightLocked);
         json.WriteBoolean("fits", tool.Fits);
         json.WriteBoolean("moving", tool.IsMoving);
+        json.WriteString("group", tool.Group?.Name ?? string.Empty);
+        json.WriteNumber("groupPieces", tool.Group?.Keys.Length ?? 0);
         json.WriteBoolean("hidden", _hidden && tool.IsOn);
+
+        // For the guides: whether a menu of the game's own or the chat's line is up (a card waits for it), the island's
+        // side in whole metres, and how many times the builder placed and turned since the game started (the checklist).
+        json.WriteBoolean("menu", menus.IsGameMenuOpen);
+        json.WriteNumber("side", model.Frame is { } frame ? MathF.Round(frame.Shape.Side / 100f) : 0);
+        json.WriteNumber("placings", model.Placings);
+        json.WriteNumber("turns", tool.Turns + precise.Turns);
         json.WriteEndObject();
     }
 
@@ -287,6 +427,7 @@ internal sealed partial class BuildOverlay(
         if (precise.IsOn)
         {
             json.WriteBoolean("looking", precise.IsLooking);
+            json.WriteNumber("most", precise.MostPicked);
             json.WriteStartArray("picked");
             foreach (var id in precise.Picked)
                 json.WriteNumberValue(id);
@@ -298,6 +439,18 @@ internal sealed partial class BuildOverlay(
             json.WriteNumber("grid", precise.StepsPerTile);
             json.WriteNumber("turn", precise.TurnStep);
             json.WriteNumber("lift", precise.LiftStep);
+
+            // How big what is picked is, for a group saved of it: in whole centimetres, so a view that sways sends
+            // nothing. None for a pick no group could hold.
+            if (precise.PickedSize is { } size)
+            {
+                json.WriteStartArray("size");
+                json.WriteNumberValue(MathF.Round(size.X));
+                json.WriteNumberValue(MathF.Round(size.Y));
+                json.WriteNumberValue(MathF.Round(size.Z));
+                json.WriteEndArray();
+            }
+
             if (precise.TryDescribeGizmo(out var shape))
             {
                 json.WriteStartObject("shape");
@@ -338,6 +491,42 @@ internal sealed partial class BuildOverlay(
         json.WriteEndArray();
     }
 
+    // The account's piece lists, and whether the server has sent them: until then the page offers no star.
+    private string WriteAccount()
+    {
+        using var buffer = new MemoryStream();
+        using (var json = new Utf8JsonWriter(buffer))
+        {
+            json.WriteStartObject();
+            json.WriteBoolean("ready", account.HasArrived);
+            WriteKeys(json, "favourites", account.Lists.Favourites);
+            WriteKeys(json, "recent", account.Lists.Recent);
+            json.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+    }
+
+    private string WriteBackups() => Write(backups.Write);
+
+    private static string Write(Action<Utf8JsonWriter> write)
+    {
+        using var buffer = new MemoryStream();
+        using (var json = new Utf8JsonWriter(buffer))
+            write(json);
+
+        return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+    }
+
+    private static void WriteKeys(Utf8JsonWriter json, string name, IReadOnlyList<string> keys)
+    {
+        json.WriteStartArray(name);
+        foreach (var key in keys)
+            json.WriteStringValue(key);
+
+        json.WriteEndArray();
+    }
+
     // The island's pieces for the page's list: an id and a key each.
     private string WritePieces()
     {
@@ -367,6 +556,16 @@ internal sealed partial class BuildOverlay(
         _hud.Forget();
         _precise.Forget();
         _piecesChanged = true;
+        _accountSent = -1;
+        _backupsSent = (-1, 0);
+        _groupsSent = -1;
+        _accessSent = (-1, 0);
+        _visitsSent = -1;
+        _guidesSent = -1;
+
+        // A page loaded anew has no card up.
+        _cardOpen = false;
+        ApplyHold();
         SendCatalogue(browser, _catalogueOpen);
     }
 
@@ -473,6 +672,157 @@ internal sealed partial class BuildOverlay(
     [ReceiveFromCef]
     private void OnCreativeSlot(BrowserHandle browser, int slot) => tool.SelectSlot(slot);
 
+    // The owner picked a weather for the island in the catalogue's island settings: a key, empty for the game's own.
+    [ReceiveFromCef]
+    private void OnCreativeWeather(BrowserHandle browser, string weather)
+    {
+        if (island.Model.Role == IslandRole.Owner)
+            island.SetWeather(weather);
+    }
+
+    // A piece starred on the page, or not. The page offers no star past the most favourites; were it to, the star is
+    // refused here.
+    [ReceiveFromCef]
+    private void OnCreativeFavourite(BrowserHandle browser, string key, bool on)
+    {
+        if (!account.TrySetFavourite(key, on))
+            Toast(BuildRefusal.FavouritesFull);
+    }
+
+    // What the owner did on the backups' card: "save" a slot under a note, "clear" one, or "bring-back" one, which
+    // the page asks only once the button was held long enough. The server refuses anyone but the owner.
+    [ReceiveFromCef]
+    private void OnCreativeBackup(BrowserHandle browser, string action, int slot, string note)
+    {
+        if (island.Model.Role != IslandRole.Owner)
+            return;
+
+        switch (action)
+        {
+            case "save":
+                backups.Save(slot, note);
+                break;
+            case "clear":
+                backups.Clear(slot);
+                break;
+            case "bring-back":
+                backups.BringBack(slot);
+                break;
+        }
+    }
+
+    // What the builder did with a saved group: "save" what the precise tool has picked under a name, "rename" or
+    // "delete" a group by its id, or "take" one in hand. The server refuses a group the account does not have.
+    [ReceiveFromCef]
+    private void OnCreativeGroup(BrowserHandle browser, string action, long group, string name)
+    {
+        switch (action)
+        {
+            case "save" when island.Model.MayBuild:
+                groups.Save(name);
+                break;
+            case "rename":
+                groups.Rename(group, name);
+                break;
+            case "delete":
+                groups.Delete(group);
+                break;
+            case "take" when island.Model.MayBuild:
+                groups.Take(group);
+                break;
+        }
+    }
+
+    // What the owner did on the access card: "access" with an AccessWire key, "send-home" or "bar" a player by their
+    // number, "unbar" an account by its text, "invite" a connected player or let one build ("co-builder-on") or no longer
+    // ("co-builder-off") by their number, "co-builder-remove" an account by its text, "arrival" where the owner stands
+    // now, or "reset-arrival". The server refuses anyone but the owner.
+    [ReceiveFromCef]
+    private void OnCreativeAccess(BrowserHandle browser, string action, string value)
+    {
+        if (island.Model.Role != IslandRole.Owner)
+            return;
+
+        switch (action)
+        {
+            case "access":
+                access.SetAccess(value);
+                break;
+            case "send-home" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var player):
+                access.SendHome(player);
+                break;
+            case "bar" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var player):
+                access.Bar(player);
+                break;
+            case "unbar":
+                access.Unbar(value);
+                break;
+            case "invite" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var player):
+                visits.Invite(player);
+                break;
+            case "co-builder-on" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var player):
+                access.SetCoBuilder(player, on: true);
+                break;
+            case "co-builder-off" when long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var player):
+                access.SetCoBuilder(player, on: false);
+                break;
+            case "co-builder-remove":
+                access.RemoveCoBuilder(value);
+                break;
+            case "arrival":
+                access.SetArrival();
+                break;
+            case "reset-arrival":
+                access.ResetArrival();
+                break;
+        }
+    }
+
+    // Going to other islands from the Islands tab: "ask" for the islands to visit (as the tab shows them), "visit" one by
+    // its owner's account text, or "home". The server says whether it lets the player on. Building ends as either is
+    // asked: until the load, the island the game shows stands where the one the player goes to does.
+    [ReceiveFromCef]
+    private void OnCreativeVisit(BrowserHandle browser, string action, string value)
+    {
+        switch (action)
+        {
+            case "ask":
+                visits.Ask();
+                break;
+            case "visit":
+                tool.End();
+                visits.Visit(value);
+                break;
+            case "home":
+                tool.End();
+                visits.GoHome();
+                break;
+        }
+    }
+
+    // A guide's card rose on the page, by the guide's name, or went; again: shown again from a "?". While it is up the
+    // page holds the mouse and keys, and it closes the card only once the key that closed it is up again, so nothing of
+    // that press reaches the game: not Esc its menu, not Space the flight. One that rose over a menu of the game's own or
+    // the chat's line, which the page sees only a frame late, is sent away, and rises again once they are closed.
+    [ReceiveFromCef]
+    private void OnCreativeCard(BrowserHandle browser, string guide, bool open, bool again)
+    {
+        if (open && menus.IsGameMenuOpen)
+        {
+            SendCardAway(browser);
+            return;
+        }
+
+        _cardOpen = open;
+        ApplyHold();
+        if (open)
+            guides.Rose(guide, again);
+    }
+
+    // A guide the player has seen (a Guides name): a card closed the first time, or the checklist done.
+    [ReceiveFromCef]
+    private void OnCreativeGuide(BrowserHandle browser, string guide) => guides.See(guide);
+
     // Tab, Esc or a pick on the page.
     [ReceiveFromCef]
     private void OnCreativeCloseCatalogue(BrowserHandle browser) => CloseCatalogue();
@@ -491,13 +841,49 @@ internal sealed partial class BuildOverlay(
     private partial void SendPrecise(BrowserHandle browser, string json);
 
     [SendToCef]
+    private partial void SendAccount(BrowserHandle browser, string json);
+
+    [SendToCef]
+    private partial void SendBackups(BrowserHandle browser, string json);
+
+    [SendToCef]
+    private partial void SendBroughtBack(BrowserHandle browser);
+
+    [SendToCef]
+    private partial void SendGroups(BrowserHandle browser, string json);
+
+    [SendToCef]
+    private partial void SendAccess(BrowserHandle browser, string json);
+
+    [SendToCef]
+    private partial void SendToggleHints(BrowserHandle browser);
+
+    // The islands the player may visit and the players they may invite, as JSON (VisitsCopy.Write).
+    [SendToCef]
+    private partial void SendIslands(BrowserHandle browser, string json);
+
+    // The player was invited onto another's island, by the owner's nickname ("" when the server did not know it).
+    [SendToCef]
+    private partial void SendInvited(BrowserHandle browser, string owner);
+
+    // The guides the account has seen, as JSON (GuidesCopy.Write).
+    [SendToCef]
+    private partial void SendGuides(BrowserHandle browser, string json);
+
+    // The card the page just raised came over a menu of the game's own: it goes, unseen, until the menu is closed.
+    [SendToCef]
+    private partial void SendCardAway(BrowserHandle browser);
+
+    [SendToCef]
     private partial void SendPrecisePieces(BrowserHandle browser, string json);
 
     // A piece's picture as the game drew it: a PNG as a data URL.
     [SendToCef]
     private partial void SendPicture(BrowserHandle browser, string key, string picture);
 
-    // A short line for the builder, by a code the page has the words for: a BuildRefusal by name, or a BuildNotice.
+    // A short line for the builder, by a code the page has the words for: a BuildRefusal by name, a BuildNotice, or a
+    // HomeReason by name. Name: the player the line names (the owner who sent them home, or who lets them build), empty
+    // for none.
     [SendToCef]
-    private partial void SendToast(BrowserHandle browser, string code);
+    private partial void SendToast(BrowserHandle browser, string code, string name);
 }

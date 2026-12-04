@@ -12,3 +12,10 @@ internal static class Aim
     // How thick the lines of an outline the mode draws are.
     public const float OutlineThickness = 3f;
 }
+
+// The colour of the box round what the builder holds: whether it may stand where it hangs.
+internal readonly record struct OutlineColour(byte Red, byte Green, byte Blue)
+{
+    public static readonly OutlineColour Fits = new(235, 225, 190);
+    public static readonly OutlineColour Unfit = new(225, 70, 60);
+}

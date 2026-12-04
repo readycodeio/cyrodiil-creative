@@ -9,8 +9,12 @@
          line has the keyboard. -->
     <PackageVersion Include="ReadyM.Oblivion.Chat.Client" Version="1.2.0" />
 
-    <!-- The islands' store. The version the relay server's own admin panel uses, so one copy serves both. -->
+    <!-- The islands' store, through EF Core. Microsoft.Data.Sqlite at the version the relay server's own admin panel
+         uses, so one copy serves both: the server loads every mod into its own load context, which takes an assembly
+         once. EF Core at the same version, as they ship together. -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.8" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.8" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.8" />
     <!-- Named here to lift the SQLite build that Microsoft.Data.Sqlite 10.0.8 asks for (2.1.11) past GHSA-2m69-gcr7-jv3q. -->
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
 

@@ -9,13 +9,15 @@ namespace CyrodiilCreative.Client;
 [RpcHandlersFor(typeof(CreativeContracts))]
 internal sealed partial class RpcHandlers(ILogger logger)
 {
-    public event Action<long, float[], int, bool>? IslandBegan;
+    public event Action<long, float[], int, int, bool>? IslandBegan;
 
     public event Action<long, long[], string[], float[]>? IslandPiecesArrived;
 
     public event Action<long>? IslandEnded;
 
     public event Action? IslandOutOfReach;
+
+    public event Action<long, string>? IslandWeatherArrived;
 
     public event Action<long, int, long[], string[], float[]>? PiecesPlaced;
 
@@ -25,14 +27,47 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<int, string>? BuildRefused;
 
-    partial void OnIslandBegin(long island, float[] frame, int mostPieces, bool mayBuild) =>
-        Run(nameof(OnIslandBegin), () => IslandBegan?.Invoke(island, frame, mostPieces, mayBuild));
+    public event Action<string[]>? AccountFavouritesArrived;
+
+    public event Action<string[]>? AccountRecentArrived;
+
+    public event Action<long, int, int, string[]?, string[]?, long[]?>? IslandBackupsArrived;
+
+    public event Action<long>? IslandBroughtBack;
+
+    public event Action<long[]?, string[]?, string[]?, float[]?>? SavedGroupsArrived;
+
+    public event Action<long, string[]?, float[]?>? GroupPiecesArrived;
+
+    public event Action<long, string, bool, string[]?, string[]?>? IslandAccessArrived;
+
+    public event Action<long, long[]?, string[]?, long[]?>? IslandPeopleArrived;
+
+    public event Action<long, string, int, bool>? RoleArrived;
+
+    public event Action<string[]?, string[]?, string[]?, long[]?>? IslandListArrived;
+
+    public event Action<long[]?, string[]?>? OnlinePlayersArrived;
+
+    public event Action<string, string>? InvitedArrived;
+
+    public event Action<long, string[]?, string[]?, long[]?>? CoBuildersArrived;
+
+    public event Action<string, string>? SentHomeArrived;
+
+    public event Action<string[]>? GuidesSeenArrived;
+
+    partial void OnIslandBegin(long island, float[] frame, int mostPieces, int role, bool mayBuild) =>
+        Run(nameof(OnIslandBegin), () => IslandBegan?.Invoke(island, frame, mostPieces, role, mayBuild));
 
     partial void OnIslandPieces(long island, long[] ids, string[] keys, float[] numbers) =>
         Run(nameof(OnIslandPieces), () => IslandPiecesArrived?.Invoke(island, ids, keys, numbers));
 
     partial void OnIslandEnd(long island) =>
         Run(nameof(OnIslandEnd), () => IslandEnded?.Invoke(island));
+
+    partial void OnIslandWeather(long island, string weather) =>
+        Run(nameof(OnIslandWeather), () => IslandWeatherArrived?.Invoke(island, weather ?? ""));
 
     partial void OnIslandOutOfReach() =>
         Run(nameof(OnIslandOutOfReach), () => IslandOutOfReach?.Invoke());
@@ -48,6 +83,50 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     partial void OnBuildRefused(int tag, string reason) =>
         Run(nameof(OnBuildRefused), () => BuildRefused?.Invoke(tag, reason));
+
+    // An array sent empty comes as none at all.
+    partial void OnAccountFavourites(string[] keys) =>
+        Run(nameof(OnAccountFavourites), () => AccountFavouritesArrived?.Invoke(keys ?? []));
+
+    partial void OnAccountRecent(string[] keys) =>
+        Run(nameof(OnAccountRecent), () => AccountRecentArrived?.Invoke(keys ?? []));
+
+    partial void OnIslandBackups(long island, int saved, int pieces, string[] notes, string[] weathers, long[] numbers) =>
+        Run(nameof(OnIslandBackups), () => IslandBackupsArrived?.Invoke(island, saved, pieces, notes, weathers, numbers));
+
+    partial void OnIslandBroughtBack(long island) =>
+        Run(nameof(OnIslandBroughtBack), () => IslandBroughtBack?.Invoke(island));
+
+    partial void OnSavedGroups(long[] ids, string[] names, string[] covers, float[] numbers) =>
+        Run(nameof(OnSavedGroups), () => SavedGroupsArrived?.Invoke(ids, names, covers, numbers));
+
+    partial void OnGroupPieces(long group, string[] keys, float[] numbers) =>
+        Run(nameof(OnGroupPieces), () => GroupPiecesArrived?.Invoke(group, keys, numbers));
+
+    partial void OnIslandAccess(long island, string access, bool arrival, string[] barred, string[] names) =>
+        Run(nameof(OnIslandAccess), () => IslandAccessArrived?.Invoke(island, access ?? "", arrival, barred, names));
+
+    partial void OnIslandPeople(long island, long[] players, string[] names, long[] roles) =>
+        Run(nameof(OnIslandPeople), () => IslandPeopleArrived?.Invoke(island, players, names, roles));
+
+    partial void OnRoleOnIsland(long island, string owner, int role, bool mayBuild) =>
+        Run(nameof(OnRoleOnIsland), () => RoleArrived?.Invoke(island, owner ?? "", role, mayBuild));
+
+    partial void OnIslandList(string[] owners, string[] names, string[] weathers, long[] numbers) =>
+        Run(nameof(OnIslandList), () => IslandListArrived?.Invoke(owners, names, weathers, numbers));
+
+    partial void OnOnlinePlayers(long[] players, string[] names) =>
+        Run(nameof(OnOnlinePlayers), () => OnlinePlayersArrived?.Invoke(players, names));
+
+    partial void OnInvited(string owner, string name) => Run(nameof(OnInvited), () => InvitedArrived?.Invoke(owner ?? "", name ?? ""));
+
+    partial void OnIslandCoBuilders(long island, string[] accounts, string[] names, long[] online) =>
+        Run(nameof(OnIslandCoBuilders), () => CoBuildersArrived?.Invoke(island, accounts, names, online));
+
+    partial void OnSentHome(string owner, string reason) =>
+        Run(nameof(OnSentHome), () => SentHomeArrived?.Invoke(owner ?? "", reason ?? ""));
+
+    partial void OnGuidesSeen(string[] guides) => Run(nameof(OnGuidesSeen), () => GuidesSeenArrived?.Invoke(guides ?? []));
 
     private void Run(string name, Action work)
     {

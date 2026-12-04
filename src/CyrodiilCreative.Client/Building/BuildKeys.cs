@@ -11,7 +11,8 @@ namespace CyrodiilCreative.Client.Building;
 // The keys and the mouse of building.
 //
 // B turns building on and off, and H changes between flying and walking: two keys the game leaves alone, heard
-// whenever the player is in the world.
+// whenever the player is in the world. On an island the player may not build on (a visit), B opens the catalogue's
+// Islands tab instead: the way home and to other islands.
 //
 // While building, the tool's keys are taken before the game sees them, so Q does not also toggle the game's autorun
 // and Tab does not also open its menu. Such a bind fires whatever has the keyboard, a text field too, so the keys are
@@ -22,6 +23,9 @@ namespace CyrodiilCreative.Client.Building;
 // character's arm at it. The server hides a flying builder's character, so nothing of that shows. B, H and the
 // buttons are heard with any of Alt, Ctrl and Shift held, which all three are while building: Alt holds the height,
 // Shift and Ctrl fly faster and down.
+//
+// Undo and redo are Ctrl+Z and Ctrl+Y alone, as in an editor, so that Z or Y hit on the way to a key beside them takes
+// nothing back. Z and Y without Ctrl are left to the game.
 [Service]
 internal sealed partial class BuildKeys(
     IInput input,
@@ -53,6 +57,7 @@ internal sealed partial class BuildKeys(
     {
         Hear(Key.B, OnToggleBuilding);
         Hear(Key.H, OnToggleFlying);
+        Hear(Key.F1, overlay.ToggleHints);
         Hear(Key.LEFT_MOUSE_BUTTON, tool.Place);
         Hear(Key.RIGHT_MOUSE_BUTTON, tool.RemoveAimed);
         Hear(Key.MIDDLE_MOUSE_BUTTON, tool.PickAimed);
@@ -135,8 +140,8 @@ internal sealed partial class BuildKeys(
         Bind(Key.N, tool.PlaceNext);
         Bind(Key.L, overlay.ToggleHidden);
         Bind(Key.P, precise.Enter);
-        Bind(Key.Z, rpc.SendUndo);
-        Bind(Key.Y, rpc.SendRedo);
+        Bind(ModifierKeys.Control, Key.Z, rpc.SendUndo);
+        Bind(ModifierKeys.Control, Key.Y, rpc.SendRedo);
         Bind(Key.TAB, overlay.OpenCatalogue);
     }
 
@@ -151,6 +156,9 @@ internal sealed partial class BuildKeys(
 
     private void Bind(Key key, Action action) => _taken.Add(input.RegisterKeyBind(key, action, KeySource.BeforeGame));
 
+    private void Bind(ModifierKeys modifiers, Key key, Action action)
+        => _taken.Add(input.RegisterKeyBind(modifiers, key, action, KeySource.BeforeGame));
+
     private void OnAxisKey()
     {
         tool.NextAxis();
@@ -159,12 +167,18 @@ internal sealed partial class BuildKeys(
 
     private void OnToggleBuilding()
     {
-        if (pawn.InWorld && !menus.IsAnyOpen)
+        if (!pawn.InWorld || menus.IsAnyOpen)
+            return;
+
+        if (island.Model is { Frame: not null, MayBuild: false })
+            overlay.OpenIslands();
+        else
             tool.Toggle();
     }
 
     // Flying to walking and back. The server lets a flyer walk only once it has heard that the island's ground stands
-    // in this game: asked sooner, the flyer would be set down and then left flying.
+    // in this game: asked sooner, the flyer would be set down and then left flying. While the island rises again (a
+    // backup brought back) walking waits too: a floor not yet standing is air.
     private void OnToggleFlying()
     {
         if (!pawn.InWorld || menus.IsAnyOpen)
@@ -173,7 +187,7 @@ internal sealed partial class BuildKeys(
         var flying = flight.IsFlying;
         if (flying)
         {
-            if (!island.HasReportedGround)
+            if (!island.HasReportedGround || island.Model.IsRising)
             {
                 overlay.Toast(BuildRefusal.NoGroundYet);
                 return;

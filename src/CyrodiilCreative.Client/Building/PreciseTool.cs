@@ -32,8 +32,11 @@ internal sealed partial class PreciseTool(
     PawnWatch pawn,
     GameMenus menus)
 {
-    // The most pieces picked together: what one message to the server carries.
+    // The most pieces picked together: what one message to the server carries. A co-builder picks fewer (VisitWire):
+    // the owner's undo does not take their change back.
     public const int MostTogether = PieceWire.MostPerMessage;
+
+    public int MostPicked => island.Model.Role == IslandRole.CoBuilder ? VisitWire.MostPickedByCoBuilder : MostTogether;
 
     public static readonly float[] TurnSteps = [90f, 45f, 15f, 5f, 1f];
 
@@ -70,6 +73,11 @@ internal sealed partial class PreciseTool(
     private (int Version, bool Dragging)? _shown;
     private bool _islandChanged = true;
 
+    // Counts the changes of the island, and the size of what is picked as measured after the last of them.
+    private int _islandChanges;
+    private readonly PickMeasure _pickMeasure = new();
+    private Func<Vector3>? _measureSize;
+
     // The ring's points on the screen, written anew every frame the ring shows.
     private readonly Vector2[] _ring = new Vector2[RingPoints];
 
@@ -90,6 +98,10 @@ internal sealed partial class PreciseTool(
 
     // The game has the mouse and keys back for now: the builder looks and flies.
     public bool IsLooking { get; private set; }
+
+    // How many times the builder turned what is picked (Q, E, the wheel) since the game started: the page's checklist
+    // ticks "Turn it" on it, as on a turn of the piece in hand.
+    public int Turns { get; private set; }
 
     public PreciseGizmo Gizmo { get; private set; }
 
@@ -125,16 +137,30 @@ internal sealed partial class PreciseTool(
         Leave();
     }
 
-    private void OnIslandChanged() => _islandChanged = true;
+    private void OnIslandChanged()
+    {
+        _islandChanged = true;
+        _islandChanges++;
+    }
 
     public void Enter()
     {
         if (IsOn || !tool.IsOn || tool.IsMoving || !pawn.InWorld || menus.IsAnyOpen || island.Model is not { Frame: not null, MayBuild: true })
             return;
 
+        if (island.Model.IsRising)
+        {
+            Noticed?.Invoke(BuildNotice.IslandRising);
+            return;
+        }
+
         IsOn = true;
         IsLooking = false;
         tool.IsPrecise = true;
+
+        // Right after a group was stamped its pieces are picked, for a fine nudge of all of it.
+        if (tool.TakeStamped() is { Count: > 0 } stamped)
+            _picked.Replace(stamped);
     }
 
     public void Leave()
@@ -237,9 +263,10 @@ internal sealed partial class PreciseTool(
         }
     }
 
+    // Not for a co-builder, who picks too few for it.
     public void PickAll()
     {
-        if (!CanAct)
+        if (!CanAct || MostPicked < MostTogether)
             return;
 
         _picked.Clear();
@@ -279,6 +306,7 @@ internal sealed partial class PreciseTool(
             return;
 
         var by = TurnStep * Math.Sign(direction);
+        Turns++;
         Change(piece => PreciseMove.TurnRound(piece.Spot, pivot, by));
     }
 
@@ -495,9 +523,21 @@ internal sealed partial class PreciseTool(
 
     public LocalPiece? Primary => _picked.Last is { } last && island.Model.TryFind(last, out var piece) ? piece : null;
 
+    // The bottom centre and size of the box round what is picked, as the game measures the pieces' meshes
+    // (GroupStamp.Measure): what a saved group of them holds.
+    public (Vector3 Bottom, Vector3 Size) MeasurePicked() => GroupStamp.Measure(PickedPieces().Select(piece => (piece.Spot, Measure(piece))));
+
+    // The size of that box for the save card, measured again only after the pick or the island changed (PickMeasure).
+    // Null for a pick no group could hold.
+    public Vector3? PickedSize => _pickMeasure.SizeOf(_picked.Count, _picked.Version, _islandChanges, _measureSize ??= () => MeasurePicked().Size);
+
+    // The picked piece whose box is the largest, whose picture shows a group of them. Null with nothing picked.
+    public string? LargestPicked() =>
+        PickedPieces().OrderByDescending(piece => Measure(piece) is { } box ? box.Size.X * box.Size.Y * box.Size.Z : 0f).FirstOrDefault()?.Key;
+
     public bool AllCollide => PickedPieces().All(piece => piece.Spot.Collides);
 
-    private bool CanAct => IsOn && !IsLooking && island.Model is { Frame: not null, MayBuild: true };
+    private bool CanAct => IsOn && !IsLooking && island.Model is { Frame: not null, MayBuild: true, IsRising: false };
 
     [UpdateOrder(25)]
     private void Update()
@@ -621,7 +661,7 @@ internal sealed partial class PreciseTool(
 
     private bool Join(long id)
     {
-        if (_picked.Count >= MostTogether)
+        if (_picked.Count >= MostPicked)
         {
             Refused?.Invoke(BuildRefusal.TooMany);
             return false;

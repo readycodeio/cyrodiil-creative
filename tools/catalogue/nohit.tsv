@@ -1,0 +1,115 @@
+# Pieces the game's line through the screen cannot hit. The mesh the platform draws for each has no collision such a
+# line finds: its BodySetup holds no simple shape and does not use its complex shape as simple, and the platform's
+# ILocalProps.TryTraceScreen traces on Visibility without complex collision. So the crosshair and the precise tool's
+# cursor find these pieces by their boxes, as they do a fire. build.mjs writes "nohit" on their lines of pieces.tsv.
+#
+# Shrubs, bushes, ferns, ivy, roots and cobwebs; the bodies of some doors and gates; some parts of the house kits; and
+# a few others: carpets, paintings, a grate, aqueduct water, a light's beam, an orrery's stars.
+#
+# Found on 2026-12-02 from the game's cooked packages, read with CUE4Parse: for each of the catalogue's 9,033 pieces,
+# the meshes the platform's PropControl::ResolveParts draws for its asset (the mesh itself, the form's NewMesh, or the
+# meshes of the construction scripts of BP_<form>), and each mesh's BodySetup. Not here: 36 containers (jewelry chests,
+# desks, lecterns, lidded chests) the platform draws as their lids alone, whose bodies have collision: the platform is
+# to draw their bodies. Look again when the game's packages change. A key here that is no piece stops the build.
+#
+# A line: the key, a tab, the meshes the platform draws for it.
+AnvilAltarCloth01	SM_altarcloth01
+AnvilLighthousePainting01	SM_anvillighthousepainting01
+ArchitectureOrreryStars	SM_Orrery_Stars
+BloodworksYellowDoor	SM_castledoor01_Body
+BrumaExtBasementDoor	SM_brumaextbasementdoor_Body
+CandlePuddle	SM_candlepuddle01
+CastleDoor02	SM_castledoor02_Body
+ChorrolFGuildCarpet01	SM_chorrolfguildcarpet01
+ChorrolFGuildCarpet02	SM_chorrolfguildcarpet02
+ChorrolHouseForSaleDoor	SM_chorrolloaddoorupper02_Body
+ChorrolLoadDoorUpper03	SM_chorrolloaddoorupper03_Body
+DOWallWell01D	SM_dowallwell01d
+Dark03BasementDoor	SM_brumaextbasementdoor_Body
+DarkSanctuaryDoor	SM_skmodulardoor01_Body
+DarkSanctuaryIntDoor1	SM_skmodulardoor01_Body
+DoorMS19Teekeeus01	SM_chorroldoormiddleanimHinges01
+FGD05ArpeniaDoor	SM_chorroldoormiddleanimHinges01
+Fern02	SM_landscapefern02
+Fern03	SM_landscapefern03
+Fern04	SM_landscapefern04
+LandscapeIvy01	SM_landscapeivy01
+LandscapeIvy02	SM_landscapeivy02
+LandscapeIvy03	SM_landscapeivy03
+LighthousePainting01	SM_anvillighthousepainting01
+MQ09GhostDoorBase	SM_rfwdoor_middle_A_Body
+MQ13OblivionGate2	SM_oblivionwargateani02_Base
+MQ13OblivionGate3	SM_oblivionwargateani02_Base
+MS04GwedenFarmDoor	SM_farmhousedoor01_Body
+MS05DreamDoor	SM_farmhousedoor01_Body
+MS08HunterRunInnerDoor	SM_rfwdoor_middle_A_Body
+ManiaBush01	SM_ManiaBush01
+MotierreDoor	SM_chorrolloaddoorupper03_Body
+RFNAgedHallDoor01Base	SM_rfwdoor_middle_A_Body
+RFNAgedHallDoorLOAD01	SM_rfwdoor_middle_A_Body
+RedLightBeam	SM_RedLightBeam
+Root01	SM_root01
+Root02	SM_root02
+Root04	SM_root04
+Root05	SM_root05
+Root06	SM_root06
+Root07	SM_root07
+RootCluster01	SM_rootcluster01
+SE01DoorToTamriel	SM_castledoor02_Body
+SE10AqueductWaterLT01	SM_se10aqueductwaterlt01
+SE10AqueductWaterLT01M	SM_se10aqueductwaterlt01
+SE10AqueductWaterRT01	SM_se10aqueductwaterrt01
+SE10AqueductWaterRT01M	SM_se10aqueductwaterrt01
+SE10AqueductWaterSTR01	SM_se10aqueductwaterstr01
+SE10AqueductWaterSTR01M	SM_se10aqueductwaterstr01
+SEDementiaCityGate01	SM_dementia_city_gate_Body
+ShrubAzaleaFA	SM_Azalea_3_Hedge_Pink
+ShrubAzaleaPinkSU	SM_Azalea_3_Hedge_Pink
+ShrubAzaleaSU	SM_Bush_AzaleaSU_01_A
+ShrubBoxwood	SM_shrubboxwood
+ShrubBoxwoodFA	SM_shrubboxwoodfa
+ShrubCamoranParadise	SM_ShrubCamoranParadise01
+ShrubDaphneSU	SM_shrubdaphnesu
+ShrubElderberry	SM_shrubelderberry
+ShrubEnglishHolly	SM_shrubenglishholly
+ShrubEnglishHollySnow	SM_shrubenglishhollysnow
+ShrubEuonymusSU	SM_shrubeuonymussu
+ShrubEuonymusSnow	SM_shrubeuonymussnow
+ShrubForsythiaSU	SM_shrubforsythiasu
+ShrubGenericBuckthornFA	SM_shrubgenericbuckthornfa
+ShrubGenericBuckthornSU	SM_shrubgenericbuckthornsu
+ShrubGenericDaphneFA	SM_shrubgenericdaphnefa
+ShrubGenericDaphneSU	SM_shrubgenericdaphnesu
+ShrubGenericElderberryFA	SM_shrubgenericelderberryfa
+ShrubGenericElderberrySU	SM_shrubgenericelderberrysu
+ShrubGenericInkberryFA	SM_shrubgenericinkberryfa
+ShrubGenericInkberrySU	SM_shrubgenericinkberrysu
+ShrubHydrangeaBlueSU	SM_shrubhydrangeabluesu
+ShrubInkberrySU	SM_shrubinkberrysu
+ShrubJapHoneysuckleSU	SM_shrubjaphoneysucklesu
+ShrubMS14Boxwood	SM_shrubboxwood
+ShrubMugoPine	SM_shrubmugopine
+ShrubMugoPineFA	SM_shrubmugopinefa
+ShrubSeaBuckthornSU	SM_shrubseabuckthornsu
+ShrubVineMapleSU	SM_shrubVineMaplesu
+ShrubVineMapleSnow	SM_shrubvinemaplesnow
+SidewalkGrate01	SM_sidewalkgrate01
+SkCastleWallWalkwayEndL	SM_skcastlewallwalkwayendl_A
+cobweb01	SM_Cobwebs_R_10
+cobweb02	SM_Cobwebs_B_01
+cobweb03	SM_Cobwebs_G_05, SM_Cobwebs_G_06
+cobweb04	SM_Cobwebs_R_10
+cobweb05	SM_Cobwebs_G_09, SM_Cobwebs_R_06
+cobweb06	SM_Cobwebs_A_05, SM_Cobwebs_G_05, SM_Cobwebs_G_07
+cobweb07	SM_Cobwebs_G_09, SM_Cobwebs_R_06, SM_Cobwebs_R_02
+kit.anvilhousecavein02	SM_anvilhousecavein02
+kit.anvilhousemc4_overlapping_stone	SM_anvilhousemc4_overlapping_stone
+kit.anvillchouse_wall_e_01	SM_anvillchouse_wall_e_01
+kit.brumahousemiddle01_fill_01	SM_brumahousemiddle01_Fill_01
+kit.brumahousemiddle01_fill_02	SM_brumahousemiddle01_Fill_02
+kit.brumahousemiddle01_fill_03	SM_brumahousemiddle01_Fill_03
+kit.brumahousemiddle02_fill_01	SM_brumahousemiddle02_Fill_01
+kit.brumahousemiddle02_fill_02	SM_brumahousemiddle02_Fill_02
+kit.brumahousemiddle02_fill_03	SM_brumahousemiddle02_Fill_03
+kit.brumahousemiddle04_fill_01	SM_brumahousemiddle04_Fill_01
+kit.brumahousemiddle04_fill_02	SM_brumahousemiddle04_Fill_02

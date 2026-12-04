@@ -3,6 +3,7 @@ using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Common.Players;
+using CyrodiilCreative.Tests.Rules;
 
 namespace CyrodiilCreative.Tests.Common;
 
@@ -117,6 +118,47 @@ public sealed class SharedRulesTests
         Assert.Equal(new PieceLight(255, 150, 60, 900f), fire.Light);
         Assert.Throws<FormatException>(() => PieceCatalogue.Parse("A\t/Game/A.A\tglows\n").ToList());
         Assert.Throws<FormatException>(() => PieceCatalogue.Parse("A\t/Game/A.A\tlight=1,2,3\n").ToList());
+    }
+
+    [Fact]
+    public void A_catalogue_line_says_when_the_games_line_cannot_hit_a_pieces_mesh()
+    {
+        var catalogue = new PieceCatalogue(PieceCatalogue.Parse(
+            "StoneWall01\t/Game/A.A\nShrubBoxwood\t/Game/S.S\tnohit\nFern02\t/Game/F.F\twalk\tnohit\n"));
+
+        Assert.True(catalogue.TryFind("StoneWall01", out var wall));
+        Assert.True(wall.Hittable);
+        // It still blocks the way: whether the mode finds it by its box says nothing of that
+        Assert.True(catalogue.TryFind("ShrubBoxwood", out var shrub));
+        Assert.False(shrub.Hittable);
+        Assert.True(shrub.Collides);
+        Assert.True(catalogue.TryFind("fern02", out var fern));
+        Assert.False(fern.Hittable);
+        Assert.False(fern.Collides);
+        Assert.Throws<FormatException>(() => PieceCatalogue.Parse("A\t/Game/A.A\tNOHIT\n").ToList());
+    }
+
+    // The flag is the build's, from its list: a list changed and not built would show here.
+    [Fact]
+    public void The_shipped_catalogue_says_which_meshes_the_games_line_cannot_hit_as_the_builds_list_does()
+    {
+        var catalogue = PieceCatalogue.LoadShipped();
+        var listed = File.ReadAllLines(Path.Combine(RepoRulesTests.FindRoot(), "tools", "catalogue", "nohit.tsv"))
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('\t')[0])
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        var unhittable = catalogue.Keys.Where(key => catalogue.TryFind(key, out var entry) && !entry.Hittable).Order(StringComparer.Ordinal).ToList();
+
+        Assert.Equal(listed, unhittable);
+        Assert.Contains("ShrubBoxwood", unhittable);
+        Assert.Contains("cobweb01", unhittable);
+        Assert.Contains("CastleDoor02", unhittable);
+        Assert.Contains("kit.brumahousemiddle01_fill_01", unhittable);
+        // A wall is hit by the game's line, and a chest the platform draws as its lid alone is the platform's to mend
+        Assert.DoesNotContain("StoneWall01", unhittable);
+        Assert.DoesNotContain("ChestJewelryMiddle01", unhittable);
     }
 
     [Fact]

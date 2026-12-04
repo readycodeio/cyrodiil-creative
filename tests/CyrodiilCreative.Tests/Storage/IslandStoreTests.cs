@@ -1,9 +1,16 @@
 using System.Numerics;
+using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
+using CyrodiilCreative.Common.Players;
+using CyrodiilCreative.Data;
+using CyrodiilCreative.Server.Accounts;
 using CyrodiilCreative.Server.Building;
 using CyrodiilCreative.Server.Islands;
 using CyrodiilCreative.Server.Storage;
 using CyrodiilCreative.Tests.Fakes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CyrodiilCreative.Tests.Storage;
 
@@ -127,6 +134,25 @@ public sealed class IslandStoreTests : IDisposable
         Assert.Equal(3, reopened.TakeNextPieceId());
     }
 
+    // Bringing the backup back stands the removed piece again under its id: no new piece may have been given it.
+    [Fact]
+    public void A_new_piece_gets_an_id_above_every_id_a_backup_holds_too()
+    {
+        var owner = Guid.NewGuid();
+        using (var store = Open())
+        {
+            var island = store.LoadOrCreate(owner).Id;
+            store.Save(island, Placed(Piece(1), Piece(2)));
+            store.SaveBackup(island, 1, "", "", DateTimeOffset.UnixEpoch);
+            store.Save(island, new BuildChange([new PieceEdit(Piece(2), null)]));
+            store.Flush();
+        }
+
+        using var reopened = Open();
+
+        Assert.True(reopened.TakeNextPieceId() > 2);
+    }
+
     [Fact]
     public void One_islands_pieces_never_show_on_another()
     {
@@ -160,20 +186,456 @@ public sealed class IslandStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_file_of_another_schema_is_refused()
+    public void An_islands_weather_is_the_games_own_until_its_owner_holds_it_in_one_and_stays_so()
+    {
+        var owner = Guid.NewGuid();
+        long island;
+        using (var store = Open())
+        {
+            var made = store.LoadOrCreate(owner);
+            Assert.Equal(IslandWeathers.TheGames, made.Weather);
+            island = made.Id;
+            store.SaveWeather(island, "fog");
+            store.SaveWeather(store.LoadOrCreate(Guid.NewGuid()).Id, "snow");
+            store.Flush();
+        }
+
+        using var again = Open();
+        Assert.Equal("fog", again.LoadOrCreate(owner).Weather);
+    }
+
+    // The builds before EF Core counted their schema in user_version: their files are not carried over.
+    [Fact]
+    public void A_file_made_before_the_migrations_is_refused()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        Run("CREATE TABLE islands (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL); PRAGMA user_version = 2;");
+
+        var refused = Assert.Throws<InvalidOperationException>(() => Open());
+        Assert.Contains("before the store's migrations (schema 2)", refused.Message);
+    }
+
+    [Fact]
+    public async Task An_accounts_lists_are_kept_in_their_order_and_apart_from_anothers()
+    {
+        var ann = Guid.NewGuid();
+        var bob = Guid.NewGuid();
+        using (var store = Open())
+        {
+            store.SaveFavourites(ann, ["Brazier01", "StoneWall01"]);
+            store.SaveRecent(ann, ["StoneWall01"]);
+            store.SaveFavourites(bob, ["Barrel01"]);
+            store.SaveFavourites(ann, ["Candle01", "Brazier01", "StoneWall01"]);
+            store.Flush();
+        }
+
+        using var again = Open();
+        var lists = await again.LoadAccount(ann);
+        Assert.Equal(["Candle01", "Brazier01", "StoneWall01"], lists.Favourites);
+        Assert.Equal(["StoneWall01"], lists.Recent);
+        Assert.Equal(["Barrel01"], (await again.LoadAccount(bob)).Favourites);
+        Assert.Empty((await again.LoadAccount(Guid.NewGuid())).Recent);
+    }
+
+    [Fact]
+    public async Task A_backup_holds_the_islands_pieces_as_they_stood_and_stays_after_the_server_starts_again()
+    {
+        var owner = Guid.NewGuid();
+        var wall = Piece(1, x: 100f, scale: 2.5f);
+        var wheat = Piece(2, key: "WheatPlant") with { Spot = Piece(2).Spot with { Collides = false } };
+        var savedAt = new DateTimeOffset(2026, 12, 2, 13, 0, 0, TimeSpan.FromHours(1));
+        long island;
+        using (var store = Open())
+        {
+            island = store.LoadOrCreate(owner).Id;
+            store.Save(island, Placed(wall, wheat));
+            store.SaveBackup(island, 2, "Walls finished", "fog", savedAt);
+            store.Save(island, new BuildChange([new PieceEdit(wall, null)]));
+            store.Flush();
+        }
+
+        using var again = Open();
+        var backup = Assert.Single(await again.LoadBackups(island));
+
+        Assert.Equal((2, "Walls finished", "fog", savedAt), (backup.Slot, backup.Note, backup.Weather, backup.SavedAt));
+        Assert.Equal([wall, wheat], backup.Pieces.OrderBy(piece => piece.Id));
+        Assert.Equal([wheat], again.LoadOrCreate(owner).Pieces);
+        Assert.Empty(_log.Errors);
+    }
+
+    [Fact]
+    public async Task A_slot_saved_over_holds_only_the_island_then_and_an_emptied_one_holds_nothing()
+    {
+        using var store = Open();
+        var mine = store.LoadOrCreate(Guid.NewGuid()).Id;
+        var theirs = store.LoadOrCreate(Guid.NewGuid()).Id;
+        store.Save(mine, Placed(Piece(1), Piece(2)));
+        store.Save(theirs, Placed(Piece(3)));
+        store.SaveBackup(mine, 1, "First", "", DateTimeOffset.UnixEpoch);
+        store.SaveBackup(mine, 3, "Kept for a while", "", DateTimeOffset.UnixEpoch);
+        store.SaveBackup(theirs, 1, "Theirs", "", DateTimeOffset.UnixEpoch);
+        store.Save(mine, new BuildChange([new PieceEdit(Piece(1), null)]));
+
+        store.SaveBackup(mine, 1, "Second", "", DateTimeOffset.UnixEpoch);
+        store.ClearBackup(mine, 3);
+
+        var backup = Assert.Single(await store.LoadBackups(mine));
+        Assert.Equal("Second", backup.Note);
+        Assert.Equal([2L], backup.Pieces.Select(piece => piece.Id));
+        Assert.Equal([3L], Assert.Single(await store.LoadBackups(theirs)).Pieces.Select(piece => piece.Id));
+    }
+
+    [Fact]
+    public async Task A_saved_group_keeps_its_pieces_in_their_order_after_the_server_starts_again_and_is_its_accounts_alone()
+    {
+        var ann = Guid.NewGuid();
+        var savedAt = new DateTimeOffset(2026, 12, 2, 13, 0, 0, TimeSpan.Zero);
+        var wheat = Piece(0, key: "WheatPlant", x: -40f).Spot with { Collides = false };
+        GroupPiece[] pieces = [new("StoneWall01", Piece(0, x: 60f, scale: 2.5f).Spot), new("WheatPlant", wheat)];
+        GroupHeader group;
+        using (var store = Open())
+        {
+            group = new GroupHeader(store.TakeNextGroupId(), "Gatehouse bay", "StoneWall01", pieces.Length, new Vector3(620f, 400f, 550f));
+            store.SaveGroup(ann, group, pieces, savedAt);
+            store.Flush();
+        }
+
+        using var again = Open();
+
+        Assert.Equal([group], await again.LoadGroups(ann));
+        Assert.Equal(pieces, await again.LoadGroupPieces(ann, group.Id));
+        Assert.Empty(await again.LoadGroups(Guid.NewGuid()));
+        Assert.Null(await again.LoadGroupPieces(Guid.NewGuid(), group.Id));
+        Assert.Empty(_log.Errors);
+    }
+
+    // A game may still hold a deleted group's pieces under its id.
+    [Fact]
+    public async Task A_deleted_groups_id_is_never_given_again_after_the_server_starts_again()
+    {
+        var ann = Guid.NewGuid();
+        GroupPiece[] pieces = [new("StoneWall01", Piece(0).Spot), new("StoneWall01", Piece(0, x: 128f).Spot)];
+        long deleted;
+        using (var store = Open())
+        {
+            store.SaveGroup(ann, new GroupHeader(store.TakeNextGroupId(), "Kept", "StoneWall01", 2, Vector3.One), pieces, DateTimeOffset.UnixEpoch);
+            deleted = store.TakeNextGroupId();
+            store.SaveGroup(ann, new GroupHeader(deleted, "Gone", "StoneWall01", 2, Vector3.One), pieces, DateTimeOffset.UnixEpoch);
+            store.RenameGroup(ann, deleted, "Renamed first");
+            store.DeleteGroup(ann, deleted);
+            store.Flush();
+            Assert.Equal(["Kept"], (await store.LoadGroups(ann)).Select(group => group.Name));
+        }
+
+        using var again = Open();
+
+        Assert.True(again.TakeNextGroupId() > deleted);
+    }
+
+    [Fact]
+    public async Task A_group_is_renamed_and_deleted_only_by_its_own_account()
+    {
+        var ann = Guid.NewGuid();
+        using var store = Open();
+        var group = new GroupHeader(store.TakeNextGroupId(), "Mine", "StoneWall01", 2, Vector3.One);
+        store.SaveGroup(ann, group, [new("StoneWall01", Piece(0).Spot), new("StoneWall01", Piece(0).Spot)], DateTimeOffset.UnixEpoch);
+
+        store.RenameGroup(Guid.NewGuid(), group.Id, "Theirs");
+        store.DeleteGroup(Guid.NewGuid(), group.Id);
+
+        Assert.Equal([group], await store.LoadGroups(ann));
+    }
+
+    // The file of the build before access, with an island and a piece on it: it is carried over, and the island is
+    // private, as a new one is.
+    [Fact]
+    public void An_island_kept_before_access_was_is_private_after_the_file_is_migrated()
+    {
+        var owner = Guid.NewGuid();
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
+        {
+            connection.Open();
+            using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
+            db.GetService<IMigrator>().Migrate("20261202182829_SavedGroups");
+        }
+
+        Run($"INSERT INTO islands (id, owner, created_at, weather) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', 'fog');"
+            + " INSERT INTO pieces (id, island_id, key, x, y, z, pitch, yaw, roll, scale, collides) VALUES (1, 7, 'StoneWall01', 0, 0, 0, 0, 0, 0, 1, 1);");
+
+        using var store = Open();
+        var island = store.LoadOrCreate(owner);
+
+        Assert.Equal((7L, "fog", 1), (island.Id, island.Weather, island.Count));
+        Assert.Equal(AccessMode.Private, island.Access);
+        Assert.Null(island.Arrival);
+        Assert.Empty(island.Bars);
+    }
+
+    [Fact]
+    public void An_island_is_read_without_being_made_and_an_owner_without_one_has_none()
+    {
+        var owner = Guid.NewGuid();
+        var never = Guid.NewGuid();
+        using var store = Open();
+        var made = store.LoadOrCreate(owner);
+        store.SaveAccess(made.Id, AccessMode.Public);
+
+        var read = store.Load(owner);
+
+        Assert.Equal((made.Id, AccessMode.Public), (read?.Id, read?.Access));
+        Assert.Null(store.Load(never));
+        Assert.Null(store.Load(never));
+    }
+
+    // A bar written again, whose new row cannot be written (a nickname is never null: here it is, as any failure of the
+    // write would be): the bar before it stays, as the delete and the insert are one transaction.
+    [Fact]
+    public void A_bar_written_again_that_fails_leaves_the_bar_before_it()
+    {
+        var owner = Guid.NewGuid();
+        var bob = Guid.NewGuid();
+        var barred = new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+        using var store = Open();
+        var island = store.LoadOrCreate(owner).Id;
+        store.SaveBar(island, new IslandBar(bob, "Martin", barred));
+
+        store.SaveBar(island, new IslandBar(bob, null!, barred.AddHours(1)));
+
+        Assert.Equal([new IslandBar(bob, "Martin", barred)], store.LoadOrCreate(owner).Bars.Values);
+        Assert.Single(_log.Errors);
+    }
+
+    // The nickname each account was last seen with, cleaned as the server cleans one it learns: a row kept as a game
+    // said it is not sent so.
+    [Fact]
+    public async Task A_bar_is_named_by_the_last_nickname_cleaned_and_an_account_never_named_has_none()
+    {
+        var owner = Guid.NewGuid();
+        var bob = Guid.NewGuid();
+        using var store = Open();
+        var island = store.LoadOrCreate(owner).Id;
+        store.SaveBar(island, new IslandBar(bob, "Martin", DateTimeOffset.UnixEpoch));
+        store.SaveNickname(bob, "‮nitram‬ Septim", DateTimeOffset.UnixEpoch);
+
+        Assert.Equal("nitram Septim", store.LoadOrCreate(owner).Bars[bob].Nickname);
+        Assert.Equal("‮nitram‬ Septim", await store.LoadNickname(bob));
+        Assert.Null(await store.LoadNickname(Guid.NewGuid()));
+    }
+
+    // A later build migrated the file further: this one does not know what it holds.
+    [Fact]
+    public void A_file_with_a_migration_this_build_does_not_know_is_refused()
     {
         using (var store = Open())
             store.Flush();
 
+        Run("INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ('29991231000000_Later', '10.0.8')");
+
+        var refused = Assert.Throws<InvalidOperationException>(() => Open());
+        Assert.Contains("29991231000000_Later", refused.Message);
+    }
+
+    private void Run(string sql)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    // Kept across a restart, each by the nickname its account was last seen with, else the one it had when let build.
+    [Fact]
+    public void An_islands_co_builders_are_kept_by_their_last_nickname_and_taken_off()
+    {
+        var owner = Guid.NewGuid();
+        Guid named = Guid.NewGuid(), unnamed = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+        using (var store = Open())
+        {
+            var island = store.LoadOrCreate(owner).Id;
+            store.SaveCoBuilder(island, new IslandCoBuilder(named, "Martin", at));
+            store.SaveCoBuilder(island, new IslandCoBuilder(unnamed, "Jauffre", at.AddMinutes(1)));
+            store.SaveNickname(named, "Martin Septim", at.AddDays(1));
+            store.SaveCoBuilder(island, new IslandCoBuilder(Guid.NewGuid(), "", at));
+            store.Flush();
+        }
+
+        using var again = Open();
+        var builders = again.LoadOrCreate(owner).CoBuilders;
+        Assert.Equal(3, builders.Count);
+        Assert.Equal(("Martin Septim", "Jauffre"), (builders[named].Nickname, builders[unnamed].Nickname));
+
+        again.DeleteCoBuilder(again.LoadOrCreate(owner).Id, named);
+        Assert.False(again.LoadOrCreate(owner).CoBuilders.ContainsKey(named));
+    }
+
+    // What the list of islands to visit is made from: every island not private, the most pieces first, with its owner's
+    // last nickname, its co-builders and its bars, read without the update thread waiting.
+    [Fact]
+    public async Task The_islands_listed_are_those_not_private_with_their_pieces_names_co_builders_and_bars()
+    {
+        Guid open = Guid.NewGuid(), invited = Guid.NewGuid(), closed = Guid.NewGuid(), builder = Guid.NewGuid(), barred = Guid.NewGuid();
+        var at = DateTimeOffset.UnixEpoch;
+        using var store = Open();
+        var openId = store.LoadOrCreate(open).Id;
+        var invitedId = store.LoadOrCreate(invited).Id;
+        var closedId = store.LoadOrCreate(closed).Id;
+        store.SaveAccess(openId, AccessMode.Public);
+        store.SaveAccess(invitedId, AccessMode.Invited);
+        store.Save(openId, Placed(Piece(store.TakeNextPieceId())));
+        store.Save(invitedId, Placed(Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId())));
+        store.Save(closedId, Placed(Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId())));
+        store.SaveWeather(openId, "fog");
+        store.SaveNickname(open, "Valen", at);
+        store.SaveCoBuilder(invitedId, new IslandCoBuilder(builder, "Martin", at));
+        store.SaveBar(openId, new IslandBar(barred, "Griefer", at));
+
+        var listed = await store.LoadListed(500);
+
+        Assert.Equal([invited, open], listed.Select(island => island.Owner));
+        Assert.Equal([(AccessMode.Invited, 2, "", ""), (AccessMode.Public, 1, "Valen", "fog")],
+            listed.Select(island => (island.Access, island.Pieces, island.OwnerName, island.Weather)));
+        Assert.Equal([builder], listed[0].CoBuilders);
+        Assert.Equal([barred], listed[1].Bars);
+        Assert.Single(await store.LoadListed(1));
+    }
+
+    // The list reads the count each island keeps, and counts no piece: it may wait in front of an island's read the
+    // update thread waits for. The count follows every change, a removal of a piece already gone changing nothing.
+    [Fact]
+    public async Task The_islands_listed_carry_the_count_each_keeps_with_its_changes_and_no_piece_is_counted()
+    {
+        var owner = Guid.NewGuid();
+        using var store = Open();
+        var island = store.LoadOrCreate(owner).Id;
+        store.SaveAccess(island, AccessMode.Public);
+        StandingPiece[] three = [Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId())];
+        store.Save(island, Placed(three));
+        store.Save(island, new BuildChange([new PieceEdit(three[0], null)]));
+        store.Save(island, new BuildChange([new PieceEdit(three[0], null)]));
+        store.Save(island, new BuildChange([new PieceEdit(three[1], three[1] with { Spot = three[1].Spot with { Scale = 2f } })]));
+
+        Assert.Equal(2, Assert.Single(await store.LoadListed(500)).Pieces);
+        Assert.Equal(2, store.LoadOrCreate(owner).Count);
+
+        store.Flush();
+        Run($"UPDATE islands SET piece_count = 1234 WHERE id = {island}");
+        Assert.Equal(1234, Assert.Single(await store.LoadListed(500)).Pieces);
+    }
+
+    // The file of the build before the count, with an island of two pieces: the migration counts them once.
+    [Fact]
+    public async Task An_island_kept_before_the_count_was_is_counted_as_the_file_is_migrated()
+    {
+        var owner = Guid.NewGuid();
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
         {
             connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA user_version = 99";
-            command.ExecuteNonQuery();
+            using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
+            db.GetService<IMigrator>().Migrate("20261202204808_CoBuilders");
         }
 
-        var refused = Assert.Throws<InvalidOperationException>(() => Open());
-        Assert.Contains("holds schema 99", refused.Message);
+        Run($"INSERT INTO islands (id, owner, created_at, weather, access) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', '', 'public');"
+            + " INSERT INTO pieces (id, island_id, key, x, y, z, pitch, yaw, roll, scale, collides) VALUES (1, 7, 'StoneWall01', 0, 0, 0, 0, 0, 0, 1, 1);"
+            + " INSERT INTO pieces (id, island_id, key, x, y, z, pitch, yaw, roll, scale, collides) VALUES (2, 7, 'StoneWall01', 0, 0, 0, 0, 0, 0, 1, 1);");
+
+        using var store = Open();
+        var listed = Assert.Single(await store.LoadListed(500));
+
+        Assert.Equal((owner, 2), (listed.Owner, listed.Pieces));
+    }
+
+    // The file of the build before the guides, with an island of two pieces and one of none: the owner who built already
+    // knows the mode and never sees the welcome or the checklist, and the moment written reads as the store reads one.
+    [Fact]
+    public async Task An_owner_who_built_before_the_guides_were_has_seen_the_welcome_and_the_checklist_as_the_file_is_migrated()
+    {
+        Guid built = Guid.NewGuid(), bare = Guid.NewGuid();
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
+        {
+            connection.Open();
+            using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
+            db.GetService<IMigrator>().Migrate("20261202214716_PieceCounts");
+        }
+
+        Run($"INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (7, '{built:D}', '2026-12-01 12:00:00+00:00', '', 'private', 2);"
+            + $" INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (8, '{bare:D}', '2026-12-01 12:00:00+00:00', '', 'private', 0);");
+
+        using var store = Open();
+
+        Assert.Equal([Guides.Checklist, Guides.Welcome], await store.LoadGuides(built));
+        Assert.Empty(await store.LoadGuides(bare));
+        store.Flush();
+        using var connectionAfter = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False");
+        connectionAfter.Open();
+        using var after = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connectionAfter).Options);
+        var seenAt = after.Guides.AsNoTracking().Where(row => row.Guide == Guides.Welcome).AsEnumerable().Single().SeenAt;
+        Assert.InRange(DateTimeOffset.UtcNow - seenAt, TimeSpan.Zero, TimeSpan.FromMinutes(5));
+    }
+
+    [Fact]
+    public async Task The_guides_an_account_has_seen_stay_after_the_server_starts_again_and_are_its_alone()
+    {
+        Guid account = Guid.NewGuid(), other = Guid.NewGuid();
+        using (var store = Open())
+        {
+            store.SaveGuide(account, Guides.Welcome, DateTimeOffset.UtcNow);
+            store.SaveGuide(account, Guides.Welcome, DateTimeOffset.UtcNow);
+            store.SaveGuide(other, Guides.Precise, DateTimeOffset.UtcNow);
+            store.Flush();
+        }
+
+        using var again = Open();
+        Assert.Equal([Guides.Welcome], await again.LoadGuides(account));
+        Assert.Equal([Guides.Precise], await again.LoadGuides(other));
+    }
+
+    // What the gate asks is read before the pieces, and the pieces only for one it lets on: a visit to an island that
+    // refuses the visitor reads none of them.
+    [Fact]
+    public void An_island_another_asks_for_is_read_with_its_pieces_only_where_it_lets_them_on()
+    {
+        var owner = Guid.NewGuid();
+        var barred = Guid.NewGuid();
+        using var store = Open();
+        var made = store.LoadOrCreate(owner).Id;
+        store.SaveAccess(made, AccessMode.Public);
+        store.SaveBar(made, new IslandBar(barred, "Griefer", DateTimeOffset.UnixEpoch));
+        store.Save(made, Placed(Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId())));
+        (AccessMode, int Bars, int Pieces)? asked = null;
+
+        var refused = store.Load(owner, island =>
+        {
+            asked = (island.Access, island.Bars.Count, island.Count);
+            return false;
+        }, out var admitted);
+
+        Assert.Equal((AccessMode.Public, 1, 0), asked);
+        Assert.False(admitted);
+        Assert.Equal((made, 0, AccessMode.Public), (refused?.Id, refused?.Count, refused?.Access));
+        Assert.True(refused?.Bars.ContainsKey(barred));
+
+        var let = store.Load(owner, _ => true, out admitted);
+        Assert.True(admitted);
+        Assert.Equal(2, let?.Count);
+        Assert.Null(store.Load(Guid.NewGuid(), _ => true, out admitted));
+        Assert.False(admitted);
+    }
+
+    // A guest calls an island by its owner's nickname, which the store keeps (accounts).
+    [Fact]
+    public void An_island_is_read_with_the_nickname_its_owner_was_last_seen_with()
+    {
+        var owner = Guid.NewGuid();
+        using var store = Open();
+        Assert.Equal("", store.LoadOrCreate(owner).OwnerName);
+
+        store.SaveNickname(owner, "Valen", DateTimeOffset.UnixEpoch);
+
+        Assert.Equal("Valen", store.Load(owner)?.OwnerName);
     }
 }

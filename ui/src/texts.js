@@ -4,9 +4,24 @@ export const TEXTS = {
   flying: "Flying",
   walking: "Walking",
   visiting: "Visiting",
+  coBuilding: "Co-builder",
   island: "Island",
+  // The line over the game for an invited player, for twenty seconds, and the keys that open the Islands tab.
+  invitation: (name) => `${owner(name)} invites you to their island`,
+  invitationHow: "Visit islands, in the Islands tab",
+  then: "then",
+  // Under the island card for a moment, as someone comes onto the island.
+  came: (name) => `${name || "A player"} came`,
+  // B on an island the player may not build on.
+  openIslands: "islands",
+  rising: "Raising island",
+  // The island card's word, once, after a backup was brought back.
+  broughtBack: "Island brought back",
   emptyHand: "Empty hand",
   moving: "Moving",
+  // A saved group in hand, over the bar, and why it may not stand where it hangs when the island has no room for it.
+  groupInHand: (name, pieces) => `${name}, ${pieces.toLocaleString("en")} pieces`,
+  needsRoom: (needs, room) => `Needs ${needs.toLocaleString("en")}, room for ${Math.max(0, room).toLocaleString("en")}`,
   gridOff: "Grid off",
   grid: { 1: "Grid: whole tile", 2: "Grid: half tile", 4: "Grid: quarter tile" },
   axis: { Yaw: "Turn: around", Pitch: "Turn: tip forward", Roll: "Turn: tip sideways" },
@@ -15,9 +30,41 @@ export const TEXTS = {
   heightHeld: "Height held",
   cannotStand: "Cannot stand here",
   startBuilding: "build",
+  stopBuilding: "done",
   switchToWalk: "walk",
   switchToFly: "fly",
-  catalogueTitle: "Catalogue",
+  // The catalogue's two tabs, and the account's own lists over its packs.
+  tabs: { catalogue: "Catalogue", islands: "Islands" },
+  yours: "Yours",
+  favourites: "Favourites",
+  recent: "Recently used",
+  star: "Keep in Favourites",
+  unstar: "Take out of Favourites",
+  favouritesEmpty: "Click a piece's star to keep it here.",
+  recentEmpty: "Pieces you place show up here, the last first.",
+  // The account's saved groups, in YOURS: pieces kept together under a name, stamped again anywhere.
+  groups: {
+    title: "Saved groups",
+    count: (count) => `${count} ${count === 1 ? "group" : "groups"}`,
+    pieces: (count) => `${count.toLocaleString("en")} pieces`,
+    empty: "Pick 2 to 250 pieces in the precise tool (P) and save them as a group.",
+    nothingFound: "No group's name matches.",
+    take: "Take in hand",
+    rename: "Rename",
+    delete: "Delete",
+    deleteQuestion: (name) => `Delete "${name}"? The pieces on your island stay.`,
+    save: "Save",
+    keep: "Keep",
+  },
+  groupCatalogueHints: [
+    [
+      { keys: ["lmb"], does: "take into the hand" },
+      { keys: ["Tab"], does: "back to the island" },
+    ],
+  ],
+  listNothing: "Nothing here matches.",
+  searchAll: (count) => `Search all ${count.toLocaleString("en")} pieces`,
+  favouritesFull: (most) => `Favourites are full (${most}). Take one away to make room.`,
   searchPlaceholder: "Search: wall, stairs, ayleid, candle...",
   everyPack: "Everything",
   anyKind: "Any kind",
@@ -37,6 +84,151 @@ export const TEXTS = {
     ],
   ],
   close: "Close",
+  // Going to other islands, in the Islands tab: the way home at its top while away, and the islands one may visit.
+  visits: {
+    nav: "Other islands",
+    title: "Visit islands",
+    note: "Islands you were invited to first, then those you build on, then those open to anyone.",
+    count: (count) => `${count} ${count === 1 ? "island" : "islands"}`,
+    unread: "The islands are still on their way from the server.",
+    empty: "No islands are open right now. Invite someone to yours from Your island.",
+    nothingFound: "No island's owner goes by that name.",
+    searchPlaceholder: "Search islands by their owner's name...",
+    islandOf: (name) => `${owner(name)}'s island`,
+    someIsland: "An island",
+    theOwner: "The owner",
+    here: (name) => `${name} is here`,
+    hereWith: (name, count) => `${name} is here, ${count} on it`,
+    away: (name) => `${name} is away`,
+    awayWith: (name, count) => `${name} is away, ${count} on it`,
+    pieces: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"}`,
+    invited: "Invited",
+    coBuilder: "You build here",
+    visit: "Visit",
+    full: "Full",
+    refresh: "Look again",
+    home: "Back to your island",
+  },
+  // The island one is on, away from home: whose it is, who else is on it and what one may do there.
+  here: {
+    note: { guest: "You look around here.", coBuilder: "You build here while the owner is on the island." },
+    building: (name) => `${owner(name)} is here: you may build (B).`,
+    waiting: (name) => `${owner(name)} is away: building waits until they return.`,
+    people: "On this island",
+    nobody: "Nobody else is here.",
+    roles: { owner: "Owner", coBuilder: "Co-builder", guest: "" },
+  },
+  // The island's own settings in the Islands tab, for its owner: its sections in the left column under the island's
+  // label, as the packs are in the Catalogue tab, and the one picked beside them. A weather's key is the server's
+  // (IslandWeathers.cs).
+  islandSettings: {
+    nav: "Your island",
+    packs: "Packs",
+    weather: "Weather",
+    heldNote: (name) => `${name} over your island for everyone on it, now and at every visit.`,
+    gamesNote: "The weather comes and goes as anywhere in Cyrodiil. After one held here, it does so again from your next visit.",
+    // What the section picked does, in the footer.
+    footers: {
+      weather: "A weather picked changes your island at once for everyone on it.",
+      backups: "A backup brought back changes the island's pieces and weather at once for everyone on it, and never who may come.",
+      access: "Who may come changes at once, and anyone it sends home is told by whom. Kept with the island: a backup never changes it.",
+      visit: "A visit loads the island, and you arrive where its owner set. Your island stays as you left it.",
+      here: "Only the owner changes the island's weather, backups and who may come.",
+    },
+    // short: what the weather's entry in the left column says of it now.
+    weathers: [
+      { key: "", name: "The game's own", short: "Changing" },
+      { key: "clear", name: "Clear", short: "Clear" },
+      { key: "cloudy", name: "Cloudy", short: "Cloudy" },
+      { key: "overcast", name: "Overcast", short: "Overcast" },
+      { key: "fog", name: "Fog", short: "Fog" },
+      { key: "rain", name: "Rain", short: "Rain" },
+      { key: "thunderstorm", name: "Thunderstorm", short: "Storm" },
+      { key: "snow", name: "Snow", short: "Snow" },
+    ],
+  },
+  // Who may come to the island, a section of the Islands tab for its owner. A mode's key is the server's (AccessWire.cs).
+  access: {
+    title: "Access",
+    unread: "Who may come is still on its way from the server.",
+    modes: {
+      private: { name: "Private", line: "Only you." },
+      invited: { name: "By invitation", line: "Co-builders, and those you invite, while you are here." },
+      public: { name: "Public", line: "Anyone may come and look around, also while you are away." },
+    },
+    // Before a mode that sends people home: how many are here, and the button that goes ahead.
+    modeQuestion: {
+      private: (count) => `${people(count)} on your island. Making it private sends them home.`,
+      invited: (count) => `${people(count)} on your island. By invitation sends home everyone you did not invite.`,
+    },
+    modeConfirm: { private: "Make private", invited: "By invitation" },
+    cancel: "Cancel",
+    here: "On your island",
+    nobody: "Nobody else is here.",
+    // A player whose nickname the server does not know yet.
+    someone: "A player",
+    sendHome: "Send home",
+    bar: "Bar",
+    barQuestion: (name) => `Bar ${name}? They go home and cannot come back until you take the bar back.`,
+    barsFull: (most) => `${most} barred, as many as an island keeps: take a bar back first.`,
+    barred: (count) => `Barred (${count})`,
+    unbar: "Take back",
+    // Who builds on the island while its owner is on it: a toggle in their row, and the list of them.
+    coBuilder: "Co-builder",
+    coBuilderNote: "Builds here while you are here, with their own undo. Never the weather, backups or access.",
+    coBuilders: (count) => `Co-builders (${count})`,
+    coBuildersFull: (most) => `${most} co-builders, as many as an island keeps: take one off first.`,
+    offline: "not connected",
+    takeOff: "Take off",
+    // Inviting a connected player onto the island.
+    invite: "Invite",
+    invited: "Invited",
+    inviteNote: "Asks them onto your island while you are here, for five minutes. They find it in Visit islands.",
+    invitePrivate: "Private lets nobody come: pick By invitation or Public to invite anyone.",
+    nobodyOnline: "Nobody else is connected.",
+    playersUnread: "Who is connected is still on its way from the server.",
+    arrival: "Arrival",
+    arrivalMiddle: "Guests arrive over the middle of the island.",
+    arrivalSet: "Guests arrive where you stood, looking the way you looked. So do you, coming from elsewhere.",
+    arriveHere: "Guests arrive here",
+    reset: "Reset",
+  },
+  // The island's backups, a section of the Islands tab for its owner: three slots, I, II and III.
+  backups: {
+    title: "Backups",
+    unread: "The island's backups are still on their way from the server.",
+    count: (saved, slots) => `${saved} of ${slots} saved`,
+    about: "Save the island before a risky change, and bring it back if it goes wrong. Only what differs changes.",
+    nothing: "Nothing saved here",
+    saveHere: "Save here",
+    save: "Save",
+    keep: "Keep",
+    saveOver: "Save over",
+    bringBack: "Bring back",
+    holdNote: "Hold to bring back. Changes the island for everyone on it and clears everyone's undo.",
+    placeFirst: "Place a piece first",
+    empty: "Empty this slot",
+    emptyButton: "Empty",
+    noNote: "No note",
+    // A slot's note in a question: its own words, or its numeral where it has none.
+    named: (note, numeral) => (note ? `"${note}"` : `slot ${numeral}`),
+    replace: (named, pieces, ago, piecesNow) => `Replace ${named} (${pieces}, ${ago.toLowerCase()}) with the island now (${piecesNow})?`,
+    replaceButton: "Replace",
+    emptyQuestion: (named, pieces) => `Empty this slot? ${named} (${pieces}) is gone for good.`,
+    pieces: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"}`,
+    gamesWeather: "Changing weather",
+    // How it differs from the island now.
+    same: "The same as now",
+    samePieces: "The same pieces as now, another weather",
+    fewer: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"} fewer than now`,
+    more: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"} more than now`,
+    differ: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece differs" : "pieces differ"} from now`,
+    justNow: "Just now",
+    minutesAgo: (count) => `${count} ${count === 1 ? "minute" : "minutes"} ago`,
+    hoursAgo: (count) => `${count} ${count === 1 ? "hour" : "hours"} ago`,
+    yesterday: "Yesterday",
+    daysAgo: (count) => `${count} days ago`,
+  },
   // What the keys do while building, in groups: the mouse, the piece in hand, the tool, the catalogue. A key is named
   // as KeyGlyph draws it: lmb, rmb and mmb are the mouse's buttons.
   hints: [
@@ -57,14 +249,20 @@ export const TEXTS = {
       { keys: ["N"], does: "next in row" },
       { keys: ["T"], does: "last" },
       { keys: ["G"], does: "grid" },
-      { keys: ["Z", "Y"], does: "undo" },
+      { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
     ],
-    [
-      { keys: ["Tab"], does: "catalogue" },
-      { keys: ["P"], does: "precise" },
-      { keys: ["L"], does: "hide" },
-      { keys: ["B"], does: "done" },
-    ],
+  ],
+  // The keys of the whole mode, at the right of the screen: the windows and tools while building, and flight.
+  toolHints: [
+    { keys: ["Tab"], does: "catalogue" },
+    { keys: ["P"], does: "precise" },
+    { keys: ["L"], does: "hide" },
+  ],
+  hideHints: { keys: ["F1"], does: "hide hints" },
+  flightHints: [
+    { keys: ["Space"], does: "up" },
+    { keys: ["Ctrl"], does: "down" },
+    { keys: ["Shift"], does: "faster" },
   ],
   // The precise tool: the mouse's cursor in place of the crosshair.
   precise: {
@@ -90,6 +288,18 @@ export const TEXTS = {
     straighten: "Straighten",
     remove: "Remove",
     pickAll: "Pick all",
+    // What is picked, kept as a saved group.
+    saveGroup: "Save as group",
+    saveGroupKey: "Ctrl+G",
+    groupName: "Name",
+    defaultGroupName: (number) => `Group ${number}`,
+    groupMeta: (pieces, size) => (size ? `${pieces.toLocaleString("en")} pieces, ${size}` : `${pieces.toLocaleString("en")} pieces`),
+    pickToSave: (least, most) => `Pick ${least} to ${most} pieces`,
+    tooManyToSave: (count, most) => `${count.toLocaleString("en")} picked, a group holds ${most}`,
+    groupsFull: (most) => `${most} groups saved: delete one first`,
+    groupsUnread: "Your saved groups are still on their way",
+    save: "Save",
+    cancel: "Cancel",
     listPlaceholder: (count) => `Search the island's ${count.toLocaleString("en")} pieces`,
     more: (count) => `${count.toLocaleString("en")} more: search to narrow them`,
     hints: [
@@ -100,7 +310,7 @@ export const TEXTS = {
       ],
       [
         { keys: ["Tab"], does: "fly freely" },
-        { keys: ["Z", "Y"], does: "undo" },
+        { keys: ["Ctrl", "+", "Z", "Y"], does: "undo" },
         { keys: ["P"], does: "back to building" },
       ],
     ],
@@ -131,6 +341,65 @@ export const TEXTS = {
       ],
     ],
   },
+  // The guides a new builder meets once (guides.js): the two cards and the checklist under the island card. A step of a
+  // card is its words and keys in turn, a key as KeyGlyph draws it.
+  guides: {
+    begin: "Begin",
+    back: "Back",
+    // The "?" in the catalogue's header and the precise tool's panel, which shows a card again.
+    again: "Show the guide again",
+    welcome: {
+      eyebrow: "Welcome",
+      title: "Your island",
+      steps: (side, most) => [
+        [
+          side > 0
+            ? `A slab of your own over the sea: ${side} by ${side} metres, room for ${most.toLocaleString("en")} pieces.`
+            : `A slab of your own over the sea, with room for ${most.toLocaleString("en")} pieces.`,
+        ],
+        ["Fly, or press ", { key: "H" }, " to walk on what you build."],
+        ["Press ", { key: "B" }, " to build: ", { key: "lmb" }, " places, ", { key: "rmb" }, " removes, ", { key: "Tab" }, " opens the Catalogue."],
+      ],
+      footer: "The ? at the top of the Catalogue shows this again.",
+    },
+    precise: {
+      eyebrow: "P, while building",
+      title: "The precise tool",
+      steps: [
+        ["Click ", { key: "lmb" }, " a piece to pick it, or drag a box round several. ", { key: "Ctrl" }, " and a click picks one more."],
+        ["Pull an arrow of the gizmo, or press ", { key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }, ", to move what is picked."],
+        [{ key: "Ctrl" }, { key: "+" }, { key: "D" }, " duplicates it, and Save as group keeps it for any island."],
+      ],
+      footer: "The ? at the top of the panel shows this again.",
+    },
+    checklist: {
+      title: "First steps",
+      steps: {
+        place: { text: "Place a piece", keys: ["lmb"] },
+        turn: { text: "Turn it", keys: ["Q", "E"] },
+        catalogue: { text: "Open the Catalogue", keys: ["Tab"] },
+      },
+    },
+  },
+  // With a saved group in hand: it turns round the upright line alone, keeps its pieces' sizes and has no row.
+  groupHints: [
+    [
+      { keys: ["lmb"], does: "place all of it" },
+      { keys: ["rmb"], does: "let go" },
+      { keys: ["P"], does: "pick what was placed" },
+    ],
+    [
+      { keys: ["Q", "E"], does: "turn" },
+      { keys: ["F", "V"], does: "raise" },
+      { keys: ["Alt"], does: "hold height" },
+      { keys: ["G"], does: "grid" },
+    ],
+    [
+      { keys: ["X", "C"], does: "size", dim: true },
+      { keys: ["R"], does: "axis", dim: true },
+      { keys: ["N"], does: "next in row", dim: true },
+    ],
+  ],
   // With a piece of the island in hand: where it goes, or back where it stood.
   movingHints: [
     [
@@ -146,7 +415,7 @@ export const TEXTS = {
     ],
   ],
   toasts: {
-    NotYours: "This island is not yours to build on.",
+    NotYours: "You may not change that here.",
     UnknownPiece: "The server does not know this piece.",
     Malformed: "The server could not read that change.",
     OutsideIsland: "That is outside the island.",
@@ -156,9 +425,57 @@ export const TEXTS = {
     NothingToUndo: "Nothing to undo.",
     NoGroundYet: "The ground is still rising. Walk in a moment.",
     TooFast: "Too fast. Wait a moment.",
+    FavouritesFull: "Favourites are full. Take one away to make room.",
+    NothingToSave: "Place a piece first: an empty island is not saved.",
+    NoSuchBackup: "Nothing is saved in that slot.",
+    BackupsUnread: "The island's backups are not read yet. Try again in a moment.",
+    TooSoon: "Too soon after the last one. Wait a few seconds.",
+    GroupsFull: "Saved groups are full (50). Delete one to make room.",
+    NoSuchGroup: "That saved group is gone.",
+    GroupsUnread: "Your saved groups are not read yet. Try again in a moment.",
+    GroupSaved: "Saved. Find it in the catalogue (Tab), under Yours: Saved groups.",
+    GroupEmpty: "None of this group's pieces are in the catalogue any more: there is nothing to place.",
     NothingUnder: "Nothing under it to land on.",
     InTheWay: "It stands in something: move it clear first.",
     NotYet: "A moment: the piece is still being placed.",
     OutOfReach: "Your island is out in the open world. Leave this place to reach it.",
+    IslandRising: "A moment: your island is still rising.",
+    ArrivalOutside: "Stand on your island's ground, or over it, to set where guests arrive.",
+    BarsFull: "As many are barred as an island keeps. Take a bar back first.",
+    NotOnIsland: "They are not on your island any more.",
+    IslandClosed: "That island does not let you on now.",
+    IslandCrowded: "That island has as many on it as it takes. Try again later.",
+    NoSuchIsland: "That island is gone.",
+    IslandUnread: "The island could not be read. Try again in a moment.",
+    IslandsUnread: "The islands could not be read. Try again in a moment.",
+    IslandPrivate: "Your island is private: pick By invitation or Public to invite anyone.",
+    NotOnline: "They are not connected any more.",
+    CoBuildersFull: "As many co-builders as an island keeps (16). Take one off first.",
+    OnTheWay: "A moment: you are on your way to another island.",
+    // As a co-builder: whether one may build now, by the owner's name.
+    MayBuildHere: (name) => `${owner(name)} lets you build here: press B.`,
+    OwnerLeft: (name) => `${owner(name)} left: building waits until they return.`,
+    OwnerAway: (name) => `${owner(name)} is away: you build here once they are back.`,
+    NoLongerBuilding: (name) => `${owner(name)} no longer lets you build here.`,
+    // Why the player is home: by the name of the owner of the island they were on (a HomeReason).
+    SentHome: (name) => `${owner(name)} sent you home.`,
+    MadePrivate: (name) => `${owner(name)} made their island private, so you are home.`,
+    MadeInvited: (name) => `${owner(name)} made their island by invitation, so you are home.`,
   },
 };
+
+function people(count) {
+  return count === 1 ? "1 person is" : `${count} people are`;
+}
+
+// As many letters of a nickname as a line for the player shows: the line stands on one line over the game, so a longer
+// name is cut with an ellipsis, as a row of the access card cuts one that does not fit.
+const LONGEST_NAME_SHOWN = 24;
+
+// The owner who sent a player home, by their nickname, or as the owner while the server did not know it.
+function owner(name) {
+  if (!name) return "The island's owner";
+  // By its letters, so a letter written as two halves is never cut between them
+  const letters = Array.from(name);
+  return letters.length > LONGEST_NAME_SHOWN ? `${letters.slice(0, LONGEST_NAME_SHOWN - 1).join("").trimEnd()}…` : name;
+}

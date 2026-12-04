@@ -30,4 +30,8 @@ public readonly record struct IslandShape(float Side, float Height, float Depth)
 
     // Whether a point is over the slab itself, at any height.
     public bool IsOverSlab(Vector3 local) => MathF.Abs(local.X) <= HalfSide && MathF.Abs(local.Y) <= HalfSide;
+
+    // Whether a character may arrive here: over the slab, from its top up to the building room's height. Not in the
+    // slab, where it would stand in stone, and not past its edge, where it would stand over the water.
+    public bool IsArrivalSpot(Vector3 local) => IsOverSlab(local) && local.Z >= 0f && local.Z <= Height;
 }

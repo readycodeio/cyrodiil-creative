@@ -22,7 +22,8 @@ internal enum WorldEntry
 // The world of its own each island in use stands in: a dimension of the platform's over every area, so the islands
 // stand in one place and nobody meets another island's players or what they did to the game's world. It is made as the
 // island's first visitor comes, and the platform deletes it once nobody is in it. It is not saved: what an island
-// holds is in the mode's own store, and the rest of such a world starts as the game's does.
+// holds is in the mode's own store. It is not seeded either: seeded, each island's world would hold every actor of
+// the game's world over again, made on the server's one thread as a visitor comes and run by that visitor's game.
 [Service]
 internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logger)
 {
@@ -38,7 +39,7 @@ internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logge
                     return WorldEntry.Moved;
             }
 
-            world = dimensions.Create(new DimensionOptions { DeleteWhenEmpty = true });
+            world = dimensions.Create(new DimensionOptions { DeleteWhenEmpty = true, Seed = false });
             try
             {
                 dimensions.SetPlayerDimension(player, world);

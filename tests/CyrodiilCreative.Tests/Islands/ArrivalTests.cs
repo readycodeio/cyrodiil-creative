@@ -38,6 +38,17 @@ public sealed class ArrivalTests
         Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 1f));
     }
 
+    // Every island stands in the same place: where it stood on the island it came from is on this one too.
+    [Fact]
+    public void A_character_from_another_islands_world_is_put_where_arrivals_stand_though_it_is_on_the_island()
+    {
+        var arrival = new Arrival(moveFirst: true);
+
+        Assert.Equal(ArrivalStep.Move, arrival.Look(onIsland: true, now: 0f));
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 1f));
+        Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 2f));
+    }
+
     [Fact]
     public void A_character_the_game_never_takes_to_the_island_is_given_up_on()
     {

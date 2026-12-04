@@ -19,5 +19,9 @@ internal sealed partial class GameMenus(IChat chat)
 
     public bool IsAnyOpen => _cursorShown || IsPageHolding || chat.IsOpen;
 
+    // A menu of the game's own or the chat's line has the mouse or keys, and not the page: a guide's card waits for it to
+    // close. The cursor is the page's own while it holds them, so it says nothing then.
+    public bool IsGameMenuOpen => !IsPageHolding && (_cursorShown || chat.IsOpen);
+
     public void ReportCursor(bool shown) => _cursorShown = shown;
 }

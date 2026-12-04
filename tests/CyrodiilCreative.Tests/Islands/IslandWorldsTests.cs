@@ -21,7 +21,7 @@ public sealed class IslandWorldsTests
     public IslandWorldsTests() => _worlds = new IslandWorlds(_dimensions, _logger);
 
     [Fact]
-    public void An_islands_first_visitor_gets_a_world_over_every_area_that_goes_when_empty_and_is_not_saved()
+    public void An_islands_first_visitor_gets_an_empty_world_over_every_area_that_goes_when_empty_and_is_not_saved()
     {
         Assert.Equal(WorldEntry.Moved, _worlds.Enter(Ann, _seven));
 
@@ -29,7 +29,7 @@ public sealed class IslandWorldsTests
         Assert.Null(made.Areas);
         Assert.True(made.DeleteWhenEmpty);
         Assert.False(made.Persistent);
-        Assert.True(made.Seed);
+        Assert.False(made.Seed);
         Assert.False(_dimensions.GetPlayerDimension(Ann).IsMain);
     }
 

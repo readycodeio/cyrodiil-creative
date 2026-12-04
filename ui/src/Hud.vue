@@ -1,13 +1,24 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import AccessIcon from "./AccessIcon.vue";
+import { NO_ACCESS } from "./access.js";
+import Checklist from "./Checklist.vue";
+import KeyGlyph from "./KeyGlyph.vue";
 import KeyHints from "./KeyHints.vue";
 import PieceThumb from "./PieceThumb.vue";
 import { findPiece } from "./pieces.js";
 import { TEXTS } from "./texts.js";
+import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 
 // What the builder sees over the game: the crosshair's ring, what the tool is set to, the bar of nine pieces, how full
-// the island is, and what the keys do. Nothing here takes the mouse.
+// the island is, and what the keys do. With a saved group in hand, its name and pieces over the bar, and on the island
+// card how full the island would be with it. By the island card's name, a seal or an open gate while others may come.
+// On another's island the card is named for its owner and the chip says what the player is there. Who comes onto the
+// island is said under the card for a moment, and an invitation at the top of the screen for twenty seconds. A new
+// builder's first steps stand under the card until all are done. Nothing here takes the mouse.
 const props = defineProps({
+  // The key hints, which F1 hides and shows again.
+  hintsShown: { type: Boolean, default: true },
   hud: { type: Object, required: true },
   bar: { type: Array, required: true },
   catalogue: { type: Object, required: true },
@@ -15,24 +26,147 @@ const props = defineProps({
   dimmed: { type: Boolean, default: false },
   // The precise tool is on: it shows its own panel and keys in place of the bar.
   precise: { type: Boolean, default: false },
+  // How many times a backup was brought back on the island since the page loaded: each time, the card says so once.
+  broughtBack: { type: Number, default: 0 },
+  // Who may come to the island, for its owner (access.js): the card shows a sign by its name while others may. And who
+  // else is on it, for anyone.
+  access: { type: Object, default: () => NO_ACCESS },
+  // The last invitation: the owner's nickname, and a count that changes with each.
+  invitation: { type: Object, default: () => ({ name: "", count: 0 }) },
+  // A new builder's first steps (Checklist.vue): { steps, finished }, or null for none.
+  checklist: { type: Object, default: null },
 });
+
+const own = computed(() => (props.hud.role ?? "owner") === "owner");
+const chipText = computed(() => {
+  if (props.hud.mayBuild && props.hud.building) return props.precise ? TEXTS.precise.title : TEXTS.building;
+  if (own.value) return props.hud.mayBuild ? TEXTS.island : TEXTS.visiting;
+  return props.hud.role === "coBuilder" ? TEXTS.coBuilding : TEXTS.visiting;
+});
+const cardName = computed(() => (own.value ? TEXTS.island : islandName(props.hud.owner)));
+
+// An invitation's line, and how to reach the islands from here: B where one may not build, Tab while building, else B
+// and then Tab.
+const invitedBy = ref(null);
+let invitationTimer = 0;
+const invitationKeys = computed(() => (!props.hud.mayBuild ? ["B"] : props.hud.building ? ["Tab"] : ["B", "Tab"]));
+
+watch(
+  () => props.invitation.count,
+  () => {
+    invitedBy.value = props.invitation.name;
+    clearTimeout(invitationTimer);
+    invitationTimer = setTimeout(() => (invitedBy.value = null), INVITATION_LINE_SECONDS * 1000);
+  },
+);
+
+// Who came onto the island, said under its card for a moment. Nobody for the first list of an island, after a load.
+const CAME_MS = 4000;
+const came = ref("");
+let cameTimer = 0;
+let peopleBefore = null;
+
+watch(
+  () => [props.access.peopleReady, props.access.people],
+  ([ready, people]) => {
+    if (!ready) {
+      peopleBefore = null;
+      return;
+    }
+
+    const arrived = cameSince(peopleBefore, people);
+    peopleBefore = people;
+    if (arrived.length === 0) return;
+    came.value = TEXTS.came(arrived[arrived.length - 1].name);
+    clearTimeout(cameTimer);
+    cameTimer = setTimeout(() => (came.value = ""), CAME_MS);
+  },
+);
+
+const openTo = computed(() => (props.access.ready && props.access.access !== "private" ? props.access.access : ""));
 
 // How full the island has to be for the meter to warn, and to alarm.
 const WARN_SHARE = 0.85;
 const ALARM_SHARE = 0.98;
 
+// After a load the island rises a few pieces a frame. The meter says so only after a moment, so a small island that
+// stands at once never flickers, and glints once as the last piece stands, until the glint's animation ends.
+const RISING_SHOWN_AFTER_MS = 300;
+const risingShown = ref(false);
+const risen = ref(false);
+let risingTimer = 0;
+
+// A backup brought back: the card says so while the island rises with it and for a while after the last piece stands.
+const BROUGHT_BACK_MS = 4000;
+const broughtBackShown = ref(false);
+let broughtBackTimer = 0;
+
+function keepBroughtBack() {
+  clearTimeout(broughtBackTimer);
+  broughtBackTimer = setTimeout(() => {
+    if (!props.hud.rising) broughtBackShown.value = false;
+  }, BROUGHT_BACK_MS);
+}
+
+watch(
+  () => props.broughtBack,
+  () => {
+    broughtBackShown.value = true;
+    keepBroughtBack();
+  },
+);
+
+watch(
+  () => props.hud.rising,
+  (rising) => {
+    clearTimeout(risingTimer);
+    if (rising) {
+      risen.value = false;
+      risingTimer = setTimeout(() => (risingShown.value = true), RISING_SHOWN_AFTER_MS);
+      return;
+    }
+    risen.value = risingShown.value;
+    risingShown.value = false;
+    if (broughtBackShown.value) keepBroughtBack();
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  clearTimeout(risingTimer);
+  clearTimeout(broughtBackTimer);
+  clearTimeout(invitationTimer);
+  clearTimeout(cameTimer);
+});
+
 const slots = computed(() => props.bar.map((key) => (key ? findPiece(props.catalogue, key) : null)));
 
 const held = computed(() => (props.hud.held ? findPiece(props.catalogue, props.hud.held) : null));
 
+// A saved group in hand: its pieces, and why it may not stand where it hangs, for want of room or else.
+const group = computed(() => (props.hud.group ? { name: props.hud.group, pieces: props.hud.groupPieces ?? 0 } : null));
+const room = computed(() => props.hud.most - props.hud.count);
+const unfitLine = computed(() =>
+  group.value && group.value.pieces > room.value ? TEXTS.needsRoom(group.value.pieces, room.value) : TEXTS.cannotStand,
+);
+
 const share = computed(() => (props.hud.most > 0 ? Math.min(1, props.hud.count / props.hud.most) : 0));
+
+// While the island rises: how much of it stands.
+const risenShare = computed(() => (props.hud.count > 0 ? Math.min(1, props.hud.standing / props.hud.count) : 1));
 
 const meterLevel = computed(() => (share.value >= ALARM_SHARE ? "alarm" : share.value >= WARN_SHARE ? "warn" : "fine"));
 
+// A group turns round the upright line alone and keeps its pieces' sizes: neither the axis nor a size says anything.
 const settings = computed(() => {
   const lines = [];
-  if (!held.value) return lines;
+  if (!held.value && !group.value) return lines;
   lines.push(props.hud.grid > 0 ? TEXTS.grid[props.hud.grid] : TEXTS.gridOff);
+  if (group.value) {
+    if (props.hud.lift !== 0) lines.push(TEXTS.lift(props.hud.lift));
+    if (props.hud.locked) lines.push(TEXTS.heightHeld);
+    return lines;
+  }
   lines.push(TEXTS.axis[props.hud.axis] ?? props.hud.axis);
   if (props.hud.scale !== 1) lines.push(TEXTS.size(props.hud.scale));
   if (props.hud.lift !== 0) lines.push(TEXTS.lift(props.hud.lift));
@@ -40,12 +174,18 @@ const settings = computed(() => {
   return lines;
 });
 
-// Out of building: how to start, and how to change between flying and walking.
-const idleHints = computed(() => {
-  const hints = [];
-  if (props.hud.mayBuild) hints.push({ keys: ["B"], does: TEXTS.startBuilding });
-  hints.push({ keys: ["H"], does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly });
-  return [hints];
+// The keys of the whole mode, in a column at the right: building on and off, flying and walking, the windows and tools
+// while building, and how to fly. Under the bar, the hand's own keys alone.
+const sideHints = computed(() => {
+  const mode = [];
+  if (props.hud.mayBuild) mode.push({ keys: ["B"], does: props.hud.building ? TEXTS.stopBuilding : TEXTS.startBuilding });
+  else mode.push({ keys: ["B"], does: TEXTS.openIslands });
+  // Walking waits while the island rises: a floor not yet standing is air
+  mode.push({ keys: ["H"], does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
+  const groups = [props.hud.building ? [...mode, ...TEXTS.toolHints] : mode];
+  if (props.hud.flying) groups.push(TEXTS.flightHints);
+  groups.push([TEXTS.hideHints]);
+  return groups;
 });
 </script>
 
@@ -53,18 +193,40 @@ const idleHints = computed(() => {
   <div v-if="hud.hidden" class="hud" data-test="hidden" />
   <div v-else class="hud" :class="{ dimmed }">
     <div v-if="hud.onIsland" class="corner corner-left">
-      <span class="chip" :class="{ on: hud.building }">{{ hud.mayBuild ? (hud.building ? (precise ? TEXTS.precise.title : TEXTS.building) : TEXTS.island) : TEXTS.visiting }}</span>
+      <span class="chip" :class="{ on: hud.building && hud.mayBuild, away: !own }" data-test="chip">{{ chipText }}</span>
       <span class="chip quiet">{{ hud.flying ? TEXTS.flying : TEXTS.walking }}</span>
     </div>
 
     <div v-if="hud.onIsland && hud.most > 0" class="corner corner-right">
-      <div class="meter" :class="meterLevel" data-test="meter">
+      <div
+        class="meter"
+        :class="[risingShown ? 'rising' : meterLevel, { risen, 'brought-back': broughtBackShown && !risingShown }]"
+        data-test="meter"
+        @animationend.self="risen = false"
+      >
         <div class="meter-label">
-          <span>{{ TEXTS.island }}</span>
-          <span class="meter-count">{{ hud.count.toLocaleString("en") }} / {{ hud.most.toLocaleString("en") }}</span>
+          <span class="meter-name">
+            {{ risingShown ? TEXTS.rising : broughtBackShown ? TEXTS.broughtBack : cardName }}
+            <AccessIcon v-if="openTo" class="meter-access" :access="openTo" data-test="island-open" />
+          </span>
+          <span v-if="risingShown" class="meter-count">{{ hud.standing.toLocaleString("en") }} / {{ hud.count.toLocaleString("en") }}</span>
+          <span v-else-if="!broughtBackShown && group && hud.building" class="meter-count" :class="{ over: group.pieces > room }">
+            {{ hud.count.toLocaleString("en") }} + {{ group.pieces.toLocaleString("en") }} / {{ hud.most.toLocaleString("en") }}
+          </span>
+          <span v-else-if="!broughtBackShown" class="meter-count">{{ hud.count.toLocaleString("en") }} / {{ hud.most.toLocaleString("en") }}</span>
         </div>
-        <div class="meter-track"><div class="meter-fill" :style="{ width: `${share * 100}%` }" /></div>
+        <div class="meter-track"><div class="meter-fill" :style="{ width: `${(risingShown ? risenShare : share) * 100}%` }" /></div>
       </div>
+      <p v-if="came" class="came" data-test="came">{{ came }}</p>
+      <Checklist v-if="checklist" :steps="checklist.steps" :finished="checklist.finished" />
+    </div>
+
+    <div v-if="invitedBy !== null" class="invitation" data-test="invitation">
+      <span class="invitation-line">{{ TEXTS.invitation(invitedBy) }}</span>
+      <span class="invitation-how">
+        <template v-for="(key, at) in invitationKeys" :key="key"><span v-if="at > 0" class="invitation-then">{{ TEXTS.then }}</span><KeyGlyph :name="key" /></template>
+        {{ TEXTS.invitationHow }}
+      </span>
     </div>
 
     <div v-if="hud.building && precise" class="dock">
@@ -72,13 +234,18 @@ const idleHints = computed(() => {
     </div>
 
     <template v-else-if="hud.building">
-      <div class="reticle" :class="{ unfit: held && !hud.fits }" />
+      <div class="reticle" :class="{ unfit: (held || group) && !hud.fits }" />
 
       <div class="dock">
         <div v-if="toast" class="toast" data-test="toast">{{ toast }}</div>
 
         <div class="readout" data-test="readout">
-          <template v-if="held">
+          <template v-if="group">
+            <span class="readout-name" data-test="group-in-hand">{{ TEXTS.groupInHand(group.name, group.pieces) }}</span>
+            <span v-if="!hud.fits" class="readout-unfit">{{ unfitLine }}</span>
+            <span v-for="line in settings" :key="line" class="readout-setting">{{ line }}</span>
+          </template>
+          <template v-else-if="held">
             <span v-if="hud.moving" class="readout-moving">{{ TEXTS.moving }}</span>
             <span class="readout-name">{{ held.name }}</span>
             <span v-if="!hud.fits" class="readout-unfit">{{ TEXTS.cannotStand }}</span>
@@ -94,15 +261,14 @@ const idleHints = computed(() => {
           </div>
         </div>
 
-        <KeyHints :groups="hud.moving ? TEXTS.movingHints : TEXTS.hints" data-test="hints" />
+        <KeyHints v-if="hintsShown" :groups="group ? TEXTS.groupHints : hud.moving ? TEXTS.movingHints : TEXTS.hints" data-test="hints" />
       </div>
     </template>
 
-    <div v-else-if="hud.onIsland" class="dock">
-      <div v-if="toast" class="toast" data-test="toast">{{ toast }}</div>
-      <KeyHints class="idle" :groups="idleHints" data-test="hints" />
-    </div>
-
     <div v-else-if="toast" class="dock"><div class="toast" data-test="toast">{{ toast }}</div></div>
+
+    <div v-if="hud.onIsland && !precise && hintsShown" class="side-hints">
+      <KeyHints class="column" :groups="sideHints" data-test="side-hints" />
+    </div>
   </div>
 </template>

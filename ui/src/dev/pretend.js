@@ -6,17 +6,56 @@
 //   #empty      building with an empty hand
 //   #precise    the precise tool, two pieces picked and the gizmo over them
 //   #turning    the precise tool with the ring that turns
-// B, Tab and the keys 1 to 9 work as in the game, so the page can be tried by hand.
+//   #island     the catalogue open at the island's weather, held in clear weather
+//   #rising     the island still rising after a load
+//   #favourites the catalogue open at the account's Favourites, one of them just taken away
+//   #recent     the catalogue open at Recently used
+//   #nofavourites  the catalogue open at Favourites, of which the account has none yet
+//   #backups    the catalogue open at the island's backups, two of its three saved
+//   #saving     the same, a note being typed for a save in the empty slot
+//   #replacing  the same, the question before a save over
+//   #broughtback  building, a moment after a backup was brought back: the island card says so
+//   #refused    the catalogue open at the backups, and a refusal over it (a save too soon after the last)
+//   #groups     the catalogue open at the account's Saved groups
+//   #nogroups   the catalogue open at Saved groups, of which the account has none yet
+//   #stamping   building with a saved group in hand
+//   #stampfull  a saved group in hand that the island has no room for
+//   #savegroup  the precise tool, fourteen pieces picked and the card that saves them as a group open
+//   #access     the catalogue open at who may come to the island: public, three others on it, two barred, and
+//               arrivals where the owner stood
+//   #makeprivate  the same, the question before making it private
+//   #senthome   on the island, a moment after its owner was sent home from another's: the line says by whom, and the
+//               island card has the gate of an island of their own that is public
+//   #visit      the catalogue open at Visit islands: an invitation, an island one builds on, and islands open to anyone
+//   #novisit    the same, with no island open
+//   #invite     the catalogue open at who may come, its co-builders listed and the players one may invite
+//   #invited    on one's own island, not building, a moment after an invitation: its line at the top of the screen
+//   #visitor    on Valen's island as a guest, a moment after another player came
+//   #here       the catalogue open on Valen's island, for a co-builder while Valen is away
+//   #cobuilder  on Valen's island as a co-builder, a moment after coming: the line says one may build
+//   #welcome    a new owner on their island, empty and standing: the welcome rises after a moment
+//   #guideagain the catalogue open, and the welcome shown again from its "?"
+//   #preciseguide  the precise tool opened the first time: its card over it
+//   #checklist  building on a new island just after the welcome: a piece placed and turned, the catalogue not opened
+// B, Tab and the keys 1 to 9 work as in the game, so the page can be tried by hand. So do the backups: a save, an
+// emptying and a bringing back are answered as the server would; the saved groups: a save, a renaming, a deletion
+// and a group taken in hand; the access card: a mode, sending home, a bar and its taking back, letting build,
+// inviting, and the arrival; visiting: an island visited, and the way home; and the guides, each seen once closed.
 import { BAR_SEPARATOR } from "../bridge.js";
 
 const BASE = {
   building: true,
   onIsland: true,
   mayBuild: true,
+  role: "owner",
+  owner: "",
+  weather: "",
   flying: true,
   slot: 1,
   held: "StoneWall01",
   count: 312,
+  standing: 312,
+  rising: false,
   most: 2000,
   grid: 1,
   axis: "Yaw",
@@ -24,7 +63,14 @@ const BASE = {
   lift: 0,
   locked: false,
   fits: true,
+  menu: false,
+  side: 128,
+  placings: 0,
+  turns: 0,
 };
+
+// On Valen's island, away from home.
+const AWAY = { owner: "Valen", count: 1420, weather: "fog", role: "guest" };
 
 const SCENARIOS = {
   "": {},
@@ -34,7 +80,129 @@ const SCENARIOS = {
   empty: { slot: -1, held: "" },
   precise: {},
   turning: {},
+  island: { weather: "clear" },
+  rising: { building: false, slot: -1, held: "", count: 1842, standing: 1140, rising: true },
+  favourites: {},
+  recent: {},
+  nofavourites: {},
+  backups: { count: 1420 },
+  saving: { count: 1420 },
+  replacing: { count: 1420 },
+  broughtback: { count: 940, weather: "clear" },
+  refused: { count: 1420 },
+  groups: {},
+  nogroups: {},
+  stamping: { slot: -1, held: "", group: "Gatehouse bay", groupPieces: 14 },
+  stampfull: { slot: -1, held: "", group: "Gatehouse bay", groupPieces: 14, count: 1995, fits: false },
+  savegroup: {},
+  access: { count: 1420, weather: "clear" },
+  makeprivate: { count: 1420, weather: "clear" },
+  senthome: { building: false, slot: -1, held: "", count: 86 },
+  visit: { count: 86 },
+  novisit: { count: 86 },
+  invite: { count: 1420, weather: "clear" },
+  invited: { building: false, slot: -1, held: "", count: 86 },
+  visitor: { ...AWAY, building: false, mayBuild: false, role: "guest" },
+  here: { ...AWAY, building: false, mayBuild: false, role: "coBuilder" },
+  cobuilder: { ...AWAY, role: "coBuilder", building: false, slot: -1, held: "" },
+  welcome: { building: false, slot: -1, held: "", count: 0, standing: 0 },
+  guideagain: {},
+  preciseguide: {},
+  checklist: { count: 0, standing: 0 },
 };
+
+// The guides the account has seen, as the server would say them: all of them, but where a scenario shows one.
+const SEEN = { welcome: [], preciseguide: ["welcome", "checklist"], checklist: ["welcome"] };
+
+// Who may come to the island as the server would tell its owner: public, three others on it, the last not named yet,
+// one of them a co-builder, and another co-builder not connected.
+const ACCESS = {
+  ready: true,
+  access: "public",
+  arrival: true,
+  barred: [
+    { account: "6f1d2c9e-3b7a-4e0f-9a51-1c2d3e4f5a6b", name: "Mehrunes Fan" },
+    { account: "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d", name: "Griefer of Bravil" },
+  ],
+  coBuilders: [
+    { account: "1d2c3b4a-5f6e-4d7c-8b9a-0f1e2d3c4b5a", name: "Jauffre of the Blades", online: true },
+    { account: "2e3d4c5b-6a7f-4e8d-9cab-1a2f3e4d5c6b", name: "Baurus", online: false },
+  ],
+  peopleReady: true,
+  people: [
+    { id: 4, name: "Martin", role: "guest" },
+    { id: 7, name: "Jauffre of the Blades", role: "coBuilder" },
+    { id: 9, name: "", role: "guest" },
+  ],
+};
+
+// The islands one may visit and the players connected, as the server would send them.
+const ISLANDS = [
+  { owner: "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f", name: "Valen", weather: "fog", pieces: 1420, people: 3, ownerHere: true, invited: true, coBuilder: false },
+  { owner: "7c2e1d4f-8e3b-4d9f-a071-2b3c4d5e6f70", name: "Jauffre of the Blades", weather: "", pieces: 312, people: 0, ownerHere: false, invited: false, coBuilder: true },
+  { owner: "8d3f2e50-9f4c-4ea0-b182-3c4d5e6f7081", name: "Mazoga", weather: "snow", pieces: 2000, people: 7, ownerHere: false, invited: false, coBuilder: false },
+  { owner: "9e403f61-a05d-4fb1-c293-4d5e6f708192", name: "Baurus", weather: "clear", pieces: 640, people: 2, ownerHere: true, invited: false, coBuilder: false },
+  { owner: "af514072-b16e-40c2-d3a4-5e6f708192a3", name: "Hieronymus Lex", weather: "rain", pieces: 58, people: 0, ownerHere: false, invited: false, coBuilder: false },
+];
+const PLAYERS = [
+  { id: 11, name: "Baurus" },
+  { id: 12, name: "Hieronymus Lex" },
+  { id: 13, name: "Mazoga" },
+  { id: 14, name: "" },
+];
+
+// Who is on Valen's island, as the server would tell a guest on it.
+const ON_VALENS = [
+  { id: 1, name: "Valen", role: "owner" },
+  { id: 4, name: "Martin", role: "guest" },
+];
+
+// The account's saved groups as the server would send them, the newest first.
+const GROUPS = [
+  { id: 12, name: "Gatehouse bay", cover: "CastleInt4way", pieces: 14, size: [620, 400, 550] },
+  { id: 9, name: "Street lamp with its post", cover: "Brazier02", pieces: 2, size: [60, 60, 310] },
+  { id: 7, name: "Ayleid stair", cover: "ARColumn01", pieces: 31, size: [1280, 640, 900] },
+  { id: 4, name: "Furnished corner", cover: "KvatchIntStairs01", pieces: 23, size: [512, 512, 380] },
+  { id: 2, name: "Orchard row", cover: "TreeDogwoodSU", pieces: 8, size: [2400, 380, 720] },
+];
+
+// The island's backups as the server would tell its owner: two saved, one of them the island as it stands.
+const DAY = 86_400;
+const BACKUP_SLOTS = [
+  { slot: 1, saved: true, note: "Walls finished", weather: "clear", age: 2 * DAY + 3_600, pieces: 940, changes: 612 },
+  { slot: 2, saved: true, note: "Before the roof", weather: "", age: 40, pieces: 1420, changes: 0 },
+  { slot: 3, saved: false, note: "", weather: "", age: 0, pieces: 0, changes: 0 },
+];
+
+// The account's piece lists as the server would send them.
+const FAVOURITES = ["ARColumn01", "Brazier02", "CastleInt4way", "KvatchIntStairs01", "StoneWall01", "TreeDogwoodSU", "LandscapeIvy01"];
+const RECENT = ["StoneWall01", "fire.campfire", "Brazier02", "ARColumn01"];
+
+// What a scenario clicks once the catalogue is open: the tab, the list or the island's section it shows, and then
+// anything after.
+const ISLAND = (section) => ['[data-test="tab-islands"]', `[data-section="${section}"]`];
+const OPEN_AT = {
+  guideagain: ['[data-test="catalogue-guide"]'],
+  island: ISLAND("weather"),
+  favourites: ['[data-test="favourites"]', '[data-test="tile"]:nth-child(2) [data-test="star"]'],
+  recent: ['[data-test="recent"]'],
+  nofavourites: ['[data-test="favourites"]'],
+  backups: ISLAND("backups"),
+  saving: [...ISLAND("backups"), '[data-slot="3"] [data-test="backup-save"]'],
+  replacing: [...ISLAND("backups"), '[data-slot="1"] [data-test="backup-save-over"]'],
+  refused: ISLAND("backups"),
+  groups: ['[data-test="groups"]'],
+  nogroups: ['[data-test="groups"]'],
+  access: [...ISLAND("access"), '[data-test="access-barred"]'],
+  makeprivate: [...ISLAND("access"), '[data-access="private"]'],
+  visit: ISLAND("visit"),
+  novisit: ISLAND("visit"),
+  invite: [...ISLAND("access"), '[data-test="access-co-builders"]'],
+  here: ['[data-section="here"]'],
+};
+
+// How long after the page is ready a scenario's refusal comes: within the time a picture waits for, and the line's own.
+const REFUSED_AFTER_MS = 1500;
 
 // The precise tool as the game would say it, for a look at it in a browser.
 const RING = Array.from({ length: 32 }, (_, index) => {
@@ -64,8 +232,111 @@ export function pretendGame(readym) {
   const state = { ...BASE, ...(SCENARIOS[scenario] ?? {}) };
   let bar = [];
   let open = false;
+  const account = { ready: true, favourites: scenario === "nofavourites" ? [] : [...FAVOURITES], recent: [...RECENT] };
+  let backups = BACKUP_SLOTS.map((slot) => ({ ...slot }));
+  let groups = scenario === "nogroups" ? [] : GROUPS.map((group) => ({ ...group }));
+  const picked = scenario === "savegroup" ? Array.from({ length: 14 }, (_, index) => index + 1) : PRECISE.picked;
+  const opened = scenario === "access" || scenario === "makeprivate" || scenario === "invite";
+  let access = opened
+    ? { ...ACCESS, barred: [...ACCESS.barred], people: ACCESS.people.map((each) => ({ ...each })) }
+    : { ready: true, access: scenario === "senthome" ? "public" : "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: [] };
+  if (state.role !== "owner") access = { ready: false, access: "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: ON_VALENS.slice(0, 1) };
+  if (scenario === "here") access.people = [{ id: 4, name: "Martin", role: "guest" }];
+  const visits = { ready: true, islands: scenario === "novisit" ? [] : ISLANDS, players: PLAYERS };
+  const home = { ...state };
+  const guides = { ready: true, seen: [...(SEEN[scenario] ?? ["welcome", "precise", "checklist"])] };
 
   const sendHud = () => readym.emit("Hud", JSON.stringify(state));
+  const sendAccount = () => readym.emit("Account", JSON.stringify(account));
+  const sendBackups = (saved = 0) => readym.emit("Backups", JSON.stringify({ ready: true, saved, pieces: state.count, slots: backups }));
+  const sendGroups = () => readym.emit("Groups", JSON.stringify({ ready: true, groups }));
+  const sendAccess = () => readym.emit("Access", JSON.stringify(access));
+  const sendIslands = () => readym.emit("Islands", JSON.stringify(visits));
+  const sendGuides = () => readym.emit("Guides", JSON.stringify(guides));
+
+  // As the server answers a visit and the way home: the game loads into the other island, as a guest there or as its
+  // owner again.
+  function onVisit(action, value) {
+    if (action === "ask") {
+      sendIslands();
+    } else if (action === "visit") {
+      const card = visits.islands.find((each) => each.owner === value);
+      const role = card?.coBuilder ? "coBuilder" : "guest";
+      Object.assign(state, { building: false, mayBuild: role === "coBuilder" && card.ownerHere, role, owner: card?.name ?? "", count: card?.pieces ?? 0, weather: card?.weather ?? "" });
+      access = { ready: false, access: "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: [] };
+      sendAccess();
+      sendHud();
+    } else if (action === "home") {
+      Object.assign(state, { ...home, building: false });
+      sendHud();
+    }
+  }
+
+  // As the server answers what the owner does on the access card. Nobody here is invited, so By invitation sends
+  // everyone home as Private does.
+  function onAccess(action, value) {
+    const id = Number(value);
+    if (action === "access") {
+      access.access = value;
+      if (value !== "public") access.people = access.people.filter((each) => value === "invited" && each.role === "coBuilder");
+    } else if (action === "send-home") {
+      access.people = access.people.filter((each) => each.id !== id);
+    } else if (action === "bar") {
+      const barred = access.people.find((each) => each.id === id);
+      access.people = access.people.filter((each) => each.id !== id);
+      if (barred) access.barred = [{ account: `barred-${id}`, name: barred.name }, ...access.barred];
+    } else if (action === "unbar") {
+      access.barred = access.barred.filter((each) => each.account !== value);
+    } else if (action === "arrival" || action === "reset-arrival") {
+      access.arrival = action === "arrival";
+    } else if (action === "co-builder-on" || action === "co-builder-off") {
+      const builder = access.people.find((each) => each.id === id);
+      if (builder) builder.role = action === "co-builder-on" ? "coBuilder" : "guest";
+      access.coBuilders = access.coBuilders.filter((each) => each.account !== `player-${id}`);
+      if (builder && action === "co-builder-on") access.coBuilders = [...access.coBuilders, { account: `player-${id}`, name: builder.name, online: true }];
+    } else if (action === "co-builder-remove") {
+      access.coBuilders = access.coBuilders.filter((each) => each.account !== value);
+    }
+    sendAccess();
+  }
+
+  // As the server answers what the builder does with a saved group, and as the game takes one in hand.
+  function onGroup(action, id, name) {
+    if (action === "save") {
+      groups = [{ id: Math.max(0, ...groups.map((each) => each.id)) + 1, name, cover: "CastleInt4way", pieces: picked.length, size: [620, 400, 550] }, ...groups];
+      readym.emit("Toast", "GroupSaved");
+    } else if (action === "rename") {
+      groups = groups.map((each) => (each.id === id ? { ...each, name } : each));
+    } else if (action === "delete") {
+      groups = groups.filter((each) => each.id !== id);
+    } else if (action === "take") {
+      const taken = groups.find((each) => each.id === id);
+      Object.assign(state, { slot: -1, held: "", group: taken?.name ?? "", groupPieces: taken?.pieces ?? 0 });
+      sendHud();
+      return;
+    }
+    sendGroups();
+  }
+
+  // As the server answers what the owner does with a backup.
+  function onBackup(action, slot, note) {
+    const at = backups.findIndex((each) => each.slot === slot);
+    if (action === "save") {
+      backups[at] = { slot, saved: true, note, weather: state.weather, age: 0, pieces: state.count, changes: 0 };
+      sendBackups(slot);
+    } else if (action === "clear") {
+      backups[at] = { slot, saved: false, note: "", weather: "", age: 0, pieces: 0, changes: 0 };
+      sendBackups();
+    } else if (action === "bring-back") {
+      const brought = backups[at];
+      state.count = brought.pieces;
+      state.weather = brought.weather;
+      backups = backups.map((each) => ({ ...each, changes: each.slot === slot ? 0 : each.changes }));
+      sendHud();
+      readym.emit("BroughtBack");
+      sendBackups();
+    }
+  }
   const setOpen = (value) => {
     open = value;
     readym.emit("Catalogue", open);
@@ -74,6 +345,8 @@ export function pretendGame(readym) {
   function selectSlot(slot) {
     state.slot = slot;
     state.held = slot >= 0 ? (bar[slot] ?? "") : "";
+    state.group = "";
+    state.groupPieces = 0;
     sendHud();
   }
 
@@ -81,13 +354,43 @@ export function pretendGame(readym) {
     switch (name) {
       case "CreativeReady":
         sendHud();
-        if (scenario === "catalogue") setOpen(true);
+        sendAccount();
+        sendBackups();
+        sendGroups();
+        sendAccess();
+        sendIslands();
+        sendGuides();
+        if (scenario === "broughtback") readym.emit("BroughtBack");
+        if (scenario === "checklist") {
+          setTimeout(() => {
+            Object.assign(state, { count: 1, standing: 1, placings: 1 });
+            sendHud();
+          }, REFUSED_AFTER_MS);
+          setTimeout(() => {
+            state.turns = 2;
+            sendHud();
+          }, REFUSED_AFTER_MS + 300);
+        }
+        if (scenario === "invited") setTimeout(() => readym.emit("Invited", "Valen"), REFUSED_AFTER_MS);
+        if (scenario === "cobuilder") setTimeout(() => readym.emit("Toast", "MayBuildHere", "Valen"), REFUSED_AFTER_MS);
+        if (scenario === "visitor") {
+          setTimeout(() => {
+            access.people = ON_VALENS;
+            sendAccess();
+          }, REFUSED_AFTER_MS);
+        }
+        if (scenario === "senthome") readym.emit("Toast", "SentHome", "Valen");
+        if (scenario === "catalogue" || OPEN_AT[scenario] || scenario === "here") setOpen(true);
+        (OPEN_AT[scenario] ?? []).forEach((selector, index) => setTimeout(() => document.querySelector(selector)?.click(), 100 * (index + 1)));
         if (scenario === "full") readym.emit("Toast", "IslandFull");
-        if (scenario === "precise" || scenario === "turning") {
+        if (scenario === "refused") setTimeout(() => readym.emit("Toast", "TooSoon"), REFUSED_AFTER_MS);
+        if (scenario === "precise" || scenario === "turning" || scenario === "savegroup" || scenario === "preciseguide") {
           const turning = scenario === "turning";
-          readym.emit("Precise", JSON.stringify({ ...PRECISE, gizmo: turning ? "turn" : "move", shape: { ...PRECISE.shape, ring: turning ? RING : [] } }));
+          const size = picked.length > 1 ? { size: [620, 400, 550] } : {};
+          readym.emit("Precise", JSON.stringify({ ...PRECISE, picked, ...size, gizmo: turning ? "turn" : "move", shape: { ...PRECISE.shape, ring: turning ? RING : [] } }));
           readym.emit("PrecisePieces", JSON.stringify(ISLAND_PIECES));
         }
+        if (scenario === "savegroup") setTimeout(() => document.querySelector('[data-test="precise-save-group"]')?.click(), 100);
         break;
       case "CreativeBar":
         bar = args[0].split(BAR_SEPARATOR);
@@ -99,6 +402,31 @@ export function pretendGame(readym) {
       case "CreativeCloseCatalogue":
         setOpen(false);
         break;
+      case "CreativeWeather":
+        state.weather = args[0];
+        sendHud();
+        break;
+      case "CreativeFavourite":
+        account.favourites = account.favourites.filter((key) => key !== args[0]);
+        if (args[1]) account.favourites.unshift(args[0]);
+        sendAccount();
+        break;
+      case "CreativeBackup":
+        onBackup(...args);
+        break;
+      case "CreativeGroup":
+        onGroup(...args);
+        break;
+      case "CreativeAccess":
+        onAccess(...args);
+        break;
+      case "CreativeVisit":
+        onVisit(...args);
+        break;
+      case "CreativeGuide":
+        if (!guides.seen.includes(args[0])) guides.seen.push(args[0]);
+        sendGuides();
+        break;
       default:
         break;
     }
@@ -109,6 +437,8 @@ export function pretendGame(readym) {
     if (event.key === "Tab") {
       event.preventDefault();
       if (state.building) setOpen(true);
+    } else if (event.key.toLowerCase() === "b" && !state.mayBuild) {
+      setOpen(true);
     } else if (event.key.toLowerCase() === "b") {
       state.building = !state.building;
       sendHud();

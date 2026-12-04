@@ -437,7 +437,7 @@ AnCastleWallEnd01	/Game/Forms/worldobjects/static/AnCastleWallEnd01.AnCastleWall
 AngaTrigPressurePlate01	/Game/Forms/worldobjects/activator/AngaTrigPressurePlate01.AngaTrigPressurePlate01
 AngaWallSwitch01	/Game/Forms/worldobjects/activator/AngaWallSwitch01.AngaWallSwitch01
 Anvil01	/Game/Forms/worldobjects/static/Anvil01.Anvil01
-AnvilAltarCloth01	/Game/Forms/worldobjects/static/AnvilAltarCloth01.AnvilAltarCloth01
+AnvilAltarCloth01	/Game/Forms/worldobjects/static/AnvilAltarCloth01.AnvilAltarCloth01	nohit
 AnvilBaeralornChest	/Game/Forms/worldobjects/container/AnvilBaeralornChest.AnvilBaeralornChest
 AnvilBasementDoorFrame01	/Game/Forms/worldobjects/static/AnvilBasementDoorFrame01.AnvilBasementDoorFrame01
 AnvilBed01	/Game/Forms/worldobjects/furniture/AnvilBed01.AnvilBed01
@@ -502,7 +502,7 @@ AnvilLighthouseBaseEntrance	/Game/Forms/worldobjects/static/AnvilLighthouseBaseE
 AnvilLighthouseBowl	/Game/Forms/worldobjects/activator/AnvilLighthouseBowl.AnvilLighthouseBowl
 AnvilLighthouseInterior01	/Game/Forms/worldobjects/static/AnvilLighthouseInterior01.AnvilLighthouseInterior01
 AnvilLighthouseLadder01	/Game/Art/Environment/Architecture/anvil/SM_lighthouseladder01.SM_lighthouseladder01
-AnvilLighthousePainting01	/Game/Forms/worldobjects/static/AnvilLighthousePainting01.AnvilLighthousePainting01
+AnvilLighthousePainting01	/Game/Forms/worldobjects/static/AnvilLighthousePainting01.AnvilLighthousePainting01	nohit
 AnvilLighthouseTopRoom01	/Game/Forms/worldobjects/static/AnvilLighthouseTopRoom01.AnvilLighthouseTopRoom01
 AnvilMCInteriorWallPiece01	/Game/Forms/worldobjects/static/AnvilMCInteriorWallPiece01.AnvilMCInteriorWallPiece01
 AnvilMCinteriorBackDoor01	/Game/Forms/worldobjects/static/AnvilMCinteriorBackDoor01.AnvilMCinteriorBackDoor01
@@ -545,7 +545,7 @@ ArchitectureOrreryDoor	/Game/Forms/worldobjects/door/ArchitectureOrreryDoor.Arch
 ArchitectureOrreryDoorFrame	/Game/Forms/worldobjects/static/ArchitectureOrreryDoorFrame.ArchitectureOrreryDoorFrame
 ArchitectureOrreryIris	/Game/Forms/worldobjects/activator/ArchitectureOrreryIris.ArchitectureOrreryIris
 ArchitectureOrreryPanel	/Game/Forms/worldobjects/activator/ArchitectureOrreryPanel.ArchitectureOrreryPanel
-ArchitectureOrreryStars	/Game/Forms/worldobjects/activator/ArchitectureOrreryStars.ArchitectureOrreryStars
+ArchitectureOrreryStars	/Game/Forms/worldobjects/activator/ArchitectureOrreryStars.ArchitectureOrreryStars	nohit
 ArchitectureStatueStatueMartyn	/Game/Forms/worldobjects/static/ArchitectureStatueStatueMartyn.ArchitectureStatueStatueMartyn
 ArenaBasin1	/Game/Forms/worldobjects/activator/ArenaBasin1.ArenaBasin1
 ArenaBlueDoorICMonsters	/Game/Art/Environment/Architecture/arena/Kit/SM_castledoor01bloody_Door.SM_castledoor01bloody_Door
@@ -718,7 +718,7 @@ BloatedFloatSign01	/Game/Forms/worldobjects/static/BloatedFloatSign01.BloatedFlo
 BloodGrassPLANT	/Game/Forms/worldobjects/flora/BloodGrassPLANT.BloodGrassPLANT	walk
 BloodworksEntrance01	/Game/Forms/worldobjects/static/BloodworksEntrance01.BloodworksEntrance01
 BloodworksExit01	/Game/Forms/worldobjects/static/BloodworksExit01.BloodworksExit01
-BloodworksYellowDoor	/Game/Art/Environment/Architecture/castle/doors/SM_castledoor01_Body.SM_castledoor01_Body
+BloodworksYellowDoor	/Game/Art/Environment/Architecture/castle/doors/SM_castledoor01_Body.SM_castledoor01_Body	nohit
 BoatDoor01	/Game/Art/Environment/Architecture/ships/SM_boatdoor01_Door.SM_boatdoor01_Door
 BoatDoor01Broken	/Game/Forms/worldobjects/static/BoatDoor01Broken.BoatDoor01Broken
 BoatDoor02	/Game/Art/Environment/Architecture/ships/SM_boatdoor01_Door.SM_boatdoor01_Door
@@ -855,7 +855,7 @@ BrumaCrawlSpaceDoorStatic	/Game/Forms/worldobjects/static/BrumaCrawlSpaceDoorSta
 BrumaDoorUpperLoad01	/Game/Forms/worldobjects/door/BrumaDoorUpperLoad01.BrumaDoorUpperLoad01
 BrumaDoorUpperStatic01	/Game/Forms/worldobjects/static/BrumaDoorUpperStatic01.BrumaDoorUpperStatic01
 BrumaExtBasementAdd	/Game/Forms/worldobjects/static/BrumaExtBasementAdd.BrumaExtBasementAdd
-BrumaExtBasementDoor	/Game/Art/Environment/Architecture/bruma/Bruma_Doors/SM_brumaextbasementdoor_Body.SM_brumaextbasementdoor_Body
+BrumaExtBasementDoor	/Game/Art/Environment/Architecture/bruma/Bruma_Doors/SM_brumaextbasementdoor_Body.SM_brumaextbasementdoor_Body	nohit
 BrumaFightGuildBase01	/Game/Forms/worldobjects/static/BrumaFightGuildBase01.BrumaFightGuildBase01
 BrumaFightersGuild01	/Game/Forms/worldobjects/static/BrumaFightersGuild01.BrumaFightersGuild01
 BrumaFightersGuildINT	/Game/Forms/worldobjects/static/BrumaFightersGuildINT.BrumaFightersGuildINT
@@ -1468,7 +1468,7 @@ CandleFat02Off	/Game/Forms/worldobjects/static/CandleFat02Off.CandleFat02Off
 CandleFat03	/Game/Forms/worldobjects/static/CandleFat03.CandleFat03
 CandleFat03Fake	/Game/Forms/worldobjects/static/CandleFat03Fake.CandleFat03Fake
 CandleFat03Off	/Game/Forms/worldobjects/static/CandleFat03Off.CandleFat03Off
-CandlePuddle	/Game/Forms/worldobjects/static/CandlePuddle.CandlePuddle
+CandlePuddle	/Game/Forms/worldobjects/static/CandlePuddle.CandlePuddle	nohit
 CandleSkinny01Fake	/Game/Forms/worldobjects/static/CandleSkinny01Fake.CandleSkinny01Fake
 CandleSkinny01Off	/Game/Forms/worldobjects/static/CandleSkinny01Off.CandleSkinny01Off
 CandleSkinny02Fake	/Game/Forms/worldobjects/static/CandleSkinny02Fake.CandleSkinny02Fake
@@ -1504,7 +1504,7 @@ CastleDiningChairHigh01	/Game/Forms/worldobjects/static/CastleDiningChairHigh01.
 CastleDiningTable01	/Game/Forms/worldobjects/static/CastleDiningTable01.CastleDiningTable01
 CastleDoor01	/Game/Forms/worldobjects/door/CastleDoor01.CastleDoor01
 CastleDoor01Bloody	/Game/Forms/worldobjects/static/CastleDoor01Bloody.CastleDoor01Bloody
-CastleDoor02	/Game/Art/Environment/Architecture/castle/doors/SM_castledoor02_Body.SM_castledoor02_Body
+CastleDoor02	/Game/Art/Environment/Architecture/castle/doors/SM_castledoor02_Body.SM_castledoor02_Body	nohit
 CastleDoorBloody	/Game/Art/Environment/Architecture/arena/Kit/SM_castledoor01bloody_Door.SM_castledoor01bloody_Door
 CastleDoorBloody01	/Game/Art/Environment/Architecture/arena/Kit/SM_castledoor01bloody_Door.SM_castledoor01bloody_Door
 CastleDoorway01	/Game/Forms/worldobjects/static/CastleDoorway01.CastleDoorway01
@@ -1905,8 +1905,8 @@ ChorrolFGShieldBronze	/Game/Forms/worldobjects/static/ChorrolFGShieldBronze.Chor
 ChorrolFGTowerInterior01	/Game/Forms/worldobjects/static/ChorrolFGTowerInterior01.ChorrolFGTowerInterior01
 ChorrolFGTowerInteriorDoor01	/Game/Forms/worldobjects/static/ChorrolFGTowerInteriorDoor01.ChorrolFGTowerInteriorDoor01
 ChorrolFGTowerInteriorWall01	/Game/Forms/worldobjects/static/ChorrolFGTowerInteriorWall01.ChorrolFGTowerInteriorWall01
-ChorrolFGuildCarpet01	/Game/Forms/worldobjects/static/ChorrolFGuildCarpet01.ChorrolFGuildCarpet01
-ChorrolFGuildCarpet02	/Game/Forms/worldobjects/static/ChorrolFGuildCarpet02.ChorrolFGuildCarpet02
+ChorrolFGuildCarpet01	/Game/Forms/worldobjects/static/ChorrolFGuildCarpet01.ChorrolFGuildCarpet01	nohit
+ChorrolFGuildCarpet02	/Game/Forms/worldobjects/static/ChorrolFGuildCarpet02.ChorrolFGuildCarpet02	nohit
 ChorrolFghtGldTowerChest	/Game/Forms/worldobjects/container/ChorrolFghtGldTowerChest.ChorrolFghtGldTowerChest
 ChorrolFightersGuild01	/Game/Forms/worldobjects/static/ChorrolFightersGuild01.ChorrolFightersGuild01
 ChorrolFightersGuild01Hall	/Game/Forms/worldobjects/static/ChorrolFightersGuild01Hall.ChorrolFightersGuild01Hall
@@ -1916,7 +1916,7 @@ ChorrolFightersGuildInteriorDoorJam	/Game/Forms/worldobjects/static/ChorrolFight
 ChorrolGreatHallRugCenter	/Game/Forms/worldobjects/static/ChorrolGreatHallRugCenter.ChorrolGreatHallRugCenter
 ChorrolGreatHallRugStairs01	/Game/Forms/worldobjects/static/ChorrolGreatHallRugStairs01.ChorrolGreatHallRugStairs01
 ChorrolGreatHallRugStairs02	/Game/Forms/worldobjects/static/ChorrolGreatHallRugStairs02.ChorrolGreatHallRugStairs02
-ChorrolHouseForSaleDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorrolloaddoorupper02_Body.SM_chorrolloaddoorupper02_Body
+ChorrolHouseForSaleDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorrolloaddoorupper02_Body.SM_chorrolloaddoorupper02_Body	nohit
 ChorrolHouseMiddle01	/Game/Art/Environment/Architecture/chorrol/Chorrol_Middle_House_Ext_Kit/SM_chorrolhousemiddle01_Foundation_A_01.SM_chorrolhousemiddle01_Foundation_A_01
 ChorrolHouseMiddle01Interior	/Game/Forms/worldobjects/static/ChorrolHouseMiddle01Interior.ChorrolHouseMiddle01Interior
 ChorrolHouseMiddle02	/Game/Forms/worldobjects/static/ChorrolHouseMiddle02.ChorrolHouseMiddle02
@@ -1954,7 +1954,7 @@ ChorrolLoadDoorMiddle01	/Game/Forms/worldobjects/door/ChorrolLoadDoorMiddle01.Ch
 ChorrolLoadDoorMiddle02	/Game/Forms/worldobjects/door/ChorrolLoadDoorMiddle02.ChorrolLoadDoorMiddle02
 ChorrolLoadDoorUpper01	/Game/Forms/worldobjects/door/ChorrolLoadDoorUpper01.ChorrolLoadDoorUpper01
 ChorrolLoadDoorUpper02	/Game/Forms/worldobjects/door/ChorrolLoadDoorUpper02.ChorrolLoadDoorUpper02
-ChorrolLoadDoorUpper03	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorrolloaddoorupper03_Body.SM_chorrolloaddoorupper03_Body
+ChorrolLoadDoorUpper03	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorrolloaddoorupper03_Body.SM_chorrolloaddoorupper03_Body	nohit
 ChorrolLoadDoorUpper04	/Game/Forms/worldobjects/door/ChorrolLoadDoorUpper04.ChorrolLoadDoorUpper04
 ChorrolLoadDoorUpper05	/Game/Forms/worldobjects/door/ChorrolLoadDoorUpper05.ChorrolLoadDoorUpper05
 ChorrolLoadDoorUpper06	/Game/Forms/worldobjects/door/ChorrolLoadDoorUpper06.ChorrolLoadDoorUpper06
@@ -2400,7 +2400,7 @@ DOWallTallStairs01D	/Game/Forms/worldobjects/static/DOWallTallStairs01D.DOWallTa
 DOWallWell01A	/Game/Forms/worldobjects/static/DOWallWell01A.DOWallWell01A
 DOWallWell01B	/Game/Forms/worldobjects/static/DOWallWell01B.DOWallWell01B
 DOWallWell01C	/Game/Forms/worldobjects/static/DOWallWell01C.DOWallWell01C
-DOWallWell01D	/Game/Forms/worldobjects/static/DOWallWell01D.DOWallWell01D
+DOWallWell01D	/Game/Forms/worldobjects/static/DOWallWell01D.DOWallWell01D	nohit
 DOWellGrate	/Game/Forms/worldobjects/static/DOWellGrate.DOWellGrate
 DPodGlow01	/Game/Forms/worldobjects/flora/DPodGlow01.DPodGlow01	walk
 DPodGlow02	/Game/Forms/worldobjects/flora/DPodGlow02.DPodGlow02	walk
@@ -2480,7 +2480,7 @@ Dark02CaptainCabinDoor	/Game/Forms/worldobjects/door/Dark02CaptainCabinDoor.Dark
 Dark02CaptainChest	/Game/Forms/worldobjects/container/Dark02CaptainChest.Dark02CaptainChest
 Dark02Crate	/Game/Forms/worldobjects/container/Dark02Crate.Dark02Crate
 Dark03BaenlinFrontDoor	/Game/Art/Environment/Architecture/bruma/Bruma_Doors/SM_brumaloaddoorupper_Body.SM_brumaloaddoorupper_Body
-Dark03BasementDoor	/Game/Art/Environment/Architecture/bruma/Bruma_Doors/SM_brumaextbasementdoor_Body.SM_brumaextbasementdoor_Body
+Dark03BasementDoor	/Game/Art/Environment/Architecture/bruma/Bruma_Doors/SM_brumaextbasementdoor_Body.SM_brumaextbasementdoor_Body	nohit
 Dark03MinoHead	/Game/Forms/worldobjects/activator/Dark03MinoHead.Dark03MinoHead
 Dark03MountFasten	/Game/Forms/worldobjects/activator/Dark03MountFasten.Dark03MountFasten
 Dark04SewerExit	/Game/Art/Environment/dungeons/sewers/SM_sewerexitgate01_Body.SM_sewerexitgate01_Body
@@ -2526,8 +2526,8 @@ DarkMatthiasGrave	/Game/Forms/worldobjects/activator/DarkMatthiasGrave.DarkMatth
 DarkOcheevaDoor	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_left_A.SM_rfwdoor_left_A
 DarkPerenniaGrave	/Game/Forms/worldobjects/activator/DarkPerenniaGrave.DarkPerenniaGrave
 DarkSancLadder	/Game/Art/Environment/Architecture/anvil/SM_lighthouseladder01.SM_lighthouseladder01
-DarkSanctuaryDoor	/Game/Art/Environment/Architecture/skingrad/skdoor/SM_skmodulardoor01_Body.SM_skmodulardoor01_Body
-DarkSanctuaryIntDoor1	/Game/Art/Environment/Architecture/skingrad/skdoor/SM_skmodulardoor01_Body.SM_skmodulardoor01_Body
+DarkSanctuaryDoor	/Game/Art/Environment/Architecture/skingrad/skdoor/SM_skmodulardoor01_Body.SM_skmodulardoor01_Body	nohit
+DarkSanctuaryIntDoor1	/Game/Art/Environment/Architecture/skingrad/skdoor/SM_skmodulardoor01_Body.SM_skmodulardoor01_Body	nohit
 DarkSanctuaryWellDoor	/Game/Art/Environment/Architecture/cheydinhal/cheydinhal_extras/SM_cheydinhalWell01/SM_cheydinhalwell01.SM_cheydinhalwell01
 DarkSecretBarrel	/Game/Forms/worldobjects/container/DarkSecretBarrel.DarkSecretBarrel
 DarkSecretSafe	/Game/Forms/worldobjects/container/DarkSecretSafe.DarkSecretSafe
@@ -2636,7 +2636,7 @@ Doomstone05Sithian	/Game/Forms/worldobjects/activator/Doomstone05Sithian.Doomsto
 Doomstone06Magnus	/Game/Forms/worldobjects/activator/Doomstone06Magnus.Doomstone06Magnus
 Doomstone07Shezarr	/Game/Forms/worldobjects/activator/Doomstone07Shezarr.Doomstone07Shezarr
 Doomstone08Dragon	/Game/Forms/worldobjects/activator/Doomstone08Dragon.Doomstone08Dragon
-DoorMS19Teekeeus01	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorroldoormiddleanimHinges01.SM_chorroldoormiddleanimHinges01
+DoorMS19Teekeeus01	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorroldoormiddleanimHinges01.SM_chorroldoormiddleanimHinges01	nohit
 DoorStone01	/Game/Forms/worldobjects/static/DoorStone01.DoorStone01
 DoorStone02	/Game/Forms/worldobjects/static/DoorStone02.DoorStone02
 DoorStone03	/Game/Forms/worldobjects/static/DoorStone03.DoorStone03
@@ -2844,7 +2844,7 @@ ExWallTower01	/Game/Forms/worldobjects/static/ExWallTower01.ExWallTower01
 FGC10HelmetChest	/Game/Forms/worldobjects/container/FGC10HelmetChest.FGC10HelmetChest
 FGC10TempActivator	/Game/Forms/worldobjects/activator/FGC10TempActivator.FGC10TempActivator
 FGD04ShrineTEMP	/Game/Forms/worldobjects/activator/FGD04ShrineTEMP.FGD04ShrineTEMP
-FGD05ArpeniaDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorroldoormiddleanimHinges01.SM_chorroldoormiddleanimHinges01
+FGD05ArpeniaDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorroldoormiddleanimHinges01.SM_chorroldoormiddleanimHinges01	nohit
 FGD09HistTreeTEMP	/Game/Forms/worldobjects/activator/FGD09HistTreeTEMP.FGD09HistTreeTEMP
 FGFoodCupboardCheap	/Game/Forms/worldobjects/container/FGFoodCupboardCheap.FGFoodCupboardCheap
 FGMastersChest	/Game/Forms/worldobjects/container/FGMastersChest.FGMastersChest
@@ -2908,9 +2908,9 @@ FencePostTriEnd	/Game/Forms/worldobjects/static/FencePostTriEnd.FencePostTriEnd
 FenceRamp01small	/Game/Forms/worldobjects/static/FenceRamp01small.FenceRamp01small
 Fennel	/Game/Forms/worldobjects/flora/Fennel.Fennel	walk
 Fern01	/Game/Forms/worldobjects/static/Fern01.Fern01
-Fern02	/Game/Forms/worldobjects/static/Fern02.Fern02
-Fern03	/Game/Forms/worldobjects/static/Fern03.Fern03
-Fern04	/Game/Forms/worldobjects/static/Fern04.Fern04
+Fern02	/Game/Forms/worldobjects/static/Fern02.Fern02	nohit
+Fern03	/Game/Forms/worldobjects/static/Fern03.Fern03	nohit
+Fern04	/Game/Forms/worldobjects/static/Fern04.Fern04	nohit
 Fern06	/Game/Forms/worldobjects/static/Fern06.Fern06
 FieldhouseCave03Chest	/Game/Forms/worldobjects/container/FieldhouseCave03Chest.FieldhouseCave03Chest
 FightersKeepCastleExterior	/Game/Forms/worldobjects/static/FightersKeepCastleExterior.FightersKeepCastleExterior
@@ -4025,9 +4025,9 @@ LakeArriusShrineAnteChamChest	/Game/Forms/worldobjects/container/LakeArriusShrin
 LandscapeCypressKneeCluster01	/Game/Forms/worldobjects/static/LandscapeCypressKneeCluster01.LandscapeCypressKneeCluster01
 LandscapeDeadVines01	/Game/Forms/worldobjects/static/LandscapeDeadVines01.LandscapeDeadVines01
 LandscapeDeadVines02	/Game/Forms/worldobjects/static/LandscapeDeadVines02.LandscapeDeadVines02
-LandscapeIvy01	/Game/Forms/worldobjects/static/LandscapeIvy01.LandscapeIvy01
-LandscapeIvy02	/Game/Forms/worldobjects/static/LandscapeIvy02.LandscapeIvy02
-LandscapeIvy03	/Game/Forms/worldobjects/static/LandscapeIvy03.LandscapeIvy03
+LandscapeIvy01	/Game/Forms/worldobjects/static/LandscapeIvy01.LandscapeIvy01	nohit
+LandscapeIvy02	/Game/Forms/worldobjects/static/LandscapeIvy02.LandscapeIvy02	nohit
+LandscapeIvy03	/Game/Forms/worldobjects/static/LandscapeIvy03.LandscapeIvy03	nohit
 LandscapeLogBirch01	/Game/Forms/worldobjects/static/LandscapeLogBirch01.LandscapeLogBirch01
 LandscapeLogBirchMoss01	/Game/Forms/worldobjects/static/LandscapeLogBirchMoss01.LandscapeLogBirchMoss01
 LandscapeLogHemlock01	/Game/Forms/worldobjects/static/LandscapeLogHemlock01.LandscapeLogHemlock01
@@ -4164,7 +4164,7 @@ Leyawiindeck02	/Game/Forms/worldobjects/static/Leyawiindeck02.Leyawiindeck02
 Leyawiindeck03	/Game/Forms/worldobjects/static/Leyawiindeck03.Leyawiindeck03
 Leyawiindeck04	/Game/Forms/worldobjects/static/Leyawiindeck04.Leyawiindeck04
 LeyawinDoorLowerINT01	/Game/Forms/worldobjects/door/LeyawinDoorLowerINT01.LeyawinDoorLowerINT01
-LighthousePainting01	/Game/Forms/worldobjects/static/LighthousePainting01.LighthousePainting01
+LighthousePainting01	/Game/Forms/worldobjects/static/LighthousePainting01.LighthousePainting01	nohit
 LightsIronLampHangingShort128	/Game/Forms/worldobjects/light/LightsIronLampHangingShort128.LightsIronLampHangingShort128
 LightsIronLampHangingShort256	/Game/Forms/worldobjects/light/LightsIronLampHangingShort256.LightsIronLampHangingShort256
 LightsIronLampHangingShort400	/Game/Forms/worldobjects/light/LightsIronLampHangingShort400.LightsIronLampHangingShort400
@@ -4363,7 +4363,7 @@ MQ06ShrineExteriorDoor	/Game/Art/Environment/dungeons/caves/SM_cdoor03_frame.SM_
 MQ06ShrineSecretExit	/Game/Art/Environment/dungeons/caves/Doors/SM_Cdoor02.SM_Cdoor02
 MQ09CaveInDoor01	/Game/Art/Environment/dungeons/fortruins/dungeon/halls/manmadewide/kit/SM_rfw_deadend_B.SM_rfw_deadend_B
 MQ09CaveInDoor02	/Game/Art/Environment/dungeons/fortruins/dungeon/halls/manmadewide/kit/SM_rfw_deadend_B.SM_rfw_deadend_B
-MQ09GhostDoorBase	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body
+MQ09GhostDoorBase	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body	nohit
 MQ09GreatWelkyndStoneArmature	/Game/Forms/worldobjects/container/MQ09GreatWelkyndStoneArmature.MQ09GreatWelkyndStoneArmature
 MQ09MagicWeaponChest	/Game/Forms/worldobjects/container/MQ09MagicWeaponChest.MQ09MagicWeaponChest
 MQ09OneTimeLever	/Game/Forms/worldobjects/activator/MQ09OneTimeLever.MQ09OneTimeLever
@@ -4386,8 +4386,8 @@ MQ12NGateDoor02	/Game/Art/Environment/dungeons/ayleidruins/Interior/SM_argatedoo
 MQ12SkeletonPoint	/Game/Forms/worldobjects/static/MQ12SkeletonPoint.MQ12SkeletonPoint
 MQ13GreatGate	/Game/Forms/worldobjects/door/MQ13GreatGate.MQ13GreatGate
 MQ13OblivionGate1	/Game/Forms/worldobjects/door/MQ13OblivionGate1.MQ13OblivionGate1
-MQ13OblivionGate2	/Game/Art/Environment/Oblivion/Gate/SM_oblivionwargateani02_Base.SM_oblivionwargateani02_Base
-MQ13OblivionGate3	/Game/Art/Environment/Oblivion/Gate/SM_oblivionwargateani02_Base.SM_oblivionwargateani02_Base
+MQ13OblivionGate2	/Game/Art/Environment/Oblivion/Gate/SM_oblivionwargateani02_Base.SM_oblivionwargateani02_Base	nohit
+MQ13OblivionGate3	/Game/Art/Environment/Oblivion/Gate/SM_oblivionwargateani02_Base.SM_oblivionwargateani02_Base	nohit
 MQ14GreatSigilStone	/Game/Forms/worldobjects/activator/MQ14GreatSigilStone.MQ14GreatSigilStone
 MQ14OblivionEntranceGate01	/Game/Forms/worldobjects/activator/MQ14OblivionEntranceGate01.MQ14OblivionEntranceGate01
 MQ15AnaxesDoor	/Game/Forms/worldobjects/activator/MQ15AnaxesDoor.MQ15AnaxesDoor
@@ -4426,12 +4426,12 @@ MS02LorgrenAltar	/Game/Forms/worldobjects/activator/MS02LorgrenAltar.MS02Lorgren
 MS02LorgrenSkeleton	/Game/Art/Environment/Architecture/anvil/SM_lorgrenskeleton01.SM_lorgrenskeleton01
 MS04Bed	/Game/Forms/worldobjects/furniture/MS04Bed.MS04Bed
 MS04ChestJewelryUpper01	/Game/Forms/worldobjects/container/MS04ChestJewelryUpper01.MS04ChestJewelryUpper01
-MS04GwedenFarmDoor	/Game/Art/Environment/Architecture/farmhouse/SM_farmhousedoor01_Body.SM_farmhousedoor01_Body
+MS04GwedenFarmDoor	/Game/Art/Environment/Architecture/farmhouse/SM_farmhousedoor01_Body.SM_farmhousedoor01_Body	nohit
 MS05ArenaDoor	/Game/Art/Environment/Architecture/arena/Kit/SM_castledoor01bloody_Door.SM_castledoor01bloody_Door
 MS05ArenaGate	/Game/Forms/worldobjects/activator/MS05ArenaGate.MS05ArenaGate
 MS05CourageDoor	/Game/Art/Environment/dungeons/caves/Doors/SM_Cdoor00_Body.SM_Cdoor00_Body
 MS05CupboardHealing	/Game/Forms/worldobjects/container/MS05CupboardHealing.MS05CupboardHealing
-MS05DreamDoor	/Game/Art/Environment/Architecture/farmhouse/SM_farmhousedoor01_Body.SM_farmhousedoor01_Body
+MS05DreamDoor	/Game/Art/Environment/Architecture/farmhouse/SM_farmhousedoor01_Body.SM_farmhousedoor01_Body	nohit
 MS05DreamworldArenaDoor	/Game/Art/Environment/Architecture/arena/Kit/SM_chorrolarenadoorrightstatic_Left_01.SM_chorrolarenadoorrightstatic_Left_01
 MS05DreamworldArenaDoor02R	/Game/Art/Environment/Architecture/arena/Kit/SM_chorrolarenadoorrightstatic_Right_01.SM_chorrolarenadoorrightstatic_Right_01
 MS05DreamworldBed	/Game/Forms/worldobjects/furniture/MS05DreamworldBed.MS05DreamworldBed
@@ -4455,7 +4455,7 @@ MS08FGGate01	/Game/Forms/worldobjects/activator/MS08FGGate01.MS08FGGate01
 MS08FGGateSwitchBefore	/Game/Forms/worldobjects/activator/MS08FGGateSwitchBefore.MS08FGGateSwitchBefore
 MS08FGGateSwitchOutdoor01	/Game/Forms/worldobjects/activator/MS08FGGateSwitchOutdoor01.MS08FGGateSwitchOutdoor01
 MS08FortGriefKeepDoor	/Game/Art/Environment/Architecture/castleinterior/NarrowsectionsDoors/SM_prisoncelldoor02.SM_prisoncelldoor02
-MS08HunterRunInnerDoor	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body
+MS08HunterRunInnerDoor	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body	nohit
 MS08HuntersRunDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_ChorrolLoadDoorMiddle01_Body.SM_ChorrolLoadDoorMiddle01_Body
 MS08Rowboat	/Game/Forms/worldobjects/activator/MS08Rowboat.MS08Rowboat
 MS09ArnorasChest	/Game/Forms/worldobjects/container/MS09ArnorasChest.MS09ArnorasChest
@@ -4620,7 +4620,7 @@ ManiWallGate02	/Game/Forms/worldobjects/static/ManiWallGate02.ManiWallGate02
 ManiWallsSouth	/Game/Forms/worldobjects/static/ManiWallsSouth.ManiWallsSouth
 ManiaBridge01	/Game/Forms/worldobjects/static/ManiaBridge01.ManiaBridge01
 ManiaBridgeBliss02	/Game/Forms/worldobjects/static/ManiaBridgeBliss02.ManiaBridgeBliss02
-ManiaBush01	/Game/Art/Environment/trees/SM_ManiaBush01.SM_ManiaBush01
+ManiaBush01	/Game/Art/Environment/trees/SM_ManiaBush01.SM_ManiaBush01	nohit
 ManiaBush02	/Game/Art/Environment/trees/SM_ManiaBush02.SM_ManiaBush02
 ManiaBush03	/Game/Art/Environment/trees/SM_ManiaBush03.SM_ManiaBush03
 ManiaCityStatue	/Game/Forms/worldobjects/static/ManiaCityStatue.ManiaCityStatue
@@ -4863,7 +4863,7 @@ MorningGloryPurple04	/Game/Forms/worldobjects/flora/MorningGloryPurple04.Morning
 MossRockCavernChest	/Game/Forms/worldobjects/container/MossRockCavernChest.MossRockCavernChest
 Motherwort	/Game/Forms/worldobjects/flora/Motherwort.Motherwort	walk
 MotherwortJM	/Game/Forms/worldobjects/flora/MotherwortJM.MotherwortJM	walk
-MotierreDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorrolloaddoorupper03_Body.SM_chorrolloaddoorupper03_Body
+MotierreDoor	/Game/Art/Environment/Architecture/chorrol/Chorrol_Doors/SM_chorrolloaddoorupper03_Body.SM_chorrolloaddoorupper03_Body	nohit
 MoundLG01	/Game/Forms/worldobjects/static/MoundLG01.MoundLG01
 MoundSM01	/Game/Forms/worldobjects/static/MoundSM01.MoundSM01
 Moundround01	/Game/Forms/worldobjects/static/Moundround01.Moundround01
@@ -5719,8 +5719,8 @@ RFNAgedDeadEnd01	/Game/Forms/worldobjects/static/RFNAgedDeadEnd01.RFNAgedDeadEnd
 RFNAgedDoorArch01	/Game/Forms/worldobjects/static/RFNAgedDoorArch01.RFNAgedDoorArch01
 RFNAgedFIX96units	/Game/Forms/worldobjects/static/RFNAgedFIX96units.RFNAgedFIX96units
 RFNAgedHalf01	/Game/Forms/worldobjects/static/RFNAgedHalf01.RFNAgedHalf01
-RFNAgedHallDoor01Base	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body
-RFNAgedHallDoorLOAD01	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body
+RFNAgedHallDoor01Base	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body	nohit
+RFNAgedHallDoorLOAD01	/Game/Art/Environment/dungeons/doorsportcullis/Kit/SM_rfwdoor_middle_A_Body.SM_rfwdoor_middle_A_Body	nohit
 RFNAgedPit01	/Game/Forms/worldobjects/static/RFNAgedPit01.RFNAgedPit01
 RFNAgedPit01a	/Game/Forms/worldobjects/static/RFNAgedPit01a.RFNAgedPit01a
 RFNAgedPit02	/Game/Forms/worldobjects/static/RFNAgedPit02.RFNAgedPit02
@@ -6002,7 +6002,7 @@ RRubblePileB01	/Game/Forms/worldobjects/static/RRubblePileB01.RRubblePileB01
 RRubblePileRamp01	/Game/Forms/worldobjects/static/RRubblePileRamp01.RRubblePileRamp01
 RadishPlant	/Game/Forms/worldobjects/flora/RadishPlant.RadishPlant	walk
 RainLight	/Game/Forms/worldobjects/static/RainLight.RainLight
-RedLightBeam	/Game/Forms/worldobjects/activator/RedLightBeam.RedLightBeam
+RedLightBeam	/Game/Forms/worldobjects/activator/RedLightBeam.RedLightBeam	nohit
 RicePlant	/Game/Forms/worldobjects/flora/RicePlant.RicePlant	walk
 RicketyFence01	/Game/Forms/worldobjects/static/RicketyFence01.RicketyFence01
 RicketyFenceGate01	/Game/Art/Environment/dungeons/misc/SM_ricketyfencegate01_Posts.SM_ricketyfencegate01_Posts
@@ -6376,15 +6376,15 @@ RocksGreatForestRockGreatForest128Cluster	/Game/Forms/worldobjects/static/RocksG
 RocksGreatForestRockGreatForest140Cluster	/Game/Forms/worldobjects/static/RocksGreatForestRockGreatForest140Cluster.RocksGreatForestRockGreatForest140Cluster
 RocksGreatForestRockWaterfall01	/Game/Forms/worldobjects/static/RocksGreatForestRockWaterfall01.RocksGreatForestRockWaterfall01
 RoomSpiritPit	/Game/Forms/worldobjects/static/RoomSpiritPit.RoomSpiritPit
-Root01	/Game/Forms/worldobjects/static/Root01.Root01
-Root02	/Game/Forms/worldobjects/static/Root02.Root02
+Root01	/Game/Forms/worldobjects/static/Root01.Root01	nohit
+Root02	/Game/Forms/worldobjects/static/Root02.Root02	nohit
 Root03	/Game/Forms/worldobjects/static/Root03.Root03
-Root04	/Game/Forms/worldobjects/static/Root04.Root04
-Root05	/Game/Forms/worldobjects/static/Root05.Root05
-Root06	/Game/Forms/worldobjects/static/Root06.Root06
-Root07	/Game/Forms/worldobjects/static/Root07.Root07
+Root04	/Game/Forms/worldobjects/static/Root04.Root04	nohit
+Root05	/Game/Forms/worldobjects/static/Root05.Root05	nohit
+Root06	/Game/Forms/worldobjects/static/Root06.Root06	nohit
+Root07	/Game/Forms/worldobjects/static/Root07.Root07	nohit
 Root08	/Game/Forms/worldobjects/static/Root08.Root08
-RootCluster01	/Game/Forms/worldobjects/static/RootCluster01.RootCluster01
+RootCluster01	/Game/Forms/worldobjects/static/RootCluster01.RootCluster01	nohit
 RootDoorwayArch01	/Game/Forms/worldobjects/static/RootDoorwayArch01.RootDoorwayArch01
 RootEndDementDoor01	/Game/Forms/worldobjects/door/RootEndDementDoor01.RootEndDementDoor01
 RootExteriorDoorDementia01	/Game/Forms/worldobjects/door/RootExteriorDoorDementia01.RootExteriorDoorDementia01
@@ -6706,7 +6706,7 @@ RuneStoneExtRockSm07	/Game/Forms/worldobjects/static/RuneStoneExtRockSm07.RuneSt
 RuneStoneExtRockSm08	/Game/Forms/worldobjects/static/RuneStoneExtRockSm08.RuneStoneExtRockSm08
 RuneStoneExtRockSm09	/Game/Forms/worldobjects/static/RuneStoneExtRockSm09.RuneStoneExtRockSm09
 RuniBridgeendPieces03	/Game/Forms/worldobjects/static/RuniBridgeendPieces03.RuniBridgeendPieces03
-SE01DoorToTamriel	/Game/Art/Environment/Architecture/castle/doors/SM_castledoor02_Body.SM_castledoor02_Body
+SE01DoorToTamriel	/Game/Art/Environment/Architecture/castle/doors/SM_castledoor02_Body.SM_castledoor02_Body	nohit
 SE01Metronome	/Game/Forms/worldobjects/activator/SE01Metronome.SE01Metronome
 SE01WaitRoomFloor	/Game/Forms/worldobjects/static/SE01WaitRoomFloor.SE01WaitRoomFloor
 SE01WaitingRoomWalls	/Game/Forms/worldobjects/static/SE01WaitingRoomWalls.SE01WaitingRoomWalls
@@ -6852,12 +6852,12 @@ SE09Torso2Activator	/Game/Forms/worldobjects/activator/SE09Torso2Activator.SE09T
 SE09TrophyAxe	/Game/Forms/worldobjects/activator/SE09TrophyAxe.SE09TrophyAxe
 SE09TrophyMace	/Game/Forms/worldobjects/activator/SE09TrophyMace.SE09TrophyMace
 SE09TrophySword	/Game/Forms/worldobjects/activator/SE09TrophySword.SE09TrophySword
-SE10AqueductWaterLT01	/Game/Forms/worldobjects/static/SE10AqueductWaterLT01.SE10AqueductWaterLT01
-SE10AqueductWaterLT01M	/Game/Forms/worldobjects/static/SE10AqueductWaterLT01M.SE10AqueductWaterLT01M
-SE10AqueductWaterRT01	/Game/Forms/worldobjects/static/SE10AqueductWaterRT01.SE10AqueductWaterRT01
-SE10AqueductWaterRT01M	/Game/Forms/worldobjects/static/SE10AqueductWaterRT01M.SE10AqueductWaterRT01M
-SE10AqueductWaterSTR01	/Game/Forms/worldobjects/static/SE10AqueductWaterSTR01.SE10AqueductWaterSTR01
-SE10AqueductWaterSTR01M	/Game/Forms/worldobjects/static/SE10AqueductWaterSTR01M.SE10AqueductWaterSTR01M
+SE10AqueductWaterLT01	/Game/Forms/worldobjects/static/SE10AqueductWaterLT01.SE10AqueductWaterLT01	nohit
+SE10AqueductWaterLT01M	/Game/Forms/worldobjects/static/SE10AqueductWaterLT01M.SE10AqueductWaterLT01M	nohit
+SE10AqueductWaterRT01	/Game/Forms/worldobjects/static/SE10AqueductWaterRT01.SE10AqueductWaterRT01	nohit
+SE10AqueductWaterRT01M	/Game/Forms/worldobjects/static/SE10AqueductWaterRT01M.SE10AqueductWaterRT01M	nohit
+SE10AqueductWaterSTR01	/Game/Forms/worldobjects/static/SE10AqueductWaterSTR01.SE10AqueductWaterSTR01	nohit
+SE10AqueductWaterSTR01M	/Game/Forms/worldobjects/static/SE10AqueductWaterSTR01M.SE10AqueductWaterSTR01M	nohit
 SE10Brellach01Chime	/Game/Forms/worldobjects/activator/SE10Brellach01Chime.SE10Brellach01Chime
 SE10Brellach04Chime	/Game/Forms/worldobjects/activator/SE10Brellach04Chime.SE10Brellach04Chime
 SE10BrellachCell1ObeliskWall	/Game/Forms/worldobjects/activator/SE10BrellachCell1ObeliskWall.SE10BrellachCell1ObeliskWall
@@ -7020,7 +7020,7 @@ SEDeadCitizenStash	/Game/Forms/worldobjects/container/SEDeadCitizenStash.SEDeadC
 SEDemDoor01	/Game/Art/Environment/Architecture/city/dementia/SM_demdoor_01.SM_demdoor_01
 SEDemDoor02	/Game/Forms/worldobjects/door/SEDemDoor02.SEDemDoor02
 SEDemDoorAnim01	/Game/Forms/worldobjects/door/SEDemDoorAnim01.SEDemDoorAnim01
-SEDementiaCityGate01	/Game/Art/Environment/Architecture/city/citywalls/kit/SM_dementia_city_gate_Body.SM_dementia_city_gate_Body
+SEDementiaCityGate01	/Game/Art/Environment/Architecture/city/citywalls/kit/SM_dementia_city_gate_Body.SM_dementia_city_gate_Body	nohit
 SEDementiaCityGateInner	/Game/Forms/worldobjects/door/SEDementiaCityGateInner.SEDementiaCityGateInner
 SEDementiaDoorInterior01	/Game/Forms/worldobjects/door/SEDementiaDoorInterior01.SEDementiaDoorInterior01
 SEDementiaDoorInteriorAnim01	/Game/Forms/worldobjects/door/SEDementiaDoorInteriorAnim01.SEDementiaDoorInteriorAnim01
@@ -7417,38 +7417,38 @@ ShrinePlatformSmall01	/Game/Forms/worldobjects/static/ShrinePlatformSmall01.Shri
 ShrineSacrificeAltar01	/Game/Forms/worldobjects/static/ShrineSacrificeAltar01.ShrineSacrificeAltar01
 ShrineSacrificeAltarTagged01	/Game/Forms/worldobjects/furniture/ShrineSacrificeAltarTagged01.ShrineSacrificeAltarTagged01
 ShrineStairs01	/Game/Art/Environment/dungeons/misc/Shrine/SM_shrinestairs01.SM_shrinestairs01
-ShrubAzaleaFA	/Game/Art/Foliage/Plants/SM_Azalea_3_Hedge_Pink.SM_Azalea_3_Hedge_Pink
-ShrubAzaleaPinkSU	/Game/Art/Foliage/Plants/SM_Azalea_3_Hedge_Pink.SM_Azalea_3_Hedge_Pink
-ShrubAzaleaSU	/Game/Art/Foliage/Plants/SM_Bush_AzaleaSU_01_A.SM_Bush_AzaleaSU_01_A
-ShrubBoxwood	/Game/Art/Foliage/Plants/SM_shrubboxwood.SM_shrubboxwood
-ShrubBoxwoodFA	/Game/Art/Foliage/Plants/SM_shrubboxwoodfa.SM_shrubboxwoodfa
-ShrubCamoranParadise	/Game/Art/Environment/trees/SM_ShrubCamoranParadise01.SM_ShrubCamoranParadise01
-ShrubDaphneSU	/Game/Art/Foliage/Plants/SM_shrubdaphnesu.SM_shrubdaphnesu
+ShrubAzaleaFA	/Game/Art/Foliage/Plants/SM_Azalea_3_Hedge_Pink.SM_Azalea_3_Hedge_Pink	nohit
+ShrubAzaleaPinkSU	/Game/Art/Foliage/Plants/SM_Azalea_3_Hedge_Pink.SM_Azalea_3_Hedge_Pink	nohit
+ShrubAzaleaSU	/Game/Art/Foliage/Plants/SM_Bush_AzaleaSU_01_A.SM_Bush_AzaleaSU_01_A	nohit
+ShrubBoxwood	/Game/Art/Foliage/Plants/SM_shrubboxwood.SM_shrubboxwood	nohit
+ShrubBoxwoodFA	/Game/Art/Foliage/Plants/SM_shrubboxwoodfa.SM_shrubboxwoodfa	nohit
+ShrubCamoranParadise	/Game/Art/Environment/trees/SM_ShrubCamoranParadise01.SM_ShrubCamoranParadise01	nohit
+ShrubDaphneSU	/Game/Art/Foliage/Plants/SM_shrubdaphnesu.SM_shrubdaphnesu	nohit
 ShrubDeadBush	/Game/Art/Foliage/Plants/SM_shrubdeadbush.SM_shrubdeadbush
-ShrubElderberry	/Game/Art/Foliage/Plants/SM_shrubelderberry.SM_shrubelderberry
-ShrubEnglishHolly	/Game/Art/Foliage/Plants/SM_shrubenglishholly.SM_shrubenglishholly
-ShrubEnglishHollySnow	/Game/Art/Foliage/Plants/SM_shrubenglishhollysnow.SM_shrubenglishhollysnow
-ShrubEuonymusSU	/Game/Art/Foliage/Plants/SM_shrubeuonymussu.SM_shrubeuonymussu
-ShrubEuonymusSnow	/Game/Art/Foliage/Plants/SM_shrubeuonymussnow.SM_shrubeuonymussnow
-ShrubForsythiaSU	/Game/Art/Foliage/Plants/SM_shrubforsythiasu.SM_shrubforsythiasu
-ShrubGenericBuckthornFA	/Game/Art/Foliage/Plants/SM_shrubgenericbuckthornfa.SM_shrubgenericbuckthornfa
-ShrubGenericBuckthornSU	/Game/Art/Foliage/Plants/SM_shrubgenericbuckthornsu.SM_shrubgenericbuckthornsu
-ShrubGenericDaphneFA	/Game/Art/Foliage/Plants/SM_shrubgenericdaphnefa.SM_shrubgenericdaphnefa
-ShrubGenericDaphneSU	/Game/Art/Foliage/Plants/SM_shrubgenericdaphnesu.SM_shrubgenericdaphnesu
-ShrubGenericElderberryFA	/Game/Art/Foliage/Plants/SM_shrubgenericelderberryfa.SM_shrubgenericelderberryfa
-ShrubGenericElderberrySU	/Game/Art/Foliage/Plants/SM_shrubgenericelderberrysu.SM_shrubgenericelderberrysu
-ShrubGenericInkberryFA	/Game/Art/Foliage/Plants/SM_shrubgenericinkberryfa.SM_shrubgenericinkberryfa
-ShrubGenericInkberrySU	/Game/Art/Foliage/Plants/SM_shrubgenericinkberrysu.SM_shrubgenericinkberrysu
-ShrubHydrangeaBlueSU	/Game/Art/Foliage/Plants/SM_shrubhydrangeabluesu.SM_shrubhydrangeabluesu
-ShrubInkberrySU	/Game/Art/Foliage/Plants/SM_shrubinkberrysu.SM_shrubinkberrysu
-ShrubJapHoneysuckleSU	/Game/Art/Foliage/Plants/SM_shrubjaphoneysucklesu.SM_shrubjaphoneysucklesu
-ShrubMS14Boxwood	/Game/Art/Foliage/Plants/SM_shrubboxwood.SM_shrubboxwood
-ShrubMugoPine	/Game/Art/Foliage/Plants/SM_shrubmugopine.SM_shrubmugopine
-ShrubMugoPineFA	/Game/Art/Foliage/Plants/SM_shrubmugopinefa.SM_shrubmugopinefa
+ShrubElderberry	/Game/Art/Foliage/Plants/SM_shrubelderberry.SM_shrubelderberry	nohit
+ShrubEnglishHolly	/Game/Art/Foliage/Plants/SM_shrubenglishholly.SM_shrubenglishholly	nohit
+ShrubEnglishHollySnow	/Game/Art/Foliage/Plants/SM_shrubenglishhollysnow.SM_shrubenglishhollysnow	nohit
+ShrubEuonymusSU	/Game/Art/Foliage/Plants/SM_shrubeuonymussu.SM_shrubeuonymussu	nohit
+ShrubEuonymusSnow	/Game/Art/Foliage/Plants/SM_shrubeuonymussnow.SM_shrubeuonymussnow	nohit
+ShrubForsythiaSU	/Game/Art/Foliage/Plants/SM_shrubforsythiasu.SM_shrubforsythiasu	nohit
+ShrubGenericBuckthornFA	/Game/Art/Foliage/Plants/SM_shrubgenericbuckthornfa.SM_shrubgenericbuckthornfa	nohit
+ShrubGenericBuckthornSU	/Game/Art/Foliage/Plants/SM_shrubgenericbuckthornsu.SM_shrubgenericbuckthornsu	nohit
+ShrubGenericDaphneFA	/Game/Art/Foliage/Plants/SM_shrubgenericdaphnefa.SM_shrubgenericdaphnefa	nohit
+ShrubGenericDaphneSU	/Game/Art/Foliage/Plants/SM_shrubgenericdaphnesu.SM_shrubgenericdaphnesu	nohit
+ShrubGenericElderberryFA	/Game/Art/Foliage/Plants/SM_shrubgenericelderberryfa.SM_shrubgenericelderberryfa	nohit
+ShrubGenericElderberrySU	/Game/Art/Foliage/Plants/SM_shrubgenericelderberrysu.SM_shrubgenericelderberrysu	nohit
+ShrubGenericInkberryFA	/Game/Art/Foliage/Plants/SM_shrubgenericinkberryfa.SM_shrubgenericinkberryfa	nohit
+ShrubGenericInkberrySU	/Game/Art/Foliage/Plants/SM_shrubgenericinkberrysu.SM_shrubgenericinkberrysu	nohit
+ShrubHydrangeaBlueSU	/Game/Art/Foliage/Plants/SM_shrubhydrangeabluesu.SM_shrubhydrangeabluesu	nohit
+ShrubInkberrySU	/Game/Art/Foliage/Plants/SM_shrubinkberrysu.SM_shrubinkberrysu	nohit
+ShrubJapHoneysuckleSU	/Game/Art/Foliage/Plants/SM_shrubjaphoneysucklesu.SM_shrubjaphoneysucklesu	nohit
+ShrubMS14Boxwood	/Game/Art/Foliage/Plants/SM_shrubboxwood.SM_shrubboxwood	nohit
+ShrubMugoPine	/Game/Art/Foliage/Plants/SM_shrubmugopine.SM_shrubmugopine	nohit
+ShrubMugoPineFA	/Game/Art/Foliage/Plants/SM_shrubmugopinefa.SM_shrubmugopinefa	nohit
 ShrubRhododendronSU	/Game/Art/Environment/trees/SM_ShrubRhododendronSU.SM_ShrubRhododendronSU
-ShrubSeaBuckthornSU	/Game/Art/Foliage/Plants/SM_shrubseabuckthornsu.SM_shrubseabuckthornsu
-ShrubVineMapleSU	/Game/Art/Foliage/Plants/SM_shrubVineMaplesu.SM_shrubVineMaplesu
-ShrubVineMapleSnow	/Game/Art/Foliage/Plants/SM_shrubvinemaplesnow.SM_shrubvinemaplesnow
+ShrubSeaBuckthornSU	/Game/Art/Foliage/Plants/SM_shrubseabuckthornsu.SM_shrubseabuckthornsu	nohit
+ShrubVineMapleSU	/Game/Art/Foliage/Plants/SM_shrubVineMaplesu.SM_shrubVineMaplesu	nohit
+ShrubVineMapleSnow	/Game/Art/Foliage/Plants/SM_shrubvinemaplesnow.SM_shrubvinemaplesnow	nohit
 Sidewalk01	/Game/Forms/worldobjects/static/Sidewalk01.Sidewalk01
 Sidewalk02	/Game/Forms/worldobjects/static/Sidewalk02.Sidewalk02
 Sidewalk15DegreeLeft	/Game/Forms/worldobjects/static/Sidewalk15DegreeLeft.Sidewalk15DegreeLeft
@@ -7464,7 +7464,7 @@ SidewalkCurve02	/Game/Forms/worldobjects/static/SidewalkCurve02.SidewalkCurve02
 SidewalkCust01	/Game/Forms/worldobjects/static/SidewalkCust01.SidewalkCust01
 SidewalkCust02	/Game/Forms/worldobjects/static/SidewalkCust02.SidewalkCust02
 SidewalkEnder01	/Game/Forms/worldobjects/static/SidewalkEnder01.SidewalkEnder01
-SidewalkGrate01	/Game/Forms/worldobjects/static/SidewalkGrate01.SidewalkGrate01
+SidewalkGrate01	/Game/Forms/worldobjects/static/SidewalkGrate01.SidewalkGrate01	nohit
 SidewalkInn01	/Game/Art/Environment/Architecture/sidewalk/SM_sidewalkinn01.SM_sidewalkinn01
 SidewalkRamp01	/Game/Forms/worldobjects/static/SidewalkRamp01.SidewalkRamp01
 SidewalkRamp02	/Game/Forms/worldobjects/static/SidewalkRamp02.SidewalkRamp02
@@ -7604,7 +7604,7 @@ SkCastleWallInsideEndR	/Game/Forms/worldobjects/static/SkCastleWallInsideEndR.Sk
 SkCastleWallWalkBridge01	/Game/Forms/worldobjects/static/SkCastleWallWalkBridge01.SkCastleWallWalkBridge01
 SkCastleWallWalkwCorner01	/Game/Forms/worldobjects/static/SkCastleWallWalkwCorner01.SkCastleWallWalkwCorner01
 SkCastleWallWalkway01	/Game/Forms/worldobjects/static/SkCastleWallWalkway01.SkCastleWallWalkway01
-SkCastleWallWalkwayEndL	/Game/Forms/worldobjects/static/SkCastleWallWalkwayEndL.SkCastleWallWalkwayEndL
+SkCastleWallWalkwayEndL	/Game/Forms/worldobjects/static/SkCastleWallWalkwayEndL.SkCastleWallWalkwayEndL	nohit
 SkCastleWallWalkwayEndR	/Game/Forms/worldobjects/static/SkCastleWallWalkwayEndR.SkCastleWallWalkwayEndR
 SkCastleWallWalkwayT01	/Game/Forms/worldobjects/static/SkCastleWallWalkwayT01.SkCastleWallWalkwayT01
 SkCastleWallWalkwayhalf	/Game/Forms/worldobjects/static/SkCastleWallWalkwayhalf.SkCastleWallWalkwayhalf
@@ -8383,13 +8383,13 @@ XPXirethardRuinsTRAPHunger02Target	/Game/Forms/worldobjects/activator/XPXirethar
 cellChain01	/Game/Forms/worldobjects/activator/cellChain01.cellChain01
 cellChain01Xenon	/Game/Forms/worldobjects/activator/cellChain01Xenon.cellChain01Xenon
 cellChain02	/Game/Forms/worldobjects/activator/cellChain02.cellChain02
-cobweb01	/Game/Forms/worldobjects/static/cobweb01.cobweb01
-cobweb02	/Game/Forms/worldobjects/static/cobweb02.cobweb02
-cobweb03	/Game/Forms/worldobjects/static/cobweb03.cobweb03
-cobweb04	/Game/Forms/worldobjects/static/cobweb04.cobweb04
-cobweb05	/Game/Forms/worldobjects/static/cobweb05.cobweb05
-cobweb06	/Game/Forms/worldobjects/static/cobweb06.cobweb06
-cobweb07	/Game/Forms/worldobjects/static/cobweb07.cobweb07
+cobweb01	/Game/Forms/worldobjects/static/cobweb01.cobweb01	nohit
+cobweb02	/Game/Forms/worldobjects/static/cobweb02.cobweb02	nohit
+cobweb03	/Game/Forms/worldobjects/static/cobweb03.cobweb03	nohit
+cobweb04	/Game/Forms/worldobjects/static/cobweb04.cobweb04	nohit
+cobweb05	/Game/Forms/worldobjects/static/cobweb05.cobweb05	nohit
+cobweb06	/Game/Forms/worldobjects/static/cobweb06.cobweb06	nohit
+cobweb07	/Game/Forms/worldobjects/static/cobweb07.cobweb07	nohit
 doorfulllower	/Game/Art/Environment/Architecture/bruma/Bruma_Doors/SM_doorfulllower.SM_doorfulllower
 doorfulllower02	/Game/Forms/worldobjects/door/doorfulllower02.doorfulllower02
 fire.bonfire	/Game/Art/FX/Environment/NS_Static_Bonfire_Big_01.NS_Static_Bonfire_Big_01	walk	light=255,150,60,1500
@@ -8404,7 +8404,7 @@ impDunDoor01	/Game/Art/Environment/dungeons/chargen/SM_impdundoor02.SM_impdundoo
 impDunDoor02	/Game/Forms/worldobjects/door/impDunDoor02.impDunDoor02
 kit.anvildoorframe01	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvildoorframe01.SM_anvildoorframe01
 kit.anvilhousecavein01	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousecavein01.SM_anvilhousecavein01
-kit.anvilhousecavein02	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousecavein02.SM_anvilhousecavein02
+kit.anvilhousecavein02	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousecavein02.SM_anvilhousecavein02	nohit
 kit.anvilhousemc01_basement	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc01_basement.SM_anvilhousemc01_basement
 kit.anvilhousemc01_overlapping_01	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc01_overlapping_01.SM_anvilhousemc01_overlapping_01
 kit.anvilhousemc01_overlapping_02	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc01_overlapping_02.SM_anvilhousemc01_overlapping_02
@@ -8436,7 +8436,7 @@ kit.anvilhousemc4_entrance_window	/Game/Art/Environment/Architecture/anvil/anvil
 kit.anvilhousemc4_overlapping_01	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc4_overlapping_01.SM_anvilhousemc4_overlapping_01
 kit.anvilhousemc4_overlapping_02	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc4_overlapping_02.SM_anvilhousemc4_overlapping_02
 kit.anvilhousemc4_overlapping_03	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc4_overlapping_03.SM_anvilhousemc4_overlapping_03
-kit.anvilhousemc4_overlapping_stone	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc4_overlapping_stone.SM_anvilhousemc4_overlapping_stone
+kit.anvilhousemc4_overlapping_stone	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc4_overlapping_stone.SM_anvilhousemc4_overlapping_stone	nohit
 kit.anvilhousemc4_plaster_bricks	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc4_Plaster_bricks.SM_anvilhousemc4_Plaster_bricks
 kit.anvilhousemc_balcony_01	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc_balcony_01.SM_anvilhousemc_balcony_01
 kit.anvilhousemc_balcony_02	/Game/Art/Environment/Architecture/anvil/anvilhousemc/SM_anvilhousemc_balcony_02.SM_anvilhousemc_balcony_02
@@ -8667,7 +8667,7 @@ kit.anvillchouse_wall_a_01	/Game/Art/Environment/Architecture/anvil/anvillchouse
 kit.anvillchouse_wall_b_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_wall_b_01.SM_anvillchouse_wall_b_01
 kit.anvillchouse_wall_c_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_wall_c_01.SM_anvillchouse_wall_c_01
 kit.anvillchouse_wall_d_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_wall_d_01.SM_anvillchouse_wall_d_01
-kit.anvillchouse_wall_e_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_wall_e_01.SM_anvillchouse_wall_e_01
+kit.anvillchouse_wall_e_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_wall_e_01.SM_anvillchouse_wall_e_01	nohit
 kit.anvillchouse_wall_f_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_wall_f_01.SM_anvillchouse_wall_f_01
 kit.anvillchouse_window_a_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_window_a_01.SM_anvillchouse_window_a_01
 kit.anvillchouse_window_b_01	/Game/Art/Environment/Architecture/anvil/anvillchouse_interior/SM_anvillchouse_window_b_01.SM_anvillchouse_window_b_01
@@ -8708,9 +8708,9 @@ kit.brumahousemid04divider01	/Game/Art/Environment/Architecture/bruma/Bruma_Hous
 kit.brumahousemid04divider02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleInt_Kit/SM_brumahousemid04divider02.SM_brumahousemid04divider02
 kit.brumahousemiddle01_base_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Base_A.SM_brumahousemiddle01_Base_A
 kit.brumahousemiddle01_chimney_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Chimney_A.SM_brumahousemiddle01_Chimney_A
-kit.brumahousemiddle01_fill_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Fill_01.SM_brumahousemiddle01_Fill_01
-kit.brumahousemiddle01_fill_02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Fill_02.SM_brumahousemiddle01_Fill_02
-kit.brumahousemiddle01_fill_03	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Fill_03.SM_brumahousemiddle01_Fill_03
+kit.brumahousemiddle01_fill_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Fill_01.SM_brumahousemiddle01_Fill_01	nohit
+kit.brumahousemiddle01_fill_02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Fill_02.SM_brumahousemiddle01_Fill_02	nohit
+kit.brumahousemiddle01_fill_03	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Fill_03.SM_brumahousemiddle01_Fill_03	nohit
 kit.brumahousemiddle01_roof_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Roof_A.SM_brumahousemiddle01_Roof_A
 kit.brumahousemiddle01_roof_b	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_Roof_B.SM_brumahousemiddle01_Roof_B
 kit.brumahousemiddle01_roofwall_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle01_RoofWall_A.SM_brumahousemiddle01_RoofWall_A
@@ -8748,9 +8748,9 @@ kit.brumahousemiddle01int_wall_f_01	/Game/Art/Environment/Architecture/bruma/Bru
 kit.brumahousemiddle01int_window_a_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleInt_Kit/SM_brumahousemiddle01int_Window_A_01.SM_brumahousemiddle01int_Window_A_01
 kit.brumahousemiddle02_base_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Base_A.SM_brumahousemiddle02_Base_A
 kit.brumahousemiddle02_chimney_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Chimney_A.SM_brumahousemiddle02_Chimney_A
-kit.brumahousemiddle02_fill_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Fill_01.SM_brumahousemiddle02_Fill_01
-kit.brumahousemiddle02_fill_02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Fill_02.SM_brumahousemiddle02_Fill_02
-kit.brumahousemiddle02_fill_03	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Fill_03.SM_brumahousemiddle02_Fill_03
+kit.brumahousemiddle02_fill_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Fill_01.SM_brumahousemiddle02_Fill_01	nohit
+kit.brumahousemiddle02_fill_02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Fill_02.SM_brumahousemiddle02_Fill_02	nohit
+kit.brumahousemiddle02_fill_03	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Fill_03.SM_brumahousemiddle02_Fill_03	nohit
 kit.brumahousemiddle02_roof_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Roof_A.SM_brumahousemiddle02_Roof_A
 kit.brumahousemiddle02_roof_b	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Roof_B.SM_brumahousemiddle02_Roof_B
 kit.brumahousemiddle02_wall_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle02_Wall_A.SM_brumahousemiddle02_Wall_A
@@ -8791,8 +8791,8 @@ kit.brumahousemiddle02interior_wall_g_01	/Game/Art/Environment/Architecture/brum
 kit.brumahousemiddle02interior_window_a_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleInt_Kit/SM_brumahousemiddle02interior_Window_A_01.SM_brumahousemiddle02interior_Window_A_01
 kit.brumahousemiddle04_base_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Base_A.SM_brumahousemiddle04_Base_A
 kit.brumahousemiddle04_chimney_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Chimney_A.SM_brumahousemiddle04_Chimney_A
-kit.brumahousemiddle04_fill_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Fill_01.SM_brumahousemiddle04_Fill_01
-kit.brumahousemiddle04_fill_02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Fill_02.SM_brumahousemiddle04_Fill_02
+kit.brumahousemiddle04_fill_01	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Fill_01.SM_brumahousemiddle04_Fill_01	nohit
+kit.brumahousemiddle04_fill_02	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Fill_02.SM_brumahousemiddle04_Fill_02	nohit
 kit.brumahousemiddle04_porch_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Porch_A.SM_brumahousemiddle04_Porch_A
 kit.brumahousemiddle04_roof_a	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Roof_A.SM_brumahousemiddle04_Roof_A
 kit.brumahousemiddle04_roof_b	/Game/Art/Environment/Architecture/bruma/Bruma_House_MiddleExt_Kit/SM_brumahousemiddle04_Roof_B.SM_brumahousemiddle04_Roof_B

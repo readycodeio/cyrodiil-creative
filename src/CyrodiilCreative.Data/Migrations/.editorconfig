@@ -1,0 +1,3 @@
+# Written by dotnet ef: not held to the style rules.
+[*.cs]
+generated_code = true

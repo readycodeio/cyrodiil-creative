@@ -107,8 +107,9 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
     }
 
     // Makes a recorded change again, or with reversed takes it back, as far as the island still allows: a piece someone
-    // else removed or moved since is left out, and so is one that would stand over the island's limit. What was done
-    // comes back as the change made, with nothing in it when the island allowed none of it.
+    // else removed or moved since is left out, and so is one that would stand over the island's limit. A piece is taken
+    // away or moved only where it stands as the change left it: one another builder moved since is theirs to take back.
+    // What was done comes back as the change made, with nothing in it when the island allowed none of it.
     public BuildRefusal TryReplay(Island island, BuildChange recorded, bool reversed, out BuildChange change)
     {
         var wanted = reversed ? recorded.Reverse() : recorded;
@@ -126,7 +127,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
                     break;
 
                 case { Before: { } gone, After: null }:
-                    if (!island.TryFind(gone.Id, out var standing))
+                    if (!island.TryFind(gone.Id, out var standing) || standing != gone)
                         continue;
 
                     island.Remove(gone.Id);

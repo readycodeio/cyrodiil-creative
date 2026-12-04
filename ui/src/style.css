@@ -136,6 +136,8 @@ kbd {
 
 .corner-right {
   right: 1.75rem;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .chip {
@@ -157,6 +159,12 @@ kbd {
 
 .chip.quiet {
   color: var(--ink-quiet);
+}
+
+/* On another's island the chip says so in the gold of the islands' pages. */
+.chip.away {
+  border-color: var(--gold-deep);
+  color: var(--gold);
 }
 
 .meter {
@@ -393,8 +401,29 @@ kbd {
   gap: 0.1875rem;
 }
 
-.hints.idle {
-  font-size: 0.9375rem;
+/* The keys of the whole mode, in a column at the right edge, half way down: clear of the island's meter above and the
+   bar below. */
+.side-hints {
+  position: absolute;
+  top: 50%;
+  right: 1.75rem;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease;
+}
+
+.hints.column {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: none;
+  padding: 0.625rem 0.25rem;
+}
+
+.hints.column .hint-group {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
 }
 
 /* In a panel of the page's own: no plate behind the hints. */
@@ -667,13 +696,32 @@ kbd {
   border-bottom: 1px solid var(--line);
 }
 
-.catalogue-head h1 {
-  margin: 0;
+/* The two tabs stand where the window's title stood, in its letters. */
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.tab {
+  padding: 0.25rem 0 0.375rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
   font-family: var(--serif);
   font-size: 1.5rem;
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.picked {
+  border-bottom-color: var(--gold);
   color: var(--gold);
 }
 
@@ -767,16 +815,49 @@ kbd {
 }
 
 .catalogue-body {
+  position: relative;
   flex: 1;
   display: flex;
   min-height: 0;
 }
 
+/* The HUD's line for the builder, over the catalogue's content while it is open: the HUD is hidden under it. */
+.catalogue-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  margin: 0;
+  transform: translateX(-50%);
+  border-color: var(--gold);
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+/* The account's lists stay in view over the packs, which scroll under them. In the Islands tab, the island's sections. */
 .packs {
+  display: flex;
+  flex-direction: column;
   width: 15rem;
   padding: 0.75rem;
   border-right: 1px solid var(--line);
+}
+
+.pack-list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+}
+
+/* The filters belong to the pieces, so the packs stand still as the island's settings come and go. */
+.pieces {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pieces .grid-scroller {
+  min-height: 0;
 }
 
 .pack {
@@ -784,8 +865,8 @@ kbd {
   justify-content: space-between;
   align-items: baseline;
   width: 100%;
-  margin-bottom: 0.25rem;
-  padding: 0.4375rem 0.75rem;
+  margin-bottom: 0.125rem;
+  padding: 0.375rem 0.75rem;
   border: 1px solid transparent;
   border-radius: 0.25rem;
   background: transparent;
@@ -835,6 +916,7 @@ kbd {
 }
 
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: calc(var(--tile-pitch) - var(--tile-gap));
@@ -872,6 +954,97 @@ kbd {
   font-family: var(--serif);
   font-size: 1.125rem;
   color: var(--ink-quiet);
+}
+
+.nothing p {
+  margin: 0 0 1rem;
+}
+
+.empty-picture {
+  display: block;
+  width: 16rem;
+  max-width: 60%;
+  margin: 0 auto 1.25rem;
+}
+
+.search-all {
+  height: 2.25rem;
+  padding: 0 1rem;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0.25rem;
+  background: rgba(224, 183, 96, 0.1);
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.search-all:hover {
+  border-color: var(--gold);
+}
+
+.full-line {
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(160, 60, 40, 0.2);
+  font-size: 0.875rem;
+  color: #f0c9a0;
+}
+
+/* A tile's star: hollow while the mouse is on the tile, gold for good once the piece is a favourite. */
+.tile .star {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: rgba(16, 12, 8, 0.75);
+  color: var(--ink-quiet);
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s;
+}
+
+.tile:hover .star,
+.tile .star.on {
+  opacity: 1;
+}
+
+.tile .star:hover,
+.tile .star.on {
+  color: var(--gold);
+}
+
+.tile .star.on .star-icon {
+  fill: var(--gold);
+}
+
+.tile .star.pop .star-icon {
+  animation: star-pop 0.28s ease-out;
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Taken out of Favourites while they show: dimmed in place until another pack opens. */
+.tile.unstarred {
+  opacity: 0.45;
+}
+
+.tile.unstarred:hover {
+  opacity: 0.8;
 }
 
 .catalogue-foot {
@@ -920,13 +1093,1408 @@ kbd {
   cursor: pointer;
 }
 
-.packs::-webkit-scrollbar,
-.grid-scroller::-webkit-scrollbar {
+/* Every box of the page that scrolls has the one gold bar, never the system's white one with its arrows. */
+::-webkit-scrollbar {
   width: 0.625rem;
+  height: 0.625rem;
 }
 
-.packs::-webkit-scrollbar-thumb,
-.grid-scroller::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
   border-radius: 0.3125rem;
   background: rgba(224, 183, 96, 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(224, 183, 96, 0.55);
+}
+
+.packs-label.first {
+  margin-top: 0.25rem;
+}
+
+.yours-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.star-icon,
+.list-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pack.yours .star-icon,
+.pack.yours .list-icon,
+.pack.yours .weather-icon,
+.pack.yours .access-icon {
+  color: var(--gold);
+}
+
+.packs-label {
+  margin: 1rem 0.75rem 0.375rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+
+.weather-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* With the island's settings open the world shows through, so the sky shows a change of the weather as it comes. */
+.catalogue.island-view {
+  background: linear-gradient(90deg, var(--panel) 0, var(--panel) 15rem, rgba(22, 17, 12, 0.5) 38rem, rgba(22, 17, 12, 0.12) 100%);
+}
+
+.catalogue.island-view .catalogue-head,
+.catalogue.island-view .catalogue-foot {
+  background: var(--panel);
+}
+
+.catalogue.island-view .catalogue-head {
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.catalogue.island-view .catalogue-foot {
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.catalogue.island-view .search:not(:focus) {
+  border-color: var(--line-quiet);
+}
+
+.island-settings {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.setting {
+  max-width: 82rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.setting h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.setting-note {
+  margin: 0.375rem 0 1.125rem;
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+.weathers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.weathers-divider {
+  width: 1px;
+  margin: 0.375rem 0.375rem;
+  background: var(--line);
+}
+
+.weather-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 8.5rem;
+  height: 5.25rem;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.35) center / cover no-repeat;
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.weather-tile .weather-icon {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+/* A held weather is its picture: the name and a small icon at the foot, over a shade that keeps them readable. */
+.weather-tile.pictured {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 0.375rem;
+  padding: 0 0.5rem 0.4375rem;
+  color: var(--ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.weather-tile.pictured::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(12, 9, 6, 0.85) 100%);
+}
+
+.weather-tile.pictured > * {
+  position: relative;
+}
+
+.weather-tile.pictured .weather-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+}
+
+.weather-tile:hover {
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+.weather-tile.picked {
+  border-color: var(--gold);
+  background-color: rgba(224, 183, 96, 0.28);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.weather-tile.pictured.picked::before {
+  background: linear-gradient(180deg, rgba(224, 183, 96, 0.08) 35%, rgba(40, 28, 10, 0.9) 100%);
+}
+
+/* While the island rises after a load, its meter fills with what stands; a glint along its border as the last piece does. */
+.meter.rising .meter-label > span:first-child {
+  color: var(--gold);
+}
+
+.meter.rising .meter-fill {
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold));
+}
+
+.meter.risen {
+  animation: risen-glint 0.9s ease-out;
+}
+
+@keyframes risen-glint {
+  0% {
+    border-color: var(--gold);
+    box-shadow: var(--shadow), 0 0 0.75rem rgba(224, 183, 96, 0.55);
+  }
+
+  100% {
+    border-color: var(--line);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* A key that waits for now, such as walking while the island rises. */
+.hint.dim {
+  opacity: 0.4;
+}
+
+/* After a backup was brought back the island card says so, in gold, with the glint of an island that has risen. */
+.meter.brought-back {
+  animation: risen-glint 0.9s ease-out;
+}
+
+.meter.brought-back .meter-label > span:first-child {
+  color: var(--gold);
+}
+
+/* ---- The island's backups, a section of the Islands tab ---- */
+
+.backups-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.backups-count {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-quiet);
+}
+
+.backup-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+/* A slot is a plain card with its numeral: dashed while it holds nothing. */
+.backup-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-height: 11rem;
+  padding: 0.625rem 0.875rem 0.875rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.backup-slot.saved {
+  border-style: solid;
+  background: rgba(52, 40, 27, 0.55);
+}
+
+/* A slot just saved stamps once, a short press down. */
+.backup-slot.stamp {
+  animation: backup-stamp 0.32s ease-out;
+}
+
+@keyframes backup-stamp {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.95);
+    border-color: var(--gold);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.backup-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.75rem;
+}
+
+.backup-numeral {
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.backup-clear {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+
+.backup-clear:hover {
+  border-color: rgba(226, 88, 74, 0.6);
+  color: var(--alarm);
+}
+
+.backup-clear svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.backup-note,
+.backup-nothing,
+.backup-question {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.backup-note.quiet,
+.backup-nothing {
+  color: var(--ink-quiet);
+}
+
+.backup-question {
+  font-size: 0.9375rem;
+}
+
+.backup-meta,
+.backup-difference,
+.backup-line {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-quiet);
+}
+
+.backup-difference {
+  color: var(--warn);
+}
+
+.backup-difference.same {
+  color: var(--ink-quiet);
+}
+
+.backup-line {
+  font-size: 0.75rem;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.backup-button {
+  position: relative;
+  height: 2.125rem;
+  padding: 0 0.875rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ink);
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.backup-button:hover {
+  border-color: var(--gold);
+}
+
+.backup-button.main {
+  border-color: var(--gold-deep);
+  background: rgba(224, 183, 96, 0.12);
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  color: var(--gold);
+}
+
+.backup-button.danger {
+  border-color: rgba(226, 88, 74, 0.5);
+  color: var(--alarm);
+}
+
+.backup-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.backup-button:disabled:hover {
+  border-color: var(--line);
+}
+
+/* Bring back is held: a gold fill runs along it for as long as it takes, and goes at once when let go. */
+.backup-button.bring-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(224, 183, 96, 0.28), rgba(224, 183, 96, 0.5));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.backup-button.bring-back.holding {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.backup-button.bring-back.holding::before {
+  transform: scaleX(1);
+  transition: transform var(--hold) linear;
+}
+
+.backup-button.bring-back > span {
+  position: relative;
+}
+
+.backup-note-box {
+  width: 100%;
+}
+
+/* ---- Who may come to the island, a section of the Islands tab ---- */
+
+.access-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.access-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.access-tile .access-icon {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+/* Before a mode that sends people home: the question in the card, the way on in red. */
+.access-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid rgba(226, 88, 74, 0.45);
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.access-question p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+}
+
+.access-question .backup-actions {
+  margin: 0;
+  padding: 0;
+}
+
+.access-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.access-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem 0.875rem 0.875rem;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.access-part h3 {
+  margin: 0 0 0.25rem;
+  font-family: var(--serif);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+
+.access-count {
+  margin-left: 0.375rem;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--gold);
+}
+
+.access-people {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.access-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.625rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.625rem;
+  border-radius: 0.25rem;
+  background: rgba(52, 40, 27, 0.45);
+}
+
+.access-people.barred .access-person {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.access-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.access-name.quiet {
+  font-style: italic;
+  color: var(--ink-quiet);
+}
+
+.access-buttons {
+  display: flex;
+  flex: none;
+  gap: 0.375rem;
+}
+
+.access-line,
+.access-nobody {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+.access-person .access-line {
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.access-barred-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  align-self: flex-start;
+  margin-top: 0.375rem;
+  padding: 0.125rem 0.25rem 0.125rem 0;
+  border: none;
+  background: none;
+  color: var(--ink-quiet);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.access-barred-toggle:hover {
+  color: var(--ink);
+}
+
+.access-barred-toggle svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+}
+
+.access-barred-toggle.open svg {
+  transform: rotate(90deg);
+}
+
+/* The island card's sign that others may come: a seal or an open gate by its name, in gold. */
+.meter-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.meter-access {
+  width: 1rem;
+  height: 1rem;
+  color: var(--gold);
+}
+
+/* ---- Saved groups ---- */
+
+/* The cards of the catalogue's Saved groups: wider than a piece's tile, the picture beside the words. */
+.group-scroller {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.5rem;
+}
+
+.group-card {
+  display: flex;
+  gap: 0.75rem;
+  height: 8.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.group-card:hover {
+  border-color: var(--gold);
+  background: rgba(224, 183, 96, 0.12);
+}
+
+.group-card.asking {
+  border-color: var(--gold-deep);
+  background: rgba(52, 40, 27, 0.55);
+  cursor: default;
+}
+
+.group-card .thumb {
+  flex: 0 0 7.5rem;
+  height: 100%;
+}
+
+.group-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.group-name {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.group-meta {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-quiet);
+}
+
+/* Rename and Delete come with the mouse over the card. */
+.group-tools {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: auto;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.group-card:hover .group-tools {
+  opacity: 1;
+}
+
+.group-question {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: auto;
+}
+
+/* The card that saves what is picked as a group, beside the precise tool's panel. */
+.precise-card {
+  position: absolute;
+  top: 4.5rem;
+  left: 23.25rem;
+  width: 19rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+.precise-card h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--gold);
+}
+
+.precise-card-meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-quiet);
+}
+
+.precise-card .group-actions {
+  margin-top: 0.25rem;
+}
+
+.precise-why {
+  flex-basis: 100%;
+  margin: 0.125rem 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+/* The island card with a group in hand that the island has no room for. */
+.meter-count.over {
+  color: var(--alarm);
+}
+
+/* ---- Visiting ---- */
+
+/* Who came onto the island, under its card for a moment. */
+.came {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.25rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  animation: came-in 0.25s ease-out;
+}
+
+@keyframes came-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+/* An invitation, at the top of the screen for twenty seconds: by whom, and how to reach it. */
+.invitation {
+  position: absolute;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1.5rem 0.75rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  animation: came-in 0.3s ease-out;
+}
+
+.invitation-line {
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  color: var(--gold);
+}
+
+.invitation-how {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+.invitation-then {
+  font-size: 0.8125rem;
+}
+
+/* Back to your island, at the top of the Islands tab whenever one is away from home. */
+.go-home {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.25rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.25rem;
+  background: rgba(224, 183, 96, 0.16);
+  color: var(--gold);
+  font-family: var(--serif);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.go-home:hover {
+  background: rgba(224, 183, 96, 0.28);
+}
+
+.go-home .list-icon {
+  color: var(--gold);
+}
+
+/* The islands to visit: a card each, the island's weather as its banner. */
+.visit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.visit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.625rem;
+}
+
+.visit-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-quiet);
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.visit-card:hover {
+  border-color: var(--line);
+}
+
+.visit-card.invited {
+  border-color: var(--gold-deep);
+}
+
+.visit-banner {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 5.5rem;
+  padding: 0.375rem 0.5rem;
+  background: linear-gradient(180deg, rgba(52, 40, 27, 0.6), rgba(12, 9, 6, 0.8)) center / cover no-repeat;
+  color: var(--ink-quiet);
+}
+
+.visit-banner.pictured::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(12, 9, 6, 0.8) 100%);
+}
+
+.visit-banner > * {
+  position: relative;
+}
+
+.visit-banner .weather-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--ink);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+}
+
+.visit-tag {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.25rem;
+  background: rgba(22, 17, 12, 0.85);
+  color: var(--gold);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.visit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  padding: 0.5rem 0.625rem 0.625rem;
+}
+
+.visit-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+}
+
+.visit-line {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-quiet);
+}
+
+.visit-line.here {
+  color: var(--ink);
+}
+
+.visit-go {
+  align-self: flex-start;
+  margin-top: 0.375rem;
+}
+
+.visit-nothing {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.visit-nothing .empty-picture {
+  width: 14rem;
+}
+
+/* The island one is on, away from home. */
+.here .setting-note.building {
+  color: var(--gold);
+}
+
+.here-people {
+  max-width: 32rem;
+}
+
+.person-role {
+  flex: none;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--ink-quiet);
+}
+
+.person-role.owner,
+.person-role.coBuilder {
+  border-color: var(--gold-deep);
+  color: var(--gold);
+}
+
+/* Co-builders and invitations on the access card. */
+.access-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.backup-button.toggle.on {
+  border-color: var(--gold);
+  background: rgba(224, 183, 96, 0.22);
+  color: var(--gold);
+}
+
+.access-offline {
+  margin-left: 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--ink-quiet);
+}
+
+.invite-list {
+  max-height: 12.5rem;
+  overflow-y: auto;
+}
+
+/* ---- The guides ---- */
+
+/* The "?" that shows a guide's card again, in the catalogue's header and the precise tool's panel. */
+.help {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel-raised);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.help:hover {
+  border-color: var(--gold);
+}
+
+.help.small {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.9375rem;
+}
+
+.precise-head-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* A guide's card over the darkened game, as a film opens: black bands slide in at the top and the bottom, the game
+   darkens, and the card rises, its picture on the left as a sheet of the guild's and the steps beside it. Over every
+   other part of the page. */
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.guide-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, rgba(10, 8, 6, 0.84) 0%, rgba(6, 5, 4, 0.95) 100%);
+  /* What of the page is under the card (the catalogue, the precise tool's panel) is blurred, so none of its words
+     stand behind the steps. The game itself is not the page's to blur. */
+  backdrop-filter: blur(0.375rem);
+  animation: guide-fade 0.5s ease-out both;
+}
+
+.guide-band {
+  position: relative;
+  flex: none;
+  background: #050403;
+}
+
+.guide-band-top {
+  height: 5.5rem;
+  animation: guide-band-top 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Its words and its button line up with the card's picture and steps above them. */
+.guide-band-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  min-height: 6rem;
+  padding: 0 max(2rem, calc(50% - 35rem));
+  animation: guide-band-bottom 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.guide-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5rem;
+  padding: 1.5rem 2rem;
+}
+
+.guide-plate {
+  flex: none;
+  width: 32.5rem;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0.125rem;
+  background: #1d1710;
+  box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.75);
+  transform: rotate(-1deg);
+  animation: guide-plate 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+.guide-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 914;
+}
+
+.guide-text {
+  flex: 0 1 34rem;
+  min-width: 0;
+}
+
+.guide-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  animation: guide-rise 0.5s ease-out 0.25s both;
+}
+
+.guide-eyebrow::before {
+  content: "";
+  width: 2.5rem;
+  height: 1px;
+  background: var(--gold-deep);
+}
+
+.guide-title {
+  margin: 0.5rem 0 1.75rem;
+  font-family: var(--serif);
+  font-size: 2.875rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 0 0 2rem rgba(224, 183, 96, 0.25), 0 2px 2px rgba(0, 0, 0, 0.8);
+  animation: guide-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.guide-steps {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The steps come one after another. */
+.guide-step {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.875rem;
+  animation: guide-rise 0.5s ease-out both;
+  animation-delay: calc(0.45s + var(--order) * 0.12s);
+}
+
+.guide-number {
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  color: var(--gold);
+  text-align: right;
+}
+
+.guide-line {
+  font-size: 1.1875rem;
+  line-height: 2.125rem;
+  color: var(--ink);
+}
+
+.guide-line kbd,
+.guide-line .mouse,
+.guide-line .key-plus {
+  margin: 0 0.125rem;
+  vertical-align: middle;
+}
+
+.guide-footer {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-style: italic;
+  color: var(--ink-quiet);
+}
+
+.guide-begin {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3rem;
+  padding: 0 1.5rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.25rem;
+  background: rgba(224, 183, 96, 0.14);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.guide-begin:hover {
+  background: rgba(224, 183, 96, 0.24);
+}
+
+/* Closed, the bands lift and the game shows again, with nothing of the card in the way of the mouse meanwhile. */
+.guide-leave-active {
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.guide-leave-active .guide-band {
+  animation: none;
+  transition: transform 0.35s ease-in;
+}
+
+.guide-leave-to {
+  opacity: 0;
+}
+
+.guide-leave-to .guide-band-top {
+  transform: translateY(-100%);
+}
+
+.guide-leave-to .guide-band-bottom {
+  transform: translateY(100%);
+}
+
+@keyframes guide-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes guide-band-top {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes guide-band-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes guide-plate {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) rotate(-1deg);
+  }
+}
+
+@keyframes guide-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/* A new builder's first steps, under the island card and as wide as it: each ticks gold as it is done, and once all
+   are the list glows and goes. */
+.checklist {
+  width: 15rem;
+  padding: 0.5rem 0.75rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  animation: came-in 0.3s ease-out;
+}
+
+.checklist-title {
+  margin: 0 0 0.375rem;
+  font-family: var(--serif);
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+
+.checklist-steps {
+  display: grid;
+  gap: 0.3125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.checklist-mark {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: var(--ink-quiet);
+  stroke-width: 1.25;
+}
+
+.checklist-text {
+  flex: 1;
+}
+
+.checklist-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+}
+
+.checklist-keys kbd {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+}
+
+.checklist-keys .mouse {
+  width: 0.9375rem;
+  height: 1.3125rem;
+}
+
+.checklist-step.done {
+  color: var(--gold);
+}
+
+.checklist-step.done .checklist-mark rect {
+  fill: rgba(224, 183, 96, 0.18);
+  stroke: var(--gold);
+}
+
+.checklist-step.done .checklist-mark path {
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 12;
+  animation: checklist-tick 0.35s ease-out both;
+}
+
+.checklist.finished {
+  border-color: var(--gold);
+  animation: checklist-glow 1.6s ease-in-out forwards;
+}
+
+@keyframes checklist-tick {
+  from {
+    stroke-dashoffset: 12;
+  }
+}
+
+@keyframes checklist-glow {
+  30% {
+    box-shadow: var(--shadow), 0 0 1.25rem rgba(224, 183, 96, 0.6);
+  }
+
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+    box-shadow: var(--shadow), 0 0 0.5rem rgba(224, 183, 96, 0.2);
+  }
 }

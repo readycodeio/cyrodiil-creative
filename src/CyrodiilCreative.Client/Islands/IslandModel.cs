@@ -33,8 +33,10 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // The island as the server is sending it, between its beginning and its end.
     private List<DraftPiece>? _arriving;
 
-    // Pieces the game's own line through the screen cannot hit: a fire, which has no mesh, and a piece that is walked
-    // through, which the game stands without collision. They are found by their boxes.
+    // Pieces the game's own line through the screen cannot hit: a fire, which has no mesh, a piece that is walked
+    // through, which the game stands without collision, and one whose mesh has no simple collision in the game itself
+    // (the catalogue says which). They are found by their boxes. No other piece is: the line through an arch would find
+    // the arch's box.
     private readonly HashSet<long> _unseen = [];
 
     private LocalPropHandle? _slab;
@@ -45,12 +47,43 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
     public int MostPieces { get; private set; }
 
+    // The player may build on it now: its owner, or a co-builder while the owner is on it.
     public bool MayBuild { get; private set; }
+
+    // What the player is on the island, and its owner's nickname (empty while the server has not said it), as the server
+    // says them with the island and whenever they change.
+    public IslandRole Role { get; private set; }
+
+    public string OwnerName { get; private set; } = "";
+
+    // The weather the island is held in, by the server's key: empty for the game's own.
+    public string Weather { get; private set; } = "";
 
     // The server has sent the island whole since the game last asked.
     public bool IsComplete { get; private set; }
 
+    // How long, once the pawn has settled, the platform may raise no piece before the island counts as risen anyway: a
+    // piece whose asset names no mesh never stands.
+    public const float RisingStallSeconds = 3f;
+
+    // The island's pieces that stand in this game: the platform raises them a few a frame after a load, nearest first.
+    public int Standing { get; private set; }
+
+    // Until the island has arrived and every piece of it stands (or none has risen for RisingStallSeconds): building and
+    // walking wait, as a click could reach through a piece not yet standing.
+    public bool IsRising { get; private set; } = true;
+
+    // When a piece last rose, from the first count on: null until then.
+    private float? _risenAt;
+
+    // The pieces seen standing since the island began to rise, so each count asks the platform only about the others.
+    private readonly HashSet<long> _risen = [];
+
     public int Count => _pieces.Count;
+
+    // How many placings of the builder's own this game has made since it started, whatever became of them after: the
+    // page's checklist ticks "Place a piece" on it.
+    public int Placings { get; private set; }
 
     public event Action? Changed;
 
@@ -71,7 +104,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     }
 
     // The piece a line of the screen is on, within the reach: the mesh the game's line hit first, or a piece that line
-    // cannot hit (a fire, a piece walked through) which it comes to before that.
+    // cannot hit (a fire, a piece walked through, a shrub) which it comes to before that.
     public bool TryFindAimed(ScreenTrace trace, float reach, [NotNullWhen(true)] out LocalPiece? piece)
     {
         var within = trace.Hit == ScreenHit.Nothing ? reach : Vector3.Distance(trace.Origin, trace.Location);
@@ -125,9 +158,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
             Stand(piece);
     }
 
-    // The server begins to send an island. Another island, or the same one somewhere else in the world, and nothing of
-    // what stood stays.
-    public void Begin(long island, IslandFrame frame, int mostPieces, bool mayBuild)
+    // The server begins to send an island, and says what the player is on it. Another island, or the same one somewhere
+    // else in the world, and nothing of what stood stays.
+    public void Begin(long island, IslandFrame frame, int mostPieces, IslandRole role, bool mayBuild)
     {
         if (island != IslandId || frame != Frame)
             Clear();
@@ -135,6 +168,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         IslandId = island;
         Frame = frame;
         MostPieces = mostPieces;
+        Role = role;
         MayBuild = mayBuild;
         IsComplete = false;
         _arriving = [];
@@ -162,9 +196,81 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         Apply(_draft.Reset(arriving));
     }
 
+    // The weather the server says this island is held in.
+    public void SetWeather(long island, string weather)
+    {
+        if (island == IslandId)
+            Weather = weather;
+    }
+
+    // What the server says the player is on this island, and whether they may build there now. False for another island.
+    public bool SetRole(long island, string owner, IslandRole role, bool mayBuild)
+    {
+        if (island != IslandId || Frame is null)
+            return false;
+
+        (OwnerName, Role, MayBuild) = (owner, role, mayBuild);
+        return true;
+    }
+
     // The game asks the server for the island anew (a new pawn): what it holds is not the whole island until the
-    // server has sent it again.
-    public void Expect() => IsComplete = false;
+    // server has sent it again, and its solid pieces stand again.
+    public void Expect()
+    {
+        IsComplete = false;
+        RiseAnew();
+    }
+
+    // Much of the island changed at once (a backup brought back): it rises until what was stood for it stands, and
+    // building and walking wait meanwhile, as after a load.
+    public void RiseAgain() => RiseAnew();
+
+    // Counts the pieces that stand and says whether the island still rises, a few times a second while it does.
+    // pawnSettled: the pawn has been the same for longer than the platform holds solid pieces after a load, so a piece
+    // that stood before the load says it does not stand until it stands again, and the count can be trusted. Before
+    // that, and until the island has arrived, it rises.
+    public void CheckRising(float now, bool pawnSettled)
+    {
+        if (!IsRising)
+            return;
+
+        if (Frame is null || !IsComplete || !pawnSettled)
+        {
+            RiseAnew();
+            return;
+        }
+
+        // A piece stood since the count began is waited for too; one in hand (moved by the builder) has no mesh of its
+        // own and waits for nothing
+        _risenAt ??= now;
+        var waiting = 0;
+        foreach (var piece in _pieces.Values)
+        {
+            if (piece.Handle is not { } handle || _risen.Contains(piece.Id))
+                continue;
+
+            if (props.TryLocate(handle, out _, out _))
+            {
+                _risen.Add(piece.Id);
+                _risenAt = now;
+            }
+            else
+                waiting++;
+        }
+
+        Standing = _pieces.Count - waiting;
+        IsRising = waiting > 0 && now - _risenAt.Value < RisingStallSeconds;
+        if (!IsRising)
+            _risen.Clear();
+    }
+
+    private void RiseAnew()
+    {
+        IsRising = true;
+        Standing = 0;
+        _risenAt = null;
+        _risen.Clear();
+    }
 
     // Everything of the island this game shows comes down.
     public void Clear()
@@ -174,7 +280,11 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         IslandId = 0;
         MostPieces = 0;
         MayBuild = false;
+        Role = IslandRole.Owner;
+        OwnerName = "";
+        Weather = "";
         IsComplete = false;
+        RiseAnew();
         if (_slab is { } slab)
             props.Remove(slab);
 
@@ -201,6 +311,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
             return [];
 
         Apply(_draft.Place(keys, spots, out var ids));
+        if (ids.Length > 0)
+            Placings++;
+
         return ids;
     }
 
@@ -326,7 +439,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
         var piece = new LocalPiece(shown.Id, shown.Key, shown.Spot, null);
         _pieces[shown.Id] = piece;
-        if (catalogue.TryFind(shown.Key, out var entry) && (entry.IsFlame || !shown.Spot.Collides))
+        if (catalogue.TryFind(shown.Key, out var entry) && (entry.IsFlame || !entry.Hittable || !shown.Spot.Collides))
             _unseen.Add(shown.Id);
         else
             _unseen.Remove(shown.Id);

@@ -1,23 +1,31 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { LONGEST_NAME, MOST_PIECES, defaultName, whyNotSave } from "./groups.js";
 import KeyHints from "./KeyHints.vue";
-import { findPiece } from "./pieces.js";
+import { findPiece, formatSize } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
 // The precise tool: the page has the mouse and the keys, and says to the game what the builder does with them. A click
 // on the world picks a piece, a drag over it draws a box that picks every piece inside, and a drag on the gizmo moves or
-// turns what is picked. The gizmo is drawn here, over everything, at the points of the screen the game gives.
+// turns what is picked. The gizmo is drawn here, over everything, at the points of the screen the game gives. What is
+// picked is saved as a group from a card beside the panel (Save as group, Ctrl+G), under a name. A "?" in the panel's
+// header shows the tool's guide again.
 const props = defineProps({
-  // {on, looking, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
-  //  shape: {c, x, y, z, ring} in shares of the screen, or absent}
+  // The key hints, which F1 hides and shows again.
+  hintsShown: { type: Boolean, default: true },
+  // {on, looking, most, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
+  //  shape: {c, x, y, z, ring} in shares of the screen, or absent, size: [x, y, z] of what is picked in cm}: most, how
+  //  many pieces may be picked at once, fewer for a co-builder, who has no Pick all
   state: { type: Object, required: true },
   // The island's pieces: [[id, key], ...].
   pieces: { type: Array, required: true },
   catalogue: { type: Object, required: true },
+  // The account's saved groups (groups.js): a new one's name, and whether there is room for it.
+  groups: { type: Object, default: () => ({ ready: false, groups: [] }) },
 });
 
-// An action for the game, by name, and its numbers.
-const emit = defineEmits(["do"]);
+// An action for the game, by name, and its numbers; a name to save what is picked under, as a group; and the "?" clicked.
+const emit = defineEmits(["do", "save-group", "guide"]);
 
 // The parts of the gizmo, by the number the game knows each by.
 const HANDLES = { x: 0, y: 1, z: 2, ring: 3 };
@@ -44,6 +52,42 @@ let pendingMove = null;
 const picked = computed(() => new Set(props.state.picked ?? []));
 
 const pickedCount = computed(() => props.state.picked?.length ?? 0);
+
+// A co-builder picks fewer pieces than a message carries, so Pick all is not theirs.
+const mayPickAll = computed(() => !(props.state.most < MOST_PIECES));
+
+// Why what is picked cannot be saved as a group, "" when it can, and the card that saves it while it is open.
+const whyNot = computed(() => whyNotSave(pickedCount.value, props.groups));
+const saving = ref(false);
+const groupName = ref("");
+const nameBox = ref(null);
+const groupMeta = computed(() => TEXTS.precise.groupMeta(pickedCount.value, props.state.size ? formatSize(props.state.size) : ""));
+
+function openSave() {
+  if (whyNot.value) return;
+  saving.value = true;
+  groupName.value = defaultName(props.groups.groups);
+  nextTick(() => {
+    nameBox.value?.focus();
+    nameBox.value?.select();
+  });
+}
+
+function closeSave() {
+  saving.value = false;
+}
+
+// What is picked can no longer be saved (let go, or more picked than a group holds): the card goes.
+watch(whyNot, (why) => {
+  if (why) closeSave();
+});
+
+function saveGroup() {
+  const name = groupName.value.trim().slice(0, LONGEST_NAME);
+  if (!name || whyNot.value) return;
+  emit("save-group", name);
+  closeSave();
+}
 
 const nameOf = (key) => findPiece(props.catalogue, key).name;
 
@@ -173,15 +217,14 @@ const KEYS = {
   r: () => emit("do", "set", ["along", props.state.along ? "0" : "1"]),
   " ": () => act("floor"),
   k: () => act("collide"),
-  z: () => act("undo"),
-  y: () => act("redo"),
   delete: () => act("delete"),
   backspace: () => act("delete"),
 };
 
 const CTRL_KEYS = {
   d: () => act("duplicate"),
-  a: () => act("all"),
+  g: openSave,
+  a: () => mayPickAll.value && act("all"),
   z: () => act("undo"),
   y: () => act("redo"),
 };
@@ -216,8 +259,9 @@ function onKeyDown(event) {
     else act("leave");
     return;
   }
-  if (typing) return;
-  const run = event.ctrlKey ? CTRL_KEYS[key] : KEYS[key];
+  if (typing || event.altKey || event.metaKey) return;
+  // Ctrl and nothing else: Ctrl+Shift+Z is redo elsewhere, and is not undo here
+  const run = event.ctrlKey ? !event.shiftKey && CTRL_KEYS[key] : KEYS[key];
   if (!run) return;
   event.preventDefault();
   if (event.repeat && (event.ctrlKey || SWITCHES.has(key))) return;
@@ -249,7 +293,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="state.looking" class="precise looking" data-test="precise-looking">
-    <KeyHints class="precise-hints" :groups="TEXTS.precise.lookHints" />
+    <KeyHints v-if="hintsShown" class="precise-hints" :groups="TEXTS.precise.lookHints" />
   </div>
 
   <div v-else class="precise" data-test="precise" @contextmenu.prevent>
@@ -294,7 +338,10 @@ onBeforeUnmount(() => {
     <aside class="precise-panel" data-test="precise-panel">
       <header class="precise-head">
         <h2>{{ TEXTS.precise.title }}</h2>
-        <button type="button" class="chip-button" @click="act('leave')">{{ TEXTS.precise.leave }}</button>
+        <div class="precise-head-buttons">
+          <button type="button" class="help small" :title="TEXTS.guides.again" :aria-label="TEXTS.guides.again" data-test="precise-guide" @click="emit('guide')">?</button>
+          <button type="button" class="chip-button" @click="act('leave')">{{ TEXTS.precise.leave }}</button>
+        </div>
       </header>
 
       <p class="precise-picked" data-test="precise-picked">
@@ -350,6 +397,18 @@ onBeforeUnmount(() => {
         <button type="button" class="chip-button" @click="act('lean', 1)">{{ TEXTS.precise.lean }}</button>
         <button type="button" class="chip-button" @click="act('straighten')">{{ TEXTS.precise.straighten }}</button>
         <button type="button" class="chip-button danger" data-test="precise-delete" @click="act('delete')">{{ TEXTS.precise.remove }}</button>
+        <button
+          type="button"
+          class="chip-button"
+          :class="{ picked: saving }"
+          :disabled="Boolean(whyNot)"
+          :title="whyNot || TEXTS.precise.saveGroupKey"
+          data-test="precise-save-group"
+          @click="saving ? closeSave() : openSave()"
+        >
+          {{ TEXTS.precise.saveGroup }}
+        </button>
+        <p v-if="whyNot && pickedCount > 0" class="precise-why" data-test="precise-save-why">{{ whyNot }}</p>
       </div>
 
       <div class="precise-list">
@@ -368,10 +427,32 @@ onBeforeUnmount(() => {
           </button>
           <p v-if="rows.length > shownRows.length" class="precise-more">{{ TEXTS.precise.more(rows.length - shownRows.length) }}</p>
         </div>
-        <button type="button" class="chip-button" @click="act('all')">{{ TEXTS.precise.pickAll }}</button>
+        <button v-if="mayPickAll" type="button" class="chip-button" data-test="precise-all" @click="act('all')">{{ TEXTS.precise.pickAll }}</button>
       </div>
     </aside>
 
-    <KeyHints class="precise-hints" :groups="pickedCount > 0 ? TEXTS.precise.pickedHints : TEXTS.precise.hints" data-test="precise-hints" />
+    <section v-if="saving && !whyNot" class="precise-card" data-test="save-group">
+      <h3>{{ TEXTS.precise.saveGroup }}</h3>
+      <input
+        ref="nameBox"
+        v-model="groupName"
+        class="search small"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        :maxlength="LONGEST_NAME"
+        :aria-label="TEXTS.precise.groupName"
+        data-test="group-name"
+        @keydown.enter.prevent="saveGroup"
+        @keydown.esc.stop.prevent="closeSave"
+      >
+      <p class="precise-card-meta" data-test="group-meta">{{ groupMeta }}</p>
+      <div class="group-actions">
+        <button type="button" class="backup-button main" :disabled="!groupName.trim()" data-test="group-save" @click="saveGroup">{{ TEXTS.precise.save }}</button>
+        <button type="button" class="backup-button" data-test="group-cancel" @click="closeSave">{{ TEXTS.precise.cancel }}</button>
+      </div>
+    </section>
+
+    <KeyHints v-if="hintsShown" class="precise-hints" :groups="pickedCount > 0 ? TEXTS.precise.pickedHints : TEXTS.precise.hints" data-test="precise-hints" />
   </div>
 </template>

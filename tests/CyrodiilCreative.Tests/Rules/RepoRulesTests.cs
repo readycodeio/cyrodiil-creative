@@ -12,7 +12,7 @@ public sealed class RepoRulesTests
     private static readonly string[] TextExtensions =
         [".cs", ".csproj", ".props", ".slnx", ".json", ".md", ".js", ".mjs", ".vue", ".css", ".html", ".ps1", ".tsv", ".config", ".editorconfig", ".gitignore", ".gitattributes"];
 
-    private static string FindRoot()
+    internal static string FindRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
         {

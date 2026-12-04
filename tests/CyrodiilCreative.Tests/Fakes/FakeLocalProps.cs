@@ -16,6 +16,11 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public Dictionary<LocalPropHandle, PropLight> Lights { get; } = [];
 
+    // The outlines drawn, and where each was last moved to.
+    public Dictionary<LocalPropHandle, (BoxOutline Box, Vector3? MovedTo)> Boxes { get; } = [];
+
+    public int Moves { get; private set; }
+
     public int Placements { get; private set; }
 
     // What the game would measure of an asset, at its own size: none for an asset a test gave no box.
@@ -25,6 +30,13 @@ internal sealed class FakeLocalProps : ILocalProps
 
     // Whether a solid mesh has its actor yet: the game stands none for some seconds after a load.
     public bool SolidsStand { get; set; } = true;
+
+    // Props the platform has not raised yet, whatever they are.
+    public HashSet<LocalPropHandle> NotRisen { get; } = [];
+
+    // What the line through the screen finds, wherever it is drawn: for a test that gave one. Asked with none, the
+    // fake throws, as it did before any test gave one.
+    public ScreenTrace? Screen { get; set; }
 
     public IEnumerable<Prop> StandingAs(string asset) => Standing.Values.Where(prop => prop.Asset == asset);
 
@@ -39,6 +51,13 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public void Move(LocalPropHandle prop, Vector3 position, Vector3 rotation)
     {
+        Moves++;
+        if (Boxes.TryGetValue(prop, out var box))
+        {
+            Boxes[prop] = box with { MovedTo = position };
+            return;
+        }
+
         if (Lights.TryGetValue(prop, out var light))
         {
             Lights[prop] = light with { Position = position };
@@ -53,7 +72,7 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public void Remove(LocalPropHandle prop)
     {
-        if (Lights.Remove(prop))
+        if (Lights.Remove(prop) || Boxes.Remove(prop))
             return;
 
         if (!Standing.Remove(prop))
@@ -69,7 +88,7 @@ internal sealed class FakeLocalProps : ILocalProps
 
         position = standing.Position;
         rotation = standing.Rotation;
-        return !Collides[prop] || SolidsStand;
+        return !NotRisen.Contains(prop) && (!Collides[prop] || SolidsStand);
     }
 
     public void Highlight(LocalPropHandle prop, bool highlighted)
@@ -78,7 +97,12 @@ internal sealed class FakeLocalProps : ILocalProps
             throw new ArgumentException("Not placed here, or removed already.", nameof(prop));
     }
 
-    public LocalPropHandle PlaceBox(BoxOutline box) => throw new NotSupportedException();
+    public LocalPropHandle PlaceBox(BoxOutline box)
+    {
+        var handle = new LocalPropHandle(++_lastHandle);
+        Boxes[handle] = (box, null);
+        return handle;
+    }
 
     public LocalPropHandle PlaceFill(BoxFill fill) => throw new NotSupportedException();
 
@@ -111,7 +135,11 @@ internal sealed class FakeLocalProps : ILocalProps
         return true;
     }
 
-    public bool TryTraceScreen(float screenX, float screenY, float maxDistance, out ScreenTrace trace) => throw new NotSupportedException();
+    public bool TryTraceScreen(float screenX, float screenY, float maxDistance, out ScreenTrace trace)
+    {
+        trace = Screen ?? throw new NotSupportedException();
+        return true;
+    }
 
     public void DrawPicture(string asset, float scale, int size, Action<byte[]?> drawn) => throw new NotSupportedException();
 

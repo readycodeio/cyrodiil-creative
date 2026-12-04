@@ -32,13 +32,22 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     private readonly List<BuildChange> _saved = [];
 
+    private readonly List<string> _savedWeathers = [];
+
+    // The pieces each placing used, by the builder who placed them.
+    private readonly List<(PlayerId Builder, string[] Keys)> _used = [];
+
+    // Ann as the server's host keeps her while she is connected: IslandGate marks her on her way to another island.
+    private readonly Visitor _ann = new(Ann, Owner);
+
     public IslandBuildsTests()
     {
         _store = new IslandStore(Path.Combine(_folder.Path, "islands.sqlite"), new ListLogger());
         _sessions = new IslandSessions(_store);
         var catalogue = new PieceCatalogue([new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01")]);
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
-        _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), this);
+        _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
+            id => id == Ann && _ann.ChangedIsland);
         _sessions.Enter(Ann, Owner);
     }
 
@@ -56,6 +65,10 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add((to, nameof(IBuildAnswers.Removed), tag, ids));
 
+    void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add((default, session.Island.Weather, IslandBuilds.NoTag, []));
+
+    void IBuildAnswers.Used(PlayerId builder, string[] keys) => _used.Add((builder, keys));
+
     private static float[] At(params float[] xs) => PieceWire.Write([.. xs.Select(x => new PieceSpot(new Vector3(x, 0f, 0f), Vector3.Zero, 1f))]);
 
     private long PlaceOne(float x = 0f)
@@ -69,7 +82,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     [Fact]
     public void A_change_is_written_and_told_to_everyone_on_the_island_with_the_tag_for_the_builder_alone()
     {
-        _sessions.Enter(Bob, Owner);
+        _sessions.Enter(Bob, Guid.NewGuid(), Owner);
 
         _builds.Place(Ann, Owner, tag: 7, [Wall], At(100f));
 
@@ -81,7 +94,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     [Fact]
     public void A_refused_change_is_told_to_the_builder_alone_and_nothing_is_written()
     {
-        _sessions.Enter(Bob, Owner);
+        _sessions.Enter(Bob, Guid.NewGuid(), Owner);
 
         _builds.Move(Ann, Owner, tag: 3, [99], At(0f));
 
@@ -92,7 +105,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     [Fact]
     public void A_visitor_who_does_not_own_the_island_builds_nothing()
     {
-        _sessions.Enter(Bob, Owner);
+        _sessions.Enter(Bob, Guid.NewGuid(), Owner);
 
         _builds.Place(Bob, Guid.NewGuid(), tag: 2, [Wall], At(0f));
         _builds.Undo(Bob, Guid.NewGuid());
@@ -130,6 +143,18 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal([id], _answers.Single().Ids);
     }
 
+    // Only a placing of the builder's own uses a piece: what an undo or a redo stands again does not, nor a placing refused.
+    [Fact]
+    public void A_placing_uses_its_pieces_and_an_undo_or_a_redo_does_not()
+    {
+        PlaceOne();
+        _builds.Undo(Ann, Owner);
+        _builds.Redo(Ann, Owner);
+        _builds.Place(Ann, Owner, 5, [Wall], At(99_999f));
+
+        Assert.Equal([(Ann, [Wall])], _used.Select(use => (use.Builder, use.Keys)));
+    }
+
     [Fact]
     public void An_undo_passes_over_a_change_of_which_nothing_is_left_and_says_so_when_there_is_none()
     {
@@ -150,10 +175,40 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal(nameof(BuildRefusal.NothingToUndo), _answers.Single().What);
     }
 
+    // Ann is on her way to another island: the server has her on it already, and her game shows the one she leaves, in
+    // the same place, until its load. Nothing she asks meanwhile is made, a stamp of a saved group (a placing) included,
+    // on either island.
+    [Fact]
+    public void Nothing_is_built_undone_or_redone_while_the_builder_is_on_the_way_to_another_island()
+    {
+        var id = PlaceOne();
+        _builds.Undo(Ann, Owner);
+        _answers.Clear();
+        _saved.Clear();
+        _ann.ChangedIsland = true;
+
+        _builds.Place(Ann, Owner, tag: 2, [Wall, Wall], At(100f, 200f));
+        _builds.Move(Ann, Owner, tag: 3, [id], At(300f));
+        _builds.Remove(Ann, Owner, tag: 4, [id]);
+        _builds.Undo(Ann, Owner);
+        _builds.Redo(Ann, Owner);
+
+        Assert.Equal([2, 3, 4, IslandBuilds.NoTag, IslandBuilds.NoTag], _answers.Select(answer => answer.Tag));
+        Assert.All(_answers, answer => Assert.Equal((Ann, nameof(BuildRefusal.OnTheWay)), (answer.To, answer.What)));
+        Assert.Empty(_saved);
+        Assert.Empty(Session.Island.Pieces);
+
+        // Her game asked for the island it loaded: she builds again
+        _ann.ChangedIsland = false;
+        _answers.Clear();
+        _builds.Redo(Ann, Owner);
+        Assert.Equal([nameof(IBuildAnswers.Placed)], _answers.Select(answer => answer.What));
+    }
+
     [Fact]
     public void A_redo_makes_again_only_what_the_undo_took_back()
     {
-        _sessions.Enter(Bob, Owner);
+        _sessions.Enter(Bob, Guid.NewGuid(), Owner);
         _builds.Place(Ann, Owner, tag: 1, [Wall, Wall], At(0f, 100f));
         var ids = _answers.First(answer => answer.To == Ann).Ids;
 
@@ -167,5 +222,162 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.All(_answers, answer => Assert.Equal([ids[0]], answer.Ids));
         Assert.True(_sessions.TryFind(Ann, out var session));
         Assert.False(session.Island.TryFind(ids[1], out _));
+    }
+
+    // -- the weather --------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_owner_holds_the_island_in_a_weather_and_gives_it_back_to_the_game()
+    {
+        _builds.SetWeather(Ann, Owner, "clear");
+        _builds.SetWeather(Ann, Owner, IslandWeathers.TheGames);
+
+        Assert.Equal(["clear", IslandWeathers.TheGames], _savedWeathers);
+        Assert.Equal(["clear", IslandWeathers.TheGames], _answers.Select(answer => answer.What));
+        Assert.True(_sessions.TryFind(Ann, out var session));
+        Assert.Equal(IslandWeathers.TheGames, session.Island.Weather);
+    }
+
+    [Fact]
+    public void The_weather_the_island_is_in_already_changes_nothing()
+    {
+        _builds.SetWeather(Ann, Owner, "fog");
+        _builds.SetWeather(Ann, Owner, "fog");
+
+        Assert.Single(_savedWeathers);
+        Assert.Single(_answers);
+    }
+
+    [Theory]
+    [InlineData("sunny")]
+    [InlineData("Clear")]
+    [InlineData(null)]
+    public void A_weather_the_server_does_not_know_is_refused(string? weather)
+    {
+        _builds.SetWeather(Ann, Owner, weather);
+
+        Assert.Equal((Ann, nameof(BuildRefusal.Malformed)), (_answers.Single().To, _answers.Single().What));
+        Assert.Empty(_savedWeathers);
+    }
+
+    [Fact]
+    public void Nobody_but_the_owner_changes_the_weather()
+    {
+        _builds.SetWeather(Ann, Guid.NewGuid(), "clear");
+
+        Assert.Equal(nameof(BuildRefusal.NotYours), _answers.Single().What);
+        Assert.Empty(_savedWeathers);
+    }
+
+    private IslandSession Session => _sessions.TryFind(Ann, out var session) ? session : throw new InvalidOperationException("Ann is on no island.");
+
+    // Bob on Ann's island as one she lets build there.
+    private Guid LetBobBuild()
+    {
+        var bobs = Guid.NewGuid();
+        Session.Island.CoBuilders[bobs] = new IslandCoBuilder(bobs, "Martin", DateTimeOffset.UnixEpoch);
+        _sessions.Enter(Bob, bobs, Owner);
+        return bobs;
+    }
+
+    private long[] IdsTold(PlayerId to, int tag) => _answers.Single(answer => answer.To == to && answer.Tag == tag && answer.What == nameof(IBuildAnswers.Placed)).Ids;
+
+    // The plan's "Done when": owner and co-builder build at once; each one's Ctrl+Z takes back only their own.
+    [Fact]
+    public void Owner_and_co_builder_build_at_once_and_each_ones_undo_takes_back_only_their_own()
+    {
+        var bobs = LetBobBuild();
+        _builds.Place(Ann, Owner, tag: 1, [Wall], At(0f));
+        _builds.Place(Bob, bobs, tag: 2, [Wall], At(200f));
+        var bobsPiece = IdsTold(Bob, 2).Single();
+        Assert.Equal(2, Session.Island.Count);
+
+        _builds.Undo(Ann, Owner);
+        Assert.Equal([bobsPiece], Session.Island.Pieces.Select(piece => piece.Id));
+
+        _builds.Undo(Bob, bobs);
+        Assert.Empty(Session.Island.Pieces);
+
+        _answers.Clear();
+        _builds.Undo(Ann, Owner);
+        Assert.Equal([nameof(BuildRefusal.NothingToUndo)], _answers.Select(answer => answer.What));
+    }
+
+    [Fact]
+    public void A_co_builder_builds_nothing_while_the_owner_is_away_and_never_sets_the_weather()
+    {
+        var bobs = LetBobBuild();
+        _builds.SetWeather(Bob, bobs, "fog");
+
+        _sessions.Leave(Ann);
+        _builds.Place(Bob, bobs, tag: 3, [Wall], At(0f));
+
+        Assert.Equal([nameof(BuildRefusal.NotYours), nameof(BuildRefusal.NotYours)], _answers.Select(answer => answer.What));
+        Assert.Empty(_saved);
+        Assert.Empty(_savedWeathers);
+    }
+
+    // The owner's undo does not take a co-builder's change back: a co-builder moves or removes few pieces at once. A
+    // placing is not held to it, so their saved group stands whole.
+    [Fact]
+    public void A_co_builder_moves_or_removes_at_most_twenty_pieces_at_once_and_the_owner_more()
+    {
+        var bobs = LetBobBuild();
+        long[] many = [.. Enumerable.Range(1, VisitWire.MostPickedByCoBuilder + 1).Select(each => (long)each)];
+
+        _builds.Remove(Bob, bobs, tag: 4, many);
+        _builds.Move(Bob, bobs, tag: 5, many, At([.. many.Select(each => (float)each)]));
+        _builds.Remove(Ann, Owner, tag: 6, many);
+
+        Assert.Equal([(Bob, nameof(BuildRefusal.TooMany), 4), (Bob, nameof(BuildRefusal.TooMany), 5), (Ann, nameof(BuildRefusal.NoSuchPiece), 6)],
+            _answers.Select(answer => (answer.To, answer.What, answer.Tag)));
+    }
+
+    // Twenty is the most, not past it: the precise tool of a co-builder picks that many.
+    [Fact]
+    public void A_co_builder_moves_and_removes_twenty_pieces_at_once()
+    {
+        var bobs = LetBobBuild();
+        long[] twenty = [.. Enumerable.Range(0, VisitWire.MostPickedByCoBuilder).Select(each => StandOne(each * 100f))];
+
+        _builds.Move(Bob, bobs, tag: 4, twenty, At([.. twenty.Select((_, each) => each * 100f + 50f)]));
+        _builds.Remove(Bob, bobs, tag: 5, twenty);
+
+        var told = _answers.Where(answer => answer.To == Bob).Select(answer => (answer.What, answer.Tag, answer.Ids.Length));
+        Assert.Equal([(nameof(IBuildAnswers.Moved), 4, 20), (nameof(IBuildAnswers.Removed), 5, 20)], told);
+        Assert.Empty(Session.Island.Pieces);
+    }
+
+    // A piece as it stands on the island, put there as the store would have read it: past the desk's limit of ten.
+    private long StandOne(float x)
+    {
+        var piece = new StandingPiece(_store.TakeNextPieceId(), Wall, new PieceSpot(new Vector3(x, 0f, 0f), Vector3.Zero, 1f));
+        Session.Island.Stand(piece);
+        return piece.Id;
+    }
+
+    // The co-builder placed a wall and the owner moved it since: the move is the owner's to take back, and the co-builder's
+    // undo of the placing leaves the wall where it stands.
+    [Fact]
+    public void An_undo_of_a_placing_leaves_a_piece_another_builder_moved_since()
+    {
+        var bobs = LetBobBuild();
+        _builds.Place(Bob, bobs, tag: 1, [Wall], At(0f));
+        var wall = IdsTold(Bob, 1).Single();
+        _builds.Move(Ann, Owner, tag: 2, [wall], At(300f));
+        _answers.Clear();
+
+        _builds.Undo(Bob, bobs);
+
+        Assert.Equal([(Bob, nameof(BuildRefusal.NothingToUndo))], _answers.Select(answer => (answer.To, answer.What)));
+        Assert.True(Session.Island.TryFind(wall, out var moved));
+        Assert.Equal(300f, moved.Spot.Position.X);
+
+        _answers.Clear();
+        _builds.Undo(Ann, Owner);
+
+        Assert.True(Session.Island.TryFind(wall, out var back));
+        Assert.Equal(0f, back.Spot.Position.X);
+        Assert.All(_answers, answer => Assert.Equal(nameof(IBuildAnswers.Moved), answer.What));
     }
 }

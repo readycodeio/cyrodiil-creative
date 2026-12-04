@@ -3,6 +3,9 @@
 // one, r: the kind of record where it is no plain static, u: how many times the game's own world places it}.
 const CM_PER_METRE = 100;
 
+// As many favourites as the server keeps for an account (PieceLists.cs).
+export const MOST_FAVOURITES = 200;
+
 // The piece a key names, or a stand-in that shows the key where the catalogue holds no such piece (it has not loaded
 // yet, or the key is of a piece it no longer has).
 export function findPiece(catalogue, key) {

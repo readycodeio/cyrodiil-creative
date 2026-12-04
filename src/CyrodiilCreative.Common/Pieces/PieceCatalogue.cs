@@ -11,9 +11,11 @@ public sealed class PieceCatalogue
     private const string Resource = "pieces.tsv";
     private const char Separator = '\t';
 
-    // What a line may say after its asset: the piece is walked through, or it brings a light of these four numbers.
+    // What a line may say after its asset: the piece is walked through, it brings a light of these four numbers, or the
+    // game's line through the screen cannot hit its mesh.
     private const string WalkedThrough = "walk";
     private const string LightPrefix = "light=";
+    private const string NotHittable = "nohit";
 
     // A key reads the same in any letter case, as the game's own editor ids do.
     private readonly Dictionary<string, PieceEntry> _byKey = new(StringComparer.OrdinalIgnoreCase);
@@ -69,18 +71,21 @@ public sealed class PieceCatalogue
                 throw new FormatException($"The line '{line}' of {Resource} is not a key, a tab and an asset.");
 
             var collides = true;
+            var hittable = true;
             PieceLight? light = null;
             foreach (var extra in parts.Skip(2))
             {
                 if (extra == WalkedThrough)
                     collides = false;
+                else if (extra == NotHittable)
+                    hittable = false;
                 else if (extra.StartsWith(LightPrefix, StringComparison.Ordinal))
                     light = ParseLight(extra[LightPrefix.Length..], line);
                 else
-                    throw new FormatException($"The line '{line}' of {Resource} says '{extra}', which is neither '{WalkedThrough}' nor a light.");
+                    throw new FormatException($"The line '{line}' of {Resource} says '{extra}', which is not '{WalkedThrough}', '{NotHittable}' or a light.");
             }
 
-            yield return new PieceEntry(parts[0], parts[1], collides, light);
+            yield return new PieceEntry(parts[0], parts[1], collides, light, hittable);
         }
     }
 

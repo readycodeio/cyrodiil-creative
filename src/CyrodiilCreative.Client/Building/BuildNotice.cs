@@ -14,4 +14,24 @@ internal static class BuildNotice
 
     // The server has not named the piece yet, a moment after it was stood: it cannot be taken up for the fall.
     public const string NotYet = "NotYet";
+
+    // The island still rises in this game after a load: building waits until every piece stands.
+    public const string IslandRising = "IslandRising";
+
+    // The server kept a group the builder saved: where to find it.
+    public const string GroupSaved = "GroupSaved";
+
+    // The builder took a saved group whose pieces the catalogue has all dropped since: there is nothing to hold.
+    public const string GroupEmpty = "GroupEmpty";
+
+    // A co-builder may build on the island now: its owner is on it. Said with the owner's name.
+    public const string MayBuildHere = "MayBuildHere";
+
+    // A co-builder's building waits: the owner left the island, or is not on it as they come. Said with the owner's name.
+    public const string OwnerLeft = "OwnerLeft";
+
+    public const string OwnerAway = "OwnerAway";
+
+    // The owner no longer lets the player build on the island. Said with the owner's name.
+    public const string NoLongerBuilding = "NoLongerBuilding";
 }

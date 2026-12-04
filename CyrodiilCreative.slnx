@@ -9,6 +9,7 @@
     <Folder Name="/src/">
         <Project Path="src/CyrodiilCreative.Common/CyrodiilCreative.Common.csproj" />
         <Project Path="src/CyrodiilCreative.Client/CyrodiilCreative.Client.csproj" />
+        <Project Path="src/CyrodiilCreative.Data/CyrodiilCreative.Data.csproj" />
         <Project Path="src/CyrodiilCreative.Server/CyrodiilCreative.Server.csproj" />
     </Folder>
     <Folder Name="/tests/">

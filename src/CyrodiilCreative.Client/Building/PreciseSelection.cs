@@ -1,4 +1,28 @@
+using System.Numerics;
+using CyrodiilCreative.Common.Pieces;
+
 namespace CyrodiilCreative.Client.Building;
+
+// The size of what the precise tool has picked, which the save card shows (BuildOverlay): measured again only after the
+// pick or the island changed, and only for as many pieces as a group holds. A measure asks after the box of every piece
+// picked, up to 250 of them, and the page is written every frame.
+internal sealed class PickMeasure
+{
+    private (int Pick, int Island)? _of;
+    private Vector3? _size;
+
+    // The size of a pick of this many pieces, at these versions of the pick and the island. Null for a pick no group
+    // could hold.
+    public Vector3? SizeOf(int count, int pick, int island, Func<Vector3> measure)
+    {
+        if (_of == (pick, island))
+            return _size;
+
+        _of = (pick, island);
+        _size = count is >= GroupWire.LeastPieces and <= GroupWire.MostPieces ? measure() : null;
+        return _size;
+    }
+}
 
 // The pieces picked in the precise tool, in the order they were picked: the last is the one the gizmo's own axes follow.
 internal sealed class PreciseSelection

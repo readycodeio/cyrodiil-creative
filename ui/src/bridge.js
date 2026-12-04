@@ -1,19 +1,60 @@
 // What the page and the game say to each other (BuildOverlay.cs).
 //
 // From the game:
-//   Hud        the tool and the island as JSON: {building, onIsland, mayBuild, flying, slot, held, count, most, grid,
-//              axis, scale, lift, locked, fits, moving, hidden}
+//   Hud        the tool and the island as JSON: {building, onIsland, mayBuild, role, owner, weather, flying, slot, held,
+//              count, standing, rising, most, grid, axis, scale, lift, locked, fits, moving, hidden}: what the player is on
+//              the island ("owner", "guest" or "coBuilder") and its owner's nickname, the weather the island is held in by
+//              its key, and while it rises after a load how many of its pieces stand
 //   Catalogue  true as the catalogue opens (the page then has the mouse and keys), false as it closes
 //   Toast      a short line for the builder, by its code (texts.js)
 //   Precise    the precise tool as JSON: {on, looking, picked, primary, collides, gizmo, along, grid, turn, lift,
 //              shape}, the shape being the gizmo's points on the screen
 //   PrecisePieces  the island's pieces as JSON, [[id, key], ...], for the precise tool's list
+//   Account    the account's piece lists as JSON, {ready, favourites, recent}: keys, the newest and the last first; ready
+//              once the server has sent them, and no star is offered before
 //   Picture    a piece's picture as the game drew it, by the piece's key: a PNG as a data URL
+//   ToggleHints  F1 was pressed: the key hints go, or come back
+//   Backups    the island's backups as JSON, {ready, saved, pieces, slots: [{slot, saved, note, weather, age, pieces,
+//              changes}]}: ready once the server has told its owner; saved the slot its last answer saved (0 for none),
+//              pieces how many the island holds now, age the seconds since a slot was saved, changes how many pieces
+//              bringing it back would change
+//   BroughtBack  a backup was brought back on the island: its card says so once
+//   Groups     the account's saved groups as JSON, {ready, groups: [{id, name, cover, pieces, size: [x, y, z]}]}, the
+//              newest first: cover the key of the piece whose picture shows the group, size in centimetres; ready once
+//              the server has sent them since the game last asked for its island
+//   Access     who may come to the island, as JSON: {ready, access, arrival, barred: [{account, name}], coBuilders:
+//              [{account, name, online}], peopleReady, people: [{id, name, role}]}: for its owner access "private",
+//              "invited" or "public", arrival whether the owner set where arrivals stand, the accounts barred the newest
+//              first and those who build there with them; for everyone on the island who else is on it, by their number
+//   Islands    the islands the player may visit and the players connected, as JSON (visits.js)
+//   Invited    the player was invited onto another's island, by the owner's nickname
+//   Guides     the guides the account has seen, as JSON: {ready, seen: [names]} (guides.js), ready once the server has
+//              said them since the game last asked for its island
+//   CardAway   the guide's card the page just raised came over a menu of the game's own, which the page sees a moment
+//              late: it goes, unseen
+//
+// A Toast comes with a name too, "" for none: the player the line names, as the owner who sent the player home.
+//
+// The Hud also says, of a saved group in hand, its name (group, "" for none) and how many pieces it holds
+// (groupPieces); for the guides, whether a menu of the game's own or the chat's line is up (menu), the island's side in
+// metres (side), and how many times the builder placed and turned since the game started (placings, turns). The Precise
+// state says, of two pieces picked or more, how big they are together (size, [x, y, z] in centimetres).
 //
 // To the game: the page loaded, the bar's nine keys joined by "|", a slot picked (-1 for the empty hand), the
 // catalogue closed from the page, the game's own mouse cursor coming and going, and what the builder does in the
 // precise tool: PreciseDo, an action by name and what it takes (numbers, or a setting's name and its number) with a
-// comma between them. And a piece's key the page has no picture of, for the game to draw one (CreativePicture).
+// comma between them. And a piece's key the page has no picture of, for the game to draw one (CreativePicture), and
+// the weather the owner picked for the island, by its key, "" for the game's own (CreativeWeather), and a piece starred
+// or not (CreativeFavourite, its key and true or false), and what the owner did with a backup (CreativeBackup: "save",
+// "clear" or "bring-back", the slot, and the note of a save), and what the builder did with a saved group
+// (CreativeGroup: "save" what the precise tool has picked under a name, "rename" or "delete" a group, or "take" one in
+// hand: the action, the group's id, 0 for a save, and the name of a save or a renaming), and what the owner did on the
+// access card (CreativeAccess: "access" with a mode's key, "send-home" or "bar" with a player's number, "unbar" with an
+// account, "invite", "co-builder-on" or "co-builder-off" with a player's number, "co-builder-remove" with an account,
+// "arrival" where the owner stands now, or "reset-arrival": the action and its value as text), and going to other
+// islands (CreativeVisit: "ask" for the islands to visit, "visit" with the owner's account, or "home"), and a guide's
+// card rising or going (CreativeCard: the guide's name, true or false, and whether it is shown again from a "?": the
+// game holds the mouse and keys for the page while one is up), and a guide seen for good (CreativeGuide: its name).
 export const BAR_SEPARATOR = "|";
 
 export function createBridge(readym) {
@@ -23,13 +64,31 @@ export function createBridge(readym) {
     onToast: (handler) => readym.on("Toast", handler),
     onPrecise: (handler) => readym.on("Precise", (json) => handler(JSON.parse(json))),
     onPrecisePieces: (handler) => readym.on("PrecisePieces", (json) => handler(JSON.parse(json))),
+    onAccount: (handler) => readym.on("Account", (json) => handler(JSON.parse(json))),
     precise: (action, numbers = []) => readym.sendPreciseDo(action, numbers.join(",")),
     onPicture: (handler) => readym.on("Picture", handler),
+    onToggleHints: (handler) => readym.on("ToggleHints", handler),
+    onBackups: (handler) => readym.on("Backups", (json) => handler(JSON.parse(json))),
+    onBroughtBack: (handler) => readym.on("BroughtBack", handler),
+    onGroups: (handler) => readym.on("Groups", (json) => handler(JSON.parse(json))),
+    onAccess: (handler) => readym.on("Access", (json) => handler(JSON.parse(json))),
+    onIslands: (handler) => readym.on("Islands", (json) => handler(JSON.parse(json))),
+    onInvited: (handler) => readym.on("Invited", handler),
+    onGuides: (handler) => readym.on("Guides", (json) => handler(JSON.parse(json))),
+    onCardAway: (handler) => readym.on("CardAway", handler),
     askPicture: (key) => readym.sendCreativePicture(key),
     signalReady: () => readym.sendCreativeReady(),
     setBar: (keys) => readym.sendCreativeBar(keys.join(BAR_SEPARATOR)),
     selectSlot: (slot) => readym.sendCreativeSlot(slot),
     closeCatalogue: () => readym.sendCreativeCloseCatalogue(),
     reportCursor: (shown) => readym.sendCreativeCursor(shown),
+    setWeather: (weather) => readym.sendCreativeWeather(weather),
+    setFavourite: (key, on) => readym.sendCreativeFavourite(key, on),
+    backup: (action, slot, note) => readym.sendCreativeBackup(action, slot, note),
+    group: (action, id, name = "") => readym.sendCreativeGroup(action, id, name),
+    access: (action, value = "") => readym.sendCreativeAccess(action, String(value)),
+    visit: (action, value = "") => readym.sendCreativeVisit(action, String(value)),
+    card: (guide, open, again) => readym.sendCreativeCard(guide, open, again),
+    seeGuide: (guide) => readym.sendCreativeGuide(guide),
   };
 }

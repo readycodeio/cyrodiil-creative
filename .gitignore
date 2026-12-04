@@ -19,6 +19,9 @@ desktop.ini
 .env.*
 .claude/settings.local.json
 
+# The reusable commit-message file for `git commit -F`, never committed.
+.commit/
+
 # The pages as built, and their test output.
 ui/dist/
 ui/test-results/

@@ -1,20 +1,50 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
+import { transformWithEsbuild } from "vite";
 import { describe, expect, it } from "vitest";
+import * as access from "../src/access.js";
+import * as backups from "../src/backups.js";
+import * as groups from "../src/groups.js";
+import * as guides from "../src/guides.js";
 import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../src/bar.js";
 import { columnsThatFit, rowsInView } from "../src/grid.js";
-import { formatSize, prepare, readableName, search } from "../src/pieces.js";
+import { MOST_FAVOURITES, formatSize, prepare, readableName, search } from "../src/pieces.js";
 import { TEXTS } from "../src/texts.js";
+import * as visits from "../src/visits.js";
 
 const catalogue = JSON.parse(readFileSync(new URL("../src/data/catalogue.json", import.meta.url), "utf8"));
 const tsv = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/pieces.tsv", import.meta.url), "utf8");
 const refusals = readFileSync(new URL("../../src/CyrodiilCreative.Common/Building/BuildRefusal.cs", import.meta.url), "utf8");
 const notices = readFileSync(new URL("../../src/CyrodiilCreative.Client/Building/BuildNotice.cs", import.meta.url), "utf8");
+const weathers = readFileSync(new URL("../../src/CyrodiilCreative.Server/Islands/IslandWeathers.cs", import.meta.url), "utf8");
+const pieceLists = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceLists.cs", import.meta.url), "utf8");
+const backupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/BackupWire.cs", import.meta.url), "utf8");
+const groupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/GroupWire.cs", import.meta.url), "utf8");
+const pieceWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceWire.cs", import.meta.url), "utf8");
+const accessWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/AccessWire.cs", import.meta.url), "utf8");
+const visitWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/VisitWire.cs", import.meta.url), "utf8");
+const guideNames = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/Guides.cs", import.meta.url), "utf8");
 
 function fakeStorage(initial = {}) {
   const kept = new Map(Object.entries(initial));
   return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
 }
+
+describe("the page's words", () => {
+  // A key written twice in one object is the last one's alone: a word the page shows would become an object.
+  // The bundler's parser warns of it.
+  it("name each thing once in each object of texts.js", async () => {
+    const source = readFileSync(new URL("../src/texts.js", import.meta.url), "utf8");
+
+    const { warnings } = await transformWithEsbuild(source, "texts.js");
+
+    expect(warnings.map((warning) => warning.text)).toEqual([]);
+  });
+
+  it("give the HUD's labels as words", () => {
+    for (const label of ["building", "flying", "walking", "visiting", "island", "emptyHand", "moving"]) expect(typeof TEXTS[label]).toBe("string");
+  });
+});
 
 describe("the catalogue's two files", () => {
   it("name the same pieces", () => {
@@ -46,12 +76,161 @@ describe("the catalogue's two files", () => {
   });
 });
 
-describe("the page's words", () => {
-  it("have a line for every reason the game sends", () => {
-    const codes = [...refusals.matchAll(/^\s+(\w+) = [1-9]\d*,$/gm), ...notices.matchAll(/public const string \w+ = "(\w+)";/g)].map((match) => match[1]);
+describe("the page beside the server", () => {
+  // A guide the page names and the server does not know would never be kept, and would show at every join.
+  it("names the guides as the server knows them", () => {
+    const names = [...guideNames.matchAll(/public const string \w+ = "(\w+)";/g)].map((match) => match[1]);
 
-    expect(codes.length).toBeGreaterThan(5);
+    expect(Object.values(guides.GUIDES)).toEqual(names);
+  });
+
+  it("has a line for every reason the game sends", () => {
+    const codes = [
+      ...refusals.matchAll(/^\s+(\w+) = [1-9]\d*,$/gm),
+      ...notices.matchAll(/public const string \w+ = "(\w+)";/g),
+      ...accessWire.matchAll(/^\s+(\w+) = [1-9]\d*,$/gm),
+    ].map((match) => match[1]);
+
+    expect(codes).toEqual(expect.arrayContaining(["NotOnIsland", "SentHome", "MadePrivate", "MadeInvited"]));
     expect(codes.filter((code) => !TEXTS.toasts[code])).toEqual([]);
+  });
+
+  // A mode the page offers and the server does not know would be refused at every pick, and a bar it offers past the
+  // most would be lost with no word but a toast.
+  it("offers the modes of access the server knows and as many bars", () => {
+    const keys = [...accessWire.matchAll(/public const string \w+ = "(\w+)";/g)].map((match) => match[1]);
+
+    expect(access.MODES).toEqual(keys);
+    expect(access.MOST_BARS).toBe(Number(/MostBars = (\d+);/.exec(accessWire)?.[1]));
+    expect(Object.keys(TEXTS.access.modes)).toEqual(keys);
+  });
+
+  // A visit the page offers to a full island, a co-builder it offers past the most, or a pick it lets a co-builder
+  // make, would be refused with no word but a toast.
+  it("counts as many on an island, co-builders and pieces a co-builder picks as the server, and as long an invitation", () => {
+    const number = (name) => Number(new RegExp(`const int ${name} = ([0-9]+);`).exec(visitWire)?.[1]);
+
+    expect(visits.MOST_ON_ISLAND).toBe(number("MostOnIsland"));
+    expect(visits.MOST_CO_BUILDERS).toBe(number("MostCoBuilders"));
+    expect(visits.MOST_PICKED_BY_CO_BUILDER).toBe(number("MostPickedByCoBuilder"));
+    expect(visits.INVITATION_LINE_SECONDS).toBe(number("InvitationLineSeconds"));
+  });
+
+  // The page refuses a star past them itself, so it holds as many as the server keeps.
+  it("counts the most favourites as the server does", () => {
+    expect(MOST_FAVOURITES).toBe(Number(/MostFavourites = (\d+);/.exec(pieceLists)?.[1]));
+  });
+
+  // A note the page lets through and the server refuses would be lost with no word but a toast.
+  it("has as many backup slots and as long a note as the server", () => {
+    expect(backups.SLOTS).toBe(Number(/Slots = (\d+);/.exec(backupWire)?.[1]));
+    expect(backups.LONGEST_NOTE).toBe(Number(/LongestNote = (\d+);/.exec(backupWire)?.[1]));
+  });
+
+  // A save the page offers and the server refuses would be lost with no word but a toast.
+  it("holds a group to as few and as many pieces, as many groups and as long a name as the server", () => {
+    expect(groupWire).toMatch(/MostPieces = PieceWire\.MostPerMessage;/);
+    expect(groups.MOST_PIECES).toBe(Number(/MostPerMessage = (\d+);/.exec(pieceWire)?.[1]));
+    expect(groups.LEAST_PIECES).toBe(Number(/LeastPieces = (\d+);/.exec(groupWire)?.[1]));
+    expect(groups.MOST_GROUPS).toBe(Number(/MostGroups = (\d+);/.exec(groupWire)?.[1]));
+    expect(groups.LONGEST_NAME).toBe(Number(/LongestName = (\d+);/.exec(groupWire)?.[1]));
+  });
+
+  // By the server's keys, the game's own first: one the server does not know would be refused at every pick.
+  it("offers the weathers the server knows and no other", () => {
+    const keys = [...weathers.matchAll(/^\s+\["(\w+)"\] = 0x[0-9A-F]+,$/gm)].map((match) => match[1]);
+
+    expect(keys.length).toBeGreaterThan(5);
+    expect(TEXTS.islandSettings.weathers.map((each) => each.key)).toEqual(["", ...keys]);
+  });
+});
+
+describe("a backup in words", () => {
+  it.each([
+    [0, "Just now"],
+    [59, "Just now"],
+    [60, "1 minute ago"],
+    [59 * 60, "59 minutes ago"],
+    [3_600, "1 hour ago"],
+    [23 * 3_600, "23 hours ago"],
+    [24 * 3_600, "Yesterday"],
+    [2 * 24 * 3_600 + 60, "2 days ago"],
+  ])("saved %i seconds ago reads as %s", (seconds, words) => {
+    expect(backups.ago(seconds)).toBe(words);
+  });
+
+  it("offers a note of the island now, which never runs past the longest", () => {
+    expect(backups.defaultNote(1420, "clear")).toBe("1,420 pieces, Clear");
+    expect(backups.defaultNote(1, "")).toBe("1 piece, Changing weather");
+    expect(backups.defaultNote(2000, "thunderstorm").length).toBeLessThanOrEqual(backups.LONGEST_NOTE);
+  });
+
+  it("says how a slot differs from the island now: by its count, else by its changes, else by its weather", () => {
+    const slot = { pieces: 940, weather: "clear", changes: 612 };
+
+    expect(backups.difference(slot, 1420, "clear")).toBe("480 pieces fewer than now");
+    expect(backups.difference(slot, 939, "clear")).toBe("1 piece more than now");
+    expect(backups.difference({ ...slot, changes: 3 }, 940, "clear")).toBe("3 pieces differ from now");
+    expect(backups.difference({ ...slot, changes: 0 }, 940, "clear")).toBe(TEXTS.backups.same);
+    expect(backups.difference({ ...slot, changes: 0 }, 940, "fog")).toBe(TEXTS.backups.samePieces);
+  });
+});
+
+describe("who may come, in words", () => {
+  it("asks first before a mode that would send someone home, and not before Public or with nobody there", () => {
+    const people = [{ id: 4, name: "Martin" }];
+
+    expect(access.asksFirst("private", "public", people)).toBe(true);
+    expect(access.asksFirst("invited", "public", people)).toBe(true);
+    expect(access.asksFirst("public", "private", people)).toBe(false);
+    expect(access.asksFirst("private", "private", people)).toBe(false);
+    expect(access.asksFirst("private", "public", [])).toBe(false);
+  });
+
+  it("names a player the server has no nickname for, and the owner who sent one home", () => {
+    expect(access.nameOf("")).toBe(TEXTS.access.someone);
+    expect(access.nameOf("Martin")).toBe("Martin");
+    expect(TEXTS.toasts.SentHome("Valen")).toBe("Valen sent you home.");
+    expect(TEXTS.toasts.MadePrivate("")).toBe("The island's owner made their island private, so you are home.");
+    expect(TEXTS.access.modeQuestion.private(1)).toBe("1 person is on your island. Making it private sends them home.");
+    expect(TEXTS.access.modeQuestion.private(3)).toBe("3 people are on your island. Making it private sends them home.");
+  });
+
+  // The line stands on one line over the game: a long name is cut with an ellipsis, as a row of the access card cuts it.
+  it("cuts a long name of the owner who sent one home to 24 letters with an ellipsis, never between a letter's halves", () => {
+    expect(TEXTS.toasts.SentHome("A".repeat(24))).toBe(`${"A".repeat(24)} sent you home.`);
+    expect(TEXTS.toasts.SentHome("A".repeat(32))).toBe(`${"A".repeat(23)}… sent you home.`);
+    expect(TEXTS.toasts.MadeInvited("Jauffre of Cloud Ruler Grandmaster")).toBe("Jauffre of Cloud Ruler… made their island by invitation, so you are home.");
+    expect(TEXTS.toasts.MadePrivate(`${"B".repeat(22)}😀😀😀`)).toBe(`${"B".repeat(22)}😀… made their island private, so you are home.`);
+  });
+});
+
+describe("a saved group in words", () => {
+  const group = (name) => ({ id: 1, name, cover: "", pieces: 2, size: [0, 0, 0] });
+
+  it("offers the next number no group has as a new one's name", () => {
+    expect(groups.defaultName([])).toBe("Group 1");
+    expect(groups.defaultName([group("Gate"), group("Group 3")])).toBe("Group 4");
+    expect(groups.defaultName([group("Group 2"), group("Group 3")])).toBe("Group 4");
+  });
+
+  it("says why what is picked is no group: too few, too many, groups not here yet, or full", () => {
+    const ready = { ready: true, groups: [] };
+
+    expect(groups.whyNotSave(2, ready)).toBe("");
+    expect(groups.whyNotSave(250, ready)).toBe("");
+    expect(groups.whyNotSave(1, ready)).toBe("Pick 2 to 250 pieces");
+    expect(groups.whyNotSave(312, ready)).toBe("312 picked, a group holds 250");
+    expect(groups.whyNotSave(14, { ready: false, groups: [] })).toBe(TEXTS.precise.groupsUnread);
+    expect(groups.whyNotSave(14, { ready: true, groups: Array.from({ length: 50 }, () => group("A")) })).toBe(TEXTS.precise.groupsFull(50));
+  });
+
+  it("finds a group by every word of its name, in any case", () => {
+    const list = [group("Gatehouse bay"), group("Street lamp"), group("Gate tower")];
+
+    expect(groups.searchGroups(list, "GATE").map((each) => each.name)).toEqual(["Gatehouse bay", "Gate tower"]);
+    expect(groups.searchGroups(list, "gate tow").map((each) => each.name)).toEqual(["Gate tower"]);
+    expect(groups.searchGroups(list, "")).toHaveLength(3);
   });
 });
 
@@ -171,5 +350,97 @@ describe("a long grid", () => {
 
   it("shows its first rows where nothing was measured", () => {
     expect(rowsInView({ scrollTop: 500, rowPx: 0, viewRows: 6, rowCount: 40, spare: 2 })).toEqual({ from: 0, to: 8 });
+  });
+});
+
+describe("the islands to visit, in words", () => {
+  const card = (state) => ({ name: "Valen", people: 0, ownerHere: false, ...state });
+
+  it("say who is on an island: the owner here or away, and how many with them", () => {
+    expect(visits.whoIsThere(card({ ownerHere: true, people: 1 }))).toBe("Valen is here");
+    expect(visits.whoIsThere(card({ ownerHere: true, people: 3 }))).toBe("Valen is here, 3 on it");
+    expect(visits.whoIsThere(card({}))).toBe("Valen is away");
+    expect(visits.whoIsThere(card({ people: 2 }))).toBe("Valen is away, 2 on it");
+    expect(visits.whoIsThere(card({ name: "" }))).toBe("The owner is away");
+  });
+
+  it("name an island for its owner, and an island while the server has no name", () => {
+    expect(visits.islandName("Valen")).toBe("Valen's island");
+    expect(visits.islandName("")).toBe(TEXTS.visits.someIsland);
+  });
+
+  // The owner's place is always kept.
+  it("count an island full with seven others on it, whether its owner is there or not", () => {
+    expect(visits.isFull(card({ people: 7 }))).toBe(true);
+    expect(visits.isFull(card({ people: 7, ownerHere: true }))).toBe(false);
+    expect(visits.isFull(card({ people: 8, ownerHere: true }))).toBe(true);
+  });
+
+  it("find an island by every word of its owner's name", () => {
+    const islands = [card({ name: "Valen" }), card({ name: "Jauffre of the Blades" })];
+
+    expect(visits.searchIslands(islands, "  ").map((each) => each.name)).toEqual(["Valen", "Jauffre of the Blades"]);
+    expect(visits.searchIslands(islands, "blades JAUF").map((each) => each.name)).toEqual(["Jauffre of the Blades"]);
+  });
+
+  it("say who came since the list before, and nobody for the first list of an island", () => {
+    const before = [{ id: 4, name: "Martin" }];
+
+    expect(visits.cameSince(null, before)).toEqual([]);
+    expect(visits.cameSince(before, [...before, { id: 7, name: "Jauffre" }])).toEqual([{ id: 7, name: "Jauffre" }]);
+    expect(visits.cameSince(before, [])).toEqual([]);
+  });
+});
+
+describe("the guides' moments", () => {
+  // A new owner on their own island as it stands, empty, with nothing else up.
+  const HUD = { onIsland: true, rising: false, role: "owner", mayBuild: true, count: 0, menu: false, hidden: false, placings: 3, turns: 1 };
+  const welcome = (change = {}) => guides.welcomeNow({ ready: true, seen: [], hud: HUD, ...change });
+
+  it("bring the welcome to a new owner on their own empty island, and pass it over for one who built already", () => {
+    expect(welcome()).toBe("show");
+    expect(welcome({ hud: { ...HUD, count: 1 } })).toBe("skip");
+    expect(welcome({ seen: ["welcome"] })).toBe("");
+    expect(welcome({ ready: false })).toBe("");
+  });
+
+  it("hold the welcome while the island is not there, not theirs, or something else is up", () => {
+    for (const hud of [{ onIsland: false }, { rising: true }, { role: "guest", mayBuild: false }, { role: "coBuilder" }, { menu: true }, { hidden: true }]) {
+      expect(welcome({ hud: { ...HUD, ...hud } })).toBe("wait");
+    }
+    expect(welcome({ catalogueOpen: true })).toBe("wait");
+    expect(welcome({ preciseOn: true })).toBe("wait");
+    expect(welcome({ cardUp: true })).toBe("wait");
+    // An island with pieces that is not theirs says nothing of what they built
+    expect(welcome({ hud: { ...HUD, role: "guest", mayBuild: false, count: 400 } })).toBe("wait");
+  });
+
+  it("begin the checklist after the welcome, on the owner's own empty island, once", () => {
+    const begins = (change = {}) => guides.checklistBegins({ ready: true, seen: ["welcome"], hud: HUD, ...change });
+
+    expect(begins()).toBe(true);
+    expect(begins({ seen: [] })).toBe(false);
+    expect(begins({ seen: ["welcome", "checklist"] })).toBe(false);
+    expect(begins({ hud: { ...HUD, count: 2 } })).toBe(false);
+    expect(begins({ hud: { ...HUD, role: "guest" } })).toBe(false);
+    expect(begins({ cardUp: true })).toBe(false);
+    expect(begins({ ready: false })).toBe(false);
+  });
+
+  it("tick a step on what was done since the checklist began", () => {
+    const begun = { placings: 3, turns: 1 };
+
+    expect(guides.checklistSteps(begun, HUD, false)).toEqual([
+      { id: "place", done: false },
+      { id: "turn", done: false },
+      { id: "catalogue", done: false },
+    ]);
+    expect(guides.checklistSteps(begun, { ...HUD, placings: 4, turns: 2 }, true).map((step) => step.done)).toEqual([true, true, true]);
+    expect(guides.CHECKLIST_STEPS.filter((step) => !TEXTS.guides.checklist.steps[step])).toEqual([]);
+  });
+
+  it("say the welcome's size only when the game said it", () => {
+    expect(TEXTS.guides.welcome.steps(128, 2000)[0][0]).toContain("128 by 128 metres, room for 2,000 pieces");
+    expect(TEXTS.guides.welcome.steps(0, 2000)[0][0]).not.toContain("metres");
   });
 });

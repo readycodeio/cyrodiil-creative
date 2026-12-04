@@ -3,6 +3,7 @@ using CyrodiilCreative.Client.Islands;
 using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Tests.Fakes;
+using OblivionMP.SDK;
 
 namespace CyrodiilCreative.Tests.Islands;
 
@@ -18,6 +19,8 @@ public sealed class IslandModelTests
     private const string WheatAsset = "/Game/Forms/worldobjects/flora/WheatPlant.WheatPlant";
     private const string Fire = "fire.campfire";
     private const string FireAsset = "/Game/Art/FX/Environment/NS_Static_Campfire_01.NS_Static_Campfire_01";
+    private const string Shrub = "ShrubBoxwood";
+    private const string ShrubAsset = "/Game/Art/Foliage/Plants/SM_shrubboxwood.SM_shrubboxwood";
 
     private static readonly IslandFrame Frame = new(new Vector3(-294_400f, 68_200f, 250f), new IslandShape(12_800f, 12_800f, 1_600f));
 
@@ -34,6 +37,7 @@ public sealed class IslandModelTests
             new PieceEntry(Chair, ChairAsset),
             new PieceEntry(Wheat, WheatAsset, Collides: false),
             new PieceEntry(Fire, FireAsset, Collides: false, Light: new PieceLight(255, 150, 60, 900f)),
+            new PieceEntry(Shrub, ShrubAsset, Hittable: false),
         ]);
         _model = new IslandModel(_props, catalogue, new PieceMeasures(_props, catalogue), _link);
     }
@@ -43,7 +47,7 @@ public sealed class IslandModelTests
     // The server sends the island whole.
     private void Arrive(params (long Id, string Key, PieceSpot Spot)[] pieces)
     {
-        _model.Begin(IslandId, Frame, MostPieces, mayBuild: true);
+        _model.Begin(IslandId, Frame, MostPieces, IslandRole.Owner, mayBuild: true);
         _model.AddArriving(IslandId, pieces.Select(piece => piece.Id).ToArray(), pieces.Select(piece => piece.Key).ToArray(),
             pieces.Select(piece => piece.Spot).ToArray());
         _model.End(IslandId);
@@ -117,6 +121,21 @@ public sealed class IslandModelTests
         Assert.True(_model.TryFind(10, out _));
         Assert.False(_model.TryFind(copies[0], out _));
         Assert.Empty(_model.PlaceMany(["NoSuchPiece"], [At(0f)]));
+    }
+
+    // The page's checklist ticks "Place a piece" on the builder's own placings: one a placing, whatever the server says of
+    // it after, and none for a key with no asset.
+    [Fact]
+    public void Every_placing_of_the_builders_own_is_counted_once_whatever_becomes_of_it()
+    {
+        Arrive((1, Wall, At(100f)));
+
+        _model.PlaceMany([Wall, Wheat], [At(300f), At(400f)]);
+        _model.Place(Wall, At(500f));
+        _model.PlaceMany(["NoSuchPiece"], [At(0f)]);
+        _model.OnRefused(_link.Placed[^1].Tag);
+
+        Assert.Equal(2, _model.Placings);
     }
 
     [Fact]
@@ -225,6 +244,43 @@ public sealed class IslandModelTests
     }
 
     [Fact]
+    public void A_piece_whose_mesh_the_games_line_cannot_hit_is_found_by_its_box_though_it_blocks_the_way()
+    {
+        var box = new PropBounds(new Vector3(-100f, -100f, 0f), new Vector3(100f, 100f, 150f));
+        _props.Bounds[ShrubAsset] = box;
+        _props.Bounds[WallAsset] = box;
+        Arrive((1, Shrub, At(1000f)), (2, Wall, At(3000f)));
+        var eye = Frame.Origin + new Vector3(0f, 0f, 50f);
+
+        Assert.True(_props.Collides[_props.Standing.Single(prop => prop.Value.Asset == ShrubAsset).Key]);
+        Assert.True(_model.TryFindOnLine(eye, Vector3.UnitX, 8000f, out var found));
+        Assert.Equal(1, found.Id);
+        // A wall is the game's line's to find: its box is not looked at, or the line through an arch would find the arch
+        Assert.False(_model.TryFindOnLine(eye + new Vector3(2000f, 0f, 0f), Vector3.UnitX, 8000f, out _));
+    }
+
+    [Fact]
+    public void The_crosshair_finds_a_shrub_before_what_the_games_line_hit_and_not_behind_it()
+    {
+        _props.Bounds[ShrubAsset] = new(new Vector3(-100f, -100f, 0f), new Vector3(100f, 100f, 150f));
+        Arrive((1, Shrub, At(1000f)), (2, Wall, At(3000f)));
+        var wall = _props.Standing.Single(prop => prop.Value.Asset == WallAsset).Key;
+        var eye = Frame.Origin + new Vector3(0f, 0f, 50f);
+        ScreenTrace Trace(Vector3 from, ScreenHit hit, float at, LocalPropHandle prop = default) =>
+            new(from, Vector3.UnitX, hit, from + Vector3.UnitX * at, -Vector3.UnitX, prop, 0);
+
+        // The game's line passes through the shrub and hits the wall behind it
+        Assert.True(_model.TryFindAimed(Trace(eye, ScreenHit.LocalProp, 2900f, wall), 8000f, out var aimed));
+        Assert.Equal(1, aimed.Id);
+        Assert.True(_model.TryFindAimed(Trace(eye, ScreenHit.Nothing, 0f), 8000f, out aimed));
+        Assert.Equal(1, aimed.Id);
+        // Something nearer than the shrub hides it, and a line beside it finds the wall
+        Assert.False(_model.TryFindAimed(Trace(eye, ScreenHit.World, 500f), 8000f, out _));
+        Assert.True(_model.TryFindAimed(Trace(eye + new Vector3(0f, 200f, 0f), ScreenHit.LocalProp, 2900f, wall), 8000f, out aimed));
+        Assert.Equal(2, aimed.Id);
+    }
+
+    [Fact]
     public void A_fire_brings_its_light_which_moves_and_goes_with_it()
     {
         Arrive((1, Fire, At(100f) with { Collides = false }));
@@ -280,7 +336,7 @@ public sealed class IslandModelTests
         Arrive((1, Wall, At(0f)));
         var elsewhere = Frame with { Origin = Frame.Origin + new Vector3(-25_000f, 0f, 0f) };
 
-        _model.Begin(IslandId, elsewhere, MostPieces, mayBuild: true);
+        _model.Begin(IslandId, elsewhere, MostPieces, IslandRole.Owner, mayBuild: true);
         _model.AddArriving(IslandId, [1], [Wall], [At(0f)]);
         _model.End(IslandId);
 
@@ -515,5 +571,163 @@ public sealed class IslandModelTests
         Assert.Empty(_props.Standing);
         Assert.Equal(0, _model.Count);
         Assert.Null(_model.Frame);
+    }
+
+    // -- rising after a load --------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_island_rises_until_every_piece_stands_and_building_waits_meanwhile()
+    {
+        Arrive((1, Wall, At(0f)), (2, Chair, At(200f)), (3, Wheat, At(400f)));
+        var handles = _model.Pieces.OrderBy(piece => piece.Id).Select(piece => piece.Handle!.Value).ToList();
+        _props.NotRisen.Add(handles[0]);
+        _props.NotRisen.Add(handles[1]);
+
+        _model.CheckRising(0f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+        Assert.Equal(1, _model.Standing);
+
+        _props.NotRisen.Remove(handles[0]);
+        _model.CheckRising(0.25f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+        Assert.Equal(2, _model.Standing);
+
+        _props.NotRisen.Clear();
+        _model.CheckRising(0.5f, pawnSettled: true);
+
+        Assert.False(_model.IsRising);
+        Assert.Equal(3, _model.Standing);
+    }
+
+    [Fact]
+    public void A_piece_stood_while_the_island_rises_is_waited_for_too()
+    {
+        Arrive((1, Wall, At(0f)), (2, Chair, At(200f)));
+        _props.NotRisen.Add(_model.Pieces.Single(piece => piece.Id == 1).Handle!.Value);
+        _model.CheckRising(0f, pawnSettled: true);
+
+        _model.OnPlaced(IslandId, 0, [3], [Wall], [At(400f)]);
+        _props.NotRisen.Add(_model.Pieces.Single(piece => piece.Id == 3).Handle!.Value);
+        _props.NotRisen.Remove(_model.Pieces.Single(piece => piece.Id == 1).Handle!.Value);
+        _model.CheckRising(0.25f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+        Assert.Equal(2, _model.Standing);
+    }
+
+    // Before the pawn has settled the platform holds solid pieces, and one that stood before the load still says it
+    // stands: no count is trusted until then.
+    [Fact]
+    public void The_island_rises_until_the_pawn_has_settled_however_many_pieces_say_they_stand()
+    {
+        Arrive((1, Wall, At(0f)));
+
+        _model.CheckRising(0f, pawnSettled: false);
+        _model.CheckRising(30f, pawnSettled: false);
+
+        Assert.True(_model.IsRising);
+        Assert.Equal(0, _model.Standing);
+
+        _model.CheckRising(30.25f, pawnSettled: true);
+
+        Assert.False(_model.IsRising);
+    }
+
+    [Fact]
+    public void An_island_not_yet_arrived_rises_whatever_the_pawn()
+    {
+        _model.Begin(IslandId, Frame, MostPieces, IslandRole.Owner, mayBuild: true);
+
+        _model.CheckRising(0f, pawnSettled: true);
+        _model.CheckRising(60f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+
+        _model.End(IslandId);
+        _model.CheckRising(60.25f, pawnSettled: true);
+
+        Assert.False(_model.IsRising);
+    }
+
+    // A piece whose asset names no mesh never stands: the island counts as risen once none has risen for a while.
+    [Fact]
+    public void A_piece_that_never_stands_holds_the_island_only_until_nothing_has_risen_for_a_while()
+    {
+        Arrive((1, Wall, At(0f)), (2, Chair, At(200f)));
+        _props.NotRisen.Add(_model.Pieces.Single(piece => piece.Id == 2).Handle!.Value);
+
+        _model.CheckRising(10f, pawnSettled: true);
+        _model.CheckRising(10f + IslandModel.RisingStallSeconds - 0.25f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+
+        _model.CheckRising(10f + IslandModel.RisingStallSeconds, pawnSettled: true);
+
+        Assert.False(_model.IsRising);
+        Assert.Equal(1, _model.Standing);
+    }
+
+    // A backup brought back stands many pieces at once: building and walking wait for them as after a load.
+    [Fact]
+    public void A_backup_brought_back_makes_the_island_rise_until_what_it_stood_stands()
+    {
+        Arrive((1, Wall, At(0f)));
+        _model.CheckRising(0f, pawnSettled: true);
+        Assert.False(_model.IsRising);
+
+        _model.OnPlaced(IslandId, 0, [2, 3], [Wall, Chair], [At(200f), At(400f)]);
+        _props.NotRisen.Add(_model.Pieces.Single(piece => piece.Id == 3).Handle!.Value);
+        _model.RiseAgain();
+        _model.CheckRising(1f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+        Assert.Equal(2, _model.Standing);
+
+        _props.NotRisen.Clear();
+        _model.CheckRising(1.25f, pawnSettled: true);
+
+        Assert.False(_model.IsRising);
+        Assert.Equal(3, _model.Standing);
+    }
+
+    // After a load the platform stands the island's solid pieces again, and they say they do not stand until then.
+    [Fact]
+    public void A_new_pawn_makes_the_island_rise_again_until_its_pieces_stand_again()
+    {
+        Arrive((1, Wall, At(0f)), (2, Chair, At(200f)));
+        _model.CheckRising(0f, pawnSettled: true);
+        Assert.False(_model.IsRising);
+
+        _model.Expect();
+        Arrive((1, Wall, At(0f)), (2, Chair, At(200f)));
+        var wall = _model.Pieces.Single(piece => piece.Id == 1).Handle!.Value;
+        _props.NotRisen.Add(wall);
+        _model.CheckRising(1f, pawnSettled: true);
+
+        Assert.True(_model.IsRising);
+        Assert.Equal(1, _model.Standing);
+
+        _props.NotRisen.Remove(wall);
+        _model.CheckRising(1.25f, pawnSettled: true);
+
+        Assert.False(_model.IsRising);
+        Assert.Equal(2, _model.Standing);
+    }
+
+    // The server says the role with the island: a co-builder's game is never taken for the owner's (the owner's settings
+    // on the page, a precise tool that picks as many as the owner) until RoleOnIsland comes.
+    [Fact]
+    public void The_role_is_the_one_the_server_says_from_the_islands_beginning()
+    {
+        _model.Begin(IslandId, Frame, MostPieces, IslandRole.CoBuilder, mayBuild: true);
+        Assert.Equal((IslandRole.CoBuilder, true), (_model.Role, _model.MayBuild));
+
+        _model.Begin(IslandId + 1, Frame, MostPieces, IslandRole.Guest, mayBuild: false);
+        Assert.Equal((IslandRole.Guest, false), (_model.Role, _model.MayBuild));
+
+        _model.Begin(IslandId + 1, Frame, MostPieces, IslandRole.CoBuilder, mayBuild: false);
+        Assert.Equal((IslandRole.CoBuilder, false), (_model.Role, _model.MayBuild));
     }
 }

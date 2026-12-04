@@ -4,8 +4,10 @@
 //
 // It writes two files, both committed, so a clone builds without the bundle:
 //   src/CyrodiilCreative.Common/Pieces/pieces.tsv   key, a tab, the asset: what both halves name a piece by. Then,
-//                                                   each after a tab: "walk" for a piece walked through, and
-//                                                   "light=red,green,blue,reach" for one that brings a light
+//                                                   each after a tab: "walk" for a piece walked through,
+//                                                   "light=red,green,blue,reach" for one that brings a light, and
+//                                                   "nohit" for one whose mesh the game's line through the screen
+//                                                   cannot hit (the pieces tools/catalogue/nohit.tsv lists)
 //   ui/src/data/catalogue.json                      what the catalogue page shows of each piece
 //
 // A piece is a prop the game can stand as a mesh. Its key is the form's editor id, which a saved island keeps, so a key
@@ -22,6 +24,10 @@ import { OTHER_PACK, PACKS, findPack } from "./packs.mjs";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TSV_PATH = join(repo, "src", "CyrodiilCreative.Common", "Pieces", "pieces.tsv");
 const JSON_PATH = join(repo, "ui", "src", "data", "catalogue.json");
+const NO_HIT_PATH = join(repo, "tools", "catalogue", "nohit.tsv");
+
+// A piece whose mesh has no collision the game's line through the screen finds: the mode finds it by its box.
+const NO_HIT = "nohit";
 
 // Where the public catalog serves a thumbnail the bundle names (its "thumbnail", less this folder).
 const THUMB_BASE = "https://catalog.obmp.readym.io/images/thumbs/";
@@ -163,6 +169,19 @@ for (const kit of KITS) {
   }
 }
 
+// The pieces the game's line cannot hit, which nohit.tsv lists and says how they were found. A key of the list that is
+// no piece is the list gone stale: nothing is written until it is taken out.
+const noHit = new Map(readFileSync(NO_HIT_PATH, "utf8").split("\n")
+  .filter((line) => line.trim() && !line.startsWith("#"))
+  .map((line) => line.split("\t")[0].trim())
+  .map((key) => [key.toLowerCase(), key]));
+for (const piece of pieces) {
+  if (noHit.delete(piece.k.toLowerCase()))
+    piece.nohit = true;
+}
+if (noHit.size > 0)
+  throw new Error(`${NO_HIT_PATH} names ${noHit.size} key(s) that are no piece: ${[...noHit.values()].join(", ")}. Take them out of it.`);
+
 pieces.sort((one, other) => (one.k < other.k ? -1 : one.k > other.k ? 1 : 0));
 
 const counts = new Map();
@@ -173,10 +192,15 @@ const packs = [...PACKS, OTHER_PACK]
   .map((pack) => ({ id: pack.id, name: pack.name, count: counts.get(pack.id) ?? 0 }))
   .filter((pack) => pack.count > 0);
 
-const tsv = pieces.map((piece) => `${piece.k}\t${piece.a}${piece.walk ? "\twalk" : ""}${piece.light ? `\tlight=${piece.light.join(",")}` : ""}\n`).join("");
+const tsv = pieces.map((piece) =>
+  `${piece.k}\t${piece.a}${piece.walk ? "\twalk" : ""}${piece.light ? `\tlight=${piece.light.join(",")}` : ""}${piece.nohit ? `\t${NO_HIT}` : ""}\n`).join("");
 
 // A key is forever: what the catalogue that is there says of a key, the new one says too, unless a flag lets it differ.
-const meaningOf = (text) => new Map(text.split("\n").filter(Boolean).map((line) => [line.slice(0, line.indexOf("\t")).toLowerCase(), line]));
+// Whether the game's line can hit a piece's mesh is how the mode finds it, not what it stands as: it may change.
+const meaningOf = (text) => new Map(text.split("\n").filter(Boolean).map((line) => {
+  const cells = line.split("\t").filter((cell) => cell !== NO_HIT);
+  return [cells[0].toLowerCase(), cells.join("\t")];
+}));
 if (existsSync(TSV_PATH)) {
   const before = meaningOf(readFileSync(TSV_PATH, "utf8"));
   const after = meaningOf(tsv);
@@ -208,7 +232,7 @@ const page = {
   thumbBase: THUMB_BASE,
   packs,
   // The asset stays out of the page's file: the page names a piece by its key alone.
-  pieces: shownOrder.map(({ a, walk, light, ...shown }) => shown),
+  pieces: shownOrder.map(({ a, walk, light, nohit, ...shown }) => shown),
 };
 // Both files or neither: each is written beside its place first, and both are put in place at the end.
 const written = [[TSV_PATH, tsv], [JSON_PATH, `${JSON.stringify(page)}\n`]];
@@ -222,6 +246,7 @@ for (const [path] of written)
 console.log(`${pieces.length} pieces in ${packs.length} packs.`);
 for (const pack of packs)
   console.log(`  ${pack.name}: ${pack.count}`);
+console.log(`${pieces.filter((piece) => piece.nohit).length} pieces the game's line cannot hit, found by their boxes.`);
 console.log(`${[...leftOut.values()].reduce((sum, count) => sum + count, 0)} props left out:`);
 for (const [why, count] of leftOut)
   console.log(`  ${why}: ${count}`);

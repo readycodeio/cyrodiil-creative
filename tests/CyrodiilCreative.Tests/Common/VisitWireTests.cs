@@ -1,0 +1,52 @@
+using CyrodiilCreative.Common.Islands;
+
+namespace CyrodiilCreative.Tests.Common;
+
+// The list of islands to visit as a message carries it, and the roles of those on an island.
+public sealed class VisitWireTests
+{
+    [Fact]
+    public void The_islands_to_visit_read_as_they_were_written()
+    {
+        IslandCard[] cards =
+        [
+            new("a1", "Valen", "fog", 1420, 3, true, true, false),
+            new("b2", "", "", 0, 0, false, false, true),
+        ];
+
+        VisitWire.Write(cards, out var owners, out var names, out var weathers, out var numbers);
+
+        Assert.Equal(cards.Length * VisitWire.NumbersPerCard, numbers.Length);
+        Assert.True(VisitWire.TryRead(owners, names, weathers, numbers, out var read));
+        Assert.Equal(cards, read);
+    }
+
+    // The platform hands over an array sent empty as none at all, and a game could be sent anything.
+    [Fact]
+    public void A_list_that_does_not_pair_up_reads_as_none_and_an_empty_one_as_empty()
+    {
+        Assert.False(VisitWire.TryRead(["a1"], ["Valen"], [], [1, 2, 3], out _));
+        Assert.False(VisitWire.TryRead(["a1"], ["Valen"], ["fog"], [1, 2], out _));
+        Assert.True(VisitWire.TryRead(null, null, null, null, out var none));
+        Assert.Empty(none);
+
+        Assert.True(VisitWire.TryRead(["a1"], [null!], [null!], [-5, 99, 0], out var odd));
+        Assert.Equal(new IslandCard("a1", "", "", 0, VisitWire.MostOnIsland, false, false, false), odd[0]);
+    }
+
+    [Fact]
+    public void A_role_is_read_by_its_number_and_one_this_build_does_not_know_is_not()
+    {
+        Assert.True(VisitWire.TryReadRole(2, out var role));
+        Assert.Equal(IslandRole.CoBuilder, role);
+        Assert.False(VisitWire.TryReadRole(3, out _));
+        Assert.False(VisitWire.TryReadRole(-1, out _));
+    }
+
+    // The owner's place is always kept: seven others at most.
+    [Fact]
+    public void An_island_takes_its_owner_and_seven_others()
+    {
+        Assert.Equal((8, 7), (VisitWire.MostOnIsland, VisitWire.MostGuests));
+    }
+}

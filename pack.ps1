@@ -172,8 +172,10 @@ $clientBuild = Join-Path $root "src/CyrodiilCreative.Client/bin/$Configuration/n
 Copy-Item (Join-Path $clientBuild 'CyrodiilCreative.Client.dll'), (Join-Path $clientBuild 'CyrodiilCreative.Common.dll') $client
 Copy-Item (Join-Path $root 'ui/dist') (Join-Path $client 'web') -Recurse
 
-# The SDK and what it is built on come with the server: a second copy in the mod's folder is one too many.
-$withServer = 'ReadyM.*', 'OblivionMP.*', 'Friflo.*', 'LiteNetLib*', 'DryIoc*', 'Serilog*', 'Superpower*', 'Microsoft.Extensions.*'
+# The SDK and what it is built on come with the server: a second copy in the mod's folder is one too many. Of the
+# Microsoft.Extensions EF Core needs, the server has these; the caching ones and the rest go with the mod.
+$withServer = 'ReadyM.*', 'OblivionMP.*', 'Friflo.*', 'LiteNetLib*', 'DryIoc*', 'Serilog*', 'Superpower*',
+    'Microsoft.Extensions.DependencyInjection*', 'Microsoft.Extensions.Logging*', 'Microsoft.Extensions.Options*', 'Microsoft.Extensions.Primitives*'
 Get-ChildItem $publish -Filter '*.dll' |
     Where-Object { $name = $_.Name; -not ($withServer | Where-Object { $name -like $_ }) } |
     Copy-Item -Destination $server

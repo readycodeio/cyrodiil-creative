@@ -1,4 +1,5 @@
 using System.Numerics;
+using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Server.Building;
 using CyrodiilCreative.Server.Islands;
@@ -22,9 +23,11 @@ public sealed class IslandSessionsTests : IDisposable
 
     public IslandSessionsTests()
     {
-        _store = new IslandStore(Path.Combine(_folder.Path, "islands.sqlite"), new ListLogger());
+        _store = new IslandStore(DatabasePath, new ListLogger());
         _sessions = new IslandSessions(_store);
     }
+
+    private string DatabasePath => Path.Combine(_folder.Path, "islands.sqlite");
 
     public void Dispose()
     {
@@ -49,7 +52,7 @@ public sealed class IslandSessionsTests : IDisposable
         var owner = Guid.NewGuid();
 
         var mine = _sessions.Enter(Ann, owner);
-        var guests = _sessions.Enter(Bob, owner);
+        var guests = _sessions.Enter(Bob, Guid.NewGuid(), owner);
 
         Assert.Same(mine, guests);
         Assert.Equal(1, _sessions.InUse);
@@ -107,13 +110,61 @@ public sealed class IslandSessionsTests : IDisposable
     }
 
     [Fact]
-    public void Only_the_owner_may_build_on_an_island()
+    public void The_owner_builds_on_an_island_and_a_co_builder_only_while_the_owner_is_on_it()
+    {
+        var owner = Guid.NewGuid();
+        var bobs = Guid.NewGuid();
+        var session = _sessions.Enter(Ann, owner);
+        session.Island.CoBuilders[bobs] = new IslandCoBuilder(bobs, "Martin", DateTimeOffset.UnixEpoch);
+        _sessions.Enter(Bob, bobs, owner);
+
+        Assert.True(session.MayBuild(owner));
+        Assert.True(session.MayBuild(bobs));
+        Assert.False(session.MayBuild(Guid.NewGuid()));
+        Assert.Equal((IslandRole.Owner, IslandRole.CoBuilder, IslandRole.Guest), (session.RoleOf(owner), session.RoleOf(bobs), session.RoleOf(Guid.NewGuid())));
+
+        _sessions.Leave(Ann);
+
+        Assert.False(session.MayBuild(bobs));
+    }
+
+    // The plan's "Done when": with seven others on, an eighth is refused, and the owner still gets back in.
+    [Fact]
+    public void An_island_takes_seven_others_and_always_its_owner()
     {
         var owner = Guid.NewGuid();
         var session = _sessions.Enter(Ann, owner);
+        session.Island.Access = AccessMode.Public;
+        for (var each = 0; each < VisitWire.MostGuests; each++)
+            Assert.True(_sessions.TryCome(Players.Number((ushort)(10 + each)), Guid.NewGuid(), owner, out _, out _));
 
-        Assert.True(session.MayBuild(owner));
-        Assert.False(session.MayBuild(Guid.NewGuid()));
+        Assert.False(_sessions.TryCome(Players.Number(30), Guid.NewGuid(), owner, out _, out var refused));
+        Assert.Equal(EntryRefusal.Crowded, refused);
+
+        _sessions.Leave(Ann);
+        Assert.True(_sessions.TryCome(Ann, owner, owner, out var back, out _));
+        Assert.Same(session, back);
+        Assert.Equal(VisitWire.MostOnIsland, session.Visitors.Count);
+    }
+
+    // By invitation lets on only while the owner is there, but one on the island already stays as they leave: their next
+    // load does not send them home.
+    [Fact]
+    public void One_invited_onto_an_island_stays_on_it_as_its_owner_leaves()
+    {
+        var owner = Guid.NewGuid();
+        var bobs = Guid.NewGuid();
+        var session = _sessions.Enter(Ann, owner);
+        session.Island.Access = AccessMode.Invited;
+        session.Asked.Add(bobs);
+        Assert.True(_sessions.TryCome(Bob, bobs, owner, out _, out _));
+
+        _sessions.Leave(Ann);
+
+        Assert.True(_sessions.TryCome(Bob, bobs, owner, out var still, out _));
+        Assert.Same(session, still);
+        Assert.False(session.Admits(bobs));
+        Assert.True(session.Keeps(Bob, bobs));
     }
 
     [Fact]
@@ -121,12 +172,161 @@ public sealed class IslandSessionsTests : IDisposable
     {
         var owner = Guid.NewGuid();
         var session = _sessions.Enter(Ann, owner);
-        _sessions.Enter(Bob, owner);
+        _sessions.Enter(Bob, Guid.NewGuid(), owner);
         session.HistoryOf(Ann).Record(new BuildChange([]));
 
         _sessions.Leave(Ann);
         _sessions.Enter(Ann, owner);
 
         Assert.Equal(0, session.HistoryOf(Ann).UndoCount);
+    }
+
+    [Fact]
+    public void A_new_island_is_private_and_lets_on_its_owner_alone()
+    {
+        var owner = Guid.NewGuid();
+        var stranger = Guid.NewGuid();
+
+        Assert.False(_sessions.TryEnter(Bob, stranger, owner, out _, out _));
+        Assert.Equal(0, _sessions.InUse);
+        Assert.True(_sessions.TryEnter(Ann, owner, owner, out var session, out _));
+        Assert.Equal(AccessMode.Private, session.Island.Access);
+        Assert.False(_sessions.TryEnter(Bob, stranger, owner, out _, out var refused));
+        Assert.Equal(HomeReason.MadePrivate, refused);
+        Assert.False(_sessions.TryFind(Bob, out _));
+    }
+
+    // TryEnter asks before it makes anything: an account that never played has no island to go to, and gets none.
+    [Fact]
+    public void The_island_of_an_account_that_never_played_is_refused_and_not_made()
+    {
+        var never = Guid.NewGuid();
+
+        Assert.False(_sessions.TryEnter(Bob, Guid.NewGuid(), never, out _, out var refused));
+        Assert.False(_sessions.TryCome(Bob, Guid.NewGuid(), never, out _, out var why));
+
+        Assert.Equal((HomeReason.MadePrivate, EntryRefusal.NoIsland), (refused, why));
+        Assert.Equal(0, _sessions.InUse);
+        Assert.Null(_store.Load(never));
+    }
+
+    // A refused island is not taken into use, whether it was read for the ask or was in use: why is the island's to say.
+    [Fact]
+    public void A_refusal_says_why_by_the_bar_or_the_islands_access()
+    {
+        var owner = Guid.NewGuid();
+        var barred = Guid.NewGuid();
+        var session = _sessions.Enter(Ann, owner);
+        session.Island.Bars[barred] = new IslandBar(barred, "Griefer", DateTimeOffset.UnixEpoch);
+        session.Island.Access = AccessMode.Invited;
+
+        Assert.False(_sessions.TryEnter(Bob, barred, owner, out _, out var whyBarred));
+        Assert.False(_sessions.TryEnter(Bob, Guid.NewGuid(), owner, out _, out var whyInvited));
+        Assert.Equal((HomeReason.SentHome, HomeReason.MadeInvited), (whyBarred, whyInvited));
+
+        _store.SaveBar(session.Island.Id, session.Island.Bars[barred]);
+        _store.SaveAccess(session.Island.Id, AccessMode.Invited);
+        _sessions.Leave(Ann);
+
+        Assert.False(_sessions.TryEnter(Bob, barred, owner, out _, out whyBarred));
+        Assert.False(_sessions.TryEnter(Bob, Guid.NewGuid(), owner, out _, out whyInvited));
+        Assert.Equal((HomeReason.SentHome, HomeReason.MadeInvited), (whyBarred, whyInvited));
+        Assert.Equal(0, _sessions.InUse);
+    }
+
+    // The island they go to is read before they leave the one they are on: a read that fails (the store gave up
+    // waiting for it) leaves them on it, on its list of visitors, where Send home and Bar still reach them.
+    [Fact]
+    public void A_visitor_whose_island_cannot_be_read_stays_on_the_one_they_are_on()
+    {
+        var owner = Guid.NewGuid();
+        var bobs = Guid.NewGuid();
+        var there = _sessions.Enter(Ann, owner);
+        _sessions.Enter(Bob, bobs, owner);
+
+        using (new HeldFile(DatabasePath))
+            Assert.ThrowsAny<Exception>(() => _sessions.Enter(Bob, bobs));
+
+        Assert.True(_sessions.TryFind(Bob, out var found));
+        Assert.Same(there, found);
+        Assert.Contains(Bob, there.Guests);
+        Assert.Equal(1, _sessions.InUse);
+    }
+
+    [Fact]
+    public void A_public_island_lets_on_anyone_but_a_barred_account_and_its_owner_whatever_it_is()
+    {
+        var owner = Guid.NewGuid();
+        var barred = Guid.NewGuid();
+        var session = _sessions.Enter(Ann, owner);
+        session.Island.Access = AccessMode.Public;
+        session.Island.Bars[barred] = new IslandBar(barred, "Griefer", DateTimeOffset.UnixEpoch);
+        session.Island.Bars[owner] = new IslandBar(owner, "Ann", DateTimeOffset.UnixEpoch);
+
+        Assert.True(session.Admits(Guid.NewGuid()));
+        Assert.False(session.Admits(barred));
+        Assert.True(session.Admits(owner));
+        Assert.False(_sessions.TryEnter(Bob, barred, owner, out _, out _));
+        Assert.True(_sessions.TryEnter(Bob, Guid.NewGuid(), owner, out var found, out _));
+        Assert.Same(session, found);
+    }
+
+    [Fact]
+    public void An_island_by_invitation_lets_on_those_asked_and_only_while_its_owner_is_on_it()
+    {
+        var owner = Guid.NewGuid();
+        var asked = Guid.NewGuid();
+        var session = _sessions.Enter(Ann, owner);
+        session.Island.Access = AccessMode.Invited;
+        session.Asked.Add(asked);
+
+        Assert.True(session.Admits(asked));
+        Assert.False(session.Admits(Guid.NewGuid()));
+
+        _sessions.Enter(Bob, Guid.NewGuid(), owner);
+        _sessions.Leave(Ann);
+
+        Assert.False(session.OwnerIsHere);
+        Assert.False(session.Admits(asked));
+    }
+
+    // Refused, a visitor is where they were: on their own island still.
+    [Fact]
+    public void A_visitor_refused_by_another_island_stays_on_the_one_they_are_on()
+    {
+        var bobs = Guid.NewGuid();
+        var home = _sessions.Enter(Bob, bobs);
+
+        Assert.False(_sessions.TryEnter(Bob, bobs, Guid.NewGuid(), out _, out _));
+
+        Assert.True(_sessions.TryFind(Bob, out var found));
+        Assert.Same(home, found);
+        Assert.Equal(1, _sessions.InUse);
+    }
+
+    [Fact]
+    public void Everyone_on_an_island_is_known_by_their_account_and_its_guests_are_all_but_the_owner()
+    {
+        var owner = Guid.NewGuid();
+        var bobs = Guid.NewGuid();
+        var session = _sessions.Enter(Ann, owner);
+        _sessions.Enter(Bob, bobs, owner);
+
+        Assert.True(session.OwnerIsHere);
+        Assert.Equal([Bob], session.Guests);
+        Assert.True(session.TryFindAccount(Bob, out var account));
+        Assert.Equal(bobs, account);
+    }
+
+    [Fact]
+    public void The_island_in_use_is_found_by_the_world_it_stands_in()
+    {
+        var session = _sessions.Enter(Ann, Guid.NewGuid());
+        session.World = new DimensionId(7);
+
+        Assert.True(_sessions.TryFindIn(new DimensionId(7), out var found));
+        Assert.Same(session, found);
+        Assert.False(_sessions.TryFindIn(new DimensionId(8), out _));
+        Assert.False(_sessions.TryFindIn(DimensionId.Main, out _));
     }
 }

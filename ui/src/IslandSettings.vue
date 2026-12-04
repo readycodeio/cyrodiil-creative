@@ -1,0 +1,118 @@
+<script setup>
+import { computed } from "vue";
+import { NO_ACCESS } from "./access.js";
+import IslandAccess from "./IslandAccess.vue";
+import IslandBackups from "./IslandBackups.vue";
+import IslandHere from "./IslandHere.vue";
+import IslandVisit from "./IslandVisit.vue";
+import { TEXTS } from "./texts.js";
+import { NO_VISITS } from "./visits.js";
+import WeatherIcon from "./WeatherIcon.vue";
+
+// The catalogue's Islands tab, one section at a time as the left column picks it. For the island's owner its own
+// settings: the weather it is held in, a key the server knows ("" for the game's own), the island's backups
+// (IslandBackups.vue) and who may come (IslandAccess.vue). Away from home, the island one is on (IslandHere.vue). For
+// everyone, the islands to visit (IslandVisit.vue). A section the game has not sent yet says it is on its way. A pick
+// goes to the server, and the island shows it once the server has said so. The panel lets the world through, so the sky
+// shows the change as it comes. Each held weather shows the catalog site's picture of it, the Imperial City at noon
+// under that sky, at the site's lasting address for it.
+const props = defineProps({
+  // The section shown: "weather", "backups", "access", "here" or "visit".
+  section: { type: String, default: "weather" },
+  weather: { type: String, required: true },
+  // Any address on the catalog site (the catalogue's pictures of pieces come from there), "" for no pictures.
+  pictureSite: { type: String, default: "" },
+  // The island's backups as the game says them (IslandBackups.vue).
+  backups: { type: Object, default: () => ({ ready: false, saved: 0, pieces: 0, received: 0, slots: [] }) },
+  // Who may come to the island as the game says it (access.js).
+  access: { type: Object, default: () => NO_ACCESS },
+  // The islands to visit and the players connected (visits.js), the HUD's state for the island one is on, and the
+  // catalogue's search, which narrows the islands by their owner's name.
+  visits: { type: Object, default: () => NO_VISITS },
+  hud: { type: Object, default: () => ({}) },
+  query: { type: String, default: "" },
+});
+
+// visit: "ask" for the islands to visit, or "visit" one by its owner's account.
+const emit = defineEmits(["weather", "backup", "access", "visit"]);
+
+// The game's own first (key ""), then the held ones, each with its picture.
+const WEATHERS = TEXTS.islandSettings.weathers;
+
+const pictures = computed(() => {
+  if (!props.pictureSite) return {};
+  const base = new URL("/img/weather/", props.pictureSite).href;
+  return Object.fromEntries(WEATHERS.filter((each) => each.key).map((each) => [each.key, `url("${base}${each.key}.webp")`]));
+});
+
+const note = computed(() => {
+  const now = WEATHERS.find((each) => each.key === props.weather);
+  return now && now.key ? TEXTS.islandSettings.heldNote(now.name) : TEXTS.islandSettings.gamesNote;
+});
+</script>
+
+<template>
+  <section class="island-settings" data-test="island-settings">
+    <div v-if="section === 'weather'" class="setting" data-test="weather-section">
+      <h2>{{ TEXTS.islandSettings.weather }}</h2>
+      <p class="setting-note" data-test="weather-note">{{ note }}</p>
+      <div class="weathers">
+        <template v-for="each in WEATHERS" :key="each.key">
+          <button
+            type="button"
+            class="weather-tile"
+            :class="{ picked: weather === each.key, pictured: each.key !== '' }"
+            :style="pictures[each.key] ? { backgroundImage: pictures[each.key] } : null"
+            :data-weather="each.key"
+            data-test="weather"
+            @click="emit('weather', each.key)"
+          >
+            <WeatherIcon :weather="each.key" />
+            <span>{{ each.name }}</span>
+          </button>
+          <span v-if="each.key === ''" class="weathers-divider" />
+        </template>
+      </div>
+    </div>
+
+    <template v-else-if="section === 'backups'">
+      <IslandBackups
+        v-if="backups.ready"
+        :backups="backups"
+        :weather="weather"
+        @save="(slot, note) => emit('backup', 'save', slot, note)"
+        @clear="(slot) => emit('backup', 'clear', slot, '')"
+        @bring-back="(slot) => emit('backup', 'bring-back', slot, '')"
+      />
+      <div v-else class="setting" data-test="section-unread">
+        <h2>{{ TEXTS.backups.title }}</h2>
+        <p class="setting-note">{{ TEXTS.backups.unread }}</p>
+      </div>
+    </template>
+
+    <template v-else-if="section === 'access'">
+      <IslandAccess
+        v-if="access.ready"
+        :access="access"
+        :visits="visits"
+        @access="(action, value) => emit('access', action, value)"
+        @ask="emit('visit', 'ask', '')"
+      />
+      <div v-else class="setting" data-test="section-unread">
+        <h2>{{ TEXTS.access.title }}</h2>
+        <p class="setting-note">{{ TEXTS.access.unread }}</p>
+      </div>
+    </template>
+
+    <IslandHere v-else-if="section === 'here'" :hud="hud" :people="access.people" />
+
+    <IslandVisit
+      v-else-if="section === 'visit'"
+      :visits="visits"
+      :query="query"
+      :picture-site="pictureSite"
+      @ask="emit('visit', 'ask', '')"
+      @visit="(owner) => emit('visit', 'visit', owner)"
+    />
+  </section>
+</template>

@@ -1,8 +1,21 @@
+using System.Numerics;
+using CyrodiilCreative.Common.Islands;
+
 namespace CyrodiilCreative.Server.Islands;
 
-// One player's island as the server holds it while anyone is on it: whose it is and every piece standing on it.
-// Update thread only.
-internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pieces)
+// Where arrivals on an island stand, in the island's own measures, and the way they look: a yaw in degrees.
+internal readonly record struct ArrivalSpot(Vector3 Position, float Yaw);
+
+// An account the owner barred from the island, with the nickname it was last seen with, and when it was barred.
+internal readonly record struct IslandBar(Guid Account, string Nickname, DateTimeOffset BarredAt);
+
+// An account the owner lets build on the island while the owner is on it, with the nickname it was last seen with, and
+// when it was let.
+internal readonly record struct IslandCoBuilder(Guid Account, string Nickname, DateTimeOffset AddedAt);
+
+// One player's island as the server holds it while anyone is on it: whose it is, every piece standing on it, the
+// weather it is held in, who may come onto it and build on it, and where they arrive. Update thread only.
+internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pieces, string weather = IslandWeathers.TheGames)
 {
     private readonly Dictionary<long, StandingPiece> _pieces = pieces.ToDictionary(piece => piece.Id);
 
@@ -10,6 +23,24 @@ internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pie
 
     // The ReadyM account the island belongs to.
     public Guid Owner { get; } = owner;
+
+    // The nickname its owner was last seen with, empty for none: what its guests call it.
+    public string OwnerName { get; set; } = "";
+
+    // An IslandWeathers key: the empty one for the game's own weather.
+    public string Weather { get; set; } = weather;
+
+    // Who may come onto it besides its owner. A new island is private.
+    public AccessMode Access { get; set; } = AccessMode.Private;
+
+    // Where arrivals stand: null for over the middle of the slab.
+    public ArrivalSpot? Arrival { get; set; }
+
+    // The accounts barred from it, by account.
+    public Dictionary<Guid, IslandBar> Bars { get; } = [];
+
+    // The accounts that build on it while its owner is on it, by account.
+    public Dictionary<Guid, IslandCoBuilder> CoBuilders { get; } = [];
 
     public int Count => _pieces.Count;
 

@@ -3,6 +3,8 @@
 Read [README.md](README.md) first: what the mod is, its layout, how to build and test it, and what has not been checked
 in the game.
 
+@docs/agent-conduct.md
+
 - **Never an em-dash**, anywhere: code, comments, texts, docs, commit messages. Lines end with LF. A test checks both
   (`tests/CyrodiilCreative.Tests/Rules/RepoRulesTests.cs`).
 - **Verify before handing back:** `dotnet test tests/CyrodiilCreative.Tests`, `cd ui; npx vitest run`, and after a change
@@ -18,4 +20,5 @@ in the game.
   never change what a key means.
 - **One update thread** runs every server mod at 10 ms a tick. Nothing on it waits for the disk except the read of an
   island as its first visitor comes (`IslandStore.LoadOrCreate`).
-- Do not commit or deploy unless asked.
+- Do not commit or deploy unless asked. The rest of how to commit is `commit` in
+  [docs/agent-conduct.md](docs/agent-conduct.md).

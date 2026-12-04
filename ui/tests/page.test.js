@@ -27,7 +27,10 @@ async function openCatalogue() {
 
 beforeEach(() => localStorage.clear());
 
-afterEach(() => page?.unmount());
+afterEach(() => {
+  page?.unmount();
+  vi.useRealTimers();
+});
 
 describe("the page as it loads", () => {
   it("says it is ready and hands the game the starter bar", async () => {
@@ -99,8 +102,92 @@ describe("the bar over the game", () => {
     const hints = page.find("[data-test=hints]");
     expect(hints.findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb", "mmb"]);
     expect(hints.findAll("svg.mouse .mouse-lit, svg.mouse .mouse-wheel.lit")).toHaveLength(3);
-    expect(hints.findAll("kbd").map((cap) => cap.text())).toEqual(TEXTS.hints.flat().flatMap((hint) => hint.keys).filter((key) => !/^.mb$/.test(key)));
+    const keys = TEXTS.hints.flat().flatMap((hint) => hint.keys);
+    expect(hints.findAll("kbd").map((cap) => cap.text())).toEqual(keys.filter((key) => !/^.mb$/.test(key) && key !== "+"));
+    expect(hints.findAll(".key-plus")).toHaveLength(keys.filter((key) => key === "+").length);
     expect(hints.text()).not.toMatch(/LMB|RMB|MMB/i);
+  });
+
+  it("says the island is rising, after a moment, with how much of it stands, and goes back to how full it is", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open({ ...HUD, count: 1842, standing: 1140, rising: true });
+    vi.advanceTimersByTime(299);
+    await flushPromises();
+
+    expect(page.get('[data-test="meter"]').text()).toContain(TEXTS.island);
+
+    vi.advanceTimersByTime(1);
+    await flushPromises();
+    const meter = page.get('[data-test="meter"]');
+    expect(meter.text()).toContain(TEXTS.rising);
+    expect(meter.text()).toContain("1,140 / 1,842");
+    expect(meter.get(".meter-fill").attributes("style")).toContain(`width: ${(1140 / 1842) * 100}%`);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, count: 1842, standing: 1842, rising: false }));
+    await flushPromises();
+
+    expect(page.get('[data-test="meter"]').text()).toContain("1,842 / 2,000");
+    expect(page.get('[data-test="meter"]').classes()).toContain("risen");
+
+    page.get('[data-test="meter"]').element.dispatchEvent(new Event("animationend"));
+    await flushPromises();
+
+    expect(page.get('[data-test="meter"]').classes()).not.toContain("risen");
+  });
+
+  it("dims walking while the island rises", async () => {
+    await open({ ...HUD, building: false, flying: true, rising: true });
+
+    const walk = page.findAll(".hint").find((hint) => hint.text().includes(TEXTS.switchToWalk));
+    expect(walk.classes()).toContain("dim");
+  });
+
+  it("keeps the mode's keys in a column at the right, flight's with them while flying, and the hand's under the bar", async () => {
+    await open();
+
+    const side = page.get('[data-test="side-hints"]').text();
+    for (const does of [TEXTS.stopBuilding, TEXTS.switchToWalk, ...TEXTS.toolHints.map((hint) => hint.does), ...TEXTS.flightHints.map((hint) => hint.does)]) {
+      expect(side).toContain(does);
+    }
+    expect(page.get('[data-test="hints"]').text()).not.toContain("catalogue");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, flying: false }));
+    await flushPromises();
+
+    const walking = page.get('[data-test="side-hints"]').text();
+    expect(walking).toContain(TEXTS.startBuilding);
+    expect(walking).toContain(TEXTS.switchToFly);
+    expect(walking).not.toContain("catalogue");
+    expect(walking).not.toContain(TEXTS.flightHints[0].does);
+  });
+
+  it("hides every key hint on F1, and keeps them hidden for the next start", async () => {
+    await open();
+
+    game.emit("ToggleHints");
+    await flushPromises();
+    expect(page.find('[data-test="hints"]').exists()).toBe(false);
+    expect(page.find('[data-test="side-hints"]').exists()).toBe(false);
+
+    page.unmount();
+    await open();
+    expect(page.find('[data-test="side-hints"]').exists()).toBe(false);
+
+    game.emit("ToggleHints");
+    await flushPromises();
+    expect(page.find('[data-test="side-hints"]').exists()).toBe(true);
+  });
+
+  it("never says rising for an island that stands within a moment", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open({ ...HUD, rising: true });
+    game.emit("Hud", JSON.stringify({ ...HUD, rising: false }));
+    await flushPromises();
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+
+    expect(page.get('[data-test="meter"]').text()).not.toContain(TEXTS.rising);
+    expect(page.get('[data-test="meter"]').classes()).not.toContain("risen");
   });
 
   it("shows nothing before the player is on an island", async () => {
@@ -298,6 +385,28 @@ describe("the precise tool", () => {
     expect(did()).toEqual([["nudge", "1,0"], ["turn", "1"], ["duplicate", ""], ["set", "grid,2"], ["delete", ""]]);
   });
 
+  it("undoes and redoes on Ctrl+Z and Ctrl+Y alone", async () => {
+    await openPrecise();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "z" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "y" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }));
+
+    expect(did()).toEqual([["undo", ""], ["redo", ""]]);
+  });
+
+  it("takes no key held with another modifier for its own", async () => {
+    await openPrecise();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Z", ctrlKey: true, shiftKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, altKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", altKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "d", metaKey: true }));
+
+    expect(did()).toEqual([]);
+  });
+
   it("lets go of what is picked on Esc, and leaves with nothing picked", async () => {
     await openPrecise();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
@@ -317,6 +426,1193 @@ describe("the precise tool", () => {
 
     expect(did()).toEqual([["pick", "4,0"]]);
     expect(page.findAll('[data-test="precise-piece"]').map((row) => row.text())).toEqual(["Campfire Flames"]);
+  });
+});
+
+describe("the island's settings", () => {
+  async function openIslands() {
+    await page.get('[data-test="tab-islands"]').trigger("click");
+  }
+
+  async function openSection(section) {
+    await page.get(`[data-section="${section}"]`).trigger("click");
+  }
+
+  const sections = () => page.findAll('[data-test="island-section"]');
+  const shown = () => ["weather-section", "backups", "access", "section-unread"].filter((each) => page.find(`[data-test="${each}"]`).exists());
+
+  it("list the island's sections under its label, each with how it stands, and show the one picked alone", async () => {
+    await open({ ...HUD, weather: "fog" });
+    game.emit("Backups", JSON.stringify({ ready: true, saved: 0, pieces: 312, slots: [{ slot: 1, saved: true, note: "", weather: "", age: 0, pieces: 312, changes: 0 }] }));
+    game.emit("Access", JSON.stringify({ ready: true, access: "invited", arrival: false, barred: [], people: [] }));
+    await openCatalogue();
+    await openIslands();
+
+    expect(page.findAll(".packs .packs-label").map((each) => each.text())).toEqual([TEXTS.islandSettings.nav, TEXTS.visits.nav]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["weather", "backups", "access", "visit"]);
+    expect(sections().map((each) => each.find(".yours-name").text())).toEqual([TEXTS.islandSettings.weather, TEXTS.backups.title, TEXTS.access.title, TEXTS.visits.title]);
+    expect(sections().map((each) => each.find(".pack-count").text())).toEqual(["Fog", TEXTS.backups.count(1, 3), "By invitation", ""]);
+    expect(page.find('[data-test="go-home"]').exists()).toBe(false);
+    expect(page.get('[data-section="access"] .access-icon').attributes("data-icon")).toBe("invited");
+    expect(page.find('[data-test="pack"]').exists()).toBe(false);
+
+    expect(page.get('[data-section="weather"]').classes()).toContain("picked");
+    expect(shown()).toEqual(["weather-section"]);
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.weather);
+
+    await openSection("backups");
+    expect(shown()).toEqual(["backups"]);
+    expect(sections().filter((each) => each.classes("picked")).map((each) => each.attributes("data-section"))).toEqual(["backups"]);
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.backups);
+    expect(page.get('[data-test="catalogue"]').classes()).toContain("island-view");
+
+    await openSection("access");
+    expect(shown()).toEqual(["access"]);
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.access);
+  });
+
+  it("say a section the game has not sent yet is on its way, with nothing beside its entry, until it comes", async () => {
+    await open();
+    await openCatalogue();
+    await openIslands();
+
+    expect(page.get('[data-test="island-backups"]').text()).toBe("");
+    expect(page.get('[data-test="island-access"]').text()).toBe("");
+    await openSection("backups");
+    expect(page.get('[data-test="section-unread"]').text()).toContain(TEXTS.backups.unread);
+    await openSection("access");
+    expect(page.get('[data-test="section-unread"]').text()).toContain(TEXTS.access.unread);
+
+    game.emit("Access", JSON.stringify({ ready: true, access: "public", arrival: false, barred: [], people: [] }));
+    await flushPromises();
+
+    expect(shown()).toEqual(["access"]);
+    expect(page.get('[data-test="island-access"]').text()).toBe("Public");
+  });
+
+  it("open on the section last picked, after the catalogue was closed and after a look at the pieces", async () => {
+    await open();
+    await openCatalogue();
+    await openIslands();
+    await openSection("backups");
+
+    game.emit("Catalogue", false);
+    await flushPromises();
+    await openCatalogue();
+    expect(page.get('[data-section="backups"]').classes()).toContain("picked");
+    expect(shown()).toEqual(["section-unread"]);
+
+    await page.get('[data-test="tab-catalogue"]').trigger("click");
+    await openIslands();
+    expect(page.get('[data-section="backups"]').classes()).toContain("picked");
+  });
+
+  it("are in the Islands tab for the island's owner, and hold the island in the weather picked", async () => {
+    await open({ ...HUD, weather: "fog" });
+    await openCatalogue();
+
+    await openIslands();
+
+    const weathers = page.findAll('[data-test="weather"]');
+    expect(weathers.map((each) => each.text())).toEqual(TEXTS.islandSettings.weathers.map((each) => each.name));
+    expect(weathers.filter((each) => each.classes("picked")).map((each) => each.attributes("data-weather"))).toEqual(["fog"]);
+    expect(page.find('[data-test="tile"]').isVisible()).toBe(false);
+
+    await page.get('[data-weather="clear"]').trigger("click");
+    await page.get('[data-weather=""]').trigger("click");
+
+    expect(game.readSent("CreativeWeather")).toEqual([["clear"], [""]]);
+  });
+
+  it("say the weather now beside its entry and over the tiles, and nothing of pieces while open", async () => {
+    await open({ ...HUD, weather: "thunderstorm" });
+    await openCatalogue();
+    await openIslands();
+
+    expect(page.get('[data-test="island-weather"]').text()).toBe("Storm");
+    expect(page.get('[data-section="weather"] .weather-icon').attributes("data-icon")).toBe("thunderstorm");
+    expect(page.get('[data-test="weather-note"]').text()).toBe(TEXTS.islandSettings.heldNote("Thunderstorm"));
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.weather);
+    expect(page.get('[data-test="found"]').isVisible()).toBe(false);
+    expect(page.get('[data-test="filters"]').isVisible()).toBe(false);
+    expect(page.get('[data-test="catalogue"]').classes()).toContain("island-view");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, weather: "" }));
+    await flushPromises();
+
+    expect(page.get('[data-test="weather-note"]').text()).toBe(TEXTS.islandSettings.gamesNote);
+    expect(page.get('[data-test="island-weather"]').text()).toBe("Changing");
+  });
+
+  it("show each held weather by the catalog site's lasting picture of it, and the game's own by its sign alone", async () => {
+    await open();
+    await openCatalogue();
+    await openIslands();
+
+    expect(page.get('[data-weather="fog"]').attributes("style")).toContain('url("https://catalog.obmp.readym.io/img/weather/fog.webp")');
+    expect(page.get('[data-weather=""]').attributes("style")).toBeUndefined();
+  });
+
+  it("show the weather the server says, not the one picked", async () => {
+    await open();
+    await openCatalogue();
+    await openIslands();
+
+    await page.get('[data-weather="snow"]').trigger("click");
+    expect(page.get('[data-weather=""]').classes()).toContain("picked");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, weather: "snow" }));
+    await flushPromises();
+    expect(page.get('[data-weather="snow"]').classes()).toContain("picked");
+  });
+
+  it("give way to the pieces as the Catalogue tab is picked or a word is typed", async () => {
+    await open();
+    await openCatalogue();
+
+    await openIslands();
+    await page.get('[data-test="tab-catalogue"]').trigger("click");
+    expect(page.find('[data-test="island-settings"]').exists()).toBe(false);
+
+    await openIslands();
+    await page.get('[data-test="search"]').setValue("wall");
+    expect(page.find('[data-test="island-settings"]').exists()).toBe(false);
+    expect(page.get('[data-test="tile"]').isVisible()).toBe(true);
+  });
+
+  it("open again where the catalogue was last left", async () => {
+    await open();
+    await openCatalogue();
+    await openIslands();
+
+    game.emit("Catalogue", false);
+    await flushPromises();
+    await openCatalogue();
+
+    expect(page.find('[data-test="island-settings"]').exists()).toBe(true);
+  });
+
+  it("are not there for a visitor, who has the Islands tab alone with the island they are on and the islands to visit", async () => {
+    await open({ ...HUD, mayBuild: false, building: false, role: "guest", owner: "Valen" });
+    await openCatalogue();
+
+    expect(page.find('[data-test="tab-catalogue"]').exists()).toBe(false);
+    expect(page.get('[data-test="tab-islands"]').classes()).toContain("picked");
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["here", "visit"]);
+    expect(page.find('[data-test="weather-section"]').exists()).toBe(false);
+    expect(page.find('[data-test="here"]').exists()).toBe(true);
+    expect(page.find('.bar.in-catalogue').exists()).toBe(false);
+  });
+});
+
+describe("the island's backups", () => {
+  const DAY = 86_400;
+  const SLOTS = [
+    { slot: 1, saved: true, note: "Walls finished", weather: "clear", age: 2 * DAY + 60, pieces: 940, changes: 612 },
+    { slot: 2, saved: true, note: "", weather: "", age: 30, pieces: 1420, changes: 0 },
+    { slot: 3, saved: false, note: "", weather: "", age: 0, pieces: 0, changes: 0 },
+  ];
+
+  async function openBackups({ pieces = 1420, slots = SLOTS, hud = HUD } = {}) {
+    await open(hud);
+    game.emit("Backups", JSON.stringify({ ready: true, saved: 0, pieces, slots }));
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="backups"]').trigger("click");
+  }
+
+  const slot = (number) => page.get(`[data-slot="${number}"]`);
+  const sent = () => game.readSent("CreativeBackup");
+
+  it("show three slots, how many are saved, also beside their entry, and what each holds and how it differs from now", async () => {
+    await openBackups();
+
+    expect(page.get('[data-test="backups-count"]').text()).toBe(TEXTS.backups.count(2, 3));
+    expect(page.get('[data-test="island-backups"]').text()).toBe(TEXTS.backups.count(2, 3));
+    expect(page.findAll('[data-test="backup-slot"]').map((each) => each.find(".backup-numeral").text())).toEqual(["I", "II", "III"]);
+    expect(slot(1).get('[data-test="backup-note"]').text()).toBe("Walls finished");
+    expect(slot(1).get('[data-test="backup-meta"]').text()).toBe("940 pieces, Clear, 2 days ago");
+    expect(slot(1).get('[data-test="backup-difference"]').text()).toBe("480 pieces fewer than now");
+    expect(slot(2).get('[data-test="backup-meta"]').text()).toBe(`1,420 pieces, ${TEXTS.backups.gamesWeather}, ${TEXTS.backups.justNow}`);
+    expect(slot(2).get('[data-test="backup-difference"]').text()).toBe(TEXTS.backups.same);
+    expect(slot(3).text()).toContain(TEXTS.backups.nothing);
+  });
+
+  it("are not there before the game has them", async () => {
+    await open();
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="backups"]').trigger("click");
+
+    expect(page.find('[data-test="island-settings"]').exists()).toBe(true);
+    expect(page.find('[data-test="backups"]').exists()).toBe(false);
+    expect(page.get('[data-test="section-unread"]').text()).toContain(TEXTS.backups.unread);
+  });
+
+  it("save an empty slot under a note of the island now, which the builder may change, on Enter", async () => {
+    await openBackups({ hud: { ...HUD, weather: "clear" } });
+
+    await slot(3).get('[data-test="backup-save"]').trigger("click");
+    const box = slot(3).get('[data-test="backup-note-box"]');
+    expect(box.element.value).toBe("1,420 pieces, Clear");
+    expect(box.attributes("maxlength")).toBe("32");
+    expect(document.activeElement).toBe(box.element);
+
+    await box.setValue("  Before the towers ");
+    await box.trigger("keydown", { key: "Enter" });
+
+    expect(sent()).toEqual([["save", 3, "Before the towers"]]);
+    expect(slot(3).find('[data-test="backup-note-box"]').exists()).toBe(false);
+  });
+
+  it("let go of a note on Esc without closing the catalogue", async () => {
+    await openBackups();
+    await slot(3).get('[data-test="backup-save"]').trigger("click");
+
+    await slot(3).get('[data-test="backup-note-box"]').trigger("keydown", { key: "Escape" });
+
+    expect(slot(3).find('[data-test="backup-note-box"]').exists()).toBe(false);
+    expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+    expect(sent()).toEqual([]);
+  });
+
+  it("ask in the slot before saving over it, and before emptying it", async () => {
+    await openBackups();
+
+    await slot(1).get('[data-test="backup-save-over"]').trigger("click");
+    expect(slot(1).get('[data-test="backup-question"]').text()).toBe(
+      TEXTS.backups.replace('"Walls finished"', "940 pieces", "2 days ago", "1,420 pieces"),
+    );
+    await slot(1).get('[data-test="backup-keep"]').trigger("click");
+    expect(sent()).toEqual([]);
+
+    await slot(1).get('[data-test="backup-save-over"]').trigger("click");
+    await slot(1).get('[data-test="backup-confirm"]').trigger("click");
+    await slot(2).get('[data-test="backup-clear"]').trigger("click");
+    expect(slot(2).get('[data-test="backup-question"]').text()).toBe(TEXTS.backups.emptyQuestion("slot II", "1,420 pieces"));
+    await slot(2).get('[data-test="backup-confirm"]').trigger("click");
+
+    expect(sent()).toEqual([
+      ["save", 1, "1,420 pieces, Changing weather"],
+      ["clear", 2, ""],
+    ]);
+  });
+
+  it("bring a slot back only once its button was held for the whole time, then close the catalogue", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await openBackups();
+    const button = slot(1).get('[data-test="backup-bring-back"]');
+
+    await button.trigger("mousedown", { button: 0 });
+    expect(button.classes()).toContain("holding");
+    vi.advanceTimersByTime(1199);
+    await button.trigger("mouseup", { button: 0 });
+    vi.advanceTimersByTime(1000);
+    expect(sent()).toEqual([]);
+    expect(button.classes()).not.toContain("holding");
+
+    await button.trigger("mousedown", { button: 0 });
+    vi.advanceTimersByTime(1200);
+    await flushPromises();
+
+    expect(sent()).toEqual([["bring-back", 1, ""]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+  });
+
+  it("offer no save on an island with no pieces, but still bring a slot back", async () => {
+    await openBackups({ pieces: 0 });
+
+    expect(slot(3).get('[data-test="backup-save"]').attributes("disabled")).toBeDefined();
+    expect(slot(3).get('[data-test="backup-place-first"]').text()).toBe(TEXTS.backups.placeFirst);
+    expect(slot(1).get('[data-test="backup-save-over"]').attributes("disabled")).toBeDefined();
+    expect(slot(1).get('[data-test="backup-bring-back"]').attributes("disabled")).toBeUndefined();
+  });
+
+  it("say over the catalogue why the server refused, in either tab, where the bar's line is hidden", async () => {
+    await openBackups();
+
+    game.emit("Toast", "TooSoon");
+    await flushPromises();
+
+    expect(page.get('[data-test="catalogue-toast"]').text()).toBe(TEXTS.toasts.TooSoon);
+    await page.get('[data-test="tab-catalogue"]').trigger("click");
+    expect(page.get('[data-test="catalogue-toast"]').text()).toBe(TEXTS.toasts.TooSoon);
+  });
+
+  it("stamp the slot the game says was just saved", async () => {
+    await openBackups();
+
+    game.emit("Backups", JSON.stringify({ ready: true, saved: 3, pieces: 1420, slots: [...SLOTS.slice(0, 2), { ...SLOTS[2], saved: true, note: "Towers", pieces: 1420 }] }));
+    await flushPromises();
+
+    expect(slot(3).classes()).toContain("stamp");
+    expect(slot(3).get('[data-test="backup-note"]').text()).toBe("Towers");
+    expect(page.get('[data-test="backups-count"]').text()).toBe(TEXTS.backups.count(3, 3));
+    expect(page.get('[data-test="island-backups"]').text()).toBe(TEXTS.backups.count(3, 3));
+  });
+
+  it("say on the island card that a backup was brought back, until a while after the island stands", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open();
+
+    game.emit("BroughtBack");
+    game.emit("Hud", JSON.stringify({ ...HUD, rising: true }));
+    await flushPromises();
+    vi.advanceTimersByTime(250);
+    await flushPromises();
+    expect(page.get('[data-test="meter"]').text()).toContain(TEXTS.broughtBack);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, rising: false }));
+    await flushPromises();
+    vi.advanceTimersByTime(3999);
+    await flushPromises();
+    expect(page.get('[data-test="meter"]').text()).toContain(TEXTS.broughtBack);
+
+    vi.advanceTimersByTime(1);
+    await flushPromises();
+    expect(page.get('[data-test="meter"]').text()).not.toContain(TEXTS.broughtBack);
+    expect(page.get('[data-test="meter"]').text()).toContain("312 / 2,000");
+  });
+});
+
+describe("who may come to the island", () => {
+  const PEOPLE = [
+    { id: 4, name: "Martin" },
+    { id: 7, name: "Jauffre" },
+    { id: 9, name: "" },
+  ];
+  const BARRED = [
+    { account: "6f1d2c9e-3b7a-4e0f-9a51-1c2d3e4f5a6b", name: "Griefer" },
+    { account: "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d", name: "" },
+  ];
+
+  function sendAccess(state) {
+    game.emit("Access", JSON.stringify({ ready: true, access: "private", arrival: false, barred: [], people: [], ...state }));
+  }
+
+  async function openAccess(state = {}) {
+    await open();
+    sendAccess(state);
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="access"]').trigger("click");
+  }
+
+  const sent = () => game.readSent("CreativeAccess");
+  const person = (id) => page.get(`[data-player="${id}"]`);
+
+  it("is a section of the Islands tab once the game has it, with the mode the server says, its line and its entry's", async () => {
+    await open();
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="access"]').trigger("click");
+    expect(page.find('[data-test="access"]').exists()).toBe(false);
+
+    sendAccess({ access: "invited" });
+    await flushPromises();
+
+    const modes = page.findAll('[data-test="access-mode"]');
+    expect(modes.map((each) => each.text())).toEqual(["Private", "By invitation", "Public"]);
+    expect(modes.filter((each) => each.classes("picked")).map((each) => each.attributes("data-access"))).toEqual(["invited"]);
+    expect(page.get('[data-test="access-note"]').text()).toBe(TEXTS.access.modes.invited.line);
+    expect(page.get('[data-test="access-nobody"]').text()).toBe(TEXTS.access.nobody);
+    expect(page.get('[data-test="island-access"]').text()).toBe(TEXTS.access.modes.invited.name);
+    expect(page.find('[data-test="weather-section"]').exists()).toBe(false);
+  });
+
+  it("sends a mode at once when nobody would go home, and shows the one the server says, not the one picked", async () => {
+    await openAccess();
+
+    await page.get('[data-access="public"]').trigger("click");
+    await page.get('[data-access="invited"]').trigger("click");
+
+    expect(sent()).toEqual([
+      ["access", "public"],
+      ["access", "invited"],
+    ]);
+    expect(page.get('[data-access="private"]').classes()).toContain("picked");
+    expect(page.find('[data-test="access-question"]').exists()).toBe(false);
+
+    sendAccess({ access: "public" });
+    await flushPromises();
+    expect(page.get('[data-access="public"]').classes()).toContain("picked");
+  });
+
+  it("asks in the card before a mode that sends people home, and goes ahead only when told to", async () => {
+    await openAccess({ access: "public", people: PEOPLE });
+
+    await page.get('[data-access="private"]').trigger("click");
+    expect(page.get('[data-test="access-question"]').text()).toContain(TEXTS.access.modeQuestion.private(3));
+    await page.get('[data-test="access-cancel"]').trigger("click");
+    expect(page.find('[data-test="access-question"]').exists()).toBe(false);
+    expect(sent()).toEqual([]);
+
+    await page.get('[data-access="invited"]').trigger("click");
+    expect(page.get('[data-test="access-question"]').text()).toContain(TEXTS.access.modeQuestion.invited(3));
+    await page.get('[data-test="access-confirm"]').trigger("click");
+
+    expect(sent()).toEqual([["access", "invited"]]);
+    expect(page.find('[data-test="access-question"]').exists()).toBe(false);
+  });
+
+  // A question that would send nobody home asks nothing: "0 people are on your island" is never said.
+  it("counts in the question those still here, and lets it go once nobody is left or the server holds the mode", async () => {
+    await openAccess({ access: "public", people: PEOPLE });
+
+    await page.get('[data-access="private"]').trigger("click");
+    sendAccess({ access: "public", people: PEOPLE.slice(1) });
+    await flushPromises();
+    expect(page.get('[data-test="access-question"]').text()).toContain(TEXTS.access.modeQuestion.private(2));
+
+    sendAccess({ access: "public", people: [] });
+    await flushPromises();
+    expect(page.find('[data-test="access-question"]').exists()).toBe(false);
+
+    sendAccess({ access: "public", people: PEOPLE });
+    await flushPromises();
+    await page.get('[data-access="invited"]').trigger("click");
+    sendAccess({ access: "invited", people: PEOPLE });
+    await flushPromises();
+    expect(page.find('[data-test="access-question"]').exists()).toBe(false);
+    expect(sent()).toEqual([]);
+
+    await page.get('[data-access="private"]').trigger("click");
+    sendAccess({ access: "invited", people: PEOPLE.slice(2) });
+    await flushPromises();
+    expect(page.get('[data-test="access-question"]').text()).toContain(TEXTS.access.modeQuestion.private(1));
+  });
+
+  it("lists who else is on the island, sends one home, and bars one after a question in their row", async () => {
+    await openAccess({ access: "public", people: PEOPLE });
+
+    expect(page.get('[data-test="access-count"]').text()).toBe("3");
+    expect(page.findAll('[data-test="access-person"]').map((each) => each.find(".access-name").text())).toEqual(["Martin", "Jauffre", TEXTS.access.someone]);
+
+    await person(4).get('[data-test="access-send-home"]').trigger("click");
+    await person(7).get('[data-test="access-bar"]').trigger("click");
+    expect(person(7).get('[data-test="access-bar-question"]').text()).toBe(TEXTS.access.barQuestion("Jauffre"));
+    expect(sent()).toEqual([["send-home", "4"]]);
+
+    await person(7).get('[data-test="access-bar-confirm"]').trigger("click");
+
+    expect(sent()).toEqual([
+      ["send-home", "4"],
+      ["bar", "7"],
+    ]);
+    expect(person(7).find('[data-test="access-bar-question"]').exists()).toBe(false);
+  });
+
+  // A choice of the owner's stays theirs: a list that comes after the question was asked leaves it where it was, and
+  // takes it away only with the guest it is about.
+  it("keeps a question about a guest while others come and go, and lets it go with them", async () => {
+    await openAccess({ access: "public", people: PEOPLE });
+    await person(7).get('[data-test="access-bar"]').trigger("click");
+
+    sendAccess({ access: "public", people: [...PEOPLE, { id: 12, name: "Baurus" }] });
+    await flushPromises();
+    expect(person(7).find('[data-test="access-bar-question"]').exists()).toBe(true);
+
+    sendAccess({ access: "public", people: PEOPLE.filter((each) => each.id !== 7) });
+    await flushPromises();
+    expect(page.find('[data-test="access-bar-question"]').exists()).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
+  it("keeps the barred under a short list, and takes a bar back from it", async () => {
+    await openAccess({ barred: BARRED });
+
+    const toggle = page.get('[data-test="access-barred"]');
+    expect(toggle.text()).toBe(TEXTS.access.barred(2));
+    expect(page.find('[data-test="access-bar-row"]').exists()).toBe(false);
+
+    await toggle.trigger("click");
+    const rows = page.findAll('[data-test="access-bar-row"]');
+    expect(rows.map((each) => each.find(".access-name").text())).toEqual(["Griefer", TEXTS.access.someone]);
+    await rows[0].get('[data-test="access-unbar"]').trigger("click");
+
+    expect(sent()).toEqual([["unbar", BARRED[0].account]]);
+  });
+
+  it("offers no bar past the most an island keeps", async () => {
+    const barred = Array.from({ length: 100 }, (_, index) => ({ account: `a${index}`, name: `B${index}` }));
+    await openAccess({ access: "public", people: PEOPLE, barred });
+
+    expect(person(4).get('[data-test="access-bar"]').attributes("disabled")).toBeDefined();
+    expect(person(4).get('[data-test="access-send-home"]').attributes("disabled")).toBeUndefined();
+  });
+
+  it("sets where guests arrive to where the owner stands, and resets it", async () => {
+    await openAccess();
+
+    expect(page.get('[data-test="arrival-line"]').text()).toBe(TEXTS.access.arrivalMiddle);
+    expect(page.find('[data-test="arrival-reset"]').exists()).toBe(false);
+    await page.get('[data-test="arrival-set"]').trigger("click");
+
+    sendAccess({ arrival: true });
+    await flushPromises();
+    expect(page.get('[data-test="arrival-line"]').text()).toBe(TEXTS.access.arrivalSet);
+    await page.get('[data-test="arrival-reset"]').trigger("click");
+
+    expect(sent()).toEqual([
+      ["arrival", ""],
+      ["reset-arrival", ""],
+    ]);
+  });
+
+  it("says over the catalogue why the server refused", async () => {
+    await openAccess();
+
+    game.emit("Toast", "ArrivalOutside", "");
+    await flushPromises();
+
+    expect(page.get('[data-test="catalogue-toast"]').text()).toBe(TEXTS.toasts.ArrivalOutside);
+  });
+
+  it("shows a seal or an open gate by the island card's name while others may come, and nothing while private", async () => {
+    await open();
+    expect(page.find('[data-test="island-open"]').exists()).toBe(false);
+
+    sendAccess({ access: "public" });
+    await flushPromises();
+    expect(page.get('[data-test="island-open"]').attributes("data-icon")).toBe("public");
+
+    sendAccess({ access: "invited" });
+    await flushPromises();
+    expect(page.get('[data-test="island-open"]').attributes("data-icon")).toBe("invited");
+
+    sendAccess({ access: "private" });
+    await flushPromises();
+    expect(page.find('[data-test="island-open"]').exists()).toBe(false);
+
+    game.emit("Access", JSON.stringify({ ready: false, access: "public", arrival: false, barred: [], people: [] }));
+    await flushPromises();
+    expect(page.find('[data-test="island-open"]').exists()).toBe(false);
+  });
+
+  it("says by whom a player was sent home, and as the owner when the server did not know their name", async () => {
+    await open({ ...HUD, building: false });
+
+    game.emit("Toast", "MadePrivate", "Valen");
+    await flushPromises();
+    expect(page.get('[data-test="toast"]').text()).toBe("Valen made their island private, so you are home.");
+
+    game.emit("Toast", "SentHome", "");
+    await flushPromises();
+    expect(page.get('[data-test="toast"]').text()).toBe("The island's owner sent you home.");
+
+    game.emit("Toast", "SentHome", "Valen of the Western Reach, Count");
+    await flushPromises();
+    expect(page.get('[data-test="toast"]').text()).toBe("Valen of the Western Re… sent you home.");
+  });
+});
+
+describe("going to other islands", () => {
+  const VALENS = "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f";
+  const ISLANDS = [
+    { owner: VALENS, name: "Valen", weather: "fog", pieces: 1420, people: 3, ownerHere: true, invited: true, coBuilder: false },
+    { owner: "b2", name: "Martin", weather: "", pieces: 312, people: 0, ownerHere: false, invited: false, coBuilder: true },
+    { owner: "c3", name: "Jauffre", weather: "snow", pieces: 80, people: 7, ownerHere: false, invited: false, coBuilder: false },
+  ];
+
+  function sendIslands(state = {}) {
+    game.emit("Islands", JSON.stringify({ ready: true, islands: ISLANDS, players: [], ...state }));
+  }
+
+  async function openVisit(hud = HUD) {
+    await open(hud);
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="visit"]').trigger("click");
+  }
+
+  const cards = () => page.findAll('[data-test="visit-card"]');
+  const sentVisits = () => game.readSent("CreativeVisit");
+
+  it("asks for the islands as their section shows, lists them as the game says, and a visit closes the catalogue", async () => {
+    await openVisit();
+    expect(sentVisits()).toEqual([["ask", ""]]);
+    expect(page.find('[data-test="visit-unread"]').exists()).toBe(true);
+
+    sendIslands();
+    await flushPromises();
+
+    expect(cards().map((each) => each.get('[data-test="visit-name"]').text())).toEqual(["Valen's island", "Martin's island", "Jauffre's island"]);
+    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on it", "Martin is away", "Jauffre is away, 7 on it"]);
+    expect(cards()[0].text()).toContain("1,420 pieces");
+    expect(cards()[0].find('[data-test="visit-invited"]').exists()).toBe(true);
+    expect(cards()[1].find('[data-test="visit-co-builder"]').exists()).toBe(true);
+    expect(cards()[0].get(".visit-banner").attributes("style")).toContain("/img/weather/fog.webp");
+    expect(cards()[1].get(".visit-banner").attributes("style")).toBeUndefined();
+    expect(page.get('[data-test="island-visit"]').text()).toBe(TEXTS.visits.count(3));
+
+    await cards()[0].get('[data-test="visit-go"]').trigger("click");
+
+    expect(sentVisits()).toEqual([
+      ["ask", ""],
+      ["visit", VALENS],
+    ]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+  });
+
+  // The owner's place is always kept: seven others on an island, and it takes nobody else.
+  it("offers no visit to an island with seven others on it, and asks again on Look again", async () => {
+    await openVisit();
+    sendIslands();
+    await flushPromises();
+
+    expect(cards()[2].get('[data-test="visit-go"]').attributes("disabled")).toBeDefined();
+    expect(cards()[2].get('[data-test="visit-go"]').text()).toBe(TEXTS.visits.full);
+
+    await page.get('[data-test="visit-refresh"]').trigger("click");
+    expect(sentVisits()).toEqual([
+      ["ask", ""],
+      ["ask", ""],
+    ]);
+  });
+
+  it("says so with its picture when no island is open, and narrows the islands by their owner's name in the tab", async () => {
+    await openVisit();
+    sendIslands({ islands: [] });
+    await flushPromises();
+
+    expect(page.get('[data-test="visit-empty"]').text()).toBe(TEXTS.visits.empty);
+    expect(page.get('[data-test="visit-empty"] img').attributes("src")).toContain("islands-empty");
+
+    sendIslands();
+    await flushPromises();
+    await page.get('[data-test="search"]').setValue("jauf");
+
+    expect(page.find('[data-test="visit"]').exists()).toBe(true);
+    expect(cards().map((each) => each.get('[data-test="visit-name"]').text())).toEqual(["Jauffre's island"]);
+    await page.get('[data-test="search"]').setValue("nobody");
+    expect(page.get('[data-test="visit-nothing"]').text()).toBe(TEXTS.visits.nothingFound);
+  });
+
+  it("puts the way home at the top of the Islands tab while away, which closes the catalogue", async () => {
+    await open({ ...HUD, mayBuild: false, building: false, role: "guest", owner: "Valen" });
+    await openCatalogue();
+
+    expect(page.get('[data-test="island-label"]').text()).toBe("Valen's island");
+    await page.get('[data-test="go-home"]').trigger("click");
+
+    expect(game.readSent("CreativeVisit")).toEqual([["home", ""]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+  });
+
+  it("takes a visitor's words as a search for islands, since they have no pieces to search", async () => {
+    await open({ ...HUD, mayBuild: false, building: false, role: "guest", owner: "Valen" });
+    await openCatalogue();
+    sendIslands();
+    await flushPromises();
+
+    expect(page.get('[data-test="search"]').attributes("placeholder")).toBe(TEXTS.visits.searchPlaceholder);
+    await page.get('[data-test="search"]').setValue("maz");
+
+    expect(page.get('[data-section="visit"]').classes()).toContain("picked");
+    expect(cards()).toHaveLength(0);
+  });
+
+  it("shows on the island one is on who else is there, and as a co-builder whether one builds now", async () => {
+    await open({ ...HUD, building: false, role: "coBuilder", owner: "Valen" });
+    game.emit("Access", JSON.stringify({ ready: false, peopleReady: true, people: [{ id: 1, name: "Valen", role: "owner" }, { id: 3, name: "", role: "guest" }] }));
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+
+    expect(page.get('[data-test="here-line"]').text()).toBe(TEXTS.here.building("Valen"));
+    expect(page.findAll('[data-test="here-person"]').map((each) => each.text())).toEqual(["ValenOwner", TEXTS.access.someone]);
+    expect(page.get('[data-test="island-here"]').text()).toBe("2");
+    expect(page.find('[data-test="tab-catalogue"]').exists()).toBe(true);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, mayBuild: false, role: "coBuilder", owner: "Valen" }));
+    await flushPromises();
+
+    expect(page.get('[data-test="here-line"]').text()).toBe(TEXTS.here.waiting("Valen"));
+    expect(page.find('[data-test="tab-catalogue"]').exists()).toBe(false);
+  });
+
+  it("names the island card for its owner, and says in the chip what the player is on it", async () => {
+    const chip = () => page.get('[data-test="chip"]').text();
+    const card = () => page.get('[data-test="meter"] .meter-name').text();
+
+    await open({ ...HUD, building: false });
+    expect([chip(), card()]).toEqual([TEXTS.island, TEXTS.island]);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, mayBuild: false, role: "guest", owner: "Valen" }));
+    await flushPromises();
+    expect([chip(), card()]).toEqual([TEXTS.visiting, "Valen's island"]);
+    expect(page.get('[data-test="side-hints"]').text()).toContain(TEXTS.openIslands);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, role: "coBuilder", owner: "Valen" }));
+    await flushPromises();
+    expect(chip()).toBe(TEXTS.coBuilding);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, role: "coBuilder", owner: "Valen" }));
+    await flushPromises();
+    expect(chip()).toBe(TEXTS.building);
+  });
+
+  it("says an invitation at the top of the screen for twenty seconds, with the keys that reach the islands", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open({ ...HUD, building: false });
+
+    game.emit("Invited", "Valen");
+    await flushPromises();
+
+    expect(page.get('[data-test="invitation"]').text()).toContain(TEXTS.invitation("Valen"));
+    expect(page.findAll('[data-test="invitation"] kbd').map((each) => each.text())).toEqual(["B", "Tab"]);
+
+    vi.advanceTimersByTime(19_999);
+    await flushPromises();
+    expect(page.find('[data-test="invitation"]').exists()).toBe(true);
+    vi.advanceTimersByTime(1);
+    await flushPromises();
+    expect(page.find('[data-test="invitation"]').exists()).toBe(false);
+  });
+
+  it("says under the island card who came, and nobody for the first list after a load", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open();
+    const people = (list) => game.emit("Access", JSON.stringify({ ready: false, peopleReady: true, people: list }));
+
+    people([{ id: 4, name: "Martin", role: "guest" }]);
+    await flushPromises();
+    expect(page.find('[data-test="came"]').exists()).toBe(false);
+
+    people([{ id: 4, name: "Martin", role: "guest" }, { id: 7, name: "Jauffre", role: "guest" }]);
+    await flushPromises();
+    expect(page.get('[data-test="came"]').text()).toBe(TEXTS.came("Jauffre"));
+
+    vi.advanceTimersByTime(4000);
+    await flushPromises();
+    expect(page.find('[data-test="came"]').exists()).toBe(false);
+  });
+
+  it("says over the game whether a co-builder may build, by the owner's name", async () => {
+    await open();
+
+    game.emit("Toast", "OwnerLeft", "Valen");
+    await flushPromises();
+
+    expect(page.get('[data-test="toast"]').text()).toBe("Valen left: building waits until they return.");
+  });
+
+  // A co-builder picks too few pieces for it.
+  it("offers no Pick all in the precise tool to one who picks fewer than a message carries", async () => {
+    await open();
+    const precise = (most) => game.emit("Precise", JSON.stringify({ on: true, looking: false, most, picked: [], primary: "", gizmo: "move", grid: 1, turn: 15, lift: 25 }));
+
+    precise(20);
+    await flushPromises();
+    expect(page.find('[data-test="precise-all"]').exists()).toBe(false);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a", ctrlKey: true }));
+    expect(game.readSent("PreciseDo").filter(([action]) => action === "all")).toEqual([]);
+
+    precise(250);
+    await flushPromises();
+    expect(page.find('[data-test="precise-all"]').exists()).toBe(true);
+  });
+});
+
+describe("co-builders and invitations on the access card", () => {
+  const PEOPLE = [
+    { id: 4, name: "Martin", role: "guest" },
+    { id: 7, name: "Jauffre", role: "coBuilder" },
+  ];
+
+  async function openAccess(state = {}, players = []) {
+    await open();
+    game.emit("Access", JSON.stringify({ ready: true, access: "public", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: PEOPLE, ...state }));
+    game.emit("Islands", JSON.stringify({ ready: true, islands: [], players }));
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="access"]').trigger("click");
+  }
+
+  const sent = () => game.readSent("CreativeAccess");
+  const row = (id) => page.get(`[data-test="access-person"][data-player="${id}"]`);
+
+  it("asks for who is connected as it shows, and no longer says that going elsewhere is not in", async () => {
+    await openAccess();
+
+    expect(game.readSent("CreativeVisit")).toEqual([["ask", ""]]);
+    expect(page.get('[data-test="access"]').text()).not.toContain("not in yet");
+  });
+
+  it("lets a guest build from their row, or no longer, as the server says them", async () => {
+    await openAccess();
+
+    expect(row(4).get('[data-test="access-co-builder"]').classes()).not.toContain("on");
+    expect(row(7).get('[data-test="access-co-builder"]').classes()).toContain("on");
+
+    await row(4).get('[data-test="access-co-builder"]').trigger("click");
+    await row(7).get('[data-test="access-co-builder"]').trigger("click");
+
+    expect(sent()).toEqual([
+      ["co-builder-on", "4"],
+      ["co-builder-off", "7"],
+    ]);
+  });
+
+  it("keeps the co-builders under a short list, those not connected greyed, and takes one off", async () => {
+    await openAccess({
+      coBuilders: [
+        { account: "a1", name: "Jauffre", online: true },
+        { account: "b2", name: "Baurus", online: false },
+      ],
+    });
+
+    await page.get('[data-test="access-co-builders"]').trigger("click");
+    const rows = page.findAll('[data-test="access-co-builder-row"]');
+    expect(page.get('[data-test="access-co-builders"]').text()).toBe(TEXTS.access.coBuilders(2));
+    expect(rows[1].text()).toContain(TEXTS.access.offline);
+    expect(rows[1].get(".access-name").classes()).toContain("quiet");
+
+    await rows[1].get('[data-test="access-take-off"]').trigger("click");
+
+    expect(sent()).toEqual([["co-builder-remove", "b2"]]);
+  });
+
+  it("offers to let nobody more build past the most co-builders", async () => {
+    await openAccess({ coBuilders: Array.from({ length: 16 }, (_, at) => ({ account: `a${at}`, name: "", online: false })) });
+
+    expect(row(4).get('[data-test="access-co-builder"]').attributes("disabled")).toBeDefined();
+    expect(row(7).get('[data-test="access-co-builder"]').attributes("disabled")).toBeUndefined();
+  });
+
+  it("invites a connected player who is not on the island, once, and nobody while the island is private", async () => {
+    await openAccess({}, [
+      { id: 4, name: "Martin" },
+      { id: 12, name: "Baurus" },
+      { id: 15, name: "" },
+    ]);
+
+    const invites = () => page.findAll('[data-test="access-invite-row"]');
+    expect(invites().map((each) => each.get(".access-name").text())).toEqual(["Baurus", TEXTS.access.someone]);
+
+    await invites()[0].get('[data-test="access-invite"]').trigger("click");
+    await invites()[0].get('[data-test="access-invite"]').trigger("click");
+
+    expect(sent()).toEqual([["invite", "12"]]);
+    expect(invites()[0].get('[data-test="access-invite"]').text()).toBe(TEXTS.access.invited);
+
+    game.emit("Access", JSON.stringify({ ready: true, access: "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: [] }));
+    await flushPromises();
+    expect(invites()[1].get('[data-test="access-invite"]').attributes("disabled")).toBeDefined();
+    expect(page.get('[data-test="access"]').text()).toContain(TEXTS.access.invitePrivate);
+  });
+});
+
+describe("the account's own pieces", () => {
+  const WALL = "StoneWall01";
+  const BRAZIER = "Brazier02";
+  const COLUMN = "ARColumn01";
+
+  async function sendAccount(lists) {
+    game.emit("Account", JSON.stringify({ ready: true, favourites: [], recent: [], ...lists }));
+    await flushPromises();
+  }
+
+  const tileNames = () => page.findAll('[data-test="tile"] .tile-name').map((name) => name.text());
+
+  it("offer no star and no list before the server has sent them", async () => {
+    await open();
+    await openCatalogue();
+
+    expect(page.find('[data-test="star"]').exists()).toBe(false);
+    expect(page.find('[data-test="favourites"]').exists()).toBe(false);
+  });
+
+  it("star a piece from its tile without taking it, and show it gold and counted once the game says so", async () => {
+    await open();
+    await sendAccount({ recent: [WALL] });
+    await openCatalogue();
+    await page.get('[data-test="recent"]').trigger("click");
+
+    const tile = page.get('[data-test="tile"]');
+    await tile.get('[data-test="star"]').trigger("click");
+
+    expect(game.readSent("CreativeFavourite")).toEqual([[WALL, true]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+
+    await sendAccount({ favourites: [WALL], recent: [WALL] });
+
+    expect(page.get('[data-test="star"]').classes()).toContain("on");
+    expect(page.get('[data-test="favourites"]').text()).toContain("1");
+  });
+
+  it("list Favourites the newest first, and keep one taken away there dimmed until another pack opens", async () => {
+    await open();
+    await sendAccount({ favourites: [BRAZIER, WALL] });
+    await openCatalogue();
+
+    await page.get('[data-test="favourites"]').trigger("click");
+    expect(tileNames()).toEqual(["Brazier 02", "Stone Wall 01"]);
+
+    await page.findAll('[data-test="star"]')[0].trigger("click");
+    expect(game.readSent("CreativeFavourite")).toEqual([[BRAZIER, false]]);
+    await sendAccount({ favourites: [WALL] });
+
+    expect(tileNames()).toEqual(["Brazier 02", "Stone Wall 01"]);
+    expect(page.findAll('[data-test="tile"]')[0].classes()).toContain("unstarred");
+
+    await page.findAll('[data-test="pack"]')[0].trigger("click");
+    await page.get('[data-test="favourites"]').trigger("click");
+    expect(tileNames()).toEqual(["Stone Wall 01"]);
+  });
+
+  it("list Recently used as the server says, the last first, and search inside it", async () => {
+    await open();
+    await sendAccount({ recent: [COLUMN, WALL, BRAZIER] });
+    await openCatalogue();
+
+    await page.get('[data-test="recent"]').trigger("click");
+    expect(tileNames()).toEqual(["AR Column 01", "Stone Wall 01", "Brazier 02"]);
+
+    await page.get('[data-test="search"]').setValue("wall");
+    expect(tileNames()).toEqual(["Stone Wall 01"]);
+  });
+
+  it("say how an empty list fills, and offer every piece when a search finds nothing in one", async () => {
+    await open();
+    await sendAccount({ favourites: [WALL] });
+    await openCatalogue();
+
+    await page.get('[data-test="recent"]').trigger("click");
+    expect(page.get('[data-test="nothing"]').text()).toBe(TEXTS.recentEmpty);
+
+    await page.get('[data-test="favourites"]').trigger("click");
+    await page.get('[data-test="search"]').setValue("brazier");
+    expect(page.get('[data-test="nothing"]').text()).toContain(TEXTS.listNothing);
+
+    await page.get('[data-test="search-all"]').trigger("click");
+    expect(page.findAll('[data-test="tile"]').length).toBeGreaterThan(0);
+    expect(page.get('[data-test="search"]').element.value).toBe("brazier");
+
+    await sendAccount({ favourites: [] });
+    await page.get('[data-test="search"]').setValue("");
+    await page.get('[data-test="favourites"]').trigger("click");
+    expect(page.get('[data-test="nothing"]').text()).toBe(TEXTS.favouritesEmpty);
+    expect(page.get('[data-test="nothing"] img').exists()).toBe(true);
+  });
+
+  it("refuse a star past the most favourites with a line over the grid", async () => {
+    await open();
+    await sendAccount({ favourites: Array.from({ length: 200 }, (_, index) => `Gone${index}`) });
+    await openCatalogue();
+
+    await page.get('[data-test="star"]').trigger("click");
+
+    expect(game.readSent("CreativeFavourite")).toEqual([]);
+    expect(page.get('[data-test="favourites-full"]').text()).toBe(TEXTS.favouritesFull(200));
+  });
+});
+
+describe("the saved groups", () => {
+  const GROUPS = [
+    { id: 9, name: "Gatehouse bay", cover: "CastleInt4way", pieces: 14, size: [620, 400, 550] },
+    { id: 4, name: "Street lamp", cover: "Brazier02", pieces: 2, size: [40, 40, 300] },
+    { id: 2, name: "Ayleid stair", cover: "ARColumn01", pieces: 31, size: [1280, 640, 900] },
+  ];
+
+  async function sendGroups(groups = GROUPS) {
+    game.emit("Groups", JSON.stringify({ ready: true, groups }));
+    await flushPromises();
+  }
+
+  async function openGroups(groups = GROUPS) {
+    await open();
+    await sendGroups(groups);
+    await openCatalogue();
+    await page.get('[data-test="groups"]').trigger("click");
+  }
+
+  const card = (id) => page.get(`[data-group="${id}"]`);
+  const sent = () => game.readSent("CreativeGroup");
+
+  it("are not in Yours before the game has them", async () => {
+    await open();
+    await openCatalogue();
+
+    expect(page.find('[data-test="groups"]').exists()).toBe(false);
+  });
+
+  it("list the account's groups the newest first, each with its largest piece's picture, its size and its pieces", async () => {
+    await openGroups();
+
+    expect(page.get('[data-test="groups"]').text()).toContain("3");
+    expect(page.get('[data-test="found"]').text()).toBe(TEXTS.groups.count(3));
+    expect(page.findAll('[data-test="group-name"]').map((name) => name.text())).toEqual(["Gatehouse bay", "Street lamp", "Ayleid stair"]);
+    expect(card(9).get('[data-test="group-meta"]').text()).toBe("6.2 x 4.0 x 5.5 m");
+    expect(card(9).text()).toContain(TEXTS.groups.pieces(14));
+    expect(card(9).find(".thumb img").exists()).toBe(true);
+    expect(page.find('[data-test="filters"]').isVisible()).toBe(false);
+  });
+
+  it("take a group in hand with a click on its card, and close the catalogue", async () => {
+    await openGroups();
+
+    await card(4).trigger("click");
+
+    expect(sent()).toEqual([["take", 4, ""]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+    expect(game.readSent("CreativeSlot")).toEqual([]);
+  });
+
+  it("find a group by the words of its name", async () => {
+    await openGroups();
+
+    await page.get('[data-test="search"]').setValue("lamp");
+    expect(page.findAll('[data-test="group-name"]').map((name) => name.text())).toEqual(["Street lamp"]);
+
+    await page.get('[data-test="search"]').setValue("tower");
+    expect(page.get('[data-test="nothing"]').text()).toBe(TEXTS.groups.nothingFound);
+  });
+
+  it("rename a group in its card on Enter, and keep it on Esc without closing the catalogue", async () => {
+    await openGroups();
+
+    await card(9).get('[data-test="group-rename"]').trigger("click");
+    const box = card(9).get('[data-test="group-name-box"]');
+    expect(box.element.value).toBe("Gatehouse bay");
+    expect(box.attributes("maxlength")).toBe("40");
+    expect(document.activeElement).toBe(box.element);
+    await card(9).trigger("click");
+    expect(sent()).toEqual([]);
+
+    await box.trigger("keydown", { key: "Escape" });
+    expect(card(9).find('[data-test="group-name-box"]').exists()).toBe(false);
+    expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+
+    await card(9).get('[data-test="group-rename"]').trigger("click");
+    await card(9).get('[data-test="group-name-box"]').setValue("  West gate ");
+    await card(9).get('[data-test="group-name-box"]').trigger("keydown", { key: "Enter" });
+
+    expect(sent()).toEqual([["rename", 9, "West gate"]]);
+  });
+
+  it("ask before deleting a group, and say that the pieces on the island stay", async () => {
+    await openGroups();
+
+    await card(4).get('[data-test="group-delete"]').trigger("click");
+    expect(card(4).get('[data-test="group-question"]').text()).toBe(TEXTS.groups.deleteQuestion("Street lamp"));
+    await card(4).get('[data-test="group-keep"]').trigger("click");
+    expect(sent()).toEqual([]);
+
+    await card(4).get('[data-test="group-delete"]').trigger("click");
+    await card(4).get('[data-test="group-confirm"]').trigger("click");
+    expect(sent()).toEqual([["delete", 4, ""]]);
+
+    await sendGroups([GROUPS[0], GROUPS[2]]);
+    expect(page.find('[data-group="4"]').exists()).toBe(false);
+  });
+
+  it("say how a group is made when there is none, with its picture", async () => {
+    await openGroups([]);
+
+    expect(page.get('[data-test="nothing"]').text()).toBe(TEXTS.groups.empty);
+    expect(page.get('[data-test="nothing"] img').exists()).toBe(true);
+  });
+
+  it("leave their view for every piece when they count as unread again", async () => {
+    await openGroups();
+
+    game.emit("Groups", JSON.stringify({ ready: false, groups: [] }));
+    await flushPromises();
+
+    expect(page.find('[data-test="saved-groups"]').exists()).toBe(false);
+    expect(page.findAll('[data-test="tile"]').length).toBeGreaterThan(0);
+  });
+
+  it("show a group in hand by its name and pieces over the bar, and on the island card how full the island would be", async () => {
+    await open({ ...HUD, held: "", slot: -1, group: "Gatehouse bay", groupPieces: 14 });
+
+    expect(page.get('[data-test="group-in-hand"]').text()).toBe("Gatehouse bay, 14 pieces");
+    expect(page.get('[data-test="readout"]').text()).not.toContain(TEXTS.axis.Yaw);
+    expect(page.get('[data-test="meter"]').text()).toContain("312 + 14 / 2,000");
+    expect(page.get('[data-test="hints"]').text()).toContain("place all of it");
+    expect(page.findAll('[data-test="hints"] .hint.dim .hint-does').map((hint) => hint.text())).toEqual(["size", "axis", "next in row"]);
+  });
+
+  it("say how much room the island lacks for a group that does not fit, and else that it cannot stand there", async () => {
+    await open({ ...HUD, held: "", slot: -1, group: "Gatehouse bay", groupPieces: 14, count: 1995, fits: false });
+
+    expect(page.get('[data-test="readout"]').text()).toContain("Needs 14, room for 5");
+    expect(page.get(".reticle").classes()).toContain("unfit");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, held: "", slot: -1, group: "Gatehouse bay", groupPieces: 14, fits: false }));
+    await flushPromises();
+    expect(page.get('[data-test="readout"]').text()).toContain(TEXTS.cannotStand);
+  });
+
+  describe("saved from the precise tool", () => {
+    const PICKED = Array.from({ length: 14 }, (_, index) => index + 1);
+    const PRECISE = {
+      on: true, looking: false, picked: PICKED, primary: "StoneWall01", collides: true, gizmo: "move", along: false,
+      grid: 1, turn: 15, lift: 25, size: [620, 400, 550],
+    };
+
+    async function openPrecise(state = PRECISE, groups = GROUPS) {
+      await open();
+      await sendGroups(groups);
+      game.emit("Precise", JSON.stringify(state));
+      game.emit("PrecisePieces", JSON.stringify([[3, "StoneWall01"]]));
+      await flushPromises();
+    }
+
+    it("offer the next free name, selected, and how many pieces and how big, and send the name on Enter", async () => {
+      await openPrecise(PRECISE, [...GROUPS, { ...GROUPS[0], id: 1, name: "Group 4" }]);
+
+      await page.get('[data-test="precise-save-group"]').trigger("click");
+      const box = page.get('[data-test="group-name"]');
+      expect(box.element.value).toBe("Group 5");
+      expect(document.activeElement).toBe(box.element);
+      expect(box.element.selectionStart).toBe(0);
+      expect(box.element.selectionEnd).toBe("Group 5".length);
+      expect(page.get('[data-test="group-meta"]').text()).toBe("14 pieces, 6.2 x 4.0 x 5.5 m");
+
+      await box.setValue("  Gatehouse bay ");
+      await box.trigger("keydown", { key: "Enter" });
+
+      expect(sent()).toEqual([["save", 0, "Gatehouse bay"]]);
+      expect(page.find('[data-test="save-group"]').exists()).toBe(false);
+    });
+
+    it("open on Ctrl+G, and close on Esc without letting go of what is picked", async () => {
+      await openPrecise();
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "g", ctrlKey: true }));
+      await flushPromises();
+      expect(page.find('[data-test="save-group"]').exists()).toBe(true);
+
+      await page.get('[data-test="group-name"]').trigger("keydown", { key: "Escape" });
+
+      expect(page.find('[data-test="save-group"]').exists()).toBe(false);
+      expect(game.readSent("PreciseDo")).toEqual([]);
+      expect(sent()).toEqual([]);
+    });
+
+    it.each([
+      [[3], GROUPS, TEXTS.precise.pickToSave(2, 250)],
+      [Array.from({ length: 251 }, (_, index) => index), GROUPS, TEXTS.precise.tooManyToSave(251, 250)],
+      [PICKED, Array.from({ length: 50 }, (_, index) => ({ ...GROUPS[0], id: index + 1 })), TEXTS.precise.groupsFull(50)],
+    ])("say why %#: the button stays, and Ctrl+G opens nothing", async (picked, groups, why) => {
+      await openPrecise({ ...PRECISE, picked }, groups);
+
+      expect(page.get('[data-test="precise-save-group"]').attributes("disabled")).toBeDefined();
+      expect(page.get('[data-test="precise-save-why"]').text()).toBe(why);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "g", ctrlKey: true }));
+      await flushPromises();
+      expect(page.find('[data-test="save-group"]').exists()).toBe(false);
+    });
+
+    it("say that the server kept a group, over the precise tool", async () => {
+      await openPrecise();
+
+      game.emit("Toast", "GroupSaved");
+      await flushPromises();
+
+      expect(page.get('[data-test="toast"]').text()).toBe(TEXTS.toasts.GroupSaved);
+    });
   });
 });
 
@@ -478,5 +1774,378 @@ describe("the catalogue", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
     expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(2);
+  });
+});
+
+describe("the guides", () => {
+  // A new owner on their own island as it stands, empty, not building.
+  const NEW = { ...HUD, building: false, slot: -1, held: "", count: 0, standing: 0, role: "owner", side: 128, menu: false, placings: 0, turns: 0 };
+  const ALL_SEEN = ["checklist", "precise", "welcome"];
+  const PRECISE = { on: true, looking: false, picked: [], primary: "", collides: true, gizmo: "move", along: false, grid: 1, turn: 15, lift: 25 };
+  const guide = () => page.find('[data-test="guide"]');
+
+  async function arrive(hud = NEW, seen = []) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open(hud);
+    game.emit("Guides", JSON.stringify({ ready: true, seen }));
+    await flushPromises();
+  }
+
+  // The page's watchers first, so a timer one of them sets runs within the time.
+  async function wait(ms) {
+    await flushPromises();
+    vi.advanceTimersByTime(ms);
+    await flushPromises();
+  }
+
+  async function hud(state) {
+    game.emit("Hud", JSON.stringify(state));
+    await flushPromises();
+  }
+
+  // As the game's browser says a key: to what has the keyboard, from where it comes up to the window.
+  async function press(type, key) {
+    document.body.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+  }
+
+  async function pressAndRelease(key) {
+    await press("keydown", key);
+    await press("keyup", key);
+  }
+
+  it("rise once, a moment after a new owner's own island stands, saying the island's size and the keys, with the game's input held", async () => {
+    await arrive();
+    await wait(999);
+    expect(guide().exists()).toBe(false);
+
+    await wait(1);
+
+    expect(guide().attributes("data-guide")).toBe("welcome");
+    expect(guide().text()).toContain("128 by 128 metres, room for 2,000 pieces");
+    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["H", "B", "Tab", "Enter"]);
+    expect(guide().findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb"]);
+    expect(guide().text()).toContain(TEXTS.guides.welcome.footer);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false]]);
+  });
+
+  it("close only as the closing key comes up again, take every key from the page under them, and are seen for good", async () => {
+    await arrive();
+    await wait(1000);
+
+    // The hand still on a key from before the card: nothing
+    await pressAndRelease(" ");
+    await wait(600);
+    await press("keyup", "Enter");
+    await press("keydown", "Enter");
+    await press("keydown", "b");
+    expect(guide().exists()).toBe(true);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+
+    await press("keyup", "Enter");
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false], ["welcome", false, false]]);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+
+    // The game's word that was on its way as the card closed does not bring it back
+    game.emit("Guides", JSON.stringify({ ready: true, seen: [] }));
+    await wait(5000);
+    expect(guide().exists()).toBe(false);
+  });
+
+  // The game's browser says a held key down again and again and never as a repeat (the platform does not pass Slate's
+  // IsRepeat on): Space held to fly up, Enter or Esc, as the welcome rises.
+  it.each([" ", "Enter", "Escape"])("take %j held from before the card for held until it comes up, however often the game says it down", async (key) => {
+    await arrive();
+    await wait(1000);
+
+    await press("keydown", key);
+    await wait(300);
+    await press("keydown", key);
+    await wait(300);
+    for (let each = 0; each < 3; each++) await press("keydown", key);
+    await press("keyup", key);
+
+    expect(guide().exists()).toBe(true);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+
+    // Pressed once the card is armed and held as long: it closes the card as it comes up
+    for (let each = 0; each < 3; each++) await press("keydown", key);
+    expect(guide().exists()).toBe(true);
+    await press("keyup", key);
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+  });
+
+  it("close on Esc and on a click too", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+    await pressAndRelease("Escape");
+    expect(guide().exists()).toBe(false);
+
+    page.unmount();
+    await arrive();
+    await wait(1000);
+    await wait(600);
+    await guide().get('[data-test="guide-begin"]').trigger("click");
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+  });
+
+  it("never rise before the game has said which were seen, for a visitor, while the island rises, or over a menu of the game's own", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open(NEW);
+    await wait(3000);
+    expect(guide().exists()).toBe(false);
+
+    game.emit("Guides", JSON.stringify({ ready: true, seen: [] }));
+    for (const state of [{ ...NEW, role: "guest", mayBuild: false, owner: "Valen" }, { ...NEW, rising: true }, { ...NEW, menu: true }]) {
+      await hud(state);
+      await wait(3000);
+      expect(guide().exists()).toBe(false);
+    }
+
+    await hud(NEW);
+    await wait(1000);
+    expect(guide().exists()).toBe(true);
+  });
+
+  it("wait while the catalogue or the precise tool is open, and rise a moment after they close", async () => {
+    await arrive(NEW, ["precise"]);
+    game.emit("Catalogue", true);
+    await wait(3000);
+    expect(guide().exists()).toBe(false);
+
+    game.emit("Catalogue", false);
+    await wait(1000);
+    expect(guide().exists()).toBe(true);
+  });
+
+  it("leave an owner who built before the welcome came alone: it is seen at once, and the checklist never begins", async () => {
+    await arrive({ ...NEW, count: 4 });
+    await wait(5000);
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"], ["checklist"]]);
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+
+    // Undone to no pieces, the island is as a new one's: still nothing
+    await hud(NEW);
+    await wait(5000);
+    expect(guide().exists()).toBe(false);
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+  });
+
+  it("count the welcome read from the catalogue's ? before it rose as seen, so it does not rise after", async () => {
+    await arrive(NEW, ["precise"]);
+    game.emit("Catalogue", true);
+    await flushPromises();
+    await page.get('[data-test="catalogue-guide"]').trigger("click");
+    await wait(600);
+    await pressAndRelease("Escape");
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, true], ["welcome", false, true]]);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+
+    game.emit("Catalogue", false);
+    await wait(5000);
+    expect(guide().exists()).toBe(false);
+  });
+
+  it("go unseen when the game says the card came over a menu of its own, and rise again once it is closed", async () => {
+    await arrive();
+    await wait(1000);
+    game.emit("CardAway");
+    await hud({ ...NEW, menu: true });
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+
+    await hud(NEW);
+    await wait(1000);
+    expect(guide().exists()).toBe(true);
+  });
+
+  it("show the welcome again from the catalogue's ?, over it, and leave the catalogue open as it closes", async () => {
+    await arrive(HUD, ALL_SEEN);
+    game.emit("Catalogue", true);
+    await flushPromises();
+
+    await page.get('[data-test="catalogue-guide"]').trigger("click");
+
+    expect(guide().attributes("data-guide")).toBe("welcome");
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.back);
+    expect(guide().text()).not.toContain(TEXTS.guides.welcome.footer);
+    await wait(600);
+    await pressAndRelease("Tab");
+    await pressAndRelease("Escape");
+
+    expect(guide().exists()).toBe(false);
+    expect(page.find('[data-test="catalogue"]').exists()).toBe(true);
+    expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, true], ["welcome", false, true]]);
+  });
+
+  it("offer no ? to a visitor, whose catalogue is the Islands tab of another's island", async () => {
+    await arrive({ ...HUD, role: "guest", mayBuild: false, owner: "Valen", building: false }, ALL_SEEN);
+    game.emit("Catalogue", true);
+    await flushPromises();
+
+    expect(page.find('[data-test="catalogue"]').exists()).toBe(true);
+    expect(page.find('[data-test="catalogue-guide"]').exists()).toBe(false);
+  });
+
+  it("show the precise tool's card as it first opens, keep its keys from the tool, and again from the panel's ?", async () => {
+    await arrive(HUD, ["checklist", "welcome"]);
+    game.emit("Precise", JSON.stringify(PRECISE));
+    await flushPromises();
+
+    expect(guide().attributes("data-guide")).toBe("precise");
+    expect(guide().text()).toContain(TEXTS.guides.precise.title);
+    await pressAndRelease("p");
+    await pressAndRelease("Escape");
+    expect(game.readSent("PreciseDo")).toEqual([]);
+    expect(guide().exists()).toBe(true);
+
+    await wait(600);
+    await pressAndRelease(" ");
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["precise"]]);
+    expect(game.readSent("PreciseDo")).toEqual([]);
+
+    await page.get('[data-test="precise-guide"]').trigger("click");
+    expect(guide().attributes("data-guide")).toBe("precise");
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.back);
+  });
+
+  it("let the precise tool's card go unseen when the tool closes under it", async () => {
+    await arrive(HUD, ["checklist", "welcome"]);
+    game.emit("Precise", JSON.stringify(PRECISE));
+    await flushPromises();
+    game.emit("Precise", JSON.stringify({ on: false }));
+    await flushPromises();
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeCard")).toEqual([["precise", true, false], ["precise", false, false]]);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+  });
+});
+
+describe("the checklist", () => {
+  const NEW = { ...HUD, count: 0, standing: 0, role: "owner", side: 128, menu: false, placings: 4, turns: 2 };
+  const steps = () => page.findAll('[data-test="checklist-step"]').map((step) => [step.attributes("data-step"), step.classes("done")]);
+
+  async function arrive(hud = NEW, seen = ["welcome"]) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open(hud);
+    game.emit("Guides", JSON.stringify({ ready: true, seen }));
+    await flushPromises();
+  }
+
+  async function hud(state) {
+    game.emit("Hud", JSON.stringify(state));
+    await flushPromises();
+  }
+
+  it("follows the welcome on an island with no pieces and ticks a placing, a turn and the catalogue, an undo taking nothing back", async () => {
+    await arrive();
+    expect(page.get('[data-test="checklist"]').text()).toContain(TEXTS.guides.checklist.title);
+    expect(steps()).toEqual([["place", false], ["turn", false], ["catalogue", false]]);
+
+    await hud({ ...NEW, count: 1, placings: 5 });
+    await hud({ ...NEW, count: 0, placings: 5 });
+    expect(steps()).toEqual([["place", true], ["turn", false], ["catalogue", false]]);
+
+    await hud({ ...NEW, placings: 5, turns: 3 });
+    expect(steps()).toEqual([["place", true], ["turn", true], ["catalogue", false]]);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+  });
+
+  it("glows once all of it is done and goes for good", async () => {
+    await arrive();
+    await hud({ ...NEW, count: 1, placings: 5, turns: 3 });
+    game.emit("Catalogue", true);
+    await flushPromises();
+    game.emit("Catalogue", false);
+    await flushPromises();
+
+    expect(page.get('[data-test="checklist"]').classes()).toContain("finished");
+    expect(game.readSent("CreativeGuide")).toEqual([["checklist"]]);
+
+    vi.advanceTimersByTime(1600);
+    await flushPromises();
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+
+    await hud({ ...NEW, count: 0 });
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+  });
+
+  it("done under the open catalogue, glows only once the catalogue closes", async () => {
+    await arrive();
+    await hud({ ...NEW, count: 1, placings: 5, turns: 3 });
+    game.emit("Catalogue", true);
+    await flushPromises();
+
+    expect(game.readSent("CreativeGuide")).toEqual([["checklist"]]);
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(page.get('[data-test="checklist"]').classes()).not.toContain("finished");
+
+    game.emit("Catalogue", false);
+    await flushPromises();
+    expect(page.get('[data-test="checklist"]').classes()).toContain("finished");
+
+    vi.advanceTimersByTime(1600);
+    await flushPromises();
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+  });
+
+  it("done in the precise tool, glows once the tool closes", async () => {
+    await arrive(NEW, ["welcome", "precise"]);
+    game.emit("Precise", JSON.stringify({ on: true, looking: false, picked: [] }));
+    await flushPromises();
+    await hud({ ...NEW, count: 1, placings: 5, turns: 3 });
+    game.emit("Catalogue", true);
+    await flushPromises();
+    game.emit("Catalogue", false);
+    await flushPromises();
+
+    expect(game.readSent("CreativeGuide")).toEqual([["checklist"]]);
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+
+    game.emit("Precise", JSON.stringify({ on: false }));
+    await flushPromises();
+    expect(page.get('[data-test="checklist"]').classes()).toContain("finished");
+
+    vi.advanceTimersByTime(1600);
+    await flushPromises();
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+  });
+
+  it("never shows on an island with pieces, before the welcome, nor once done", async () => {
+    await arrive({ ...NEW, count: 3 });
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+
+    for (const seen of [[], ["welcome", "checklist"]]) {
+      page.unmount();
+      await arrive({ ...NEW, building: false }, seen);
+      expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+    }
+  });
+
+  it("stands under the island card while building and not over the precise tool", async () => {
+    await arrive();
+    expect(page.find('.corner-right [data-test="checklist"]').exists()).toBe(true);
+
+    game.emit("Precise", JSON.stringify({ on: true, looking: false, picked: [] }));
+    await flushPromises();
+    expect(page.find('[data-test="checklist"]').exists()).toBe(false);
   });
 });

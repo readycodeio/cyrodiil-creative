@@ -1,3 +1,5 @@
+using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Server.Accounts;
 using ReadyM.Api.Idents;
 
 namespace CyrodiilCreative.Server.Islands;
@@ -13,10 +15,38 @@ internal sealed class Visitor(PlayerId id, Guid account)
     private const int IslandAsksAtOnce = 3;
     private const float IslandAsksPerSecond = 0.5f;
 
+    // A visit or the way home reads an island the update thread waits for, and has the game load: two at once, then one
+    // in five seconds.
+    private const int GoingsAtOnce = 2;
+    private const float GoingsPerSecond = 0.2f;
+
+    // The list of islands to visit, as the page shows it: a few at once, then one a second.
+    private const int ListAsksAtOnce = 3;
+    private const float ListAsksPerSecond = 1f;
+
     public PlayerId Id { get; } = id;
 
     // The ReadyM account, which lasts where the player id is the session's.
     public Guid Account { get; } = account;
+
+    // The owner of the island the player is to be on: their own account, or the one they visit (IslandGate.Visit). Back
+    // home or sent there, it is their own again.
+    public Guid Island { get; set; } = account;
+
+    // The nickname the player goes by, as the platform says it and cleaned (Nicknames.Clean): empty until their game
+    // has said one with anything left of it.
+    public string Nickname { get; private set; } = "";
+
+    // When the platform was last asked for the nickname, by the server's clock.
+    public float NicknameAskedAt { get; set; } = float.MinValue;
+
+    // The player was put in another island's world: at their next pawn they arrive where that island's arrivals stand,
+    // wherever their character stood. Until then their game shows the island they left, and they build nothing
+    // (IslandBuilds, OnTheWay).
+    public bool ChangedIsland { get; set; }
+
+    // Why the player was sent home, and by whom: told once their game is home.
+    public (string Owner, HomeReason Reason)? SentHome { get; set; }
 
     // The pawn of the player's game the island was last sent for (the game's own count of them), 0 for none yet.
     public int Pawn { get; set; }
@@ -30,7 +60,22 @@ internal sealed class Visitor(PlayerId id, Guid account)
     // The character of that pawn reached the island.
     public bool HasArrived { get; set; }
 
+    // Takes the nickname the platform says, cleaned before anything keeps or sends it. False when nothing is left.
+    public bool TryName(string? said)
+    {
+        var nickname = Nicknames.Clean(said);
+        if (nickname.Length == 0)
+            return false;
+
+        Nickname = nickname;
+        return true;
+    }
+
     public AskBudget Changes { get; } = new(ChangesAtOnce, ChangesPerSecond);
 
     public AskBudget IslandAsks { get; } = new(IslandAsksAtOnce, IslandAsksPerSecond);
+
+    public AskBudget Goings { get; } = new(GoingsAtOnce, GoingsPerSecond);
+
+    public AskBudget ListAsks { get; } = new(ListAsksAtOnce, ListAsksPerSecond);
 }

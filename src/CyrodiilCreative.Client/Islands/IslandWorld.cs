@@ -19,6 +19,11 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
     // The server is asked again this often while the island has not come: an answer can be lost to a failed read.
     private const float AskAgainSeconds = 5f;
 
+    // How often the pieces that stand are counted while the island rises.
+    private const float RisingCheckSeconds = 0.25f;
+
+    private float _risingCheckedAt = float.MinValue;
+
     private IslandModel? _model;
 
     private PieceMeasures? _measures;
@@ -42,6 +47,16 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     public event Action? OutOfReach;
 
+    // A backup was brought back on the island: its changes have all come, and the island rises again.
+    public event Action? BroughtBack;
+
+    // The game asks the server for its island anew, for a new pawn (a load, a reconnect): what the server told for the
+    // pawn before may be of another connection, and it is told again with the island.
+    public event Action? AskedAnew;
+
+    // The server said what the player is on the island the game shows, and whether they may build there now.
+    public event Action<long, string, IslandRole, bool>? RoleSet;
+
     public void PlacePieces(int tag, string[] keys, float[] numbers) => rpc.SendPlacePieces(tag, keys, numbers);
 
     public void MovePieces(int tag, long[] ids, float[] numbers) => rpc.SendMovePieces(tag, ids, numbers);
@@ -57,18 +72,24 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandPiecesArrived += OnPiecesArrived;
         rpc.IslandEnded += OnEnded;
         rpc.IslandOutOfReach += OnOutOfReach;
+        rpc.IslandWeatherArrived += OnWeather;
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
         rpc.PiecesRemoved += OnRemoved;
         rpc.BuildRefused += OnRefused;
+        rpc.IslandBroughtBack += OnBroughtBack;
+        rpc.RoleArrived += OnRole;
     }
 
     private void Stop()
     {
+        rpc.RoleArrived -= OnRole;
+        rpc.IslandBroughtBack -= OnBroughtBack;
         rpc.IslandBegan -= OnBegan;
         rpc.IslandPiecesArrived -= OnPiecesArrived;
         rpc.IslandEnded -= OnEnded;
         rpc.IslandOutOfReach -= OnOutOfReach;
+        rpc.IslandWeatherArrived -= OnWeather;
         rpc.PiecesPlaced -= OnPlaced;
         rpc.PiecesMoved -= OnMoved;
         rpc.PiecesRemoved -= OnRemoved;
@@ -86,7 +107,29 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     private void OnOutOfReach() => OutOfReach?.Invoke();
 
+    private void OnWeather(long island, string weather) => Model.SetWeather(island, weather);
+
+    // A role this build does not know is taken for a guest's, who builds nothing.
+    private void OnRole(long island, string owner, int role, bool mayBuild)
+    {
+        var known = VisitWire.TryReadRole(role, out var read) ? read : IslandRole.Guest;
+        if (Model.SetRole(island, owner, known, mayBuild && known != IslandRole.Guest))
+            RoleSet?.Invoke(island, owner, known, Model.MayBuild);
+    }
+
+    // The owner holds the island in a weather, by the server's key, or gives it back to the game's own (empty).
+    public void SetWeather(string weather) => rpc.SendSetWeather(weather);
+
     private void OnRemoved(long island, int tag, long[] ids) => Model.OnRemoved(island, tag, ids ?? []);
+
+    private void OnBroughtBack(long island)
+    {
+        if (island != Model.IslandId)
+            return;
+
+        Model.RiseAgain();
+        BroughtBack?.Invoke();
+    }
 
     [UpdateOrder(10)]
     private void Update()
@@ -98,6 +141,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         {
             _askedFor = pawn.Number;
             Model.Expect();
+            AskedAnew?.Invoke();
             Ask();
         }
         else if (!Model.IsComplete && Time.Elapsed - _askedAt >= AskAgainSeconds)
@@ -105,7 +149,14 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
             Ask();
         }
 
-        if (_groundReportedFor != pawn.Number && Model.IsComplete && pawn.HasSettled(GroundSettleSeconds) && Model.GroundStands)
+        if (Model.IsRising && Time.Elapsed - _risingCheckedAt >= RisingCheckSeconds)
+        {
+            _risingCheckedAt = Time.Elapsed;
+            Model.CheckRising(Time.Elapsed, pawn.HasSettled(GroundSettleSeconds));
+        }
+
+        // Walking waits for the whole island, not the slab alone: a floor not yet risen is air.
+        if (_groundReportedFor != pawn.Number && Model.IsComplete && !Model.IsRising && pawn.HasSettled(GroundSettleSeconds) && Model.GroundStands)
         {
             _groundReportedFor = pawn.Number;
             rpc.SendReportGround(pawn.Number);
@@ -118,7 +169,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.SendAskIsland(pawn.Number);
     }
 
-    private void OnBegan(long island, float[] numbers, int mostPieces, bool mayBuild)
+    // A role this build does not know is taken for a guest's, as with RoleOnIsland.
+    private void OnBegan(long island, float[] numbers, int mostPieces, int role, bool mayBuild)
     {
         if (!IslandFrame.TryRead(numbers, out var frame))
         {
@@ -128,7 +180,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         }
 
         _arrivalBroken = false;
-        Model.Begin(island, frame, mostPieces, mayBuild);
+        var known = VisitWire.TryReadRole(role, out var read) ? read : IslandRole.Guest;
+        Model.Begin(island, frame, mostPieces, known, mayBuild && known != IslandRole.Guest);
     }
 
     private void OnPiecesArrived(long island, long[] ids, string[] keys, float[] numbers)

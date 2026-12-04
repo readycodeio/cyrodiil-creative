@@ -8,7 +8,44 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 
-const SCENARIOS = ["", "catalogue", "idle", "full", "empty", "precise", "turning"];
+const SCENARIOS = [
+  "",
+  "catalogue",
+  "island",
+  "backups",
+  "saving",
+  "replacing",
+  "broughtback",
+  "refused",
+  "access",
+  "makeprivate",
+  "senthome",
+  "visit",
+  "novisit",
+  "invite",
+  "invited",
+  "visitor",
+  "here",
+  "cobuilder",
+  "favourites",
+  "recent",
+  "nofavourites",
+  "groups",
+  "nogroups",
+  "stamping",
+  "stampfull",
+  "savegroup",
+  "rising",
+  "idle",
+  "full",
+  "empty",
+  "precise",
+  "turning",
+  "welcome",
+  "guideagain",
+  "preciseguide",
+  "checklist",
+];
 const SIZES = process.argv.includes("all")
   ? [[1920, 1080], [1366, 768], [1280, 1024], [2560, 1080], [3440, 1440]]
   : [[1920, 1080]];
