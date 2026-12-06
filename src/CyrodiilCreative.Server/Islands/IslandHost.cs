@@ -33,7 +33,9 @@ namespace CyrodiilCreative.Server.Islands;
 // its owner with the island. Who may come onto it and build on it, who is invited, who is sent home and where arrivals
 // stand are IslandAccess'; who is on each island and what each may do there, IslandPeople's; the islands a player may
 // visit, IslandDirectory's; putting a player on an island, a visit, the way home and sending one home are IslandGate's.
-// A player's nickname is asked of the platform until their game has said it, and kept as the account's last.
+// A player's nickname is asked of the platform until their game has said it, and kept as the account's last. Each
+// account's connections, time on its own island and on others', pieces stood and taken away and visits made are
+// AccountStats'.
 [Service]
 internal sealed partial class IslandHost(
     IServerEvents events,
@@ -64,7 +66,11 @@ internal sealed partial class IslandHost(
     // A player put on another island's world builds nothing until their game asks for that island with a new pawn: it
     // shows the island they left until its load.
     private IslandBuilds Builds => _builds ??= new IslandBuilds(ledger.Sessions, ledger.Desk, ledger.Store.Save, ledger.Store.SaveWeather, this,
-        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland);
+        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built);
+
+    private AccountStats? _stats;
+
+    private AccountStats Stats => _stats ??= new AccountStats(ledger.Store);
 
     private AccountLists? _accounts;
 
@@ -130,7 +136,7 @@ internal sealed partial class IslandHost(
         rpc.ArrivalResetAsked += id => Change(id, IslandBuilds.NoTag, visitor => Access.ResetArrival(id, visitor.Account));
         rpc.IslandsAsked += OnIslandsAsked;
         rpc.VisitAsked += (id, owner) =>
-            Go(id, visitor => Guid.TryParse(owner, CultureInfo.InvariantCulture, out var each) ? Gate.Visit(visitor, each) : BuildRefusal.Malformed);
+            Go(id, visitor => Guid.TryParse(owner, CultureInfo.InvariantCulture, out var each) ? Visit(visitor, each) : BuildRefusal.Malformed);
         rpc.GoHomeAsked += id => Go(id, Gate.GoHome);
         rpc.InviteAsked += (id, player) => Change(id, IslandBuilds.NoTag, visitor => Access.Invite(id, visitor.Account, player));
         rpc.CoBuilderAsked += (id, player, on) => Change(id, IslandBuilds.NoTag, visitor => Access.SetCoBuilder(id, visitor.Account, player, on));
@@ -143,6 +149,19 @@ internal sealed partial class IslandHost(
 
     private void Update()
     {
+        try
+        {
+            // A player's time is their own island's or another's, by the one they are to be on now.
+            foreach (var visitor in _visitors.Values)
+                _stats?.Stand(visitor.Id, away: visitor.Island != visitor.Account, Time.Elapsed);
+
+            _stats?.Update(Time.Elapsed);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "[CyrodiilCreative] The accounts' numbers could not be written.");
+        }
+
         try
         {
             _accounts?.Update();
@@ -250,6 +269,7 @@ internal sealed partial class IslandHost(
 
             var visitor = _visitors[id] = new Visitor(id, account);
             _ofAccount[account] = id;
+            Stats.Join(id, account, Time.Elapsed);
             try
             {
                 // Before their game joins an area: it then joins the island's world and needs no reload. Refused, the
@@ -295,6 +315,7 @@ internal sealed partial class IslandHost(
 
         ledger.Sessions.Leave(id);
         Accounts.Leave(id);
+        _stats?.Leave(id, Time.Elapsed);
         _backups?.Leave(id);
         _groups?.Leave(id);
         _guides?.Leave(id);
@@ -479,6 +500,16 @@ internal sealed partial class IslandHost(
         player.IgnoresCollision = flying;
         player.IsFrozen = flying;
         player.IsHidden = flying && config.HideFlyers;
+    }
+
+    // A visit the gate lets through is one more for the visitor's account.
+    private BuildRefusal Visit(Visitor visitor, Guid owner)
+    {
+        var refusal = Gate.Visit(visitor, owner);
+        if (refusal == BuildRefusal.None)
+            Stats.Visited(visitor.Id);
+
+        return refusal;
     }
 
     // A visit or the way home, within what one game may ask in a while: each reads an island the update thread waits

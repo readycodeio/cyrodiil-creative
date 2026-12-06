@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CyrodiilCreative.Data;
 
-// The islands, their backups, bars and co-builders, the accounts' piece lists, saved groups, guides seen and last
-// nicknames in one SQLite file, as tables of snake_case names. The schema is the migrations' (Migrations/): a change of
+// The islands, their backups, bars and co-builders, the accounts (their last nicknames and what each did here in all),
+// their piece lists, saved groups and guides seen in one SQLite file, as tables of snake_case names. The schema is the migrations' (Migrations/): a change of
 // a row is a new migration, made with
 //   dotnet ef migrations add <Name> --project src/CyrodiilCreative.Data --output-dir Migrations
 // its files then turned to LF, as the repository's rules ask, and applied by the server's store as it opens the file.

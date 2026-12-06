@@ -1,5 +1,6 @@
 using System.Numerics;
 using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Common.Players;
 
 namespace CyrodiilCreative.Server;
 
@@ -27,8 +28,9 @@ internal sealed class IslandSettings
     // The most pieces an island holds.
     public int MostPieces { get; set; } = 2_000;
 
-    // How high over the middle of the slab a player arrives, flying.
-    public float ArrivalHeight { get; set; } = 400f;
+    // How high over the middle of the slab a player arrives: where a character stands on it (the game keeps a character
+    // at its middle), so that they are on their feet from the start and are not seen coming down.
+    public float ArrivalHeight { get; set; } = FlightRules.MiddleHeight + FlightRules.LandingGap;
 
     public IslandShape Shape => new(Side, Height, Depth);
 

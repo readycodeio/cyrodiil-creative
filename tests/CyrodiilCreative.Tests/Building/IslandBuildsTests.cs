@@ -37,6 +37,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     // The pieces each placing used, by the builder who placed them.
     private readonly List<(PlayerId Builder, string[] Keys)> _used = [];
 
+    // What was counted for the builders' accounts: who, pieces placed, pieces removed.
+    private readonly List<(PlayerId Builder, int Placed, int Removed)> _built = [];
+
     // Ann as the server's host keeps her while she is connected: IslandGate marks her on her way to another island.
     private readonly Visitor _ann = new(Ann, Owner);
 
@@ -47,7 +50,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var catalogue = new PieceCatalogue([new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01")]);
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
-            id => id == Ann && _ann.ChangedIsland);
+            id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add((builder, placed, removed)));
         _sessions.Enter(Ann, Owner);
     }
 
@@ -141,6 +144,22 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Redo(Ann, Owner);
         Assert.Equal((nameof(IBuildAnswers.Placed), IslandBuilds.NoTag), (_answers.Single().What, _answers.Single().Tag));
         Assert.Equal([id], _answers.Single().Ids);
+    }
+
+    // What a builder's own hand stood and took away counts for their account: a move, an undo and a redo for nothing.
+    [Fact]
+    public void A_placing_and_a_removal_are_counted_for_the_builder_and_a_move_an_undo_and_a_redo_are_not()
+    {
+        var id = PlaceOne();
+        _builds.Move(Ann, Owner, tag: 2, [id], PieceWire.Write([new PieceSpot(new Vector3(100f, 0f, 0f), Vector3.Zero, 1f)]));
+        _builds.Undo(Ann, Owner);
+        _builds.Redo(Ann, Owner);
+        Assert.Equal([(Ann, 1, 0)], _built);
+
+        _builds.Remove(Ann, Owner, tag: 3, [id]);
+        _builds.Undo(Ann, Owner);
+
+        Assert.Equal([(Ann, 1, 0), (Ann, 0, 1)], _built);
     }
 
     // Only a placing of the builder's own uses a piece: what an undo or a redo stands again does not, nor a placing refused.

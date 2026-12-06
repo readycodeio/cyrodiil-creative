@@ -43,6 +43,14 @@ namespace CyrodiilCreative.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("account");
 
+                    b.Property<DateTimeOffset>("FirstSeen")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("first_seen");
+
+                    b.Property<int>("Joins")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("joins");
+
                     b.Property<DateTimeOffset>("LastSeen")
                         .HasColumnType("TEXT")
                         .HasColumnName("last_seen");
@@ -51,6 +59,26 @@ namespace CyrodiilCreative.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("nickname");
+
+                    b.Property<long>("PiecesPlaced")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("pieces_placed");
+
+                    b.Property<long>("PiecesRemoved")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("pieces_removed");
+
+                    b.Property<long>("SecondsAtHome")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("seconds_at_home");
+
+                    b.Property<long>("SecondsAway")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("seconds_away");
+
+                    b.Property<int>("Visits")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("visits");
 
                     b.HasKey("Account");
 

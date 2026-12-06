@@ -233,12 +233,15 @@ internal sealed class IslandStore : IDisposable
         return listed;
     }
 
-    // The nickname an account was last seen with, null for one never named, read on the store's thread: the task ends
+    // The nickname an account was last seen with, null for one never named (its row is made as it first connects, a
+    // moment before its game says a name), read on the store's thread: the task ends
     // there, and the update thread looks at it without waiting.
     public Task<string?> LoadNickname(Guid account)
     {
         var accountText = Format(account);
-        return Enqueue(db => db.Accounts.AsNoTracking().Where(row => row.Account == accountText).Select(row => (string?)row.Nickname).SingleOrDefault());
+        return Enqueue(db => db.Accounts.AsNoTracking().Where(row => row.Account == accountText).Select(row => row.Nickname).SingleOrDefault() is { Length: > 0 } nickname
+            ? nickname
+            : null);
     }
 
     // Writes the nickname an account goes by now, and that it was seen now. Does not wait.
@@ -247,14 +250,61 @@ internal sealed class IslandStore : IDisposable
         var accountText = Format(account);
         _jobs.Add(db =>
         {
-            var row = db.Accounts.SingleOrDefault(each => each.Account == accountText);
-            if (row is null)
-                db.Accounts.Add(new AccountRow { Account = accountText, Nickname = nickname, LastSeen = seenAt });
-            else
-                (row.Nickname, row.LastSeen) = (nickname, seenAt);
-
+            var row = FindOrAddAccount(db, accountText, seenAt);
+            (row.Nickname, row.LastSeen) = (nickname, seenAt);
             db.SaveChanges();
         });
+    }
+
+    // Writes that an account connected now: one more time, and its first if the server never saw it. Does not wait.
+    public void SaveJoin(Guid account, DateTimeOffset at)
+    {
+        var accountText = Format(account);
+        _jobs.Add(db =>
+        {
+            var row = FindOrAddAccount(db, accountText, at);
+            row.Joins++;
+            row.LastSeen = at;
+            db.SaveChanges();
+        });
+    }
+
+    // Adds what an account did since it was last written (AccountStats) to what it did before. Does not wait.
+    public void AddStats(Guid account, AccountTally tally, DateTimeOffset at)
+    {
+        var accountText = Format(account);
+        _jobs.Add(db =>
+        {
+            var row = FindOrAddAccount(db, accountText, at);
+            row.SecondsAtHome += tally.SecondsAtHome;
+            row.SecondsAway += tally.SecondsAway;
+            row.PiecesPlaced += tally.Placed;
+            row.PiecesRemoved += tally.Removed;
+            row.Visits += tally.Visits;
+            row.LastSeen = at;
+            db.SaveChanges();
+        });
+    }
+
+    // What the server has kept of an account, null for one it never saw, read on the store's thread.
+    public Task<AccountRecord?> LoadStats(Guid account)
+    {
+        var accountText = Format(account);
+        return Enqueue(db => db.Accounts.AsNoTracking().Where(row => row.Account == accountText).AsEnumerable()
+            .Select(row => new AccountRecord(row.Nickname, row.FirstSeen, row.LastSeen, row.Joins, row.SecondsAtHome, row.SecondsAway, row.PiecesPlaced, row.PiecesRemoved, row.Visits))
+            .SingleOrDefault());
+    }
+
+    // An account's row, made as the server first sees it.
+    private static AccountRow FindOrAddAccount(IslandsDb db, string account, DateTimeOffset at)
+    {
+        var row = db.Accounts.SingleOrDefault(each => each.Account == account);
+        if (row is not null)
+            return row;
+
+        row = new AccountRow { Account = account, FirstSeen = at, LastSeen = at };
+        db.Accounts.Add(row);
+        return row;
     }
 
     // Writes a change of an island, and its count of pieces with it (islands.piece_count), in one transaction. Does not

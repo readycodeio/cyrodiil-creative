@@ -29,14 +29,17 @@ internal interface IBuildAnswers
 // is the island's owner, and a co-builder while the owner is on it (IslandSession.MayBuild); each one's undo takes back
 // their own changes alone. Nobody builds while on their way to another island (onTheWay: a visit, the way home, sent
 // home, until their game asks for the island it loaded): every island stands in the same place, so what their game,
-// still on the island they leave, asks would land on the one they go to. Update thread only.
+// still on the island they leave, asks would land on the one they go to. What a builder's own hand stood and took away
+// is counted for their account (built: the builder, pieces placed, pieces removed), an undo or a redo for neither.
+// Update thread only.
 internal sealed class IslandBuilds(
     IslandSessions sessions,
     BuildDesk desk,
     Action<long, BuildChange> save,
     Action<long, string> saveWeather,
     IBuildAnswers answers,
-    Func<PlayerId, bool>? onTheWay = null)
+    Func<PlayerId, bool>? onTheWay = null,
+    Action<PlayerId, int, int>? built = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
@@ -181,7 +184,12 @@ internal sealed class IslandBuilds(
 
         save(island, change);
         if (record)
+        {
             session.HistoryOf(builder).Record(change);
+            var (stood, taken) = (change.Placed.Count(), change.Removed.Count());
+            if (stood > 0 || taken > 0)
+                built?.Invoke(builder, stood, taken);
+        }
 
         PieceBatch.Write([.. change.Placed], out var placedIds, out var placedKeys, out var placedNumbers);
         PieceBatch.Write([.. change.Moved], out var movedIds, out _, out var movedNumbers);

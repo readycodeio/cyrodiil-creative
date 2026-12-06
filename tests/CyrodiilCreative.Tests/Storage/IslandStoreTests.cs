@@ -352,13 +352,7 @@ public sealed class IslandStoreTests : IDisposable
     public void An_island_kept_before_access_was_is_private_after_the_file_is_migrated()
     {
         var owner = Guid.NewGuid();
-        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
-        {
-            connection.Open();
-            using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
-            db.GetService<IMigrator>().Migrate("20261202182829_SavedGroups");
-        }
+        MigrateTo("20261202182829_SavedGroups");
 
         Run($"INSERT INTO islands (id, owner, created_at, weather) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', 'fog');"
             + " INSERT INTO pieces (id, island_id, key, x, y, z, pitch, yaw, roll, scale, collides) VALUES (1, 7, 'StoneWall01', 0, 0, 0, 0, 0, 0, 1, 1);");
@@ -434,6 +428,16 @@ public sealed class IslandStoreTests : IDisposable
 
         var refused = Assert.Throws<InvalidOperationException>(() => Open());
         Assert.Contains("29991231000000_Later", refused.Message);
+    }
+
+    // The store's file as an earlier build left it: its migrations up to that one, and no further.
+    private void MigrateTo(string migration)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False");
+        connection.Open();
+        using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
+        db.GetService<IMigrator>().Migrate(migration);
     }
 
     private void Run(string sql)
@@ -530,13 +534,7 @@ public sealed class IslandStoreTests : IDisposable
     public async Task An_island_kept_before_the_count_was_is_counted_as_the_file_is_migrated()
     {
         var owner = Guid.NewGuid();
-        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
-        {
-            connection.Open();
-            using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
-            db.GetService<IMigrator>().Migrate("20261202204808_CoBuilders");
-        }
+        MigrateTo("20261202204808_CoBuilders");
 
         Run($"INSERT INTO islands (id, owner, created_at, weather, access) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', '', 'public');"
             + " INSERT INTO pieces (id, island_id, key, x, y, z, pitch, yaw, roll, scale, collides) VALUES (1, 7, 'StoneWall01', 0, 0, 0, 0, 0, 0, 1, 1);"
@@ -549,32 +547,85 @@ public sealed class IslandStoreTests : IDisposable
     }
 
     // The file of the build before the guides, with an island of two pieces and one of none: the owner who built already
-    // knows the mode and never sees the welcome or the checklist, and the moment written reads as the store reads one.
+    // was taken to know the mode, and marked as having seen the welcome and the checklist. Since the welcome is a guide
+    // to what the mode is, everyone is to see it once: its mark goes again, and the checklist's stays.
     [Fact]
-    public async Task An_owner_who_built_before_the_guides_were_has_seen_the_welcome_and_the_checklist_as_the_file_is_migrated()
+    public async Task An_owner_who_built_before_the_guides_were_sees_the_welcome_once_and_never_the_checklist()
     {
         Guid built = Guid.NewGuid(), bare = Guid.NewGuid();
-        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
-        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
-        {
-            connection.Open();
-            using var db = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connection).Options);
-            db.GetService<IMigrator>().Migrate("20261202214716_PieceCounts");
-        }
-
+        MigrateTo("20261202214716_PieceCounts");
         Run($"INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (7, '{built:D}', '2026-12-01 12:00:00+00:00', '', 'private', 2);"
             + $" INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (8, '{bare:D}', '2026-12-01 12:00:00+00:00', '', 'private', 0);");
 
         using var store = Open();
 
-        Assert.Equal([Guides.Checklist, Guides.Welcome], await store.LoadGuides(built));
+        Assert.Equal([Guides.Checklist], await store.LoadGuides(built));
         Assert.Empty(await store.LoadGuides(bare));
         store.Flush();
         using var connectionAfter = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DatabasePath};Pooling=False");
         connectionAfter.Open();
         using var after = new IslandsDb(new DbContextOptionsBuilder<IslandsDb>().UseSqlite(connectionAfter).Options);
-        var seenAt = after.Guides.AsNoTracking().Where(row => row.Guide == Guides.Welcome).AsEnumerable().Single().SeenAt;
+        var seenAt = after.Guides.AsNoTracking().Where(row => row.Guide == Guides.Checklist).AsEnumerable().Single().SeenAt;
         Assert.InRange(DateTimeOffset.UtcNow - seenAt, TimeSpan.Zero, TimeSpan.FromMinutes(5));
+    }
+
+    // The file of the build before the accounts' numbers: an owner named already, and one whose game never said a name.
+    [Fact]
+    public async Task Every_owner_has_an_account_first_seen_as_their_island_was_made_as_the_file_is_migrated()
+    {
+        Guid named = Guid.NewGuid(), unnamed = Guid.NewGuid(), guest = Guid.NewGuid();
+        MigrateTo("20261202220425_AccountGuides");
+        Run($"INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (7, '{named:D}', '2026-12-01 12:00:00+00:00', '', 'private', 2);"
+            + $" INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (8, '{unnamed:D}', '2026-12-02 09:30:00+00:00', '', 'private', 0);"
+            + $" INSERT INTO accounts (account, nickname, last_seen) VALUES ('{named:D}', 'Valen', '2026-12-03 18:00:00+00:00');"
+            + $" INSERT INTO accounts (account, nickname, last_seen) VALUES ('{guest:D}', 'Martin', '2026-12-03 19:00:00+00:00');");
+
+        using var store = Open();
+
+        var day = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        Assert.Equal(new AccountRecord("Valen", day, day.AddDays(2).AddHours(6), 0, 0, 0, 0, 0, 0), await store.LoadStats(named));
+        Assert.Equal(new AccountRecord("", day.AddHours(21.5), day.AddHours(21.5), 0, 0, 0, 0, 0, 0), await store.LoadStats(unnamed));
+
+        // With no island, first seen when last seen
+        Assert.Equal(day.AddDays(2).AddHours(7), (await store.LoadStats(guest))!.FirstSeen);
+        Assert.Null(await store.LoadNickname(unnamed));
+        Assert.Equal("Valen", await store.LoadNickname(named));
+    }
+
+    // The file of the build that counted the time connected as one: it stays, as time at home.
+    [Fact]
+    public async Task The_time_counted_before_it_was_told_apart_is_time_at_home_as_the_file_is_migrated()
+    {
+        var account = Guid.NewGuid();
+        MigrateTo("20261204154129_WelcomeAnew");
+        Run("INSERT INTO accounts (account, nickname, first_seen, last_seen, joins, seconds_played, pieces_placed, pieces_removed, visits)"
+            + $" VALUES ('{account:D}', 'Valen', '2026-12-04 15:00:00+00:00', '2026-12-04 15:30:00+00:00', 2, 1800, 40, 5, 1)");
+
+        using var store = Open();
+        var kept = await store.LoadStats(account);
+
+        Assert.Equal((1800L, 0L, 40L, 5L, 1, 2), (kept!.SecondsAtHome, kept.SecondsAway, kept.PiecesPlaced, kept.PiecesRemoved, kept.Visits, kept.Joins));
+    }
+
+    [Fact]
+    public async Task An_account_is_counted_from_its_first_connection_and_what_it_did_adds_up_across_restarts()
+    {
+        var account = Guid.NewGuid();
+        var first = new DateTimeOffset(2026, 12, 4, 10, 0, 0, TimeSpan.Zero);
+        using (var store = Open())
+        {
+            Assert.Null(await store.LoadStats(account));
+            store.SaveJoin(account, first);
+            store.AddStats(account, new AccountTally(SecondsAtHome: 60, SecondsAway: 0, Placed: 12, Removed: 3, Visits: 0), first.AddMinutes(1));
+            store.SaveNickname(account, "Valen", first.AddMinutes(1));
+            store.AddStats(account, new AccountTally(SecondsAtHome: 15, SecondsAway: 30, Placed: 0, Removed: 1, Visits: 2), first.AddMinutes(2));
+        }
+
+        using var again = Open();
+        again.SaveJoin(account, first.AddDays(1));
+
+        Assert.Equal(new AccountRecord("Valen", first, first.AddDays(1), Joins: 2, SecondsAtHome: 75, SecondsAway: 30, PiecesPlaced: 12, PiecesRemoved: 4, Visits: 2),
+            await again.LoadStats(account));
     }
 
     [Fact]

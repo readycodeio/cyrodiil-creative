@@ -57,7 +57,8 @@ public sealed class IslandCoBuilderRow
     public DateTimeOffset AddedAt { get; set; }
 }
 
-// An account the server has seen: the nickname it last went by and when, for a name where its player is not connected.
+// An account the server has seen, from its first connection on: the nickname it last went by (empty until its game has
+// said one), for a name where its player is not connected, and what it did here in all.
 public sealed class AccountRow
 {
     // The ReadyM account, as its GUID's "D" text.
@@ -65,7 +66,25 @@ public sealed class AccountRow
 
     public string Nickname { get; set; } = "";
 
+    public DateTimeOffset FirstSeen { get; set; }
+
     public DateTimeOffset LastSeen { get; set; }
+
+    // How many times it connected, and for how long it was on its own island and on the islands of others: the two
+    // together are all the time it was connected.
+    public int Joins { get; set; }
+
+    public long SecondsAtHome { get; set; }
+
+    public long SecondsAway { get; set; }
+
+    // The pieces it stood and took away by its own hand, on any island: an undo or a redo counts for neither.
+    public long PiecesPlaced { get; set; }
+
+    public long PiecesRemoved { get; set; }
+
+    // The visits to other islands it made.
+    public int Visits { get; set; }
 }
 
 // A piece of an island, by its catalogue key, in the island's own measures (PieceSpot).

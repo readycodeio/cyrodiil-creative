@@ -23,8 +23,9 @@
 
     "mostPieces": 2000,
 
-    // How high over the middle of the slab a player arrives, flying.
-    "arrivalHeight": 400
+    // How high over the middle of the slab a player arrives: where a character stands on it, so that they are on
+    // their feet from the start (the game keeps a character at its middle, FlightRules.MiddleHeight and LandingGap).
+    "arrivalHeight": 125
   },
 
   // Nobody takes harm.
