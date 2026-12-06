@@ -14,8 +14,21 @@ namespace CyrodiilCreative.Client.Building;
 // B turns building on and off (it comes on by itself on an island the player may build on, BuildTool), Space twice
 // changes between walking and flying, as in Minecraft's creative mode, and H shows or hides the key hints: heard
 // whenever the player is in the world, and left to the game as well, which jumps on Space and has no use for B or H.
-// On an island the player may not build on (a visit), B opens the catalogue's Islands tab instead: the way home and to
-// other islands.
+// On an island the player may not build on (a visit), B opens the island's window instead: the way home and to other
+// islands. O opens that window on any island, building or not, at the island's own tab: its owner's settings, or who
+// is on another's. The game has no use for O.
+//
+// The left mouse button places. The right one lets go of what the hand carries of the island (a piece being moved, a
+// saved group), and with nothing carried takes the piece at the crosshair away once it was held on it for a second,
+// and then each next one it is held on (BuildTool.BeginRemove): a click alone removes nothing, so a slip of the hand
+// costs no piece.
+//
+// Q and E turn the piece in hand a step, and held, on and on. With Ctrl held the step is one degree. J sets how the
+// piece holds to the surface the aim is on: not at all, standing on it (a candle out from a wall), or with its back to
+// it (a torch in its holder).
+//
+// N stands the next piece of a row as the key comes up. Held a moment first, the piece shows where it would stand, on
+// the side of the last one nearest the way the builder looks, and stands there as the key comes up (BuildTool.AimRow).
 //
 // While building, the tool's keys, the mouse's buttons and its wheel are taken before the game sees them: a click
 // does not also swing the character's arm or raise its guard, the middle button (a copy) does not also switch the
@@ -25,6 +38,10 @@ namespace CyrodiilCreative.Client.Building;
 // and are given back the moment the page takes them (its catalogue, the precise tool) or the chat's line opens, or
 // building ends. A bind with no modifiers takes its key whatever modifier is held: Alt holds the height while a click
 // places, and Shift and Ctrl fly faster and down. B, Space and H are heard with any of the three held.
+//
+// U goes up into the view from above (Overview), and so does F5 as the fourth of its views. There the page has the
+// mouse and keys and says what the builder does with them: none of the binds here are held then, H and O are the
+// page's to hear, and B and Space twice do nothing until the builder is down again.
 //
 // Undo and redo are Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, as in an editor, so that Z or Y hit on the way to a key beside
 // them takes nothing back. Z and Y without Ctrl are left to the game.
@@ -36,6 +53,8 @@ internal sealed partial class BuildKeys(
     BuildOverlay overlay,
     IslandWorld island,
     Flight flight,
+    Overview overview,
+    BuildSounds sounds,
     CameraViews views,
     GameMenus menus,
     PawnWatch pawn,
@@ -55,7 +74,15 @@ internal sealed partial class BuildKeys(
     // mouse's buttons do nothing then, and are taken from the game too, which would swing the character's arm.
     private readonly List<IDisposable> _lookKeys = [];
 
+    // How long N is held before the next piece of the row shows where it would stand, in seconds: a tap, an unhurried
+    // one too, stands it the way the row goes.
+    private const float AimRowAfterSeconds = 0.35f;
+
     private float? _axisKeyDownAt;
+
+    // Since when N is down, null while it is up, and whether it was held long enough to aim the row.
+    private float? _rowKeyDownAt;
+    private bool _rowAimed;
 
     private readonly DoubleTap _spaceTaps = new(FlightRules.DoubleTapSeconds);
 
@@ -64,6 +91,7 @@ internal sealed partial class BuildKeys(
         Hear(Key.B, OnToggleBuilding);
         Hear(Key.SPACE, OnSpace);
         Hear(Key.H, OnHintsKey);
+        Hear(Key.O, OnIslandKey);
     }
 
     private void Hear(Key key, Action action)
@@ -90,14 +118,14 @@ internal sealed partial class BuildKeys(
     [UpdateOrder(5)]
     private void Update()
     {
-        var wanted = tool.IsOn && !precise.IsOn && pawn.InWorld && !menus.IsAnyOpen;
+        var wanted = tool.IsOn && !precise.IsOn && pawn.InWorld && menus.HasGameKeys;
         if (wanted && _taken.Count == 0)
             Take();
         else if (!wanted && _taken.Count > 0)
             GiveBack();
 
         // While the page has the mouse and keys it hears them itself.
-        var looking = precise.IsOn && precise.IsLooking && pawn.InWorld && !menus.IsAnyOpen;
+        var looking = precise.IsOn && precise.IsLooking && pawn.InWorld && menus.HasGameKeys;
         if (looking && _lookKeys.Count == 0)
         {
             _lookKeys.Add(input.RegisterKeyBind(Key.TAB, () => precise.Look(looking: false, held: false), KeySource.BeforeGame));
@@ -121,6 +149,21 @@ internal sealed partial class BuildKeys(
                 tool.Straighten();
             }
         }
+
+        // N: held, the next piece of the row shows; up, it stands.
+        if (_rowKeyDownAt is { } down)
+        {
+            if (!input.IsKeyDown(Key.N))
+            {
+                _rowKeyDownAt = null;
+                tool.PlaceNext(_rowAimed);
+            }
+            else if (!_rowAimed && Time.Elapsed - down >= AimRowAfterSeconds)
+            {
+                _rowAimed = true;
+                tool.AimRow(aiming: true);
+            }
+        }
     }
 
     private void Take()
@@ -133,7 +176,7 @@ internal sealed partial class BuildKeys(
 
         Bind(Key.ZERO, () => tool.SelectSlot(BuildTool.NoSlot));
         Bind(Key.LEFT_MOUSE_BUTTON, tool.Place);
-        Bind(Key.RIGHT_MOUSE_BUTTON, tool.RemoveAimed);
+        Bind(Key.RIGHT_MOUSE_BUTTON, OnRightButton);
         Bind(Key.MIDDLE_MOUSE_BUTTON, tool.PickAimed);
         Bind(Key.MOUSE_WHEEL_UP, () => tool.StepSlot(-1));
         Bind(Key.MOUSE_WHEEL_DOWN, () => tool.StepSlot(1));
@@ -142,22 +185,24 @@ internal sealed partial class BuildKeys(
         // Ctrl is the tool's modifier (undo, redo) and the flight's way down, never the game's crouch while building.
         Bind(Key.LEFT_CONTROL, static () => { });
         Bind(Key.RIGHT_CONTROL, static () => { });
-        Bind(Key.Q, () => tool.Turn(-1));
-        Bind(Key.E, () => tool.Turn(1));
+        Bind(Key.Q, () => OnTurnKey(-1));
+        Bind(Key.E, () => OnTurnKey(1));
         Bind(Key.R, OnAxisKey);
         Bind(Key.X, () => tool.Resize(-1));
         Bind(Key.C, () => tool.Resize(1));
         Bind(Key.F, () => tool.Raise(1));
         Bind(Key.V, () => tool.Raise(-1));
         Bind(Key.G, tool.NextGrid);
+        Bind(Key.J, tool.NextSurface);
         Bind(Key.T, tool.HoldLast);
         Bind(Key.M, tool.Grab);
-        Bind(Key.N, tool.PlaceNext);
+        Bind(Key.N, OnRowKey);
         Bind(Key.F1, overlay.ToggleHidden);
         Bind(Key.P, precise.Enter);
-        Bind(ModifierKeys.Control, Key.Z, rpc.SendUndo);
-        Bind(ModifierKeys.Control, Key.Y, rpc.SendRedo);
-        Bind(ModifierKeys.Control | ModifierKeys.Shift, Key.Z, rpc.SendRedo);
+        Bind(Key.U, () => overview.Enter());
+        Bind(ModifierKeys.Control, Key.Z, OnUndo);
+        Bind(ModifierKeys.Control, Key.Y, OnRedo);
+        Bind(ModifierKeys.Control | ModifierKeys.Shift, Key.Z, OnRedo);
         Bind(Key.TAB, overlay.OpenCatalogue);
     }
 
@@ -168,12 +213,48 @@ internal sealed partial class BuildKeys(
 
         _taken.Clear();
         _axisKeyDownAt = null;
+
+        // The keys went to a page or a menu with N or the right button held: nothing stands as N comes up, and
+        // nothing goes.
+        _rowKeyDownAt = null;
+        tool.AimRow(aiming: false);
+        tool.EndRemove();
     }
 
     private void Bind(Key key, Action action) => _taken.Add(input.RegisterKeyBind(key, action, KeySource.BeforeGame));
 
     private void Bind(ModifierKeys modifiers, Key key, Action action)
         => _taken.Add(input.RegisterKeyBind(modifiers, key, action, KeySource.BeforeGame));
+
+    private void OnRightButton()
+    {
+        if (tool.IsCarrying)
+            tool.LetGo();
+        else
+            tool.BeginRemove(Time.Elapsed);
+    }
+
+    // Q, E: a step of a turn, and held, on and on (BuildTool.BeginTurn). With Ctrl, by a degree: the bind takes its
+    // key whatever modifier is held.
+    private void OnTurnKey(int direction) => tool.BeginTurn(direction, fine: input.IsKeyDown(ModifierKeys.Control), Time.Elapsed);
+
+    private void OnRowKey()
+    {
+        _rowKeyDownAt ??= Time.Elapsed;
+        _rowAimed = false;
+    }
+
+    private void OnUndo()
+    {
+        sounds.Play(BuildSound.Undo);
+        rpc.SendUndo();
+    }
+
+    private void OnRedo()
+    {
+        sounds.Play(BuildSound.Redo);
+        rpc.SendRedo();
+    }
 
     private void OnAxisKey()
     {
@@ -183,7 +264,7 @@ internal sealed partial class BuildKeys(
 
     private void OnToggleBuilding()
     {
-        if (!pawn.InWorld || menus.IsAnyOpen)
+        if (!pawn.InWorld || !menus.HasGameKeys)
             return;
 
         if (island.Model is { Frame: not null, MayBuild: false })
@@ -192,13 +273,20 @@ internal sealed partial class BuildKeys(
             tool.Toggle();
     }
 
+    // O: the island's window. Not while a page, the chat's line or a menu has the keys: an O typed there is a letter.
+    private void OnIslandKey()
+    {
+        if (pawn.InWorld && menus.HasGameKeys && island.Model.Frame is not null)
+            overlay.OpenIslands();
+    }
+
     // Space twice: flying, or down to walk. Presses heard while a page, the chat's line or a menu has the keys are not
     // the flight's, and none of them is the first of a pair either. Walking waits until the server has heard that the
     // island's ground stands in this game, and while the island rises again (a backup brought back): a floor not yet
     // standing is air.
     private void OnSpace()
     {
-        if (!pawn.InWorld || menus.IsAnyOpen)
+        if (!pawn.InWorld || !menus.HasGameKeys)
         {
             _spaceTaps.Forget();
             return;
@@ -208,10 +296,14 @@ internal sealed partial class BuildKeys(
             overlay.Toast(BuildRefusal.NoGroundYet);
     }
 
-    // F5 alone. With Ctrl and Shift it is the platform's own reload of the pages, which hears it as well.
+    // F5 alone: the next view, and after the game's own three the view from above, where the page hears the F5 that
+    // goes on to first person. With Ctrl and Shift it is the platform's own reload of the pages, which hears it as well.
     private void OnViewKey()
     {
-        if (!input.IsKeyDown(ModifierKeys.Control) && !input.IsKeyDown(ModifierKeys.Shift) && !input.IsKeyDown(ModifierKeys.Alt))
+        if (input.IsKeyDown(ModifierKeys.Control) || input.IsKeyDown(ModifierKeys.Shift) || input.IsKeyDown(ModifierKeys.Alt))
+            return;
+
+        if (!views.IsFarthest || !overview.Enter())
             views.Next();
     }
 
@@ -219,7 +311,7 @@ internal sealed partial class BuildKeys(
     // the catalogue's search would hear an H typed in it.
     private void OnHintsKey()
     {
-        if (pawn.InWorld && !menus.IsAnyOpen)
+        if (pawn.InWorld && menus.HasGameKeys)
             overlay.ToggleHints();
     }
 }

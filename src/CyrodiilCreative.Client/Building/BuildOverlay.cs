@@ -20,14 +20,24 @@ namespace CyrodiilCreative.Client.Building;
 // it draws the gizmo and the panel, and says every click, drag and key as one message, PreciseDo, an action and its
 // numbers. The page keeps the bar's pieces and says them when it loads, and is sent the account's piece lists
 // (AccountPieces), its saved groups (OwnGroups), the island's backups (OwnBackups) and its access (OwnAccess), and the
-// islands the player may visit (OwnVisits) and the guides the account has seen (OwnGuides) as they change. On an island
-// the player may not build on, B opens the catalogue at its Islands tab, which is all it shows them. The page decides
-// when a guide's card rises, and holds the mouse and keys while one is up, as it does for its catalogue.
+// islands the player may visit (OwnVisits) and the guides the account has seen (OwnGuides) as they change.
+//
+// In the view from above (Overview) the page holds the mouse and keys as well, and says each thing the builder does
+// with them as one message, OverviewDo: the tool then acts where the cursor is.
+//
+// The window has three tabs: Tab opens it at its pieces, and O at the island's own tab, on any island, building or not
+// (B does the same on an island the player may not build on). The page decides when a guide's card rises, and holds
+// the mouse and keys while one is up, as it does for its catalogue.
+//
+// The HUD and the precise tool's state, written every frame, are each written by themselves: one that throws is said
+// in the log once (SayFailed) and left out, and the rest still goes. An exception that left Update would stop every
+// later service of the tick, each frame, and the page with the mouse held would answer nothing.
 [Service]
 internal sealed partial class BuildOverlay(
     CefHost cef,
     BuildTool tool,
     PreciseTool precise,
+    Overview overview,
     PiecePictures pictures,
     AccountPieces account,
     OwnBackups backups,
@@ -35,6 +45,7 @@ internal sealed partial class BuildOverlay(
     OwnAccess access,
     OwnVisits visits,
     OwnGuides guides,
+    BuildSounds sounds,
     IslandWorld island,
     Flight flight,
     GameMenus menus,
@@ -46,6 +57,10 @@ internal sealed partial class BuildOverlay(
     private const string Url = $"readym://{Host}/index.html";
     private const int Layer = 5;
     private const char BarSeparator = '|';
+
+    // The window's tabs the game opens it on, by the names the page knows them by.
+    private const string PiecesTab = "pieces";
+    private const string IslandTab = "island";
 
     // The game rebuilds the overlay CEF draws on after every load, and a page shown before it is there never comes up,
     // without a word. So the page is shown again this long after each new pawn.
@@ -70,12 +85,19 @@ internal sealed partial class BuildOverlay(
     // A guide's card is up on the page.
     private bool _cardOpen;
 
-    // The catalogue was opened by B on an island the player may not build on: it stays open without building.
+    // The window was opened while not building (O on foot, or B on an island the player may not build on): it stays
+    // open without building.
     private bool _islandsOnly;
 
-    // The page has the mouse and keys: its catalogue is open, or the precise tool is on and the builder is not looking
-    // round.
+    // The tab the window was last opened on, which a page loaded anew is told again.
+    private string _tab = PiecesTab;
+
+    // The page has the mouse and keys: its catalogue or a guide's card is open, the precise tool is on and the builder
+    // is not looking round, or the view from above is on.
     private bool _holding;
+
+    // The parts of Update that threw, each said in the log once.
+    private readonly HashSet<string> _failed = [];
 
     // What the page shows of the tool and the island, and of the precise tool.
     private readonly PageJson _hud = new();
@@ -141,6 +163,7 @@ internal sealed partial class BuildOverlay(
             // Whatever the tools say as the mod stops: the game has its mouse and keys back.
             _holding = false;
             menus.IsPageHolding = false;
+            menus.IsPageBuilding = false;
             LetGo();
         }
     }
@@ -160,32 +183,37 @@ internal sealed partial class BuildOverlay(
             SendBroughtBack(_browser);
     }
 
-    // Tab while building. A group in hand is let go: the catalogue gives the hand something else. The owner's backups
-    // are asked for anew, so their card says how each differs from the island as it is now.
+    // Tab while building: the window at its pieces. A group in hand is let go: the pieces give the hand something else.
     public void OpenCatalogue()
     {
         if (_catalogueOpen || !_ready || !tool.IsOn || precise.IsOn)
             return;
 
         tool.LetGoOfGroup();
-        _catalogueOpen = true;
-        _islandsOnly = false;
-        ApplyHold();
-        SendCatalogue(_browser, true);
-        if (island.Model.Role == IslandRole.Owner)
-            backups.Ask();
+        Open(PiecesTab);
     }
 
-    // B on an island the player may not build on: the catalogue, at its Islands tab, the only one it shows them.
+    // O, on any island, building or not, and B on an island the player may not build on: the window at the island's
+    // own tab, its owner's settings or, away from home, who is on it. From there the Visit tab is a click away.
     public void OpenIslands()
     {
         if (_catalogueOpen || !_ready || precise.IsOn)
             return;
 
+        Open(IslandTab);
+    }
+
+    // The owner's backups are asked for anew, so their card says how each differs from the island as it is now.
+    private void Open(string tab)
+    {
         _catalogueOpen = true;
-        _islandsOnly = true;
+        _islandsOnly = !tool.IsOn;
+        _tab = tab;
         ApplyHold();
-        SendCatalogue(_browser, true);
+        SendCatalogue(_browser, true, tab);
+        sounds.Play(BuildSound.Open);
+        if (island.Model.Role == IslandRole.Owner)
+            backups.Ask();
     }
 
     // F1 while building, as in Minecraft: everything of the page away, for a look at the island alone or a picture of
@@ -207,20 +235,24 @@ internal sealed partial class BuildOverlay(
         _catalogueOpen = false;
         _islandsOnly = false;
         ApplyHold();
+        sounds.Play(BuildSound.Close);
         if (_ready)
-            SendCatalogue(_browser, false);
+            SendCatalogue(_browser, false, _tab);
     }
 
-    // The page takes the mouse and keys, or gives them back to the game, as its catalogue, a guide's card and the precise
-    // tool say.
+    // The page takes the mouse and keys, or gives them back to the game, as its catalogue, a guide's card, the precise
+    // tool and the view from above say. For a window of its own nothing of the tool acts under it; for the view from
+    // above the tool acts, through the page.
     private void ApplyHold()
     {
-        var wanted = _created && (_catalogueOpen || _cardOpen || (precise.IsOn && !precise.IsLooking));
+        var window = _created && (_catalogueOpen || _cardOpen || (precise.IsOn && !precise.IsLooking));
+        var wanted = window || (_created && overview.IsOn);
+        menus.IsPageHolding = window;
+        menus.IsPageBuilding = wanted && !window;
         if (wanted == _holding)
             return;
 
         _holding = wanted;
-        menus.IsPageHolding = wanted;
         if (wanted)
         {
             cef.SetInputMode(_viewport, CefInputMode.Exclusive);
@@ -262,8 +294,8 @@ internal sealed partial class BuildOverlay(
             cef.SetVisible(_viewport, true);
         }
 
-        // The precise tool is worked on the page, which then shows whatever F1 hid.
-        if (precise.IsOn)
+        // The precise tool and the view from above are worked on the page, which then shows whatever F1 hid.
+        if (precise.IsOn || overview.IsOn)
             _hidden = false;
 
         // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go. One opened
@@ -278,9 +310,16 @@ internal sealed partial class BuildOverlay(
         if (_holding && Time.Elapsed - _lastHeld >= HoldAgainSeconds)
             Hold();
 
-        WriteHud(_hud.Begin());
-        if (_hud.TryEnd(out var hud))
-            SendHud(_browser, hud);
+        try
+        {
+            WriteHud(_hud.Begin());
+            if (_hud.TryEnd(out var hud))
+                SendHud(_browser, hud);
+        }
+        catch (Exception exception)
+        {
+            SayFailed("the HUD", exception);
+        }
 
         if (account.Version != _accountSent)
         {
@@ -332,9 +371,16 @@ internal sealed partial class BuildOverlay(
                 SendInvited(_browser, invitedBy);
         }
 
-        WritePrecise(_precise.Begin());
-        if (_precise.TryEnd(out var state))
-            SendPrecise(_browser, state);
+        try
+        {
+            WritePrecise(_precise.Begin());
+            if (_precise.TryEnd(out var state))
+                SendPrecise(_browser, state);
+        }
+        catch (Exception exception)
+        {
+            SayFailed("the precise tool", exception);
+        }
 
         // The island's pieces for the page's list, while the precise tool shows it: again when they change, not more
         // often than this.
@@ -344,6 +390,13 @@ internal sealed partial class BuildOverlay(
             _piecesSentAt = Time.Elapsed;
             SendPrecisePieces(_browser, WritePieces());
         }
+    }
+
+    // A part of what the page is sent threw: said once, and the part is tried again next frame.
+    private void SayFailed(string part, Exception exception)
+    {
+        if (_failed.Add(part))
+            logger.LogError(exception, "[CyrodiilCreative] The page was not sent {Part}. Said once.", part);
     }
 
     // Full screen, so the page scales with the window. Clicks pass through it until its catalogue opens.
@@ -392,7 +445,9 @@ internal sealed partial class BuildOverlay(
         json.WriteString("role", AccessCopy.RoleName(model.Role));
         json.WriteString("owner", model.OwnerName);
         json.WriteString("weather", model.Weather);
-        json.WriteBoolean("flying", flight.IsFlying);
+        json.WriteBoolean("overview", overview.IsOn);
+        json.WriteBoolean("flying", flight.IsAloft);
+        json.WriteBoolean("arriving", flight.IsArriving);
         json.WriteNumber("slot", tool.Slot);
         json.WriteString("held", tool.Held);
         json.WriteNumber("count", model.Count);
@@ -401,19 +456,26 @@ internal sealed partial class BuildOverlay(
         json.WriteNumber("most", model.MostPieces);
         json.WriteNumber("grid", tool.StepsPerTile);
         json.WriteString("axis", AxisNames[(int)tool.Axis]);
+
+        // How the piece holds to the surface the aim is on: "Off", "StandOn" or "BackTo".
+        json.WriteString("surface", SurfaceNames[(int)tool.Surface]);
         json.WriteNumber("scale", MathF.Round(tool.Scale, 2));
         json.WriteNumber("lift", MathF.Round(tool.Lift));
         json.WriteBoolean("locked", tool.IsHeightLocked);
         json.WriteBoolean("fits", tool.Fits);
         json.WriteBoolean("moving", tool.IsMoving);
+
+        // The right button is held on a piece: how long the hold takes, in seconds, for the page's ring, 0 for none.
+        // And how many holds began: the ring starts anew for each piece the button is held on.
+        json.WriteNumber("removing", tool.IsRemoving ? RemoveHold.Seconds : 0f);
+        json.WriteNumber("holds", tool.RemoveHolds);
         json.WriteString("group", tool.Group?.Name ?? string.Empty);
         json.WriteNumber("groupPieces", tool.Group?.Keys.Length ?? 0);
         json.WriteBoolean("hidden", _hidden && tool.IsOn);
 
-        // For the guides: whether a menu of the game's own or the chat's line is up (a card waits for it), the island's
-        // side in whole metres, and how many times the builder placed and turned since the game started (the checklist).
+        // For the guides: whether a menu of the game's own or the chat's line is up (a card waits for it), and how many
+        // times the builder placed and turned since the game started (the checklist).
         json.WriteBoolean("menu", menus.IsGameMenuOpen);
-        json.WriteNumber("side", model.Frame is { } frame ? MathF.Round(frame.Shape.Side / 100f) : 0);
         json.WriteNumber("placings", model.Placings);
         json.WriteNumber("turns", tool.Turns + precise.Turns);
         json.WriteEndObject();
@@ -460,7 +522,7 @@ internal sealed partial class BuildOverlay(
                 WritePoint(json, "y", shape.Y);
                 WritePoint(json, "z", shape.Z);
                 json.WriteStartArray("ring");
-                foreach (var point in shape.Ring)
+                foreach (var point in shape.Ring.Span)
                     WritePoint(json, null, point);
                 json.WriteEndArray();
                 json.WriteEndObject();
@@ -472,6 +534,9 @@ internal sealed partial class BuildOverlay(
 
     // The axes by the names the page knows them by, in BuildAxis's order.
     private static readonly string[] AxisNames = Enum.GetNames<BuildAxis>();
+
+    // The holds to a surface by the names the page knows them by, in SurfaceHold's order.
+    private static readonly string[] SurfaceNames = Enum.GetNames<SurfaceHold>();
 
     private static void WritePoint(Utf8JsonWriter json, string? name, Vector2? point)
     {
@@ -567,19 +632,24 @@ internal sealed partial class BuildOverlay(
         // A page loaded anew has no card up.
         _cardOpen = false;
         ApplyHold();
-        SendCatalogue(browser, _catalogueOpen);
+        SendCatalogue(browser, _catalogueOpen, _tab);
     }
 
     // A tile of the page shows a piece the catalog has no picture of: the game draws one.
     [ReceiveFromCef]
     private void OnCreativePicture(BrowserHandle browser, string key) => pictures.Ask(key);
 
+    // A number the page said, 0 for none and for what is no number: "NaN" and "Infinity" parse as floats, and one of
+    // them given to the camera would have it throw every frame.
+    private static float PageNumber(string[] parts, int at) =>
+        at < parts.Length && float.TryParse(parts[at], NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && float.IsFinite(number) ? number : 0f;
+
     // Something the builder did in the precise tool: an action by name and its numbers, a comma between them.
     [ReceiveFromCef]
     private void OnPreciseDo(BrowserHandle browser, string action, string numbers)
     {
         var parts = numbers.Length == 0 ? [] : numbers.Split(',');
-        float Number(int at) => at < parts.Length && float.TryParse(parts[at], NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : 0f;
+        float Number(int at) => PageNumber(parts, at);
         int Whole(int at) => (int)MathF.Round(Number(at));
         bool Flag(int at) => Number(at) != 0f;
 
@@ -661,6 +731,100 @@ internal sealed partial class BuildOverlay(
                 break;
             case "leave":
                 precise.Leave();
+                break;
+        }
+    }
+
+    // Something the builder did in the view from above: an action by name and its numbers, a comma between them. What
+    // the tool does at its aim it does where the cursor was last said to be.
+    [ReceiveFromCef]
+    private void OnOverviewDo(BrowserHandle browser, string action, string numbers)
+    {
+        if (!overview.IsOn)
+            return;
+
+        var parts = numbers.Length == 0 ? [] : numbers.Split(',');
+        float Number(int at) => PageNumber(parts, at);
+        int Whole(int at) => (int)MathF.Round(Number(at));
+
+        switch (action)
+        {
+            case "aim":
+                overview.AimAt(Number(0), Number(1));
+                break;
+            case "push":
+                overview.Push(Number(0), Number(1), Number(2) != 0f);
+                break;
+            case "orbit":
+                overview.Orbit(Number(0), Number(1));
+                break;
+            case "zoom":
+                overview.Zoom(Whole(0));
+                break;
+            case "place":
+                tool.Place();
+                break;
+            case "remove-begin":
+                tool.BeginRemove(Time.Elapsed);
+                break;
+            case "remove-end":
+                tool.EndRemove();
+                break;
+            case "copy":
+                tool.PickAimed();
+                break;
+            case "grab":
+                tool.Grab();
+                break;
+            case "let-go":
+                tool.LetGo();
+                break;
+            case "turn":
+                tool.BeginTurn(Whole(0), fine: Number(1) != 0f, Time.Elapsed);
+                break;
+            case "axis":
+                tool.NextAxis();
+                break;
+            case "straighten":
+                tool.Straighten();
+                break;
+            case "size":
+                tool.Resize(Whole(0));
+                break;
+            case "raise":
+                tool.Raise(Whole(0));
+                break;
+            case "grid":
+                tool.NextGrid();
+                break;
+            case "surface":
+                tool.NextSurface();
+                break;
+            case "last":
+                tool.HoldLast();
+                break;
+            case "row":
+                tool.PlaceNext();
+                break;
+            case "undo":
+                sounds.Play(BuildSound.Undo);
+                rpc.SendUndo();
+                break;
+            case "redo":
+                sounds.Play(BuildSound.Redo);
+                rpc.SendRedo();
+                break;
+            case "pieces":
+                OpenCatalogue();
+                break;
+            case "island":
+                OpenIslands();
+                break;
+            case "leave":
+                overview.Leave();
+                break;
+            case "view":
+                overview.LeaveToFirstPerson();
                 break;
         }
     }
@@ -824,6 +988,11 @@ internal sealed partial class BuildOverlay(
     [ReceiveFromCef]
     private void OnCreativeGuide(BrowserHandle browser, string guide) => guides.See(guide);
 
+    // Something done on the page that is heard, by a BuildSound's name: a tile under the mouse, a tab, a chip, a button.
+    // The page plays nothing itself, so its sounds are the game's and follow the game's volume.
+    [ReceiveFromCef]
+    private void OnCreativeSound(BrowserHandle browser, string name) => sounds.Play(name);
+
     // Tab, Esc or a pick on the page.
     [ReceiveFromCef]
     private void OnCreativeCloseCatalogue(BrowserHandle browser) => CloseCatalogue();
@@ -835,8 +1004,9 @@ internal sealed partial class BuildOverlay(
     [SendToCef]
     private partial void SendHud(BrowserHandle browser, string json);
 
+    // The window opens or closes, and the tab it opens on: "pieces" or "island".
     [SendToCef]
-    private partial void SendCatalogue(BrowserHandle browser, bool open);
+    private partial void SendCatalogue(BrowserHandle browser, bool open, string tab);
 
     [SendToCef]
     private partial void SendPrecise(BrowserHandle browser, string json);

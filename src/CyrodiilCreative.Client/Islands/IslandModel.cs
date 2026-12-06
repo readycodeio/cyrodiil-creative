@@ -103,16 +103,70 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         return _idOfHandle.TryGetValue(handle, out var id) && _pieces.TryGetValue(id, out piece);
     }
 
+    // How far beside a piece the line may pass and still find it, as an angle at the eye: about twice the ring round the
+    // crosshair. The game's line hits a mesh's simple collision alone, and a candelabra's is a pole 36 cm wide: seen
+    // from a few metres, in third person, the crosshair has to stand on it to the pixel.
+    public const float NearDegrees = 2f;
+
+    // And never farther beside it than this, in centimetres: from far off, as in the view from above, two degrees are
+    // metres, and a click on the bare ground beside a wall would be a click on the wall.
+    public const float MostNear = 60f;
+
+    private static readonly float NearSlope = MathF.Tan(NearDegrees * MathF.PI / 180f);
+
     // The piece a line of the screen is on, within the reach: the mesh the game's line hit first, or a piece that line
-    // cannot hit (a fire, a piece walked through, a shrub) which it comes to before that.
+    // cannot hit (a fire, a piece walked through, a shrub) which it comes to before that. Where the line hit no piece at
+    // all (the slab, the world, nothing), the piece it passes through the box of, or passes close by, before that.
     public bool TryFindAimed(ScreenTrace trace, float reach, [NotNullWhen(true)] out LocalPiece? piece)
     {
         var within = trace.Hit == ScreenHit.Nothing ? reach : Vector3.Distance(trace.Origin, trace.Location);
         if (TryFindOnLine(trace.Origin, trace.Direction, within, out piece))
             return true;
 
-        piece = null;
-        return trace.Hit == ScreenHit.LocalProp && TryFind(trace.Prop, out piece);
+        if (trace.Hit == ScreenHit.LocalProp && TryFind(trace.Prop, out piece))
+            return true;
+
+        return TryFindNear(trace.Origin, trace.Direction, within, out piece);
+    }
+
+    // The piece a line that hit none comes nearest to, within the reach: first one whose own box the line passes
+    // through (the mesh has no collision there, or the box is roomier than the mesh), else one whose box it passes
+    // within NearDegrees of, and of several the first it comes to. Never a piece the eye is inside the box of: a
+    // builder in a house's shell who aims at the floor does not mean the house.
+    private bool TryFindNear(Vector3 origin, Vector3 direction, float reach, [NotNullWhen(true)] out LocalPiece? found)
+    {
+        found = null;
+        if (Frame is not { } frame)
+            return false;
+
+        var nearest = reach;
+        var through = false;
+        foreach (var piece in _pieces.Values)
+        {
+            if (piece.Handle is null || !measures.TryMeasure(piece.Key, piece.Spot.Scale, out var box))
+                continue;
+
+            // Most pieces are nowhere near the line: a ball round the piece tells so without turning its box.
+            var from = origin - frame.ToWorld(piece.Spot.Position);
+            var along = -Vector3.Dot(from, direction);
+            var ball = MathF.Max(box.Min.Length(), box.Max.Length());
+            var room = MathF.Min(NearSlope * MathF.Max(along, 0f), MostNear);
+            var beside = MathF.Sqrt(MathF.Max(0f, from.LengthSquared() - along * along));
+            if (along < -ball || along - ball > nearest || beside > ball + room)
+                continue;
+
+            var entry = box.FindEntry(from, direction, piece.Spot.Rotation);
+            var isThrough = entry is not null;
+            entry ??= new PieceBox(box.Min - new Vector3(room), box.Max + new Vector3(room)).FindEntry(from, direction, piece.Spot.Rotation);
+            if (entry is not { } at || at <= 0f || at > reach || (through && !isThrough) || (through == isThrough && at > nearest))
+                continue;
+
+            nearest = at;
+            through = isThrough;
+            found = piece;
+        }
+
+        return found is not null;
     }
 
     // The piece the game's line cannot hit whose box the line from the origin along the direction comes into first,

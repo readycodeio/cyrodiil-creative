@@ -91,6 +91,37 @@ public sealed class BuildToolTests
     }
 
     [Fact]
+    public void Building_is_heard_going_on_and_off_by_the_players_hand_and_not_as_it_ends_by_itself()
+    {
+        var heard = new List<string>();
+        _tool.Sounded += heard.Add;
+
+        _tool.Toggle();
+        _tool.Toggle();
+        Assert.Equal([BuildSound.Off, BuildSound.On], heard);
+
+        // A visit asked: building ends for the load, with nothing pressed for it
+        _tool.End();
+
+        Assert.False(_tool.IsOn);
+        Assert.Equal([BuildSound.Off, BuildSound.On], heard);
+    }
+
+    [Fact]
+    public void A_slot_and_a_turn_are_heard_and_the_bar_the_page_says_again_is_not()
+    {
+        var heard = new List<string>();
+        _tool.SetBar([Wall]);
+        _tool.Sounded += heard.Add;
+
+        _tool.SelectSlot(0);
+        _tool.Turn(1);
+        _tool.SetBar([Wall, Wall]);
+
+        Assert.Equal([BuildSound.Slot, BuildSound.Step], heard);
+    }
+
+    [Fact]
     public void A_group_whose_pieces_the_catalogue_all_dropped_says_so_and_leaves_the_hand_as_it_was()
     {
         _tool.SetBar([Wall]);

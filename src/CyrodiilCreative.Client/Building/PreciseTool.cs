@@ -124,6 +124,9 @@ internal sealed partial class PreciseTool(
     // Something to tell the builder that is no refusal: a BuildNotice.
     public event Action<string>? Noticed;
 
+    // Something the builder did that is heard: a BuildSound.
+    public event Action<string>? Sounded;
+
     private void Start()
     {
         island.Model.Renamed += OnRenamed;
@@ -145,7 +148,7 @@ internal sealed partial class PreciseTool(
 
     public void Enter()
     {
-        if (IsOn || !tool.IsOn || tool.IsMoving || !pawn.InWorld || menus.IsAnyOpen || island.Model is not { Frame: not null, MayBuild: true })
+        if (IsOn || !tool.IsOn || tool.IsMoving || !pawn.InWorld || !menus.HasGameKeys || island.Model is not { Frame: not null, MayBuild: true })
             return;
 
         if (island.Model.IsRising)
@@ -157,6 +160,7 @@ internal sealed partial class PreciseTool(
         IsOn = true;
         IsLooking = false;
         tool.IsPrecise = true;
+        Sounded?.Invoke(BuildSound.On);
 
         // Right after a group was stamped its pieces are picked, for a fine nudge of all of it.
         if (tool.TakeStamped() is { Count: > 0 } stamped)
@@ -174,6 +178,7 @@ internal sealed partial class PreciseTool(
         IsOn = false;
         IsLooking = false;
         tool.IsPrecise = false;
+        Sounded?.Invoke(BuildSound.Off);
     }
 
     // The game takes the mouse and keys for a look round, or the page has them again. Held: for as long as the right
@@ -242,6 +247,8 @@ internal sealed partial class PreciseTool(
         {
             Join(id);
         }
+
+        Sounded?.Invoke(BuildSound.Take);
     }
 
     // A box drawn on the screen: every piece whose origin shows inside it is picked, with Add beside what is picked.
@@ -337,8 +344,11 @@ internal sealed partial class PreciseTool(
             return;
 
         CancelDrag();
-        if (island.Model.RemoveMany(_picked.Ids))
-            _picked.Clear();
+        if (!island.Model.RemoveMany(_picked.Ids))
+            return;
+
+        _picked.Clear();
+        Sounded?.Invoke(BuildSound.Remove);
     }
 
     // A copy of what is picked beside it, a length of the last picked piece's own along its longer side toward the
@@ -363,6 +373,7 @@ internal sealed partial class PreciseTool(
             return;
 
         _picked.Replace(copies);
+        Sounded?.Invoke(BuildSound.Place);
     }
 
     // The one picked piece let fall onto what is under its whole footprint, as it would fall standing upright. The
@@ -460,7 +471,8 @@ internal sealed partial class PreciseTool(
 
         if (!copy)
         {
-            island.Model.MoveMany(drag.Ids, spots);
+            if (island.Model.MoveMany(drag.Ids, spots))
+                Sounded?.Invoke(BuildSound.Place);
             return;
         }
 
@@ -469,6 +481,7 @@ internal sealed partial class PreciseTool(
             return;
 
         _picked.Replace(copies);
+        Sounded?.Invoke(BuildSound.Place);
     }
 
     public void CancelDrag()
@@ -511,7 +524,7 @@ internal sealed partial class PreciseTool(
                     _ring[points++] = point;
             }
 
-            shape = new GizmoShape(center, null, null, null, new ArraySegment<Vector2>(_ring, 0, points));
+            shape = new GizmoShape(center, null, null, null, _ring.AsMemory(0, points));
             return true;
         }
 
@@ -640,8 +653,8 @@ internal sealed partial class PreciseTool(
 
         CancelDrag();
         var spots = pieces.Select(change).ToList();
-        if (Fits(frame, spots, added: 0))
-            island.Model.MoveMany(pieces.Select(piece => piece.Id).ToList(), spots);
+        if (Fits(frame, spots, added: 0) && island.Model.MoveMany(pieces.Select(piece => piece.Id).ToList(), spots))
+            Sounded?.Invoke(BuildSound.Step);
     }
 
     // Whether every piece may stand so with this many more on the island, as the server will judge it. The builder
@@ -773,4 +786,6 @@ internal enum PreciseHandle
 }
 
 // The gizmo as the page draws it over the game, in shares of the screen.
-internal readonly record struct GizmoShape(Vector2 Center, Vector2? X, Vector2? Y, Vector2? Z, ArraySegment<Vector2> Ring);
+// The ring's points are a memory and not an array's segment: a segment of no array, which a shape with no ring has,
+// throws when gone through, and the overlay goes through it every frame.
+internal readonly record struct GizmoShape(Vector2 Center, Vector2? X, Vector2? Y, Vector2? Z, ReadOnlyMemory<Vector2> Ring);

@@ -1,4 +1,5 @@
 using System.Numerics;
+using CyrodiilCreative.Client.Building;
 using CyrodiilCreative.Client.Islands;
 using CyrodiilCreative.Client.Pages;
 using CyrodiilCreative.Common.Players;
@@ -17,6 +18,10 @@ namespace CyrodiilCreative.Client.Players;
 // The player walks unless they chose to fly: a flight the server began (an arrival, a backup brought back, which puts
 // everyone in flight) ends by itself once the island stands in this game, by the same descent.
 //
+// An arrival is no flight to the player: the server holds the character where it arrives, a step over the ground, only
+// because the ground does not stand in this game yet. Until it does the keys move nothing, the page says the player is
+// arriving, and Space twice makes it a flight of their own. So a player starts on foot, as the mode's default is.
+//
 // A backup brought back puts everyone on the island in flight before its changes come, so that nobody falls through a
 // floor that goes: a flight the player did not ask for that begins after the island stood is held until the island has
 // risen again.
@@ -33,7 +38,8 @@ internal sealed partial class Flight(
     GameMenus menus,
     IslandWorld island,
     PawnWatch pawn,
-    RpcHandlers rpc)
+    RpcHandlers rpc,
+    BuildTool tool)
 {
     // A turn of the view smaller than this does not turn the flyer again, in degrees.
     private const float LeastTurnDegrees = 0.5f;
@@ -75,6 +81,17 @@ internal sealed partial class Flight(
 
     public bool IsFlying => players.LocalPlayer is { IsFrozen: true, IgnoresCollision: true };
 
+    // Flying as the player knows it, with the keys moving them: by their own choice, or held up while a backup is
+    // brought back. Not an arrival's wait for the ground, and not the way down to it, begun or about to begin.
+    public bool IsAloft => IsFlying && !IsArriving && !IsComingDown;
+
+    // Held where they arrived, by no choice of theirs, until the ground of this pawn's island stands in this game.
+    public bool IsArriving => IsFlying && !_chosen && !island.HasReportedGround && !_descending && _walkAskedAt is null;
+
+    // On the way down to walk: brought down, waiting for the server's word to walk, or held by no choice of theirs
+    // over ground that stands, which the next update brings them down onto.
+    private bool IsComingDown => _descending || _walkAskedAt is not null || (!_chosen && !_heldForRise && MayWalk);
+
     // The island's ground stands in this game, the server has heard so, and the island does not rise again: a floor not
     // yet standing is air.
     public bool MayWalk => island.HasReportedGround && !island.Model.IsRising;
@@ -83,6 +100,13 @@ internal sealed partial class Flight(
     // to flying. False when the flyer may not walk yet, and nothing changes.
     public bool Toggle()
     {
+        // Held for an arrival: the server holds the character already, and the flight is the player's from here.
+        if (IsArriving)
+        {
+            _chosen = true;
+            return true;
+        }
+
         // Not flying, or asked to walk and not answered yet: to the air, and the flight is the player's.
         if (!IsFlying || _walkAskedAt is not null)
         {
@@ -134,7 +158,7 @@ internal sealed partial class Flight(
         var flying = IsFlying;
         var began = flying && !_wasFlying;
         _wasFlying = flying;
-        HoldCtrl(flying && pawn.InWorld && !menus.IsAnyOpen);
+        HoldCtrl(flying && pawn.InWorld && menus.HasGameKeys);
         if (!flying)
         {
             _descending = false;
@@ -160,7 +184,8 @@ internal sealed partial class Flight(
                 _heldForRise = false;
         }
 
-        if (camera.Look is { } facing)
+        // Not in the view from above, whose camera is the mode's own and turns round the island, not with the flyer.
+        if (!menus.IsPageBuilding && camera.Look is { } facing)
             Face(facing.Yaw);
 
         if (_walkAskedAt is { } asked)
@@ -184,12 +209,20 @@ internal sealed partial class Flight(
             return;
         }
 
-        // Under the catalogue, the chat's line or a menu of the game the keys are not the flight's.
-        if (menus.IsAnyOpen || camera.Look is not { } look)
+        // An arrival's wait for the ground is no flight: the keys move nothing until the player walks or chose to fly.
+        if (IsArriving)
             return;
 
-        // Ctrl with Z or Y is an undo or a redo, not a way down.
-        var down = _down.Read(input.IsKeyDown(ModifierKeys.Control), input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y), Time.Elapsed);
+        // Under the catalogue, the chat's line or a menu of the game, and in the view from above, the keys are not the
+        // flight's.
+        if (!menus.HasGameKeys || camera.Look is not { } look)
+            return;
+
+        // Ctrl with Z or Y is an undo or a redo, not a way down. With Q or E it is a fine turn of what a builder has
+        // in hand: with nothing to turn those are the game's own keys, and Ctrl still goes down.
+        var turning = tool is { IsOn: true, HasInHand: true } && (input.IsKeyDown(Key.Q) || input.IsKeyDown(Key.E));
+        var chord = input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y) || turning;
+        var down = _down.Read(input.IsKeyDown(ModifierKeys.Control), chord, Time.Elapsed);
         var rise = (input.IsKeyDown(Key.SPACE) ? 1 : 0) - (down ? 1 : 0);
         var step = FlightRules.FindStep(look.Forward, look.Right, input.MoveAxis, rise, input.IsKeyDown(ModifierKeys.Shift), Time.DeltaTime);
         if (step == default)

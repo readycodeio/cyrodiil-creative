@@ -280,6 +280,49 @@ public sealed class IslandModelTests
         Assert.Equal(2, aimed.Id);
     }
 
+    // A candelabra: a pole 36 cm wide. The game's line misses it and hits the slab behind, or nothing.
+    [Fact]
+    public void The_crosshair_close_beside_a_slim_piece_finds_it_and_farther_off_or_behind_what_was_hit_does_not()
+    {
+        _props.Bounds[ChairAsset] = new(new Vector3(-18f, -18f, 0f), new Vector3(18f, 18f, 106f));
+        Arrive((1, Chair, At(1000f)));
+        var eye = Frame.Origin + new Vector3(0f, 0f, 50f);
+        ScreenTrace Trace(Vector3 from, ScreenHit hit, float at) => new(from, Vector3.UnitX, hit, from + Vector3.UnitX * at, -Vector3.UnitX, default, 0);
+
+        // 2 degrees at 10 m is 35 cm of room beside the box, which ends 18 cm from its middle
+        Assert.True(_model.TryFindAimed(Trace(eye + new Vector3(0f, 40f, 0f), ScreenHit.Nothing, 0f), 8000f, out var aimed));
+        Assert.Equal(1, aimed.Id);
+        Assert.True(_model.TryFindAimed(Trace(eye + new Vector3(0f, -40f, 0f), ScreenHit.World, 3000f), 8000f, out _));
+        Assert.False(_model.TryFindAimed(Trace(eye + new Vector3(0f, 70f, 0f), ScreenHit.Nothing, 0f), 8000f, out _));
+
+        // From far off the room beside a piece is 60 cm at the most, not the metres two degrees would be
+        var far = eye + new Vector3(-6000f, 0f, 0f);
+        Assert.True(_model.TryFindAimed(Trace(far + new Vector3(0f, 70f, 0f), ScreenHit.Nothing, 0f), 8000f, out _));
+        Assert.False(_model.TryFindAimed(Trace(far + new Vector3(0f, 90f, 0f), ScreenHit.Nothing, 0f), 8000f, out _));
+
+        // What the line hit before it came to the piece hides it, and so does the reach
+        Assert.False(_model.TryFindAimed(Trace(eye + new Vector3(0f, 40f, 0f), ScreenHit.World, 600f), 8000f, out _));
+        Assert.False(_model.TryFindAimed(Trace(eye + new Vector3(0f, 40f, 0f), ScreenHit.Nothing, 0f), 900f, out _));
+    }
+
+    [Fact]
+    public void A_line_through_a_pieces_box_that_hit_no_mesh_finds_it_before_one_it_only_passes_by_and_never_from_inside()
+    {
+        // A doorway: the box is as wide as the wall, the line goes through the opening
+        _props.Bounds[WallAsset] = new(new Vector3(-20f, -200f, 0f), new Vector3(20f, 200f, 300f));
+        _props.Bounds[ChairAsset] = new(new Vector3(-18f, -18f, 0f), new Vector3(18f, 18f, 106f));
+        Arrive((1, Chair, At(500f) with { Position = new Vector3(500f, 45f, 0f) }), (2, Wall, At(1000f)));
+        var eye = Frame.Origin + new Vector3(0f, 0f, 50f);
+        ScreenTrace Trace(Vector3 from, ScreenHit hit, float at) => new(from, Vector3.UnitX, hit, from + Vector3.UnitX * at, -Vector3.UnitX, default, 0);
+
+        // The chair is nearer and only passed by, the doorway's box is passed through: the doorway
+        Assert.True(_model.TryFindAimed(Trace(eye, ScreenHit.Nothing, 0f), 8000f, out var aimed));
+        Assert.Equal(2, aimed.Id);
+
+        // From inside the doorway's box it is not found, and the chair behind the eye is not either
+        Assert.False(_model.TryFindAimed(Trace(eye + new Vector3(1000f, 0f, 0f), ScreenHit.Nothing, 0f), 8000f, out _));
+    }
+
     [Fact]
     public void A_fire_brings_its_light_which_moves_and_goes_with_it()
     {

@@ -164,6 +164,61 @@ public sealed class BuildAimTests
         Assert.Equal(last, BuildRow.Next(last, default, Vector3.UnitX));
     }
 
+    // A wall 4 m long, 40 cm thick and 3 m high, turned by the yaw: aimed, the row goes to the side of it nearest the
+    // way the builder looks, any of its six.
+    [Theory]
+    [InlineData(0f, 1f, 0.2f, -0.3f, 400f, 0f, 0f)]
+    [InlineData(0f, -1f, 0.2f, -0.3f, -400f, 0f, 0f)]
+    [InlineData(0f, 0.2f, 1f, -0.3f, 0f, 40f, 0f)]
+    [InlineData(0f, 0.2f, -1f, -0.3f, 0f, -40f, 0f)]
+    [InlineData(90f, 0.1f, 1f, 0f, 0f, 400f, 0f)]
+    [InlineData(0f, 0.2f, 0.1f, 1f, 0f, 0f, 300f)]
+    [InlineData(0f, 0.2f, 0.1f, -1f, 0f, 0f, -300f)]
+    public void An_aimed_row_goes_to_the_side_nearest_the_view(float yaw, float viewX, float viewY, float viewZ, float x, float y, float z)
+    {
+        var wall = new PieceBox(new Vector3(-200f, -20f, 0f), new Vector3(200f, 20f, 300f));
+        var last = new PieceSpot(new Vector3(1000f, 2000f, 50f), new Vector3(0f, yaw, 0f), 1f);
+
+        var step = BuildRow.StepToward(last, wall, Vector3.Normalize(new Vector3(viewX, viewY, viewZ)));
+
+        Assert.Equal(x, step.X, 2);
+        Assert.Equal(y, step.Y, 2);
+        Assert.Equal(z, step.Z, 2);
+    }
+
+    [Fact]
+    public void A_builder_looking_down_at_a_floor_means_on_along_it_until_they_look_down_steeply()
+    {
+        var tile = new PieceBox(new Vector3(-64f, -64f, 0f), new Vector3(64f, 64f, 10f));
+        var last = new PieceSpot(Vector3.Zero, Vector3.Zero, 1f);
+
+        // 50 degrees down, as a builder looks at the floor before them from above
+        var along = BuildRow.StepToward(last, tile, new Vector3(MathF.Cos(50f * MathF.PI / 180f), 0f, -MathF.Sin(50f * MathF.PI / 180f)));
+        var under = BuildRow.StepToward(last, tile, new Vector3(MathF.Cos(75f * MathF.PI / 180f), 0f, -MathF.Sin(75f * MathF.PI / 180f)));
+
+        Assert.Equal(new Vector3(128f, 0f, 0f), along);
+        Assert.Equal(new Vector3(0f, 0f, -10f), under);
+    }
+
+    [Fact]
+    public void An_aimed_row_of_a_tipped_piece_goes_along_the_pieces_own_sides()
+    {
+        // A wall leaned onto its side by a quarter turn of the roll: its own length still runs along X, its height
+        // lies level, and its thickness stands upright.
+        var wall = new PieceBox(new Vector3(-200f, -20f, 0f), new Vector3(200f, 20f, 300f));
+        var last = new PieceSpot(Vector3.Zero, new Vector3(0f, 0f, 90f), 1f);
+
+        var beside = BuildRow.StepToward(last, wall, Vector3.Normalize(new Vector3(0.1f, 1f, -0.2f)));
+        var nothing = BuildRow.StepToward(last, default, Vector3.UnitX);
+
+        // The size along the side the view is nearest: the wall's height, lying level now
+        Assert.Equal(300f, beside.Length(), 1);
+        Assert.Equal(0f, beside.X, 1);
+        Assert.Equal(0f, beside.Z, 1);
+        Assert.Equal(Vector3.Zero, nothing);
+        Assert.Equal(Vector3.Zero, BuildRow.StepToward(last, wall, Vector3.Zero));
+    }
+
     private static readonly Vector3 Eye = new(0f, 0f, 500f);
 
     private static readonly Vector3 Ahead = Vector3.UnitX;
@@ -296,5 +351,64 @@ public sealed class BuildAimTests
     public void A_box_at_another_size_is_the_box_scaled_from_the_origin()
     {
         Assert.Equal(new PieceBox(new Vector3(-180f, -20f, -40f), new Vector3(180f, 20f, 360f)), WallBox.Scaled(2f));
+    }
+
+    [Fact]
+    public void A_line_that_hits_nothing_is_on_the_islands_ground_carried_on_and_one_that_does_not_go_down_is_on_none()
+    {
+        var ground = BuildAim.FindGround(new Vector3(0f, 0f, 1000f), Vector3.Normalize(new Vector3(1f, 0f, -1f)));
+
+        Assert.NotNull(ground);
+        Assert.Equal(1000f, ground.Value.X, 1);
+        Assert.Equal(0f, ground.Value.Z, 1);
+        Assert.Null(BuildAim.FindGround(new Vector3(0f, 0f, 1000f), Vector3.UnitX));
+        Assert.Null(BuildAim.FindGround(new Vector3(0f, 0f, 1000f), Vector3.UnitZ));
+        Assert.Null(BuildAim.FindGround(new Vector3(0f, 0f, -50f), -Vector3.UnitZ));
+    }
+
+    // The aim is on what its line hit, but not on the world under the island's ground (the seabed past the slab):
+    // there, and on nothing, it is on the ground carried on. A line that does not go down is on nothing at all.
+    [Fact]
+    public void The_aim_is_on_what_it_hit_or_on_the_ground_carried_on_and_on_nothing_over_the_sky()
+    {
+        var eye = new Vector3(0f, 0f, 1000f);
+        var down = Vector3.Normalize(new Vector3(1f, 0f, -1f));
+        var roof = new Vector3(300f, 0f, 700f);
+        var seabed = new Vector3(3000f, 0f, -2000f);
+        var cellar = new Vector3(1200f, 0f, -200f);
+
+        Assert.Equal(roof, BuildAim.FindSurface(roof, hitWorld: false, eye, down));
+
+        // A piece under the ground's height is a piece still, and what the world has over it is stood on
+        Assert.Equal(cellar, BuildAim.FindSurface(cellar, hitWorld: false, eye, down));
+        Assert.Equal(roof, BuildAim.FindSurface(roof, hitWorld: true, eye, down));
+
+        var overSeabed = BuildAim.FindSurface(seabed, hitWorld: true, eye, down);
+        Assert.NotNull(overSeabed);
+        Assert.Equal(1000f, overSeabed.Value.X, 1);
+        Assert.Equal(0f, overSeabed.Value.Z, 1);
+        Assert.Equal(overSeabed, BuildAim.FindSurface(null, hitWorld: false, eye, down));
+
+        Assert.Null(BuildAim.FindSurface(null, hitWorld: false, eye, Vector3.UnitX));
+        Assert.Null(BuildAim.FindSurface(seabed, hitWorld: true, eye, Vector3.UnitX));
+    }
+
+    // Past the slab's edge the piece slides out on the ground's height, and does not jump back before the builder.
+    [Fact]
+    public void A_piece_aimed_past_the_islands_edge_rests_on_the_ground_carried_on_and_not_before_the_face()
+    {
+        var eye = new Vector3(6000f, 0f, 500f);
+        var down = Vector3.Normalize(new Vector3(2f, 0f, -1f));
+        var box = new PieceBox(new Vector3(-50f, -50f, 0f), new Vector3(50f, 50f, 200f));
+
+        var surface = BuildAim.FindSurface(null, hitWorld: false, eye, down);
+        var spot = BuildAim.Find(surface, eye, down, box, Vector3.Zero, 1f, stepsPerTile: 0, lift: 0f, lockedZ: null);
+
+        Assert.Equal(7000f, spot.Position.X, 1);
+        Assert.Equal(0f, spot.Position.Z, 1);
+
+        // Level or up, the line is in the open air: a fixed way ahead, for a floor over nothing
+        var level = BuildAim.Find(BuildAim.FindSurface(null, hitWorld: false, eye, Vector3.UnitX), eye, Vector3.UnitX, box, Vector3.Zero, 1f, 0, 0f, null);
+        Assert.Equal(eye + Vector3.UnitX * BuildAim.FreeDistance, level.Position);
     }
 }

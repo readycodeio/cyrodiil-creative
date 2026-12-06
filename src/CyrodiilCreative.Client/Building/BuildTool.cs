@@ -19,7 +19,14 @@ namespace CyrodiilCreative.Client.Building;
 // The hand may hold a saved group instead of a piece (GroupHand): its bottom centre rests at the crosshair, it turns
 // round the upright line and raises as a piece does, and a press stands all of it as one placing, or none of it. It
 // stays in hand for the next one; a slot, the right mouse button, the catalogue or the end of building let it go.
-// Game thread only.
+// With nothing carried, the right mouse button held on a piece for a second takes it away, and held on, each next
+// piece the aim comes onto after a hold of its own (RemoveHold).
+//
+// The builder aims with the game's crosshair, in the middle of the screen, or, in the view from above (Overview), with
+// the mouse's cursor, wherever on the screen it is (AimAt): everything the tool does at its aim it does there.
+//
+// What the builder did is said as a sound's name too (Sounded, BuildSound), for BuildSounds to play: the tool itself
+// plays nothing. Game thread only.
 [Service]
 internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandWorld island, PawnWatch pawn, GameMenus menus)
 {
@@ -40,7 +47,14 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private int _stepIndex;
     private HeldPiece? _last;
 
-    // What stands at the crosshair now: the spot, on the island, and whether a piece may stand there.
+    // Where on the screen the builder aims, in shares of it, how far into the world the line through it reaches, and
+    // whether it is the cursor of the view from above.
+    private float _aimX = Aim.ScreenMiddle;
+    private float _aimY = Aim.ScreenMiddle;
+    private float _reach = Aim.Reach;
+    private bool _fromAbove;
+
+    // What stands at the aim now: the spot, on the island, and whether a piece may stand there.
     private PieceSpot? _aimed;
     private BuildRefusal _unfit;
 
@@ -52,12 +66,36 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private LocalPropHandle? _hoverBox;
     private long? _hoveredId;
 
+    // The right mouse button held to take pieces away, the button of the machine it is read from, and the outline of
+    // the piece it is held on where the tool made one.
+    private RemoveHold _hold;
+    private Key _holdButton = Key.RIGHT_MOUSE_BUTTON;
+    private LocalPropHandle? _removeLit;
+
+    // Q or E held: the turning goes on by itself (HeldTurn).
+    private HeldTurn _turning;
+
     // The piece of the island in hand to be stood somewhere else, and what the hand held before it.
     private MovedPiece? _moving;
 
     // Where the last piece was stood, for the next of its row, and the way the builder looks.
     private PieceSpot? _lastSpot;
     private Vector3 _view;
+
+    // From the last piece of the row to the next, once the row has a second piece: the row goes on the same way until
+    // the builder aims it another way, or stands a piece with the crosshair. Null for a row not begun.
+    private Vector3? _rowStep;
+
+    // The builder holds the row's key: the next piece of the row shows where it would stand, on the side of the last one
+    // nearest the way they look.
+    private bool _aimingRow;
+    private LocalPropHandle? _rowGhost;
+    private (string Asset, float Scale) _rowGhostOf;
+    private LocalPropHandle? _rowBox;
+    private (Vector3 Half, bool Fits) _rowBoxOf;
+
+    // Whether the row's next piece may stand where it shows, null while none shows.
+    private bool? _rowFits;
 
     // A saved group in hand, and where its pieces would stand now.
     private readonly GroupHand _group = new(props, island.Catalogue);
@@ -89,13 +127,18 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     public BuildAxis Axis { get; private set; }
 
+    // How the piece in hand holds to the surface the aim is on: not at all, standing on it, or with its back to it.
+    public SurfaceHold Surface { get; private set; }
+
     public float Scale => _scale;
 
     public float Lift => _lift;
 
     public bool IsHeightLocked => _lockedZ is not null;
 
-    public bool Fits => _aimed is not null && _unfit == BuildRefusal.None;
+    // Whether what shows may stand where it shows: the piece or group in hand at the crosshair, or, while the row is
+    // aimed, its next piece.
+    public bool Fits => _rowFits ?? (_aimed is not null && _unfit == BuildRefusal.None);
 
     // The saved group in hand, null for none.
     public HeldGroup? Group => _group.Group;
@@ -115,9 +158,39 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // Something to tell the builder that is no refusal: a BuildNotice.
     public event Action<string>? Noticed;
 
+    // Something the builder did that is heard: a BuildSound.
+    public event Action<string>? Sounded;
+
     private void Start() => island.Model.Renamed += OnRenamed;
 
+    // The view from above: the builder aims with the mouse's cursor, at this point of the screen, from a camera that
+    // stands this far off at most.
+    public void AimAt(float x, float y, float reach)
+    {
+        if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(reach))
+            return;
+
+        (_aimX, _aimY) = (Math.Clamp(x, 0f, 1f), Math.Clamp(y, 0f, 1f));
+        _reach = MathF.Max(reach, Aim.Reach);
+        _fromAbove = true;
+    }
+
+    // The game's own view again: the builder aims with the crosshair.
+    public void AimWithCrosshair()
+    {
+        (_aimX, _aimY, _reach) = (Aim.ScreenMiddle, Aim.ScreenMiddle, Aim.Reach);
+        _fromAbove = false;
+    }
+
+    // B: building on or off, by the player's own hand, and heard.
     public void Toggle()
+    {
+        Switch();
+        Sounded?.Invoke(IsOn ? BuildSound.On : BuildSound.Off);
+    }
+
+    // Building on or off without a sound: as it comes on by itself for an arrival, and ends with the right to build.
+    private void Switch()
     {
         IsOn = !IsOn;
         _builtOn = island.Model.IslandId;
@@ -126,6 +199,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         {
             CancelMove();
             DropGroup();
+            _aimingRow = false;
             ClearView();
         }
     }
@@ -137,7 +211,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     {
         _cameOnFor = (_pawnNumber, island.Model.IslandId);
         if (IsOn)
-            Toggle();
+            Switch();
     }
 
     // A saved group into the hand, turned as it was saved, in place of whatever the hand held. One whose pieces the
@@ -159,6 +233,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Slot = NoSlot;
         _lift = 0f;
         _group.Take(group);
+        Sounded?.Invoke(BuildSound.Take);
     }
 
     // The group in hand let go, as the catalogue opens: the builder takes something else from it.
@@ -198,6 +273,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         HandChoices++;
         TakeSlot(slot);
+        Sounded?.Invoke(BuildSound.Slot);
     }
 
     // The mouse wheel, as in Minecraft: the next slot of the bar (1 to the right, -1 to the left), round from the last to
@@ -220,17 +296,22 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         HandChoices++;
         CancelMove();
         Slot = Array.IndexOf(_bar, last.Key);
-        Take(last.Key, last.Rotation, last.Scale);
+        TakeAsItStands(last.Key, last.Rotation, last.Scale);
+        Sounded?.Invoke(BuildSound.Take);
     }
 
-    // A group in hand turns round the upright line alone.
-    public void Turn(int direction)
+    // A group in hand turns round the upright line alone. Fine: by a degree, whatever the grid. Quiet: not heard, as
+    // the steps of a held key are not.
+    public void Turn(int direction, bool fine = false, bool quiet = false)
     {
         if ((_held is null && _group.Group is null) || direction == 0)
             return;
 
-        var by = BuildSteps.TurnDegrees(StepsPerTile > 0) * Math.Sign(direction);
+        var by = (fine ? BuildSteps.FineTurnDegrees : BuildSteps.TurnDegrees(StepsPerTile > 0)) * Math.Sign(direction);
         Turns++;
+        if (!quiet)
+            Sounded?.Invoke(BuildSound.Step);
+
         if (_group.Group is not null)
         {
             _group.Turn(by);
@@ -245,11 +326,54 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         };
     }
 
+    // Q or E went down: one step, and for as long as the key stays down the turning goes on by itself (KeepTurning,
+    // every frame). The key is read from the machine, so this holds in the view from above too, where the page hears
+    // the press and says it once.
+    public void BeginTurn(int direction, bool fine, float now)
+    {
+        if ((_held is null && _group.Group is null) || direction == 0 || !MayBuild)
+            return;
+
+        Turn(direction, fine);
+        _turning.Press(direction, fine, now);
+    }
+
+    private void KeepTurning(float now)
+    {
+        if (_turning.Direction == 0)
+            return;
+
+        if (!MayBuild || !input.IsKeyDown(_turning.Direction < 0 ? Key.Q : Key.E))
+        {
+            _turning.Release();
+            return;
+        }
+
+        for (var steps = _turning.Advance(now); steps > 0; steps--)
+            Turn(_turning.Direction, _turning.IsFine, quiet: true);
+    }
+
     // The next of yaw, pitch and roll for Turn. Not for a group in hand, which turns round the upright line alone.
     public void NextAxis()
     {
-        if (_group.Group is null)
-            Axis = Axes[(Array.IndexOf(Axes, Axis) + 1) % Axes.Length];
+        if (_group.Group is not null)
+            return;
+
+        Axis = Axes[(Array.IndexOf(Axes, Axis) + 1) % Axes.Length];
+        Sounded?.Invoke(BuildSound.Step);
+    }
+
+    // J: the next way the piece in hand holds to the surface the aim is on (SurfaceHold), round. A group in hand
+    // stands upright whatever is set.
+    public void NextSurface()
+    {
+        Surface = Surface switch
+        {
+            SurfaceHold.Off => SurfaceHold.StandOn,
+            SurfaceHold.StandOn => SurfaceHold.BackTo,
+            _ => SurfaceHold.Off,
+        };
+        Sounded?.Invoke(BuildSound.Step);
     }
 
     public void Straighten()
@@ -261,6 +385,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         _scale = 1f;
         _lift = 0f;
         Axis = BuildAxis.Yaw;
+        Sounded?.Invoke(BuildSound.Step);
     }
 
     // A group in hand keeps its pieces' sizes.
@@ -270,6 +395,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _scale = BuildSteps.NextScale(_scale, direction, StepsPerTile > 0);
+        Sounded?.Invoke(BuildSound.Step);
     }
 
     // Up or down from where the piece rests, a step at a time.
@@ -279,16 +405,23 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _lift = BuildGrid.StepToward(_lift, 0f, BuildSteps.LiftCentimetres(StepsPerTile > 0) * Math.Sign(direction));
+        Sounded?.Invoke(BuildSound.Step);
     }
 
     public void NextGrid()
     {
         _stepIndex = (_stepIndex + 1) % BuildGrid.Steps.Length;
+        Sounded?.Invoke(BuildSound.Step);
     }
 
     // The piece in hand stood where it hangs, or the group in hand.
     public void Place()
     {
+        // From above the click comes with the cursor's place, said since the last frame looked: the piece stands where
+        // the cursor is now, not where it hung a frame ago.
+        if (_fromAbove)
+            Look();
+
         if (_group.Group is { } group)
         {
             Stamp(group);
@@ -313,28 +446,28 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
                 island.Model.PutBack(moved.Id);
 
             EndMove(moved);
+            Sounded?.Invoke(BuildSound.Place);
             return;
         }
 
         if (island.Model.Place(key, spot) is null)
             return;
 
+        // A piece stood with the crosshair begins a row anew.
         _last = new HeldPiece(key, spot.Rotation, spot.Scale);
         _lastSpot = spot;
+        _rowStep = null;
+        Sounded?.Invoke(BuildSound.Place);
     }
 
-    // The next piece of a row: the like of the last one stood, edge to edge with it along its own longer side, toward
-    // where the builder looks.
-    public void PlaceNext()
+    // The next piece of a row: the like of the last one stood, edge to edge with it. A row goes on the way it began:
+    // its second piece along the last one's own longer side, toward where the builder looks, and each one after that
+    // the same way on. Aimed (the builder held the key and saw where the piece would stand, AimRow), it goes to the side
+    // of the last one nearest the way the builder looks, and the row goes on that way from there.
+    public void PlaceNext(bool aimed = false)
     {
-        if (_moving is not null || _group.Group is not null || _last is not { } piece || _lastSpot is not { } last || !TryAct() || island.Model.Frame is not { } frame
-            || !island.Measures.TryMeasure(piece.Key, last.Scale, out var box))
-        {
-            return;
-        }
-
-        var next = BuildRow.Next(last, box, _view);
-        if (next.Position == last.Position)
+        _aimingRow = false;
+        if (!TryFindNext(aimed, out var key, out var next, out var step) || !TryAct() || island.Model.Frame is not { } frame)
             return;
 
         var unfit = Judge(frame, next, added: 1);
@@ -344,13 +477,122 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
         }
 
-        if (island.Model.Place(piece.Key, next) is not null)
-            _lastSpot = next;
+        if (island.Model.Place(key, next) is null)
+            return;
+
+        _lastSpot = next;
+        _rowStep = step;
+        Sounded?.Invoke(BuildSound.Place);
     }
 
-    // The piece at the crosshair taken away. With a piece of the island in hand, that one put back instead, and with a
-    // group in hand, the group let go.
-    public void RemoveAimed()
+    // The builder holds the row's key, or let it go: while held, the next piece of the row shows where it would stand
+    // (Update), and follows the way they look.
+    public void AimRow(bool aiming) => _aimingRow = aiming && MayBuild;
+
+    // The next piece of the row and the step to it from the last one. Nothing with a piece of the island or a group in
+    // hand, before a first piece was stood, or for a piece with no size to go by.
+    private bool TryFindNext(bool aimed, out string key, out PieceSpot next, out Vector3 step)
+    {
+        key = string.Empty;
+        next = default;
+        step = default;
+        if (_moving is not null || _group.Group is not null || _last is not { } piece || _lastSpot is not { } last
+            || !island.Measures.TryMeasure(piece.Key, last.Scale, out var box))
+        {
+            return false;
+        }
+
+        step = aimed ? BuildRow.StepToward(last, box, _view) : _rowStep ?? BuildRow.StepAlong(last, box, _view);
+        key = piece.Key;
+        next = last with { Position = last.Position + step };
+        return step != Vector3.Zero;
+    }
+
+    // The hand carries something of the island: a piece being moved, or a saved group. The right mouse button then lets
+    // go of it, and takes nothing away.
+    public bool IsCarrying => _moving is not null || _group.Group is not null;
+
+    // The hand holds something a turn key turns: a piece, or a saved group.
+    public bool HasInHand => _held is not null || _group.Group is not null;
+
+    // The right mouse button is held on a piece, to take it away once it was held long enough, and how many such holds
+    // began: the page draws its ring anew for each.
+    public bool IsRemoving => _hold.Target is not null;
+
+    public int RemoveHolds => _hold.Begun;
+
+    // The right mouse button went down with nothing carried: for as long as it stays down, the piece at the aim goes
+    // once the button was held on it for RemoveHold.Seconds, and then the next the aim comes onto, after a hold of its
+    // own (AdvanceRemoval, every frame). A press alone takes nothing away, so a slip of the hand costs no piece, and the
+    // ring the page draws round the aim says how far along each hold is.
+    public void BeginRemove(float now)
+    {
+        if (IsCarrying || _hold.IsOn || !TryAct())
+            return;
+
+        // The press came as the game's right button. With the mouse's buttons swapped in Windows that is the left one
+        // of the machine, which is the one IsKeyDown reads: the hold follows whichever of the two is down now.
+        _holdButton = !input.IsKeyDown(Key.RIGHT_MOUSE_BUTTON) && input.IsKeyDown(Key.LEFT_MOUSE_BUTTON) ? Key.LEFT_MOUSE_BUTTON : Key.RIGHT_MOUSE_BUTTON;
+        _hold.Begin();
+        AdvanceRemoval(now);
+    }
+
+    // The right mouse button came up, or was dragged: the piece it was held on stays.
+    public void EndRemove()
+    {
+        LightHeld(null);
+        _hold.End();
+    }
+
+    // The hold goes on only with the button still down, which is the machine's own word (the page of the view from above
+    // says its going up too, but its browser does not always hear one). The piece at the aim is the one held on: as
+    // the aim comes onto another its hold begins anew, and a piece held on long enough is taken away.
+    public void AdvanceRemoval(float now)
+    {
+        if (!_hold.IsOn)
+            return;
+
+        if (!input.IsKeyDown(_holdButton) || !CanAct || IsCarrying)
+        {
+            EndRemove();
+            return;
+        }
+
+        var aimed = TryFindAimed(out var piece) ? piece : null;
+        var was = _hold.Target;
+        var gone = _hold.Advance(now, aimed?.Id);
+        if (_hold.Target != was)
+            LightHeld(_hold.Target is null ? null : aimed);
+
+        if (gone is not { } id)
+            return;
+
+        if (_hoveredId == id)
+            Unhover();
+
+        if (island.Model.Remove(id))
+            Sounded?.Invoke(BuildSound.Remove);
+    }
+
+    // The piece the button is held on is outlined for as long as it is, so the builder sees which one goes. An empty
+    // hand outlines the piece at its aim already (Hover): the tool makes an outline of its own only with something in
+    // hand, and takes away only its own.
+    private void LightHeld(LocalPiece? piece)
+    {
+        if (_removeLit is { } lit && lit != _hovered && island.Model.TryFind(lit, out _))
+            props.Highlight(lit, highlighted: false);
+
+        _removeLit = null;
+        if (piece is not { Handle: { } handle } || _hoveredId == piece.Id)
+            return;
+
+        props.Highlight(handle, highlighted: true);
+        _removeLit = handle;
+    }
+
+    // The right mouse button pressed with something carried: it is let go, a piece being moved back where it stood
+    // and a saved group away. It takes nothing off the island.
+    public void LetGo()
     {
         if (!MayBuild)
             return;
@@ -358,24 +600,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         if (_group.Group is not null)
         {
             LetGoOfGroup();
+            Sounded?.Invoke(BuildSound.Back);
             return;
         }
 
-        if (!TryAct())
+        if (_moving is null || !TryAct())
             return;
 
-        if (_moving is not null)
-        {
-            HandChoices++;
-            CancelMove();
-            return;
-        }
-
-        if (!TryFindAimed(out var piece))
-            return;
-
-        Unhover();
-        island.Model.Remove(piece.Id);
+        HandChoices++;
+        CancelMove();
+        Sounded?.Invoke(BuildSound.Back);
     }
 
     // The piece at the crosshair into the hand as itself, to be stood somewhere else: the next press of the place key
@@ -389,6 +623,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         {
             HandChoices++;
             CancelMove();
+            Sounded?.Invoke(BuildSound.Back);
             return;
         }
 
@@ -400,9 +635,10 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         HandChoices++;
-        _moving = new MovedPiece(piece.Id, _held is { } held ? new HeldPiece(held, _rotation, _scale) : null, Slot);
+        _moving = new MovedPiece(piece.Id, _held is { } held ? new HeldPiece(held, _rotation, _scale) : null, Slot, Surface);
         Slot = NoSlot;
-        Take(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
+        TakeAsItStands(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
+        Sounded?.Invoke(BuildSound.Take);
     }
 
     // The like of the piece at the crosshair into the hand, turned and sized as that one stands.
@@ -414,7 +650,8 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         HandChoices++;
         CancelMove();
         Slot = Array.IndexOf(_bar, piece.Key);
-        Take(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
+        TakeAsItStands(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
+        Sounded?.Invoke(BuildSound.Take);
     }
 
     // Building, in the world, on an island of one's own, with nothing else holding the mouse and keys.
@@ -457,12 +694,12 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
             if (!island.Model.MayBuild)
             {
-                Toggle();
+                Switch();
                 _cameOnFor = default;
             }
             else if (island.Model.IslandId != _builtOn)
             {
-                Toggle();
+                Switch();
             }
         }
 
@@ -470,26 +707,61 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _cameOnFor = (pawnNumber, model.IslandId);
-        Toggle();
+        Switch();
     }
 
     [UpdateOrder(20)]
     private void Update()
     {
         FollowIsland();
+        AdvanceRemoval(Time.Elapsed);
+        KeepTurning(Time.Elapsed);
 
         // The piece in hand went from the island meanwhile (an undo, the island sent anew): nothing is left to move.
         if (_moving is { } moved && !island.Model.TryFind(moved.Id, out _))
             EndMove(moved);
 
-        if (!CanAct || island.Model.Frame is not { } frame || !props.TryTraceScreen(Aim.ScreenMiddle, Aim.ScreenMiddle, Aim.Reach, out var trace))
+        Look();
+    }
+
+    // What the builder aims at now, and what shows of it: the piece or group in hand where it would stand, the row's
+    // next piece, or with an empty hand the outline of the piece at the aim. Every frame, and again before a placing
+    // from above.
+    private void Look()
+    {
+        if (!CanAct || island.Model.Frame is not { } frame || !props.TryTraceScreen(_aimX, _aimY, _reach, out var trace))
         {
             ClearView();
             return;
         }
 
         _view = trace.Direction;
-        Vector3? hit = trace.Hit == ScreenHit.Nothing ? null : frame.ToLocal(trace.Location);
+
+        // While the row is aimed, its next piece is all that shows: the hand's own would hang beside it, and a click
+        // then stands nothing.
+        if (ShowRow(frame))
+        {
+            HideGhost();
+            Unhover();
+            _aimed = null;
+            return;
+        }
+
+        // What the line is on: what it hit, or the island's ground carried on (the sea past the slab), so a piece hangs
+        // where the builder points and not a few steps before their face. With no ground either, the crosshair is in
+        // the open air, where a piece stands a fixed way ahead (BuildAim.Find). From above that is the sky: the hand
+        // shows nothing, and a click stands nothing.
+        var hit = BuildAim.FindSurface(trace.Hit == ScreenHit.Nothing ? null : frame.ToLocal(trace.Location), trace.Hit == ScreenHit.World,
+            frame.ToLocal(trace.Origin), trace.Direction);
+        if (hit is null && _fromAbove && (_held is not null || _group.Group is not null))
+        {
+            HideGhost();
+            _group.Hide();
+            Unhover();
+            _aimed = null;
+            return;
+        }
+
         if (_group.Group is { } group)
         {
             ShowGroup(frame, group, hit, trace);
@@ -506,7 +778,13 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Unhover();
         PieceBox? box = island.Measures.TryMeasure(key, _scale, out var measured) ? measured : null;
         HoldHeight(input.IsKeyDown(ModifierKeys.Alt));
-        var spot = BuildAim.Find(hit, frame.ToLocal(trace.Origin), trace.Direction, box ?? default, _rotation, _scale, StepsPerTile, _lift, _lockedZ);
+        // Held to the surface (J), the piece stands on what the line itself hit, the way that surface faces. On the
+        // ground carried on, in the open air, and where the hold does not apply, it stands as it always does.
+        var onSurface = Surface != SurfaceHold.Off && trace.Hit != ScreenHit.Nothing && hit == frame.ToLocal(trace.Location)
+            ? BuildSurface.Find(hit.Value, trace.Normal, box ?? default, _rotation, _scale, _lift, Surface)
+            : null;
+        var spot = onSurface
+            ?? BuildAim.Find(hit, frame.ToLocal(trace.Origin), trace.Direction, box ?? default, _rotation, _scale, StepsPerTile, _lift, _lockedZ);
         // A piece the builder carries is on the island already: putting it down adds none.
         var unfit = Judge(frame, spot, added: _moving is null ? 1 : 0);
 
@@ -557,14 +835,21 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         _stamped.Clear();
         _stamped.AddRange(stood);
+        Sounded?.Invoke(BuildSound.Stamp);
     }
 
-    // A piece of the last stamp has the server's id from now.
+    // A piece has the server's id from now: one of the last stamp, the one the right button is held on (a hold begun on
+    // a piece just placed goes on), the one the empty hand outlines.
     private void OnRenamed(long was, long now)
     {
         var at = _stamped.IndexOf(was);
         if (at >= 0)
             _stamped[at] = now;
+
+        _hold.Rename(was, now);
+
+        if (_hoveredId == was)
+            _hoveredId = now;
     }
 
     private void Stop()
@@ -609,6 +894,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     {
         _moving = null;
         Slot = moved.SlotBefore;
+        Surface = moved.SurfaceBefore;
         if (moved.HandBefore is { } hand)
             Take(hand.Key, hand.Rotation, hand.Scale);
         else
@@ -634,7 +920,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private bool TryFindAimed(out LocalPiece piece)
     {
         piece = null!;
-        return props.TryTraceScreen(Aim.ScreenMiddle, Aim.ScreenMiddle, Aim.Reach, out var trace) && island.Model.TryFindAimed(trace, Aim.Reach, out piece!);
+        return props.TryTraceScreen(_aimX, _aimY, _reach, out var trace) && island.Model.TryFindAimed(trace, _reach, out piece!);
     }
 
     private void Take(string key, Vector3 rotation, float scale)
@@ -645,6 +931,15 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         _scale = Math.Clamp(scale, PieceSpot.LeastScale, PieceSpot.MostScale);
         _lift = 0f;
         _lockedZ = null;
+    }
+
+    // A piece into the hand turned as one that stands is turned (a copy, a piece being moved, the last one placed).
+    // What a surface gave that one is in its turn already, so the hold to a surface goes off: held on, it would tip
+    // the piece a second time. J holds it to a surface again, from the turn it has.
+    private void TakeAsItStands(string key, Vector3 rotation, float scale)
+    {
+        Take(key, rotation, scale);
+        Surface = SurfaceHold.Off;
     }
 
     private void Empty()
@@ -659,7 +954,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // With an empty hand the game outlines the piece the crosshair is on: the one a press would take away or pick.
     private void Hover(ScreenTrace trace)
     {
-        var aimed = island.Model.TryFindAimed(trace, Aim.Reach, out var piece) ? piece : null;
+        var aimed = island.Model.TryFindAimed(trace, _reach, out var piece) ? piece : null;
         if (aimed?.Id == _hoveredId)
             return;
 
@@ -683,9 +978,15 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private void Unhover()
     {
-        // The piece may have gone since: only one still standing has an outline to take away.
-        if (_hovered is { } handle && island.Model.TryFind(handle, out _))
-            props.Highlight(handle, highlighted: false);
+        // The piece may have gone since: only one still standing has an outline to take away. The piece the right
+        // button is held on keeps its outline until the hold ends (EndRemove), whatever the hand takes meanwhile.
+        if (_hovered is { } handle && island.Model.TryFind(handle, out var piece))
+        {
+            if (_hold.Target == piece.Id)
+                _removeLit = handle;
+            else
+                props.Highlight(handle, highlighted: false);
+        }
 
         Remove(ref _hoverBox);
         _hovered = null;
@@ -737,11 +1038,67 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Remove(ref _ghostBox);
     }
 
+    // While the builder holds the row's key: the next piece of the row as a mesh without collision where it would stand,
+    // and round one that stands upright a box in the colour of whether it may. Made anew only for another piece, size or
+    // colour, and moved otherwise, as the ghost in hand is. False when there is no row to aim, and nothing shows.
+    private bool ShowRow(IslandFrame frame)
+    {
+        if (!_aimingRow || !TryFindNext(aimed: true, out var key, out var next, out _) || !island.Catalogue.TryFindAsset(key, out var asset))
+        {
+            HideRow();
+            return false;
+        }
+
+        var position = frame.ToWorld(next.Position);
+        if (_rowGhost is { } ghost && _rowGhostOf == (asset, next.Scale))
+        {
+            props.Move(ghost, position, next.Rotation);
+        }
+        else
+        {
+            Remove(ref _rowGhost);
+            _rowGhost = props.Place(new Prop(asset, position, next.Rotation, next.Scale), collides: false);
+            _rowGhostOf = (asset, next.Scale);
+        }
+
+        var fits = Judge(frame, next, added: 1) == BuildRefusal.None;
+        _rowFits = fits;
+
+        if (next.Rotation.X != 0f || next.Rotation.Z != 0f || !island.Measures.TryMeasure(key, next.Scale, out var bounds))
+        {
+            Remove(ref _rowBox);
+            return true;
+        }
+
+        var center = position + PreciseMove.TurnRound(bounds.Center, Vector3.Zero, next.Rotation.Y);
+        (Vector3 Half, bool Fits) shown = (Vector3.Max(bounds.Size / 2f, Vector3.One), fits);
+        if (_rowBox is { } outline && shown == _rowBoxOf)
+        {
+            props.Move(outline, center, new Vector3(0f, next.Rotation.Y, 0f));
+            return true;
+        }
+
+        Remove(ref _rowBox);
+        var colour = shown.Fits ? OutlineColour.Fits : OutlineColour.Unfit;
+        _rowBox = props.PlaceBox(new BoxOutline(center, shown.Half, next.Rotation.Y, colour.Red, colour.Green, colour.Blue, Aim.OutlineThickness));
+        _rowBoxOf = shown;
+        return true;
+    }
+
+    private void HideRow()
+    {
+        Remove(ref _rowGhost);
+        Remove(ref _rowBox);
+        _rowFits = null;
+    }
+
     private void ClearView()
     {
         HideGhost();
+        HideRow();
         _group.Hide();
         Unhover();
+        EndRemove();
         _aimed = null;
     }
 
@@ -755,5 +1112,5 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private readonly record struct HeldPiece(string Key, Vector3 Rotation, float Scale);
 
-    private readonly record struct MovedPiece(long Id, HeldPiece? HandBefore, int SlotBefore);
+    private readonly record struct MovedPiece(long Id, HeldPiece? HandBefore, int SlotBefore, SurfaceHold SurfaceBefore);
 }

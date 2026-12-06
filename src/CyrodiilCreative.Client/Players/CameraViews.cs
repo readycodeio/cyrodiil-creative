@@ -8,7 +8,8 @@ namespace CyrodiilCreative.Client.Players;
 // load the view the player last had comes back, should the game have put it in first person meanwhile. F5 while
 // building goes through the game's three views in turn, as Minecraft's F5 does through its own: first person, third
 // person, and third person from further back. The game keeps each as the player's choice (ICamera.SetView), the view it
-// goes back to after a lock.
+// goes back to after a lock. After the third comes the mode's own view from above (Overview), which the keys add
+// (BuildKeys), and from it F5 goes to first person again.
 [Service]
 internal sealed partial class CameraViews(ICamera camera, PawnWatch pawn)
 {
@@ -25,6 +26,9 @@ internal sealed partial class CameraViews(ICamera camera, PawnWatch pawn)
     private int _seenTo;
     private CameraView? _last;
     private int _tries;
+
+    // The last of the game's three views: the next F5 goes up into the view from above.
+    public bool IsFarthest => camera.View == CameraView.ThirdPersonFar;
 
     // F5: the next of the three views.
     public void Next()

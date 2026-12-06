@@ -10,6 +10,9 @@ public static class BuildSteps
 
     public const float FreeTurnDegrees = 5f;
 
+    // With Ctrl held a turn is this fine, grid or no grid: for a piece that has to stand exactly so.
+    public const float FineTurnDegrees = 1f;
+
     // A quarter of a tile: the game's kits rise in whole and half tiles.
     public const float GridLiftCentimetres = BuildGrid.TileCentimetres / 4f;
 
