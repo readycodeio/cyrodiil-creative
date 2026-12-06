@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import App from "./App.vue";
 import { createBridge } from "./bridge.js";
+import "./fonts.css";
 import "./style.css";
 
 async function start() {

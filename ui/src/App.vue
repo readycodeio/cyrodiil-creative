@@ -7,8 +7,10 @@ import { watchGameCursor } from "./cursor.js";
 import GuideCard from "./GuideCard.vue";
 import { CHECKLIST_GLOW_MS, GUIDES, NO_GUIDES, WELCOME_AFTER_MS, checklistBegins, checklistSteps, welcomeNow } from "./guides.js";
 import Hud from "./Hud.vue";
+import Overview from "./Overview.vue";
 import { indexByKey, prepare } from "./pieces.js";
 import Precise from "./Precise.vue";
+import { hearPage } from "./sounds.js";
 import { TEXTS } from "./texts.js";
 import { NO_VISITS } from "./visits.js";
 
@@ -26,6 +28,8 @@ const hud = reactive({
   owner: "",
   weather: "",
   flying: false,
+  // The view from above is on: the page has the mouse and keys, and the cursor is the tool's aim.
+  overview: false,
   slot: NO_SLOT,
   held: "",
   count: 0,
@@ -34,18 +38,23 @@ const hud = reactive({
   most: 0,
   grid: 1,
   axis: "Yaw",
+  // How the piece in hand holds to the surface the aim is on: "Off", "StandOn" or "BackTo".
+  surface: "Off",
   scale: 1,
   lift: 0,
   locked: false,
   fits: true,
   moving: false,
+  // The right mouse button is held on a piece to take it away: how long the hold takes, in seconds, 0 for none. And
+  // how many such holds began: held on, the button takes one piece after another, each after a hold of its own.
+  removing: 0,
+  holds: 0,
   group: "",
   groupPieces: 0,
   hidden: false,
-  // For the guides: a menu of the game's own or the chat's line is up, the island's side in metres, and how many times
-  // the builder placed and turned since the game started.
+  // For the guides: a menu of the game's own or the chat's line is up, and how many times the builder placed and
+  // turned since the game started.
   menu: false,
-  side: 0,
   placings: 0,
   turns: 0,
 });
@@ -62,6 +71,11 @@ provide("pictures", {
     props.bridge.askPicture(key);
   },
 });
+
+// What is done on the page and heard, by a sound's name (sounds.js): the game plays it.
+const sound = (name) => props.bridge.sound(name);
+provide("sound", sound);
+let stopHearing = null;
 
 // The account's piece lists as the game says them: the catalogue's Favourites and Recently used.
 const account = reactive({ ready: false, favourites: [], recent: [] });
@@ -110,9 +124,19 @@ function visit(action, value) {
   if (action === "visit" || action === "home") props.bridge.closeCatalogue();
 }
 
-// The catalogue's tab, and the Islands tab's section, kept while it is closed: it opens on the ones it was last on.
-const catalogueTab = ref("catalogue");
+// The window's tab, which the game says as it opens it (Tab for the pieces, O for the island) and a click changes,
+// and the island tab's section, kept while the window is closed: it opens on the one it was last on.
+const catalogueTab = ref("pieces");
 const islandSection = ref("weather");
+
+// What the window's Pieces tab showed as it last closed (the pack, the words searched, the chips, how far the grid was
+// scrolled), null before the first time: the window is made anew at each opening, and opens as it was left.
+const piecesKept = shallowRef(null);
+
+function openCatalogue(open, tab) {
+  if (open && tab) catalogueTab.value = tab;
+  catalogueOpen.value = open;
+}
 
 // The key hints, which H hides and shows again, as this machine last left them.
 const HINTS_HIDDEN = "creative.hintsHidden";
@@ -160,6 +184,8 @@ function closeCard() {
   card.value = null;
   props.bridge.card(shown.guide, false, shown.again);
   markSeen(shown.guide);
+  // The checklist is a new island's first steps: one who read the welcome over an island they built on has taken them.
+  if (shown.guide === GUIDES.welcome && hud.count > 0) markSeen(GUIDES.checklist);
 }
 
 // A card whose tool closed under it goes unseen: it rises again when it is due again. One that came over a menu of the
@@ -171,8 +197,8 @@ function dropCard() {
   props.bridge.card(shown.guide, false, shown.again);
 }
 
-// The welcome, after a moment of open sky on the owner's own island as it stands, the first time; an owner who built
-// before it came has found the mode and never sees it, nor the checklist, even on their island emptied again.
+// The welcome, after a moment of open sky on the owner's own island as it stands, the first time for the account,
+// whether the island is new or built on.
 const welcome = computed(() =>
   welcomeNow({ ready: guides.ready, seen: seen.value, hud, catalogueOpen: catalogueOpen.value, preciseOn: Boolean(precise.value.on), cardUp: card.value !== null }),
 );
@@ -181,10 +207,7 @@ watch(
   welcome,
   (now) => {
     clearTimeout(welcomeTimer);
-    if (now === "skip") {
-      markSeen(GUIDES.welcome);
-      markSeen(GUIDES.checklist);
-    } else if (now === "show") welcomeTimer = setTimeout(() => welcome.value === "show" && raiseCard(GUIDES.welcome, false), WELCOME_AFTER_MS);
+    if (now === "show") welcomeTimer = setTimeout(() => welcome.value === "show" && raiseCard(GUIDES.welcome, false), WELCOME_AFTER_MS);
   },
   { immediate: true },
 );
@@ -286,7 +309,7 @@ function onKeyDown(event) {
 
 onMounted(async () => {
   props.bridge.onHud((state) => Object.assign(hud, state));
-  props.bridge.onCatalogue((open) => (catalogueOpen.value = open));
+  props.bridge.onCatalogue(openCatalogue);
   props.bridge.onToast(showToast);
   props.bridge.onPrecise((state) => (precise.value = state));
   props.bridge.onPrecisePieces((pieces) => (islandPieces.value = pieces));
@@ -302,6 +325,7 @@ onMounted(async () => {
   props.bridge.onGuides((state) => Object.assign(guides, state));
   props.bridge.onCardAway(() => (card.value = null));
   watchGameCursor(props.bridge.reportCursor);
+  stopHearing = hearPage(document, sound);
   window.addEventListener("keydown", onKeyDown);
   props.bridge.signalReady();
   props.bridge.setBar(bar.value);
@@ -319,6 +343,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKeyDown);
+  stopHearing?.();
   clearTimeout(toastTimer);
   clearTimeout(welcomeTimer);
   clearTimeout(checklistTimer);
@@ -339,6 +364,15 @@ onBeforeUnmount(() => {
     :invitation="invitation"
     :checklist="checklistShown"
   />
+  <Overview
+    v-if="hud.overview && hud.building && !precise.on"
+    :covered="catalogueOpen || card !== null"
+    :removing="hud.removing ?? 0"
+    :holds="hud.holds ?? 0"
+    @do="(action, numbers) => bridge.overview(action, numbers)"
+    @slot="(slot) => bridge.selectSlot(slot)"
+    @hints="toggleHints"
+  />
   <Precise
     v-if="precise.on"
     :hints-shown="hintsShown"
@@ -357,6 +391,7 @@ onBeforeUnmount(() => {
     :bar="bar"
     :picked-slot="hud.slot"
     :may-build="hud.mayBuild"
+    :building="hud.building"
     :role="hud.role"
     :owner="hud.owner"
     :weather="hud.weather"
@@ -366,8 +401,10 @@ onBeforeUnmount(() => {
     :access="access"
     :visits="visits"
     :toast="toast"
+    :kept="piecesKept"
     v-model:tab="catalogueTab"
     v-model:section="islandSection"
+    @keep="(state) => (piecesKept = state)"
     @pick="pick"
     @select-slot="(slot) => bridge.selectSlot(slot)"
     @clear-slot="clearSlot"
@@ -381,6 +418,6 @@ onBeforeUnmount(() => {
     @guide="raiseCard(GUIDES.welcome, true)"
   />
   <Transition name="guide">
-    <GuideCard v-if="card" :key="card.guide" :guide="card.guide" :again="card.again" :side="hud.side ?? 0" :most="hud.most" @close="closeCard" />
+    <GuideCard v-if="card" :key="card.guide" :guide="card.guide" :again="card.again" @close="closeCard" />
   </Transition>
 </template>

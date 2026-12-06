@@ -42,7 +42,7 @@ describe("the page's words", () => {
   });
 
   it("give the HUD's labels as words", () => {
-    for (const label of ["building", "flying", "walking", "visiting", "island", "emptyHand", "moving"]) expect(typeof TEXTS[label]).toBe("string");
+    for (const label of ["building", "flying", "walking", "arriving", "visiting", "island", "emptyHand", "moving"]) expect(typeof TEXTS[label]).toBe("string");
   });
 });
 
@@ -397,9 +397,10 @@ describe("the guides' moments", () => {
   const HUD = { onIsland: true, rising: false, role: "owner", mayBuild: true, count: 0, menu: false, hidden: false, placings: 3, turns: 1 };
   const welcome = (change = {}) => guides.welcomeNow({ ready: true, seen: [], hud: HUD, ...change });
 
-  it("bring the welcome to a new owner on their own empty island, and pass it over for one who built already", () => {
+  it("bring the welcome to an owner on their own island who has not seen it, built on or not", () => {
     expect(welcome()).toBe("show");
-    expect(welcome({ hud: { ...HUD, count: 1 } })).toBe("skip");
+    expect(welcome({ hud: { ...HUD, count: 1 } })).toBe("show");
+    expect(welcome({ hud: { ...HUD, count: 1842 } })).toBe("show");
     expect(welcome({ seen: ["welcome"] })).toBe("");
     expect(welcome({ ready: false })).toBe("");
   });
@@ -439,8 +440,19 @@ describe("the guides' moments", () => {
     expect(guides.CHECKLIST_STEPS.filter((step) => !TEXTS.guides.checklist.steps[step])).toEqual([]);
   });
 
-  it("say the welcome's size only when the game said it", () => {
-    expect(TEXTS.guides.welcome.steps(128, 2000)[0][0]).toContain("128 by 128 metres, room for 2,000 pieces");
-    expect(TEXTS.guides.welcome.steps(0, 2000)[0][0]).not.toContain("metres");
+  it("say the welcome in plain words", () => {
+    // In plain words: no measures, no counts, none of the mode's own names for its parts
+    const words = TEXTS.guides.welcome.pages().flatMap((page) => page.steps.flat()).filter((part) => typeof part === "string").join(" ");
+    expect(words).not.toMatch(/\d|metres|slab|catalogue|precise|gizmo/i);
+  });
+
+  it("give every page of a guide a title and three steps", () => {
+    for (const pages of [TEXTS.guides.welcome.pages(), TEXTS.guides.precise.pages()]) {
+      expect(pages.length).toBeGreaterThan(0);
+      for (const page of pages) {
+        expect(page.title).toBeTruthy();
+        expect(page.steps).toHaveLength(3);
+      }
+    }
   });
 });

@@ -1,5 +1,9 @@
 // A stand-in for the game behind the page in a browser. The scenario is the address's hash:
-//   (none)      building, a wall in hand
+//   (none)      building on foot, a wall in hand
+//   #flying     the same in flight, with the flight's keys
+//   #overview   the view from above: the cursor is the aim, and the camera's keys are said
+//   #removing   the right button held on a piece: the ring closes round the crosshair (slowly here, to be looked at)
+//   #arriving   a moment after a load: held where one arrived, the island still rising
 //   #catalogue  the catalogue open
 //   #idle       on the island, not building
 //   #full       an island nearly full, a piece that may not stand, and a line for the builder
@@ -37,7 +41,7 @@
 //   #guideagain the catalogue open, and the welcome shown again from its "?"
 //   #preciseguide  the precise tool opened the first time: its card over it
 //   #checklist  building on a new island just after the welcome: a piece placed and turned, the catalogue not opened
-// B, Tab and the keys 1 to 9 work as in the game, so the page can be tried by hand. So do the backups: a save, an
+// B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So do the backups: a save, an
 // emptying and a bringing back are answered as the server would; the saved groups: a save, a renaming, a deletion
 // and a group taken in hand; the access card: a mode, sending home, a bar and its taking back, letting build,
 // inviting, and the arrival; visiting: an island visited, and the way home; and the guides, each seen once closed.
@@ -50,7 +54,9 @@ const BASE = {
   role: "owner",
   owner: "",
   weather: "",
-  flying: true,
+  flying: false,
+  arriving: false,
+  overview: false,
   slot: 1,
   held: "StoneWall01",
   count: 312,
@@ -64,7 +70,6 @@ const BASE = {
   locked: false,
   fits: true,
   menu: false,
-  side: 128,
   placings: 0,
   turns: 0,
 };
@@ -74,6 +79,10 @@ const AWAY = { owner: "Valen", count: 1420, weather: "fog", role: "guest" };
 
 const SCENARIOS = {
   "": {},
+  flying: { flying: true },
+  overview: { overview: true },
+  removing: { slot: -1, held: "", removing: 6 },
+  arriving: { building: false, slot: -1, held: "", arriving: true, count: 1842, standing: 310, rising: true },
   catalogue: {},
   idle: { building: false, slot: -1, held: "" },
   full: { count: 1988, fits: false, scale: 2.5, lift: 46, locked: true, grid: 0, axis: "Pitch" },
@@ -180,7 +189,7 @@ const RECENT = ["StoneWall01", "fire.campfire", "Brazier02", "ARColumn01"];
 
 // What a scenario clicks once the catalogue is open: the tab, the list or the island's section it shows, and then
 // anything after.
-const ISLAND = (section) => ['[data-test="tab-islands"]', `[data-section="${section}"]`];
+const ISLAND = (section) => (section === "visit" ? ['[data-test="tab-visit"]'] : ['[data-test="tab-islands"]', `[data-section="${section}"]`]);
 const OPEN_AT = {
   guideagain: ['[data-test="catalogue-guide"]'],
   island: ISLAND("weather"),
@@ -198,7 +207,7 @@ const OPEN_AT = {
   visit: ISLAND("visit"),
   novisit: ISLAND("visit"),
   invite: [...ISLAND("access"), '[data-test="access-co-builders"]'],
-  here: ['[data-section="here"]'],
+  here: ['[data-test="tab-islands"]'],
 };
 
 // How long after the page is ready a scenario's refusal comes: within the time a picture waits for, and the line's own.
@@ -337,9 +346,10 @@ export function pretendGame(readym) {
       sendBackups();
     }
   }
-  const setOpen = (value) => {
+  // As the game opens the window: on the pieces for Tab, on the island for O and for B where one may not build.
+  const setOpen = (value, tab = "pieces") => {
     open = value;
-    readym.emit("Catalogue", open);
+    readym.emit("Catalogue", open, tab);
   };
 
   function selectSlot(slot) {
@@ -423,6 +433,13 @@ export function pretendGame(readym) {
       case "CreativeVisit":
         onVisit(...args);
         break;
+      case "OverviewDo":
+        if (args[0] === "leave" || args[0] === "view") {
+          state.overview = false;
+          sendHud();
+        } else if (args[0] === "pieces") setOpen(true);
+        else if (args[0] === "island") setOpen(true, "island");
+        break;
       case "CreativeGuide":
         if (!guides.seen.includes(args[0])) guides.seen.push(args[0]);
         sendGuides();
@@ -437,11 +454,16 @@ export function pretendGame(readym) {
     if (event.key === "Tab") {
       event.preventDefault();
       if (state.building) setOpen(true);
-    } else if (event.key.toLowerCase() === "b" && !state.mayBuild) {
-      setOpen(true);
+    } else if (event.key.toLowerCase() === "o" || (event.key.toLowerCase() === "b" && !state.mayBuild)) {
+      setOpen(true, "island");
     } else if (event.key.toLowerCase() === "b") {
       state.building = !state.building;
       sendHud();
+    } else if (event.key.toLowerCase() === "u" && state.building && !state.overview) {
+      state.overview = true;
+      sendHud();
+    } else if (state.overview) {
+      // In the view from above the page hears its keys itself.
     } else if (/^[1-9]$/.test(event.key) && state.building) {
       selectSlot(Number(event.key) - 1);
     } else if (event.key === "0" && state.building) {

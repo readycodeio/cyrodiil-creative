@@ -3,17 +3,20 @@ export const TEXTS = {
   building: "Building",
   flying: "Flying",
   walking: "Walking",
+  // Held where one arrived until the island's ground stands in the game: a moment after a load.
+  arriving: "Arriving",
   visiting: "Visiting",
   coBuilding: "Co-builder",
   island: "Island",
-  // The line over the game for an invited player, for twenty seconds, and the keys that open the Islands tab.
+  // The line over the game for an invited player, for twenty seconds, and the key that opens the window where the
+  // Visit tab is.
   invitation: (name) => `${owner(name)} invites you to their island`,
-  invitationHow: "Visit islands, in the Islands tab",
-  then: "then",
+  invitationHow: "then the Visit tab",
+  // The island's own key, O: its window at the island's tab.
+  islandKey: "O",
+  openIsland: "island",
   // Under the island card for a moment, as someone comes onto the island.
   came: (name) => `${name || "A player"} came`,
-  // B on an island the player may not build on.
-  openIslands: "islands",
   rising: "Raising island",
   // The island card's word, once, after a backup was brought back.
   broughtBack: "Island brought back",
@@ -25,16 +28,54 @@ export const TEXTS = {
   gridOff: "Grid off",
   grid: { 1: "Grid: whole tile", 2: "Grid: half tile", 4: "Grid: quarter tile" },
   axis: { Yaw: "Turn: around", Pitch: "Turn: tip forward", Roll: "Turn: tip sideways" },
+  // How the piece in hand holds to the surface the aim is on (J), said only while it does.
+  surface: { StandOn: "Surface: stands on it", BackTo: "Surface: back to it" },
   size: (scale) => `Size ${scale}x`,
   lift: (cm) => `${cm > 0 ? "Raised" : "Lowered"} ${Math.abs(cm)} cm`,
   heightHeld: "Height held",
   cannotStand: "Cannot stand here",
   startBuilding: "build",
-  stopBuilding: "done",
+  stopBuilding: "stop building",
   switchToWalk: "walk",
   switchToFly: "fly",
-  // The catalogue's two tabs, and the account's own lists over its packs.
-  tabs: { catalogue: "Catalogue", islands: "Islands" },
+  // The view from above (U): its name on the chip, the hand's keys under the bar, which are the crosshair's but for
+  // the wheel, and the camera's own in the column at the right.
+  overview: {
+    title: "Overview",
+    leave: "back down",
+    nextView: "first person",
+    hints: [
+      [
+        { keys: ["lmb"], does: "place" },
+        { keys: ["rmb"], does: "hold: remove" },
+        { keys: ["mmb"], does: "copy" },
+        { keys: ["M"], does: "move" },
+      ],
+      [
+        { keys: ["Q", "E"], does: "turn (Ctrl: by 1°)" },
+        { keys: ["R"], does: "axis" },
+        { keys: ["X", "C"], does: "size" },
+        { keys: ["F", "V"], does: "raise" },
+        { keys: ["Alt"], does: "hold height" },
+      ],
+      [
+        { keys: ["N"], does: "next in row" },
+        { keys: ["T"], does: "last" },
+        { keys: ["G"], does: "grid" },
+        { keys: ["J"], does: "hold to surface" },
+        { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
+      ],
+    ],
+    cameraHints: [
+      { keys: ["W", "A", "S", "D"], does: "move the view" },
+      { keys: ["Shift"], does: "faster" },
+      { keys: ["rmb"], does: "drag: turn the view" },
+      { keys: ["scroll"], does: "nearer, farther" },
+    ],
+  },
+  // The window's three tabs: the pieces, the island one is on (one's own, or another's), and the islands to visit.
+  // And the account's own lists over the packs.
+  tabs: { pieces: "Pieces", island: "Your island", here: "This island", visit: "Visit" },
   yours: "Yours",
   favourites: "Favourites",
   recent: "Recently used",
@@ -79,19 +120,19 @@ export const TEXTS = {
   catalogueHints: [
     [
       { keys: ["lmb"], does: "take into the picked slot" },
-      { keys: ["Shift", "+", "lmb"], does: "take and keep the catalogue open" },
-      { keys: ["rmb"], does: "on a slot: empty it" },
+      { keys: ["Shift", "+", "lmb"], does: "take and keep the window open" },
+      { keys: ["Del"], does: "over a slot: empty it" },
     ],
   ],
   close: "Close",
-  // Going to other islands, in the Islands tab: the way home at its top while away, and the islands one may visit.
+  // Going to other islands, in the Visit tab: the islands one may visit, and the way home in the window's header while away.
   visits: {
     nav: "Other islands",
     title: "Visit islands",
     note: "Islands you were invited to first, then those you build on, then those open to anyone.",
     count: (count) => `${count} ${count === 1 ? "island" : "islands"}`,
     unread: "The islands are still on their way from the server.",
-    empty: "No islands are open right now. Invite someone to yours from Your island.",
+    empty: "No islands are open right now. Invite someone to yours from Your island, under Access.",
     nothingFound: "No island's owner goes by that name.",
     searchPlaceholder: "Search islands by their owner's name...",
     islandOf: (name) => `${owner(name)}'s island`,
@@ -118,11 +159,10 @@ export const TEXTS = {
     nobody: "Nobody else is here.",
     roles: { owner: "Owner", coBuilder: "Co-builder", guest: "" },
   },
-  // The island's own settings in the Islands tab, for its owner: its sections in the left column under the island's
-  // label, as the packs are in the Catalogue tab, and the one picked beside them. A weather's key is the server's
-  // (IslandWeathers.cs).
+  // The island's own settings in the Your island tab, for its owner: its sections in the left column, as the packs are
+  // in the Pieces tab, and the one picked beside them. A weather's key is the server's (IslandWeathers.cs).
   islandSettings: {
-    nav: "Your island",
+    nav: "Settings",
     packs: "Packs",
     weather: "Weather",
     heldNote: (name) => `${name} over your island for everyone on it, now and at every visit.`,
@@ -147,7 +187,7 @@ export const TEXTS = {
       { key: "snow", name: "Snow", short: "Snow" },
     ],
   },
-  // Who may come to the island, a section of the Islands tab for its owner. A mode's key is the server's (AccessWire.cs).
+  // Who may come to the island, a section of the Your island tab for its owner. A mode's key is the server's (AccessWire.cs).
   access: {
     title: "Access",
     unread: "Who may come is still on its way from the server.",
@@ -183,7 +223,7 @@ export const TEXTS = {
     // Inviting a connected player onto the island.
     invite: "Invite",
     invited: "Invited",
-    inviteNote: "Asks them onto your island while you are here, for five minutes. They find it in Visit islands.",
+    inviteNote: "Asks them onto your island while you are here, for five minutes. They find it in the Visit tab.",
     invitePrivate: "Private lets nobody come: pick By invitation or Public to invite anyone.",
     nobodyOnline: "Nobody else is connected.",
     playersUnread: "Who is connected is still on its way from the server.",
@@ -193,7 +233,7 @@ export const TEXTS = {
     arriveHere: "Guests arrive here",
     reset: "Reset",
   },
-  // The island's backups, a section of the Islands tab for its owner: three slots, I, II and III.
+  // The island's backups, a section of the Your island tab for its owner: three slots, I, II and III.
   backups: {
     title: "Backups",
     unread: "The island's backups are still on their way from the server.",
@@ -230,35 +270,39 @@ export const TEXTS = {
     daysAgo: (count) => `${count} days ago`,
   },
   // What the keys do while building, in groups: the mouse, the piece in hand, the tool, the catalogue. A key is named
-  // as KeyGlyph draws it: lmb, rmb and mmb are the mouse's buttons, scroll its wheel turned.
+  // as KeyGlyph draws it: lmb, rmb and mmb are the mouse's buttons, scroll its wheel turned, and "2x" says the key after
+  // it is pressed twice.
   hints: [
     [
       { keys: ["lmb"], does: "place" },
-      { keys: ["rmb"], does: "remove" },
+      { keys: ["rmb"], does: "hold: remove" },
       { keys: ["mmb"], does: "copy" },
       { keys: ["scroll"], does: "slot" },
       { keys: ["M"], does: "move" },
     ],
     [
-      { keys: ["Q", "E"], does: "turn" },
+      { keys: ["Q", "E"], does: "turn (Ctrl: by 1°)" },
       { keys: ["R"], does: "axis" },
       { keys: ["X", "C"], does: "size" },
       { keys: ["F", "V"], does: "raise" },
       { keys: ["Alt"], does: "hold height" },
     ],
     [
-      { keys: ["N"], does: "next in row" },
+      { keys: ["N"], does: "next in row (hold: aim)" },
       { keys: ["T"], does: "last" },
       { keys: ["G"], does: "grid" },
+      { keys: ["J"], does: "hold to surface" },
       { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
     ],
   ],
+  // Space twice: flying, or back on foot.
+  flightKeys: ["2x", "Space"],
   // The keys of the whole mode, at the right of the screen: the windows and tools while building, and flight.
   toolHints: [
-    { keys: ["Tab"], does: "catalogue" },
+    { keys: ["Tab"], does: "pieces" },
     { keys: ["P"], does: "precise" },
-    { keys: ["F5"], does: "view" },
-    { keys: ["F1"], does: "hide" },
+    { keys: ["F5"], does: "view (4th: from above)" },
+    { keys: ["F1"], does: "hide UI" },
   ],
   hideHints: { keys: ["H"], does: "hide hints" },
   flightHints: [
@@ -348,38 +392,74 @@ export const TEXTS = {
   guides: {
     begin: "Begin",
     back: "Back",
+    next: "Next",
+    skip: "skip",
+    page: (at, of) => `${at} of ${of}`,
     // The "?" in the catalogue's header and the precise tool's panel, which shows a card again.
     again: "Show the guide again",
+    // The welcome is four pages, each a title and three short lines in plain words: what the island is, how to build
+    // on it, how to get round it, and what else there is. No measures and no names of the mode's parts: a player reads
+    // it once, before they have seen any of it.
     welcome: {
       eyebrow: "Welcome",
       title: "Your island",
-      steps: (side, most) => [
-        [
-          side > 0
-            ? `A slab of your own over the sea: ${side} by ${side} metres, room for ${most.toLocaleString("en")} pieces.`
-            : `A slab of your own over the sea, with room for ${most.toLocaleString("en")} pieces.`,
-        ],
-        ["Build at once: ", { key: "lmb" }, " places, ", { key: "rmb" }, " removes, ", { key: "Tab" }, " opens the Catalogue."],
-        ["Press ", { key: "Space" }, { key: "Space" }, " to fly, and twice again to land on what you build."],
+      pages: () => [
+        {
+          title: "Your island",
+          steps: [
+            ["This island is yours. Build whatever you like on it."],
+            ["You have thousands of pieces from the game to build with: walls, towers, furniture, lights, trees."],
+            ["Nothing can hurt you here, and everything you build is saved by itself."],
+          ],
+        },
+        {
+          title: "Building",
+          steps: [
+            ["Press ", { key: "Tab" }, " to see your pieces, and click one to pick it up."],
+            ["Look where you want it and click ", { key: "lmb" }, " to put it down. ", { key: "Q" }, { key: "E" }, " turn it round."],
+            ["Changed your mind? Look at a piece and hold ", { key: "rmb" }, " to take it away, or press ", { key: "Ctrl" }, { key: "+" }, { key: "Z" }, " to undo."],
+          ],
+        },
+        {
+          title: "Getting around",
+          steps: [
+            ["You start on foot. Press ", { key: "2x" }, { key: "Space" }, " to fly, and the same again to land."],
+            ["While you fly, ", { key: "Space" }, " takes you up, ", { key: "Ctrl" }, " down, and ", { key: "Shift" }, " makes you faster."],
+            ["Want to just walk around and look? ", { key: "B" }, " puts your tools away, and brings them back."],
+          ],
+        },
+        {
+          title: "Friends and more",
+          steps: [
+            ["Press ", { key: "O" }, " to change your island's weather, save a copy of it, or choose who may visit."],
+            ["Invite friends to build with you, or go and see what others have built."],
+            ["The keys are always shown on the screen while you play. ", { key: "H" }, " hides them."],
+          ],
+        },
       ],
-      footer: "The ? at the top of the Catalogue shows this again.",
+      footer: "To read this again, press Tab and click the ? at the top.",
     },
     precise: {
       eyebrow: "P, while building",
       title: "The precise tool",
-      steps: [
-        ["Click ", { key: "lmb" }, " a piece to pick it, or drag a box round several. ", { key: "Ctrl" }, " and a click picks one more."],
-        ["Pull an arrow of the gizmo, or press ", { key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }, ", to move what is picked."],
-        [{ key: "Ctrl" }, { key: "+" }, { key: "D" }, " duplicates it, and Save as group keeps it for any island."],
+      pages: () => [
+        {
+          title: "The precise tool",
+          steps: [
+            ["Click ", { key: "lmb" }, " a piece to pick it, or drag a box round several. Hold ", { key: "Ctrl" }, " to pick one more."],
+            ["Drag an arrow to move what you picked, or press ", { key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }, "."],
+            [{ key: "Ctrl" }, { key: "+" }, { key: "D" }, " makes a copy. Save as group keeps what you picked, to build it again anywhere."],
+          ],
+        },
       ],
-      footer: "The ? at the top of the panel shows this again.",
+      footer: "To read this again, click the ? at the top of the panel.",
     },
     checklist: {
       title: "First steps",
       steps: {
         place: { text: "Place a piece", keys: ["lmb"] },
         turn: { text: "Turn it", keys: ["Q", "E"] },
-        catalogue: { text: "Open the Catalogue", keys: ["Tab"] },
+        catalogue: { text: "Browse the pieces", keys: ["Tab"] },
       },
     },
   },
@@ -435,7 +515,7 @@ export const TEXTS = {
     GroupsFull: "Saved groups are full (50). Delete one to make room.",
     NoSuchGroup: "That saved group is gone.",
     GroupsUnread: "Your saved groups are not read yet. Try again in a moment.",
-    GroupSaved: "Saved. Find it in the catalogue (Tab), under Yours: Saved groups.",
+    GroupSaved: "Saved. Find it among the pieces (Tab), under Yours: Saved groups.",
     GroupEmpty: "None of this group's pieces are in the catalogue any more: there is nothing to place.",
     NothingUnder: "Nothing under it to land on.",
     InTheWay: "It stands in something: move it clear first.",

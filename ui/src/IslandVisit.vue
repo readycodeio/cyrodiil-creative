@@ -68,6 +68,7 @@ onMounted(() => emit("ask"));
             type="button"
             class="backup-button main visit-go"
             :disabled="isFull(card)"
+            data-sound=""
             data-test="visit-go"
             @click="emit('visit', card.owner)"
           >

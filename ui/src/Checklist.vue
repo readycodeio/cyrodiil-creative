@@ -2,7 +2,7 @@
 import KeyGlyph from "./KeyGlyph.vue";
 import { TEXTS } from "./texts.js";
 
-// A new builder's first steps, small under the island card: each ticks gold as it is done, and once all are the list
+// A new builder's first steps, small under the island card: each ticks in the accent as it is done, and once all are the list
 // glows and goes for good. Nothing here takes the mouse.
 defineProps({
   // [{ id: "place" | "turn" | "catalogue", done }], in their order.

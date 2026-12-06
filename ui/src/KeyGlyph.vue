@@ -2,7 +2,7 @@
 import { computed } from "vue";
 
 // One key as the player knows it: a mouse with the button to press lit, or a keycap with the key's name. "+" between
-// two keys held together is drawn as the sign alone.
+// two keys held together is drawn as the sign alone, and "2x" before a key pressed twice as the words alone.
 const props = defineProps({
   name: { type: String, required: true },
 });
@@ -28,5 +28,6 @@ const lit = computed(() => MOUSE[props.name.toLowerCase()] ?? null);
     <rect v-else class="mouse-wheel" :class="{ lit: lit === 'wheel' }" x="8" y="4.5" width="4" height="6" rx="2" />
   </svg>
   <span v-else-if="name === '+'" class="key-plus">+</span>
+  <span v-else-if="name === '2x'" class="key-times">2x</span>
   <kbd v-else :data-key="name">{{ name }}</kbd>
 </template>

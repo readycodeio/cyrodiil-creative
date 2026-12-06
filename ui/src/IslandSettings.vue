@@ -13,9 +13,8 @@ import WeatherIcon from "./WeatherIcon.vue";
 // settings: the weather it is held in, a key the server knows ("" for the game's own), the island's backups
 // (IslandBackups.vue) and who may come (IslandAccess.vue). Away from home, the island one is on (IslandHere.vue). For
 // everyone, the islands to visit (IslandVisit.vue). A section the game has not sent yet says it is on its way. A pick
-// goes to the server, and the island shows it once the server has said so. The panel lets the world through, so the sky
-// shows the change as it comes. Each held weather shows the catalog site's picture of it, the Imperial City at noon
-// under that sky, at the site's lasting address for it.
+// goes to the server, and the island shows it once the server has said so. Each held weather shows the catalog site's
+// picture of it, the Imperial City at noon under that sky, at the site's lasting address for it.
 const props = defineProps({
   // The section shown: "weather", "backups", "access", "here" or "visit".
   section: { type: String, default: "weather" },

@@ -20,22 +20,22 @@ function onOwnIsland(hud) {
   return Boolean(hud.onIsland) && !hud.rising && (hud.role ?? "owner") === "owner" && Boolean(hud.mayBuild);
 }
 
-// What the welcome does now: "show" once this has held for a moment of open sky, "skip" for an owner who built before
-// it came (they found the mode by themselves: it and the checklist are marked seen and never show), "wait" while
-// something else is up or the island is not there yet, and "" once seen or before the game has said which guides were
-// seen.
+// What the welcome does now: "show" once this has held for a moment of open sky, "wait" while something else is up or
+// the island is not there yet, and "" once seen or before the game has said which guides were seen. It is a guide to
+// what the mode is, and every account sees it once, on an island it has built on too: whether it was seen is the
+// account's (the server's account_guides), not a guess from the pieces.
 //   seen:  the guides the account has seen, ready: whether the game has said them since its last load
 //   hud:   the HUD's state; catalogueOpen, preciseOn, cardUp: what else the page shows now
 export function welcomeNow({ ready, seen, hud, catalogueOpen = false, preciseOn = false, cardUp = false }) {
   if (!ready || seen.includes(GUIDES.welcome)) return "";
   if (!onOwnIsland(hud)) return "wait";
-  if (hud.count > 0) return "skip";
   if (catalogueOpen || preciseOn || cardUp || hud.menu || hud.hidden) return "wait";
   return "show";
 }
 
 // Whether the checklist begins now: after the welcome, on the owner's own island with no pieces, never on one with
-// pieces. Once begun it stays until it is done.
+// pieces: it is a new island's first steps, and the page marks it seen for one who read the welcome over an island
+// they had built on. Once begun it stays until it is done.
 export function checklistBegins({ ready, seen, hud, cardUp = false }) {
   return (
     ready &&

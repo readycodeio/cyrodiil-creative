@@ -5,7 +5,8 @@
 //              count, standing, rising, most, grid, axis, scale, lift, locked, fits, moving, hidden}: what the player is on
 //              the island ("owner", "guest" or "coBuilder") and its owner's nickname, the weather the island is held in by
 //              its key, and while it rises after a load how many of its pieces stand
-//   Catalogue  true as the catalogue opens (the page then has the mouse and keys), false as it closes
+//   Catalogue  true as the window opens (the page then has the mouse and keys), false as it closes, and the tab it
+//              opens on: "pieces" for Tab, "island" for O and for B where one may not build
 //   Toast      a short line for the builder, by its code (texts.js)
 //   Precise    the precise tool as JSON: {on, looking, picked, primary, collides, gizmo, along, grid, turn, lift,
 //              shape}, the shape being the gizmo's points on the screen
@@ -36,8 +37,8 @@
 // A Toast comes with a name too, "" for none: the player the line names, as the owner who sent the player home.
 //
 // The Hud also says, of a saved group in hand, its name (group, "" for none) and how many pieces it holds
-// (groupPieces); for the guides, whether a menu of the game's own or the chat's line is up (menu), the island's side in
-// metres (side), and how many times the builder placed and turned since the game started (placings, turns). The Precise
+// (groupPieces); for the guides, whether a menu of the game's own or the chat's line is up (menu), and how many times
+// the builder placed and turned since the game started (placings, turns). The Precise
 // state says, of two pieces picked or more, how big they are together (size, [x, y, z] in centimetres).
 //
 // To the game: the page loaded, the bar's nine keys joined by "|", a slot picked (-1 for the empty hand), the
@@ -54,7 +55,21 @@
 // "arrival" where the owner stands now, or "reset-arrival": the action and its value as text), and going to other
 // islands (CreativeVisit: "ask" for the islands to visit, "visit" with the owner's account, or "home"), and a guide's
 // card rising or going (CreativeCard: the guide's name, true or false, and whether it is shown again from a "?": the
-// game holds the mouse and keys for the page while one is up), and a guide seen for good (CreativeGuide: its name).
+// game holds the mouse and keys for the page while one is up), and a guide seen for good (CreativeGuide: its name),
+// and something done on the page that is heard (CreativeSound: a sound's name, sounds.js), which the game plays.
+//
+// And what the builder does in the view from above (OverviewDo, as PreciseDo: an action by name and its numbers): "aim"
+// where the cursor is in shares of the screen, "push" which way the move keys are held (right, ahead, and 1 in a hurry),
+// "orbit" a drag that turns the view, "zoom" a notch of the wheel, and the tool's own: "place", "remove-begin" and
+// "remove-end" as the right button goes down on a piece and comes up or is dragged, "copy", "grab", "let-go", "turn",
+// "axis", "size", "raise", "grid", "surface", "last", "row", "undo", "redo", "pieces", "island", "leave" and "view" (F5: down
+// and on to first person). "turn" is a way (-1, 1) and 1 for a fine turn: said once a press, the game goes on turning
+// while the key is down. The Hud says whether the view from above is on (overview), and for how many seconds the right
+// button has to be held on a piece to take it away while it is held on one (removing, 0 for none): the page draws a
+// ring that closes in that time, anew for each hold begun (holds counts them).
+//
+// The Hud's flying is the player's own flight; arriving says they are held where they arrived until the island's
+// ground stands in the game.
 export const BAR_SEPARATOR = "|";
 
 export function createBridge(readym) {
@@ -90,5 +105,7 @@ export function createBridge(readym) {
     visit: (action, value = "") => readym.sendCreativeVisit(action, String(value)),
     card: (guide, open, again) => readym.sendCreativeCard(guide, open, again),
     seeGuide: (guide) => readym.sendCreativeGuide(guide),
+    sound: (name) => readym.sendCreativeSound(name),
+    overview: (action, numbers = []) => readym.sendOverviewDo(action, numbers.join(",")),
   };
 }

@@ -68,6 +68,22 @@ describe("the bar over the game", () => {
     expect(page.get(".reticle").classes()).toContain("unfit");
   });
 
+  it("says how the piece holds to the surface only while it does", async () => {
+    await open();
+    expect(page.get('[data-test="readout"]').text()).not.toContain("Surface");
+
+    for (const hold of ["StandOn", "BackTo"]) {
+      game.emit("Hud", JSON.stringify({ ...HUD, surface: hold }));
+      await flushPromises();
+      expect(page.get('[data-test="readout"]').text()).toContain(TEXTS.surface[hold]);
+    }
+
+    game.emit("Hud", JSON.stringify({ ...HUD, surface: "Off" }));
+    await flushPromises();
+    expect(page.get('[data-test="readout"]').text()).not.toContain("Surface");
+    expect(page.get('[data-test="hints"]').text()).toContain("hold to surface");
+  });
+
   it("shows how the tool is set only where it differs from plain", async () => {
     await open({ ...HUD, scale: 2.5, lift: -46, locked: true, grid: 0, axis: "Roll" });
 
@@ -100,8 +116,11 @@ describe("the bar over the game", () => {
     await open();
 
     const hints = page.find("[data-test=hints]");
+    // Removing is the right button's, held: said with the button and the word for it
     expect(hints.findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb", "mmb", "scroll"]);
     expect(hints.findAll("svg.mouse .mouse-lit, svg.mouse .mouse-wheel.lit")).toHaveLength(4);
+    expect(hints.text()).toContain("hold: remove");
+    expect(hints.findAll("kbd").map((cap) => cap.text())).not.toContain("Del");
     // The wheel turned is ridged, and told from the wheel pressed by it
     expect(hints.find('svg.mouse[data-key="scroll"]').findAll(".mouse-ridges")).toHaveLength(1);
     expect(hints.find('svg.mouse[data-key="mmb"]').findAll(".mouse-ridges")).toHaveLength(0);
@@ -162,6 +181,54 @@ describe("the bar over the game", () => {
     expect(walking).toContain(TEXTS.switchToFly);
     expect(walking).not.toContain("catalogue");
     expect(walking).not.toContain(TEXTS.flightHints[0].does);
+  });
+
+  it("writes Space twice as 2x and one key, names B for what it does, and says F1 hides the page", async () => {
+    await open();
+
+    const hints = page.get('[data-test="side-hints"]');
+    const fly = hints.findAll(".hint").find((hint) => hint.text().includes(TEXTS.switchToWalk));
+    expect(fly.findAll(".key-times").map((times) => times.text())).toEqual(["2x"]);
+    expect(fly.findAll("kbd").map((cap) => cap.text())).toEqual(["Space"]);
+    expect(hints.text()).toContain("stop building");
+    expect(hints.text()).toContain("hide UI");
+    expect(hints.text()).not.toContain("done");
+  });
+
+  it("closes a ring round the crosshair while the right button is held on a piece to take it away", async () => {
+    await open();
+    expect(page.find('[data-test="hold-ring"]').exists()).toBe(false);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, removing: 1, holds: 1 }));
+    await flushPromises();
+    const first = page.get('[data-test="hold-ring"]');
+    expect(first.classes()).toContain("at-reticle");
+    expect(first.attributes("style")).toContain("--hold: 1s");
+
+    // Held on, the aim comes onto the next piece: the ring is another one, which closes from its start
+    game.emit("Hud", JSON.stringify({ ...HUD, removing: 1, holds: 2 }));
+    await flushPromises();
+    expect(page.get('[data-test="hold-ring"]').element).not.toBe(first.element);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, removing: 0, holds: 2 }));
+    await flushPromises();
+    expect(page.find('[data-test="hold-ring"]').exists()).toBe(false);
+  });
+
+  it("says the player walks, flies, or is arriving while the game holds them until the ground stands", async () => {
+    await open({ ...HUD, flying: false, arriving: true });
+    const chip = () => page.get('[data-test="moving-chip"]').text();
+    expect(chip()).toBe(TEXTS.arriving);
+
+    // Arrived, they are on foot: the mode's default
+    game.emit("Hud", JSON.stringify({ ...HUD, flying: false, arriving: false }));
+    await flushPromises();
+    expect(chip()).toBe(TEXTS.walking);
+    expect(page.get('[data-test="side-hints"]').text()).toContain(TEXTS.switchToFly);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, flying: true, arriving: false }));
+    await flushPromises();
+    expect(chip()).toBe(TEXTS.flying);
   });
 
   it("hides every key hint on H, and keeps them hidden for the next start", async () => {
@@ -447,6 +514,166 @@ describe("the precise tool", () => {
   });
 });
 
+describe("the window's three tabs", () => {
+  const tabs = () => page.findAll(".tabs .tab").map((each) => [each.attributes("data-test"), each.classes("picked")]);
+
+  it("open on the tab the game says: the pieces for Tab, the island for its own key", async () => {
+    await open();
+
+    game.emit("Catalogue", true, "island");
+    await flushPromises();
+    expect(tabs()).toEqual([["tab-catalogue", false], ["tab-islands", true], ["tab-visit", false]]);
+    expect(page.find('[data-test="weather-section"]').exists()).toBe(true);
+
+    game.emit("Catalogue", false, "");
+    game.emit("Catalogue", true, "pieces");
+    await flushPromises();
+    expect(tabs()).toEqual([["tab-catalogue", true], ["tab-islands", false], ["tab-visit", false]]);
+    expect(page.find('[data-test="tile"]').exists()).toBe(true);
+  });
+
+  it("keep the island's section while the window is closed, whichever tab it opens on after", async () => {
+    await open();
+    game.emit("Catalogue", true, "island");
+    await flushPromises();
+    await page.get('[data-section="access"]').trigger("click");
+
+    game.emit("Catalogue", false, "");
+    game.emit("Catalogue", true, "pieces");
+    game.emit("Catalogue", false, "");
+    game.emit("Catalogue", true, "island");
+    await flushPromises();
+
+    expect(page.get('[data-section="access"]').classes()).toContain("picked");
+  });
+
+  it("offer no pieces and no bar to an owner who is not building, whose window opens on the island", async () => {
+    await open({ ...HUD, building: false, slot: -1, held: "" });
+
+    game.emit("Catalogue", true, "island");
+    await flushPromises();
+
+    expect(tabs()).toEqual([["tab-islands", true], ["tab-visit", false]]);
+    expect(page.find(".bar.in-catalogue").exists()).toBe(false);
+    expect(page.find('[data-test="weather-section"]').exists()).toBe(true);
+  });
+
+  it("say the island's key on the island card and among the mode's keys, and hide it with the hints", async () => {
+    await open();
+
+    expect(page.get('[data-test="meter"] kbd').text()).toBe(TEXTS.islandKey);
+    const island = page.findAll('[data-test="side-hints"] .hint').find((hint) => hint.text().includes(TEXTS.openIsland));
+    expect(island.get("kbd").text()).toBe(TEXTS.islandKey);
+
+    game.emit("ToggleHints");
+    await flushPromises();
+    expect(page.find('[data-test="meter"] kbd').exists()).toBe(false);
+  });
+});
+
+describe("the pieces as the window was left", () => {
+  const close = async () => {
+    game.emit("Catalogue", false, "pieces");
+    await flushPromises();
+  };
+
+  it("show again on Tab: the pack, the words searched, the chips, and the words picked whole for a new search", async () => {
+    await open();
+    await openCatalogue();
+
+    await page.findAll('[data-test="pack"]')[1].trigger("click");
+    await page.findAll('[data-test="kind"]')[1].trigger("click");
+    await page.findAll('[data-test="size"]')[2].trigger("click");
+    await page.get('[data-test="most-used"]').trigger("click");
+    await page.get('[data-test="search"]').setValue("wall");
+    const found = page.get('[data-test="found"]').text();
+    const tiles = page.findAll('[data-test="tile"]').map((tile) => tile.text());
+
+    await close();
+    expect(page.find('[data-test="catalogue"]').exists()).toBe(false);
+    await openCatalogue();
+
+    expect(page.findAll('[data-test="pack"]').map((each) => each.classes("picked")).indexOf(true)).toBe(1);
+    expect(page.findAll('[data-test="kind"]')[1].classes()).toContain("picked");
+    expect(page.findAll('[data-test="size"]')[2].classes()).toContain("picked");
+    expect(page.get('[data-test="most-used"]').classes()).toContain("picked");
+    const search = page.get('[data-test="search"]').element;
+    expect(search.value).toBe("wall");
+    expect([search.selectionStart, search.selectionEnd]).toEqual([0, 4]);
+    expect(page.get('[data-test="found"]').text()).toBe(found);
+    expect(page.findAll('[data-test="tile"]').map((tile) => tile.text())).toEqual(tiles);
+  });
+
+  it("keep their words to themselves: the island's tab opens with none, and words typed for the islands are not kept", async () => {
+    await open();
+    await openCatalogue();
+    await page.get('[data-test="search"]').setValue("wall");
+    await close();
+
+    // O: the window at the island's tab, from where Visit is a click away, with no words to narrow the islands by
+    game.emit("Catalogue", true, "island");
+    await flushPromises();
+    expect(page.get('[data-test="search"]').element.value).toBe("");
+    await page.get('[data-test="tab-visit"]').trigger("click");
+    await page.get('[data-test="search"]').setValue("valen");
+    await close();
+
+    // Tab: the pieces with their own words still
+    game.emit("Catalogue", true, "pieces");
+    await flushPromises();
+    expect(page.get('[data-test="search"]').element.value).toBe("wall");
+  });
+
+  it("scroll the grid back to where it was, once it is laid out, and to its top for a new search", async () => {
+    // A page with a layout: a scroller 1,000 wide and 600 high, tiles 10rem apart and rows 12rem
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+    const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    const computed = window.getComputedStyle.bind(window);
+    const style = vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+      const real = computed(element);
+      return { fontSize: "16px", paddingLeft: "0px", paddingRight: "0px", getPropertyValue: (name) => (name === "--tile-pitch" ? "10" : name === "--row-pitch" ? "12" : real.getPropertyValue(name)) };
+    });
+
+    try {
+      await open();
+      await openCatalogue();
+      const first = page.get('[data-test="tile"]').text();
+
+      const scroller = page.get(".grid-scroller");
+      scroller.element.scrollTop = 4000;
+      await scroller.trigger("scroll");
+      const scrolled = page.get('[data-test="tile"]').text();
+      expect(scrolled).not.toBe(first);
+
+      await close();
+      await openCatalogue();
+      await flushPromises();
+
+      expect(page.get(".grid-scroller").element.scrollTop).toBe(4000);
+      expect(page.get('[data-test="tile"]').text()).toBe(scrolled);
+
+      // Left on the island's tab and closed there, the place in the pieces is still kept for the next Tab
+      await page.get('[data-test="tab-islands"]').trigger("click");
+      await close();
+      game.emit("Catalogue", true, "pieces");
+      await flushPromises();
+      expect(page.get(".grid-scroller").element.scrollTop).toBe(4000);
+
+      // Another pack starts at its top, and that is what is kept then
+      await page.findAll('[data-test="pack"]')[1].trigger("click");
+      expect(page.get(".grid-scroller").element.scrollTop).toBe(0);
+      await close();
+      await openCatalogue();
+      await flushPromises();
+      expect(page.get(".grid-scroller").element.scrollTop).toBe(0);
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+      style.mockRestore();
+    }
+  });
+});
+
 describe("the island's settings", () => {
   async function openIslands() {
     await page.get('[data-test="tab-islands"]').trigger("click");
@@ -466,10 +693,12 @@ describe("the island's settings", () => {
     await openCatalogue();
     await openIslands();
 
-    expect(page.findAll(".packs .packs-label").map((each) => each.text())).toEqual([TEXTS.islandSettings.nav, TEXTS.visits.nav]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["weather", "backups", "access", "visit"]);
-    expect(sections().map((each) => each.find(".yours-name").text())).toEqual([TEXTS.islandSettings.weather, TEXTS.backups.title, TEXTS.access.title, TEXTS.visits.title]);
-    expect(sections().map((each) => each.find(".pack-count").text())).toEqual(["Fog", TEXTS.backups.count(1, 3), "By invitation", ""]);
+    // Three tabs side by side: the pieces, the island and the islands to visit
+    expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.pieces, TEXTS.tabs.island, TEXTS.tabs.visit]);
+    expect(page.findAll(".packs .packs-label").map((each) => each.text())).toEqual([TEXTS.islandSettings.nav]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["weather", "backups", "access"]);
+    expect(sections().map((each) => each.find(".yours-name").text())).toEqual([TEXTS.islandSettings.weather, TEXTS.backups.title, TEXTS.access.title]);
+    expect(sections().map((each) => each.find(".pack-count").text())).toEqual(["Fog", TEXTS.backups.count(1, 3), "By invitation"]);
     expect(page.find('[data-test="go-home"]').exists()).toBe(false);
     expect(page.get('[data-section="access"] .access-icon').attributes("data-icon")).toBe("invited");
     expect(page.find('[data-test="pack"]').exists()).toBe(false);
@@ -482,7 +711,6 @@ describe("the island's settings", () => {
     expect(shown()).toEqual(["backups"]);
     expect(sections().filter((each) => each.classes("picked")).map((each) => each.attributes("data-section"))).toEqual(["backups"]);
     expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.backups);
-    expect(page.get('[data-test="catalogue"]').classes()).toContain("island-view");
 
     await openSection("access");
     expect(shown()).toEqual(["access"]);
@@ -553,7 +781,6 @@ describe("the island's settings", () => {
     expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.weather);
     expect(page.get('[data-test="found"]').isVisible()).toBe(false);
     expect(page.get('[data-test="filters"]').isVisible()).toBe(false);
-    expect(page.get('[data-test="catalogue"]').classes()).toContain("island-view");
 
     game.emit("Hud", JSON.stringify({ ...HUD, weather: "" }));
     await flushPromises();
@@ -610,13 +837,16 @@ describe("the island's settings", () => {
     expect(page.find('[data-test="island-settings"]').exists()).toBe(true);
   });
 
-  it("are not there for a visitor, who has the Islands tab alone with the island they are on and the islands to visit", async () => {
+  it("are not there for a visitor, who has the island they are on and the islands to visit, and no pieces", async () => {
     await open({ ...HUD, mayBuild: false, building: false, role: "guest", owner: "Valen" });
     await openCatalogue();
 
     expect(page.find('[data-test="tab-catalogue"]').exists()).toBe(false);
     expect(page.get('[data-test="tab-islands"]').classes()).toContain("picked");
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["here", "visit"]);
+    expect(page.get('[data-test="tab-islands"]').text()).toBe(TEXTS.tabs.here);
+    expect(page.find('[data-test="tab-visit"]').exists()).toBe(true);
+    // One section alone needs no list beside it
+    expect(page.find(".packs").exists()).toBe(false);
     expect(page.find('[data-test="weather-section"]').exists()).toBe(false);
     expect(page.find('[data-test="here"]').exists()).toBe(true);
     expect(page.find('.bar.in-catalogue').exists()).toBe(false);
@@ -1039,8 +1269,7 @@ describe("going to other islands", () => {
   async function openVisit(hud = HUD) {
     await open(hud);
     await openCatalogue();
-    await page.get('[data-test="tab-islands"]').trigger("click");
-    await page.get('[data-section="visit"]').trigger("click");
+    await page.get('[data-test="tab-visit"]').trigger("click");
   }
 
   const cards = () => page.findAll('[data-test="visit-card"]');
@@ -1106,14 +1335,16 @@ describe("going to other islands", () => {
     expect(page.get('[data-test="visit-nothing"]').text()).toBe(TEXTS.visits.nothingFound);
   });
 
-  it("puts the way home at the top of the Islands tab while away, which closes the catalogue", async () => {
+  it("puts the way home in the window's header while away, whatever tab shows, and it closes the window", async () => {
     await open({ ...HUD, mayBuild: false, building: false, role: "guest", owner: "Valen" });
     await openCatalogue();
 
-    expect(page.get('[data-test="island-label"]').text()).toBe("Valen's island");
-    await page.get('[data-test="go-home"]').trigger("click");
+    expect(page.get('[data-test="here"] h2').text()).toBe("Valen's island");
+    await page.get('[data-test="tab-visit"]').trigger("click");
+    await page.get('.catalogue-head [data-test="go-home"]').trigger("click");
 
-    expect(game.readSent("CreativeVisit")).toEqual([["home", ""]]);
+    // The Visit tab asked for the islands as it showed
+    expect(game.readSent("CreativeVisit")).toEqual([["ask", ""], ["home", ""]]);
     expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
   });
 
@@ -1126,12 +1357,12 @@ describe("going to other islands", () => {
     expect(page.get('[data-test="search"]').attributes("placeholder")).toBe(TEXTS.visits.searchPlaceholder);
     await page.get('[data-test="search"]').setValue("maz");
 
-    expect(page.get('[data-section="visit"]').classes()).toContain("picked");
+    expect(page.get('[data-test="tab-visit"]').classes()).toContain("picked");
     expect(cards()).toHaveLength(0);
   });
 
   it("shows on the island one is on who else is there, and as a co-builder whether one builds now", async () => {
-    await open({ ...HUD, building: false, role: "coBuilder", owner: "Valen" });
+    await open({ ...HUD, role: "coBuilder", owner: "Valen" });
     game.emit("Access", JSON.stringify({ ready: false, peopleReady: true, people: [{ id: 1, name: "Valen", role: "owner" }, { id: 3, name: "", role: "guest" }] }));
     await openCatalogue();
     await page.get('[data-test="tab-islands"]').trigger("click");
@@ -1158,7 +1389,11 @@ describe("going to other islands", () => {
     game.emit("Hud", JSON.stringify({ ...HUD, building: false, mayBuild: false, role: "guest", owner: "Valen" }));
     await flushPromises();
     expect([chip(), card()]).toEqual([TEXTS.visiting, "Valen's island"]);
-    expect(page.get('[data-test="side-hints"]').text()).toContain(TEXTS.openIslands);
+    // One who may not build has the island's key and no B
+    expect(page.get('[data-test="side-hints"]').text()).toContain(TEXTS.openIsland);
+    const keys = page.findAll('[data-test="side-hints"] kbd').map((each) => each.text());
+    expect(keys).toContain(TEXTS.islandKey);
+    expect(keys).not.toContain("B");
 
     game.emit("Hud", JSON.stringify({ ...HUD, building: false, role: "coBuilder", owner: "Valen" }));
     await flushPromises();
@@ -1177,7 +1412,8 @@ describe("going to other islands", () => {
     await flushPromises();
 
     expect(page.get('[data-test="invitation"]').text()).toContain(TEXTS.invitation("Valen"));
-    expect(page.findAll('[data-test="invitation"] kbd').map((each) => each.text())).toEqual(["B", "Tab"]);
+    expect(page.findAll('[data-test="invitation"] kbd').map((each) => each.text())).toEqual([TEXTS.islandKey]);
+    expect(page.get('[data-test="invitation"]').text()).toContain(TEXTS.invitationHow);
 
     vi.advanceTimersByTime(19_999);
     await flushPromises();
@@ -1723,17 +1959,31 @@ describe("the catalogue", () => {
     expect(game.readSent("CreativeBar")[0][0].split(BAR_SEPARATOR)[HUD.slot]).toBe("StoneWallGate01");
   });
 
-  it("a click on a slot picks it and a right-click empties it", async () => {
+  it("a click on a slot picks it, and Delete with the mouse over one empties it", async () => {
     await open();
     await openCatalogue();
     const slots = page.findAll('[data-test="slot"]');
+    const before = game.readSent("CreativeBar").length;
 
     await slots[4].trigger("click");
-    await slots[0].trigger("contextmenu");
+    // Over no slot the key is the search box's
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", cancelable: true }));
+    await flushPromises();
+    expect(game.readSent("CreativeBar")).toHaveLength(before);
+
+    await slots[0].trigger("mouseenter");
+    const pressed = new KeyboardEvent("keydown", { key: "Delete", cancelable: true });
+    window.dispatchEvent(pressed);
+    await flushPromises();
 
     expect(game.readSent("CreativeSlot")).toEqual([[4]]);
+    expect(pressed.defaultPrevented).toBe(true);
     const bars = game.readSent("CreativeBar");
     expect(bars[bars.length - 1][0].split(BAR_SEPARATOR)[0]).toBe("");
+
+    // A right-click empties nothing
+    await slots[1].trigger("contextmenu");
+    expect(game.readSent("CreativeBar")).toHaveLength(bars.length);
   });
 
   it("shows the size and the description of the piece under the mouse", async () => {
@@ -1795,10 +2045,387 @@ describe("the catalogue", () => {
   });
 });
 
+describe("the view from above", () => {
+  const ABOVE = { ...HUD, overview: true, flying: false };
+
+  const openAbove = () => open(ABOVE);
+
+  const did = () => game.readSent("OverviewDo").map(([action, numbers]) => (numbers ? `${action} ${numbers}` : action));
+  const layer = () => page.get('[data-test="overview"]');
+
+  function mouse(type, init) {
+    window.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
+  }
+
+  function key(type, name, init = {}) {
+    const event = new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true, ...init });
+    window.dispatchEvent(event);
+    return event;
+  }
+
+  it("hears the mouse over the whole screen, shows no crosshair's ring, and says the camera's keys", async () => {
+    await openAbove();
+
+    expect(layer().exists()).toBe(true);
+    expect(page.find(".reticle").exists()).toBe(false);
+    expect(page.get('[data-test="chip"]').text()).toBe(TEXTS.overview.title);
+    const side = page.get('[data-test="side-hints"]').text();
+    for (const hint of TEXTS.overview.cameraHints) expect(side).toContain(hint.does);
+    expect(side).toContain(TEXTS.overview.leave);
+    // F5 goes on from here, to the first of the game's own views
+    expect(side).toContain(TEXTS.overview.nextView);
+    expect(side).not.toContain(TEXTS.switchToFly);
+    // The wheel is the camera's: the hand's keys do not offer it for the bar
+    expect(page.findAll('[data-test="hints"] svg.mouse').map((each) => each.attributes("data-key"))).toEqual(["lmb", "rmb", "mmb"]);
+
+    game.emit("Hud", JSON.stringify({ ...ABOVE, overview: false }));
+    await flushPromises();
+    expect(page.find('[data-test="overview"]').exists()).toBe(false);
+    expect(page.find(".reticle").exists()).toBe(true);
+  });
+
+  it("says where the cursor is, places on a left click, copies on the middle button and goes nearer and farther on the wheel", async () => {
+    await openAbove();
+    window.innerWidth = 1000;
+    window.innerHeight = 500;
+
+    mouse("mousemove", { clientX: 250, clientY: 100 });
+    await layer().trigger("mousedown", { button: 0, clientX: 500, clientY: 250 });
+    await layer().trigger("mousedown", { button: 1, clientX: 500, clientY: 250 });
+    await layer().trigger("wheel", { deltaY: 120 });
+    await layer().trigger("wheel", { deltaY: -120 });
+
+    // Before a click the cursor's place goes at once, so the click lands where the cursor is
+    expect(did()).toEqual(["aim 0.25000,0.20000", "aim 0.50000,0.50000", "place", "aim 0.50000,0.50000", "copy", "zoom 1", "zoom -1"]);
+
+    // A quick mouse says its place once a frame at most
+    mouse("mousemove", { clientX: 100, clientY: 100 });
+    mouse("mousemove", { clientX: 200, clientY: 100 });
+    mouse("mousemove", { clientX: 300, clientY: 100 });
+    expect(did().slice(7)).toEqual([]);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(did().slice(7)).toEqual(["aim 0.30000,0.20000"]);
+  });
+
+  it("hears a key from its first moment, and takes one held under a window over it for not its own until it comes up", async () => {
+    await openAbove();
+
+    // No wait as the view comes up: a W pressed at once moves the view
+    key("keydown", "w");
+    key("keyup", "w");
+    expect(did()).toEqual(["push 0,1,0", "push 0,0,0"]);
+
+    // The Tab that closed the pieces, still held as they close
+    await openCatalogue();
+    key("keydown", "Tab");
+    game.emit("Catalogue", false, "pieces");
+    await flushPromises();
+    key("keydown", "Tab");
+    expect(did().slice(2)).toEqual([]);
+    key("keyup", "Tab");
+    key("keydown", "Tab");
+    expect(did().slice(2)).toEqual(["pieces"]);
+  });
+
+  it("keeps the Tab or O that opened a window from closing it again while the key is still held", async () => {
+    await openAbove();
+
+    for (const [name, opens] of [
+      ["Tab", "pieces"],
+      ["o", "island"],
+    ]) {
+      const closedBefore = game.readSent("CreativeCloseCatalogue").length;
+      key("keydown", name);
+      expect(did().at(-1)).toBe(opens);
+      game.emit("Catalogue", true, opens);
+      await flushPromises();
+
+      // Held past the keyboard's repeat delay: said down again and again, to this layer first
+      expect(key("keydown", name).defaultPrevented).toBe(true);
+      key("keydown", name);
+      expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(closedBefore);
+      expect(page.find('[data-test="catalogue"]').exists()).toBe(true);
+
+      // Up and pressed again, Tab is the window's: it closes
+      key("keyup", name);
+      key("keydown", "Tab");
+      expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(closedBefore + 1);
+      key("keyup", "Tab");
+      game.emit("Catalogue", false, opens);
+      await flushPromises();
+    }
+  });
+
+  it("goes on to first person on F5, once for a key held, and reloads nothing", async () => {
+    await openAbove();
+
+    const pressed = key("keydown", "F5");
+    key("keydown", "F5");
+    key("keyup", "F5");
+
+    expect(did()).toEqual(["view"]);
+    expect(pressed.defaultPrevented).toBe(true);
+    // On foot, the mode's keys say that the view from above is the fourth of F5's
+    expect(TEXTS.toolHints.find((hint) => hint.keys[0] === "F5").does).toContain("above");
+  });
+
+  it("works with Alt held, which keeps the piece's height: the keys and the clicks are the same", async () => {
+    await openAbove();
+    window.innerWidth = 1000;
+    window.innerHeight = 500;
+
+    expect(key("keydown", "Alt", { altKey: true }).defaultPrevented).toBe(true);
+    key("keydown", "e", { altKey: true });
+    key("keydown", "f", { altKey: true });
+    await layer().trigger("mousedown", { button: 0, clientX: 500, clientY: 250, altKey: true });
+
+    expect(did()).toEqual(["turn 1", "raise 1", "aim 0.50000,0.50000", "place"]);
+    expect(TEXTS.overview.hints.flat().map((hint) => hint.keys[0])).toContain("Alt");
+  });
+
+  it("changes the axis on R, and held half a second sets the piece straight again", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await openAbove();
+
+    // A tap: the next axis alone
+    key("keydown", "r");
+    vi.advanceTimersByTime(200);
+    key("keyup", "r");
+    vi.advanceTimersByTime(1000);
+    expect(did()).toEqual(["axis"]);
+
+    // Held, said down again and again: the axis once, and straight after half a second, once
+    key("keydown", "r");
+    vi.advanceTimersByTime(300);
+    key("keydown", "r");
+    vi.advanceTimersByTime(300);
+    key("keydown", "r");
+    vi.advanceTimersByTime(1000);
+    key("keyup", "r");
+    expect(did()).toEqual(["axis", "axis", "straighten"]);
+  });
+
+  it("says where the cursor is as a window over it closes, wherever the mouse went meanwhile", async () => {
+    await openAbove();
+    window.innerWidth = 1000;
+    window.innerHeight = 500;
+    mouse("mousemove", { clientX: 100, clientY: 100 });
+
+    await openCatalogue();
+    mouse("mousemove", { clientX: 800, clientY: 400 });
+    expect(did()).toEqual(["aim 0.10000,0.20000"]);
+
+    game.emit("Catalogue", false, "pieces");
+    await flushPromises();
+    expect(did()).toEqual(["aim 0.10000,0.20000", "aim 0.80000,0.80000"]);
+  });
+
+  it("turns the view on a drag with the right button, and lets go of the hand on a right click with none", async () => {
+    await openAbove();
+    window.innerWidth = 1000;
+    window.innerHeight = 500;
+
+    // Held still, the right button is a hold on the piece under the cursor, which the game times: down, and up
+    await layer().trigger("mousedown", { button: 2, clientX: 400, clientY: 200 });
+    mouse("mousemove", { clientX: 402, clientY: 200, buttons: 2 });
+    mouse("mouseup", { button: 2, clientX: 402, clientY: 200 });
+    expect(did().filter((each) => !each.startsWith("aim"))).toEqual(["remove-begin", "remove-end", "let-go"]);
+
+    // Dragged, it is no hold any more, and turns the view
+    await layer().trigger("mousedown", { button: 2, clientX: 400, clientY: 200 });
+    mouse("mousemove", { clientX: 500, clientY: 250, buttons: 2 });
+    mouse("mousemove", { clientX: 550, clientY: 250, buttons: 2 });
+    mouse("mouseup", { button: 2, clientX: 550, clientY: 250 });
+    expect(did().filter((each) => !each.startsWith("aim")).slice(3)).toEqual(["remove-begin", "remove-end", "orbit 0.10000,0.10000", "orbit 0.05000,0"]);
+
+    // The game's browser does not always say that a button went up: a move with it up ends the drag and the hold
+    await layer().trigger("mousedown", { button: 2, clientX: 400, clientY: 200 });
+    mouse("mousemove", { clientX: 700, clientY: 200, buttons: 0 });
+    expect(did().filter((each) => each.startsWith("orbit"))).toHaveLength(2);
+    expect(did().filter((each) => !each.startsWith("aim")).slice(7)).toEqual(["remove-begin", "remove-end"]);
+  });
+
+  it("draws the ring of a hold round the cursor for as long as the game says the right button is held on a piece", async () => {
+    await openAbove();
+    mouse("mousemove", { clientX: 320, clientY: 180 });
+    expect(page.find('[data-test="hold-ring"]').exists()).toBe(false);
+
+    game.emit("Hud", JSON.stringify({ ...ABOVE, removing: 1, holds: 4 }));
+    await flushPromises();
+
+    const ring = page.get('[data-test="hold-ring"]');
+    expect(ring.attributes("style")).toContain("--hold: 1s");
+    expect(ring.attributes("style")).toContain("left: 320px");
+    expect(ring.attributes("style")).toContain("top: 180px");
+
+    // The next piece under the cursor, the button still down: a ring anew
+    game.emit("Hud", JSON.stringify({ ...ABOVE, removing: 1, holds: 5 }));
+    await flushPromises();
+    expect(page.get('[data-test="hold-ring"]').element).not.toBe(ring.element);
+
+    game.emit("Hud", JSON.stringify({ ...ABOVE, removing: 0, holds: 5 }));
+    await flushPromises();
+    expect(page.find('[data-test="hold-ring"]').exists()).toBe(false);
+  });
+
+  it("says which way the move keys push as they go down and come up, and in a hurry with Shift", async () => {
+    await openAbove();
+
+    key("keydown", "w");
+    key("keydown", "w");
+    key("keydown", "d");
+    key("keydown", "Shift");
+    key("keyup", "w");
+    key("keyup", "d");
+    key("keyup", "Shift");
+
+    expect(did()).toEqual(["push 0,1,0", "push 1,1,0", "push 1,1,1", "push 1,0,1", "push 0,0,1", "push 0,0,0"]);
+  });
+
+  it("gives the crosshair's keys to the cursor: turn, a slot, undo, the two windows and the way down", async () => {
+    await openAbove();
+
+    key("keydown", "q");
+    key("keyup", "q");
+    key("keydown", "3");
+    key("keydown", "0");
+    // Held, Ctrl+Z takes one step back, however often the game's browser says the key down
+    key("keydown", "z", { ctrlKey: true });
+    key("keydown", "z", { ctrlKey: true });
+    key("keyup", "z", { ctrlKey: true });
+    key("keydown", "Z", { ctrlKey: true, shiftKey: true });
+    // Held, a key that switches something does it once, and one that steps goes on. A turn is said once too: the
+    // game goes on turning by itself while the key is down
+    key("keydown", "g");
+    key("keydown", "g");
+    key("keydown", "e");
+    key("keydown", "e");
+    key("keyup", "e");
+    key("keydown", "c");
+    key("keydown", "c");
+    // With Ctrl a turn is a fine one
+    key("keydown", "q", { ctrlKey: true });
+    key("keydown", "q", { ctrlKey: true });
+    key("keyup", "q", { ctrlKey: true });
+    key("keydown", "e", { ctrlKey: true });
+    key("keyup", "e");
+    const tab = key("keydown", "Tab");
+    key("keyup", "Tab");
+    key("keydown", "o");
+    key("keyup", "o");
+    key("keydown", "Escape");
+
+    expect(did()).toEqual(["turn -1", "undo", "redo", "grid", "turn 1", "size 1", "size 1", "turn -1,1", "turn 1,1", "pieces", "island", "leave"]);
+    expect(game.readSent("CreativeSlot")).toEqual([[2], [-1]]);
+    expect(tab.defaultPrevented).toBe(true);
+  });
+
+  it("leaves the keys and the mouse to a window opened over it, and lets go of what was held", async () => {
+    await openAbove();
+    key("keydown", "w");
+
+    await openCatalogue();
+    key("keydown", "q");
+    key("keydown", "d");
+    mouse("mousemove", { clientX: 10, clientY: 10 });
+    // A click beside the window, on the view's own layer, is nobody's
+    await layer().trigger("mousedown", { button: 0, clientX: 5, clientY: 5 });
+    await layer().trigger("wheel", { deltaY: 120 });
+
+    expect(did()).toEqual(["push 0,1,0", "push 0,0,0"]);
+    // The catalogue has no reason to close on a letter typed in its search
+    expect(page.find('[data-test="catalogue"]').exists()).toBe(true);
+  });
+});
+
+describe("what is heard of the page", () => {
+  const heard = () => game.readSent("CreativeSound").map(([name]) => name);
+
+  it("says a press of a button, a tab, a pack and a chip to the game by their sounds' names", async () => {
+    await open();
+    await openCatalogue();
+
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-test="tab-catalogue"]').trigger("click");
+    await page.findAll('[data-test="pack"]')[1].trigger("click");
+    await page.findAll('[data-test="kind"]')[1].trigger("click");
+    await page.findAll('[data-test="kind"]')[0].trigger("click");
+    await page.get('[data-test="catalogue-guide"]').trigger("click");
+
+    expect(heard()).toEqual(["tab", "tab", "section", "chip-on", "chip-off", "press"]);
+  });
+
+  it("leaves a tile, a slot and Close to the game half, which sounds as the piece is taken and the catalogue closes", async () => {
+    await open();
+    await openCatalogue();
+
+    await page.findAll('[data-test="slot"]')[3].trigger("click");
+    await page.get(".close").trigger("click");
+    await page.get('[data-test="tile"]').trigger("click");
+
+    expect(heard()).toEqual([]);
+  });
+
+  it("says the mouse coming onto a tile once, and again only for another", async () => {
+    await open();
+    await openCatalogue();
+    const tiles = page.findAll('[data-test="tile"]');
+
+    await tiles[0].trigger("mouseover");
+    await tiles[0].get(".tile-name").trigger("mouseover");
+    await tiles[1].trigger("mouseover");
+    await page.get(".grid-scroller").trigger("mouseover");
+    await tiles[1].trigger("mouseover");
+
+    expect(heard()).toEqual(["hover", "hover", "hover"]);
+  });
+
+  it("takes the mouse on a tile's star for the mouse on the tile still", async () => {
+    await open();
+    game.emit("Account", JSON.stringify({ ready: true, favourites: [], recent: [] }));
+    await openCatalogue();
+    const tile = page.get('[data-test="tile"]');
+
+    await tile.trigger("mouseover");
+    await tile.get('[data-test="star"]').trigger("mouseover");
+    await tile.get(".tile-name").trigger("mouseover");
+
+    expect(heard()).toEqual(["hover"]);
+  });
+
+  it("leaves what the precise tool changes to the game half, which sounds as the change is made", async () => {
+    await open();
+    game.emit("Precise", JSON.stringify({ on: true, looking: false, picked: [3], primary: "StoneWall01", collides: true, gizmo: "move", along: false, grid: 1, turn: 15, lift: 25 }));
+    game.emit("PrecisePieces", JSON.stringify([[3, "StoneWall01"]]));
+    await flushPromises();
+
+    await page.get('[data-test="precise-duplicate"]').trigger("click");
+    await page.get('[data-test="precise-delete"]').trigger("click");
+    await page.get('[data-test="precise-piece"]').trigger("click");
+    expect(heard()).toEqual([]);
+
+    // A setting of the panel is the page's own to sound
+    await page.findAll(".precise-row .chip-button")[1].trigger("click");
+    expect(heard()).toEqual(["press"]);
+  });
+
+  it("gives a star its own two sounds", async () => {
+    await open();
+    game.emit("Account", JSON.stringify({ ready: true, favourites: [], recent: [] }));
+    await openCatalogue();
+    const key = page.get('[data-test="tile"]').get('[data-test="star"]');
+
+    await key.trigger("click");
+
+    expect(heard()).toEqual(["star-on"]);
+  });
+});
+
 describe("the guides", () => {
   // A new owner on their own island as it stands, empty, not building.
   const NEW = { ...HUD, building: false, slot: -1, held: "", count: 0, standing: 0, role: "owner", side: 128, menu: false, placings: 0, turns: 0 };
   const ALL_SEEN = ["checklist", "precise", "welcome"];
+  const PAGES = TEXTS.guides.welcome.pages().length;
   const PRECISE = { on: true, looking: false, picked: [], primary: "", collides: true, gizmo: "move", along: false, grid: 1, turn: 15, lift: 25 };
   const guide = () => page.find('[data-test="guide"]');
 
@@ -1840,11 +2467,52 @@ describe("the guides", () => {
     await wait(1);
 
     expect(guide().attributes("data-guide")).toBe("welcome");
-    expect(guide().text()).toContain("128 by 128 metres, room for 2,000 pieces");
-    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["Tab", "Space", "Space", "Enter"]);
-    expect(guide().findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb"]);
-    expect(guide().text()).toContain(TEXTS.guides.welcome.footer);
+    expect(guide().attributes("data-page")).toBe("1");
+    expect(guide().text()).toContain("This island is yours");
+    expect(guide().find("img").exists()).toBe(false);
+    expect(guide().get('[data-test="guide-count"]').text()).toBe(TEXTS.guides.page(1, PAGES));
+    expect(guide().findAll('[data-test="guide-dot"]')).toHaveLength(PAGES);
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.next);
     expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false]]);
+  });
+
+  it("turn a page on Enter, Space, the right arrow or a click, turn back on the left arrow, and say on the last where to find them again", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+
+    await pressAndRelease("Enter");
+    expect(guide().attributes("data-page")).toBe("2");
+    // Building: the left button places, the right one held removes
+    expect(guide().findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb"]);
+    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["Tab", "Q", "E", "Ctrl", "Z", "Esc", "Enter"]);
+
+    await pressAndRelease(" ");
+    expect(guide().attributes("data-page")).toBe("3");
+    // Space twice is written as 2x and one key
+    expect(guide().findAll(".key-times")).toHaveLength(1);
+    expect(guide().text()).not.toContain(TEXTS.guides.welcome.footer);
+
+    await pressAndRelease("ArrowLeft");
+    expect(guide().attributes("data-page")).toBe("2");
+    await pressAndRelease("ArrowLeft");
+    await pressAndRelease("ArrowLeft");
+    expect(guide().attributes("data-page")).toBe("1");
+
+    await guide().findAll('[data-test="guide-dot"]')[2].trigger("click");
+    expect(guide().attributes("data-page")).toBe("3");
+    await pressAndRelease("ArrowRight");
+    expect(guide().attributes("data-page")).toBe(String(PAGES));
+    expect(guide().text()).toContain(TEXTS.guides.welcome.footer);
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.begin);
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+    // Each page turned is heard
+    expect(game.readSent("CreativeSound").filter(([name]) => name === "section")).toHaveLength(6);
+
+    await guide().trigger("click");
+
+    expect(guide().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
   });
 
   it("close only as the closing key comes up again, take every key from the page under them, and are seen for good", async () => {
@@ -1855,12 +2523,13 @@ describe("the guides", () => {
     await pressAndRelease(" ");
     await wait(600);
     await press("keyup", "Enter");
-    await press("keydown", "Enter");
+    expect(guide().attributes("data-page")).toBe("1");
+    await press("keydown", "Escape");
     await press("keydown", "b");
     expect(guide().exists()).toBe(true);
     expect(game.readSent("CreativeGuide")).toEqual([]);
 
-    await press("keyup", "Enter");
+    await press("keyup", "Escape");
 
     expect(guide().exists()).toBe(false);
     expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false], ["welcome", false, false]]);
@@ -1888,19 +2557,29 @@ describe("the guides", () => {
     expect(guide().exists()).toBe(true);
     expect(game.readSent("CreativeGuide")).toEqual([]);
 
-    // Pressed once the card is armed and held as long: it closes the card as it comes up
+    expect(guide().attributes("data-page")).toBe("1");
+
+    // Pressed once the card is armed and held as long: it acts as it comes up, once. Esc closes the card, the others
+    // turn its page
     for (let each = 0; each < 3; each++) await press("keydown", key);
-    expect(guide().exists()).toBe(true);
+    expect(guide().attributes("data-page")).toBe("1");
     await press("keyup", key);
 
-    expect(guide().exists()).toBe(false);
-    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+    if (key === "Escape") {
+      expect(guide().exists()).toBe(false);
+      expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+      return;
+    }
+
+    expect(guide().attributes("data-page")).toBe("2");
+    expect(game.readSent("CreativeGuide")).toEqual([]);
   });
 
-  it("close on Esc and on a click too", async () => {
+  it("close on Esc from any page, and after the last page on its button", async () => {
     await arrive();
     await wait(1000);
     await wait(600);
+    await pressAndRelease("Enter");
     await pressAndRelease("Escape");
     expect(guide().exists()).toBe(false);
 
@@ -1908,6 +2587,8 @@ describe("the guides", () => {
     await arrive();
     await wait(1000);
     await wait(600);
+    for (let each = 1; each < PAGES; each++) await guide().get('[data-test="guide-begin"]').trigger("click");
+    expect(guide().exists()).toBe(true);
     await guide().get('[data-test="guide-begin"]').trigger("click");
     expect(guide().exists()).toBe(false);
     expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
@@ -1942,15 +2623,21 @@ describe("the guides", () => {
     expect(guide().exists()).toBe(true);
   });
 
-  it("leave an owner who built before the welcome came alone: it is seen at once, and the checklist never begins", async () => {
+  it("rise for an owner who has built already too, once, and spare them the checklist of a new island", async () => {
     await arrive({ ...NEW, count: 4 });
-    await wait(5000);
+    await wait(1000);
+
+    expect(guide().attributes("data-guide")).toBe("welcome");
+    expect(game.readSent("CreativeGuide")).toEqual([]);
+
+    await wait(600);
+    await pressAndRelease("Escape");
 
     expect(guide().exists()).toBe(false);
     expect(game.readSent("CreativeGuide")).toEqual([["welcome"], ["checklist"]]);
     expect(page.find('[data-test="checklist"]').exists()).toBe(false);
 
-    // Undone to no pieces, the island is as a new one's: still nothing
+    // Undone to no pieces, the island is as a new one's: still no checklist, and no welcome again
     await hud(NEW);
     await wait(5000);
     expect(guide().exists()).toBe(false);
@@ -1996,11 +2683,12 @@ describe("the guides", () => {
     await page.get('[data-test="catalogue-guide"]').trigger("click");
 
     expect(guide().attributes("data-guide")).toBe("welcome");
-    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.back);
-    expect(guide().text()).not.toContain(TEXTS.guides.welcome.footer);
     await wait(600);
     await pressAndRelease("Tab");
-    await pressAndRelease("Escape");
+    for (let each = 1; each < PAGES; each++) await pressAndRelease("Enter");
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.back);
+    expect(guide().text()).not.toContain(TEXTS.guides.welcome.footer);
+    await pressAndRelease("Enter");
 
     expect(guide().exists()).toBe(false);
     expect(page.find('[data-test="catalogue"]').exists()).toBe(true);

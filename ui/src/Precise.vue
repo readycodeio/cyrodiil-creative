@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
         <h2>{{ TEXTS.precise.title }}</h2>
         <div class="precise-head-buttons">
           <button type="button" class="help small" :title="TEXTS.guides.again" :aria-label="TEXTS.guides.again" data-test="precise-guide" @click="emit('guide')">?</button>
-          <button type="button" class="chip-button" @click="act('leave')">{{ TEXTS.precise.leave }}</button>
+          <button type="button" class="chip-button" data-sound="" @click="act('leave')">{{ TEXTS.precise.leave }}</button>
         </div>
       </header>
 
@@ -397,13 +397,13 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="precise-actions" :class="{ idle: pickedCount === 0 }">
-        <button type="button" class="chip-button" data-test="precise-duplicate" @click="act('duplicate')">{{ TEXTS.precise.duplicate }}</button>
+        <button type="button" class="chip-button" data-sound="" data-test="precise-duplicate" @click="act('duplicate')">{{ TEXTS.precise.duplicate }}</button>
         <button type="button" class="chip-button" :disabled="pickedCount !== 1" @click="act('floor')">{{ TEXTS.precise.toFloor }}</button>
-        <button type="button" class="chip-button" :class="{ picked: pickedCount > 0 && !state.collides }" @click="act('collide')">{{ TEXTS.precise.walkThrough }}</button>
-        <button type="button" class="chip-button" @click="act('tip', 1)">{{ TEXTS.precise.tip }}</button>
-        <button type="button" class="chip-button" @click="act('lean', 1)">{{ TEXTS.precise.lean }}</button>
-        <button type="button" class="chip-button" @click="act('straighten')">{{ TEXTS.precise.straighten }}</button>
-        <button type="button" class="chip-button danger" data-test="precise-delete" @click="act('delete')">{{ TEXTS.precise.remove }}</button>
+        <button type="button" class="chip-button" :class="{ picked: pickedCount > 0 && !state.collides }" data-sound="" @click="act('collide')">{{ TEXTS.precise.walkThrough }}</button>
+        <button type="button" class="chip-button" data-sound="" @click="act('tip', 1)">{{ TEXTS.precise.tip }}</button>
+        <button type="button" class="chip-button" data-sound="" @click="act('lean', 1)">{{ TEXTS.precise.lean }}</button>
+        <button type="button" class="chip-button" data-sound="" @click="act('straighten')">{{ TEXTS.precise.straighten }}</button>
+        <button type="button" class="chip-button danger" data-sound="" data-test="precise-delete" @click="act('delete')">{{ TEXTS.precise.remove }}</button>
         <button
           type="button"
           class="chip-button"
@@ -427,6 +427,7 @@ onBeforeUnmount(() => {
             type="button"
             class="precise-piece"
             :class="{ picked: picked.has(row.id) }"
+            data-sound=""
             data-test="precise-piece"
             @click="act('pick', row.id, adds($event))"
           >

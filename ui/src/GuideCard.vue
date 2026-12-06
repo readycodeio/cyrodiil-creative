@@ -1,35 +1,43 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from "vue";
-import precisePicture from "./assets/guide-precise.webp";
-import welcomePicture from "./assets/guide-welcome.webp";
+import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue";
 import { GUIDES } from "./guides.js";
 import KeyGlyph from "./KeyGlyph.vue";
+import { SOUNDS } from "./sounds.js";
 import { TEXTS } from "./texts.js";
 
-// A guide's card over the darkened game: black bands slide in at the top and the bottom, and the card rises with its
-// picture on the left and three steps, their keys drawn as the HUD draws them. Space, Enter, Esc or a click closes it.
+// A guide's card over the darkened game: black bands slide in at the top and the bottom, and a page rises in the
+// middle of the screen, a title and three short lines in large letters, their keys drawn as the HUD draws them. No
+// picture for now: the user had the first ones taken out. A guide is one page or several:
+// Space, Enter, the right arrow or a click turns to the next and closes the card after the last, the left arrow or
+// Backspace turns back, and Esc closes it from any page.
 // While it is up every key and click is the card's: none reaches the catalogue or the precise tool under it, and the
-// game has none either, as the page holds them. A key closes the card only as it comes up again, so its release does not
-// reach the game once the page lets go (Esc would open the game's menu, Space lift the flyer). A key heard down in the
-// first moment is the hand still on it from before the card: it does nothing until it comes up, however long held.
+// game has none either, as the page holds them. A key acts only as it comes up again, so its release does not reach the
+// game once the page lets go (Esc would open the game's menu, Space lift the flyer). A key heard down in the first
+// moment is the hand still on it from before the card: it does nothing until it comes up, however long held.
 const props = defineProps({
   // GUIDES.welcome or GUIDES.precise.
   guide: { type: String, required: true },
-  // Shown again from a "?": its button says Back, and nothing says where to find it again.
+  // Shown again from a "?": its last button says Back, and nothing says where to find it again.
   again: { type: Boolean, default: false },
-  // The island's side in metres (0 when not known) and the most pieces it holds, for the welcome's first step.
-  side: { type: Number, default: 0 },
-  most: { type: Number, default: 0 },
 });
 
 const emit = defineEmits(["close"]);
 
+// What a click or a page turned sounds as (sounds.js): nothing where the page has no game behind it.
+const sound = inject("sound", () => {});
+
 const ARM_MS = 600;
-const CLOSING_KEYS = new Set([" ", "Enter", "Escape"]);
+const NEXT_KEYS = new Set([" ", "Enter", "ArrowRight"]);
+const BACK_KEYS = new Set(["ArrowLeft", "Backspace"]);
+const CLOSE_KEY = "Escape";
 
 const texts = computed(() => (props.guide === GUIDES.precise ? TEXTS.guides.precise : TEXTS.guides.welcome));
-const picture = computed(() => (props.guide === GUIDES.precise ? precisePicture : welcomePicture));
-const steps = computed(() => (props.guide === GUIDES.precise ? TEXTS.guides.precise.steps : TEXTS.guides.welcome.steps(props.side, props.most)));
+const pages = computed(() => texts.value.pages());
+const at = ref(0);
+// A page was turned: the next one's steps come at once, where the first page's follow the card's rise.
+const turned = ref(false);
+const page = computed(() => pages.value[at.value]);
+const last = computed(() => at.value === pages.value.length - 1);
 
 let armed = false;
 let armTimer = 0;
@@ -38,13 +46,26 @@ let closed = false;
 // and again and never as a repeat, so a key is held from before when the card heard it down before it was armed, and
 // stays so through every press it says after.
 const heldBefore = new Set();
-// The closing key pressed since the card was armed, until it comes up.
+// The card's key pressed since it was armed, until it comes up.
 let pressed = null;
 
 function close() {
   if (closed || !armed) return;
   closed = true;
   emit("close");
+}
+
+function turnTo(index) {
+  if (closed || !armed || index === at.value || index < 0 || index >= pages.value.length) return;
+  at.value = index;
+  turned.value = true;
+  sound(SOUNDS.section);
+}
+
+// The next page, or after the last one the card closed.
+function next() {
+  if (last.value) close();
+  else turnTo(at.value + 1);
 }
 
 function onKeyDown(event) {
@@ -54,7 +75,7 @@ function onKeyDown(event) {
   const key = event.key;
   if (key === pressed) return;
   if (!armed || event.repeat || heldBefore.has(key)) heldBefore.add(key);
-  else if (CLOSING_KEYS.has(key)) pressed = key;
+  else if (NEXT_KEYS.has(key) || BACK_KEYS.has(key) || key === CLOSE_KEY) pressed = key;
 }
 
 function onKeyUp(event) {
@@ -62,7 +83,11 @@ function onKeyUp(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
   if (heldBefore.delete(event.key)) return;
-  if (pressed !== null && event.key === pressed) close();
+  if (pressed === null || event.key !== pressed) return;
+  pressed = null;
+  if (event.key === CLOSE_KEY) close();
+  else if (BACK_KEYS.has(event.key)) turnTo(at.value - 1);
+  else next();
 }
 
 onMounted(() => {
@@ -86,10 +111,11 @@ onBeforeUnmount(() => {
     aria-modal="true"
     aria-labelledby="guide-title"
     :data-guide="guide"
+    :data-page="at + 1"
     data-test="guide"
     @mousedown.stop.prevent
     @mouseup.stop
-    @click.stop="close"
+    @click.stop="next"
     @contextmenu.prevent
     @wheel.stop.prevent
   >
@@ -97,17 +123,16 @@ onBeforeUnmount(() => {
     <div class="guide-band guide-band-top" aria-hidden="true" />
 
     <div class="guide-body">
-      <figure class="guide-plate">
-        <img class="guide-picture" :src="picture" alt="">
-      </figure>
-      <div class="guide-text">
-        <p class="guide-eyebrow">{{ texts.eyebrow }}</p>
-        <h1 id="guide-title" class="guide-title">{{ texts.title }}</h1>
+      <div :key="at" class="guide-text" :class="{ turned }">
+        <p class="guide-eyebrow">
+          {{ texts.eyebrow }}
+          <span v-if="pages.length > 1" class="guide-count" data-test="guide-count">{{ TEXTS.guides.page(at + 1, pages.length) }}</span>
+        </p>
+        <h1 id="guide-title" class="guide-title">{{ page.title }}</h1>
         <ol class="guide-steps">
-          <li v-for="(step, at) in steps" :key="at" class="guide-step" :style="{ '--order': at }" data-test="guide-step">
-            <span class="guide-number" aria-hidden="true">{{ at + 1 }}</span>
+          <li v-for="(step, index) in page.steps" :key="index" class="guide-step" :style="{ '--order': index }" data-test="guide-step">
             <span class="guide-line">
-              <template v-for="(part, index) in step" :key="index">
+              <template v-for="(part, each) in step" :key="each">
                 <KeyGlyph v-if="typeof part === 'object'" :name="part.key" />
                 <template v-else>{{ part }}</template>
               </template>
@@ -118,9 +143,26 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="guide-band guide-band-bottom">
-      <p class="guide-footer">{{ again ? "" : texts.footer }}</p>
-      <button type="button" class="guide-begin" data-test="guide-begin" @click.stop="close">
-        {{ again ? TEXTS.guides.back : TEXTS.guides.begin }}
+      <p class="guide-footer">
+        <template v-if="!last"><KeyGlyph name="Esc" /> {{ TEXTS.guides.skip }}</template>
+        <template v-else-if="!again">{{ texts.footer }}</template>
+      </p>
+      <nav v-if="pages.length > 1" class="guide-dots" :aria-label="TEXTS.guides.page(at + 1, pages.length)">
+        <button
+          v-for="(each, index) in pages"
+          :key="index"
+          type="button"
+          class="guide-dot"
+          :class="{ on: index === at, read: index < at }"
+          :title="each.title"
+          :aria-label="each.title"
+          data-sound=""
+          data-test="guide-dot"
+          @click.stop="turnTo(index)"
+        />
+      </nav>
+      <button type="button" class="guide-begin" data-sound="" data-test="guide-begin" @click.stop="next">
+        {{ !last ? TEXTS.guides.next : again ? TEXTS.guides.back : TEXTS.guides.begin }}
         <KeyGlyph name="Enter" />
       </button>
     </div>

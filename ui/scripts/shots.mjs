@@ -10,6 +10,10 @@ import { createServer } from "vite";
 
 const SCENARIOS = [
   "",
+  "flying",
+  "overview",
+  "removing",
+  "arriving",
   "catalogue",
   "island",
   "backups",

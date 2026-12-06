@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import AccessIcon from "./AccessIcon.vue";
 import { NO_ACCESS } from "./access.js";
 import Checklist from "./Checklist.vue";
+import HoldRing from "./HoldRing.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import KeyHints from "./KeyHints.vue";
 import PieceThumb from "./PieceThumb.vue";
@@ -12,10 +13,13 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 
 // What the builder sees over the game: the crosshair's ring, what the tool is set to, the bar of nine pieces, how full
 // the island is, and what the keys do. With a saved group in hand, its name and pieces over the bar, and on the island
-// card how full the island would be with it. By the island card's name, a seal or an open gate while others may come.
+// card how full the island would be with it. By the island card's name, a seal or an open gate while others may come,
+// and before it the island's key, O, which opens the island's window.
 // On another's island the card is named for its owner and the chip says what the player is there. Who comes onto the
 // island is said under the card for a moment, and an invitation at the top of the screen for twenty seconds. A new
-// builder's first steps stand under the card until all are done. Nothing here takes the mouse.
+// builder's first steps stand under the card until all are done. In the view from above the crosshair's ring is gone
+// (the mouse's cursor is the aim) and the keys said are that view's. While the right mouse button is held on a piece to
+// take it away, a ring closes round the crosshair. Nothing here takes the mouse.
 const props = defineProps({
   // The key hints, which H hides and shows again.
   hintsShown: { type: Boolean, default: true },
@@ -39,17 +43,15 @@ const props = defineProps({
 
 const own = computed(() => (props.hud.role ?? "owner") === "owner");
 const chipText = computed(() => {
-  if (props.hud.mayBuild && props.hud.building) return props.precise ? TEXTS.precise.title : TEXTS.building;
+  if (props.hud.mayBuild && props.hud.building) return props.precise ? TEXTS.precise.title : props.hud.overview ? TEXTS.overview.title : TEXTS.building;
   if (own.value) return props.hud.mayBuild ? TEXTS.island : TEXTS.visiting;
   return props.hud.role === "coBuilder" ? TEXTS.coBuilding : TEXTS.visiting;
 });
 const cardName = computed(() => (own.value ? TEXTS.island : islandName(props.hud.owner)));
 
-// An invitation's line, and how to reach the islands from here: B where one may not build, Tab while building, else B
-// and then Tab.
+// An invitation's line, and how to reach the islands from here: the island's key, then the Visit tab.
 const invitedBy = ref(null);
 let invitationTimer = 0;
-const invitationKeys = computed(() => (!props.hud.mayBuild ? ["B"] : props.hud.building ? ["Tab"] : ["B", "Tab"]));
 
 watch(
   () => props.invitation.count,
@@ -168,20 +170,46 @@ const settings = computed(() => {
     return lines;
   }
   lines.push(TEXTS.axis[props.hud.axis] ?? props.hud.axis);
+  if (TEXTS.surface[props.hud.surface]) lines.push(TEXTS.surface[props.hud.surface]);
   if (props.hud.scale !== 1) lines.push(TEXTS.size(props.hud.scale));
   if (props.hud.lift !== 0) lines.push(TEXTS.lift(props.hud.lift));
   if (props.hud.locked) lines.push(TEXTS.heightHeld);
   return lines;
 });
 
-// The keys of the whole mode, in a column at the right: building on and off, flying and walking, the windows and tools
-// while building, and how to fly. Under the bar, the hand's own keys alone.
+// The hand's own keys, under the bar: for a saved group, for a piece being moved, or for a piece of the bar. In the
+// view from above the wheel is the camera's and the precise tool is not at hand, so those two are not said.
+const handHints = computed(() => {
+  if (group.value) {
+    const hints = TEXTS.groupHints;
+    return props.hud.overview ? hints.map((each) => each.filter((hint) => hint.keys[0] !== "P")) : hints;
+  }
+  if (props.hud.moving) return TEXTS.movingHints;
+  return props.hud.overview ? TEXTS.overview.hints : TEXTS.hints;
+});
+
+// The keys of the whole mode, in a column at the right: building on and off, flying and walking, the island's window,
+// the pieces and the tools while building, and how to fly. Under the bar, the hand's own keys alone. One who may not
+// build here has no use for B but the island's window, which O says.
 const sideHints = computed(() => {
+  // In the view from above: the way back down, the camera's keys, and the two windows.
+  if (props.hud.building && props.hud.overview) {
+    return [
+      [
+        { keys: ["U"], does: TEXTS.overview.leave },
+        { keys: ["F5"], does: TEXTS.overview.nextView },
+      ],
+      TEXTS.overview.cameraHints,
+      [TEXTS.toolHints[0], { keys: [TEXTS.islandKey], does: TEXTS.openIsland }],
+      [TEXTS.hideHints],
+    ];
+  }
+
   const mode = [];
   if (props.hud.mayBuild) mode.push({ keys: ["B"], does: props.hud.building ? TEXTS.stopBuilding : TEXTS.startBuilding });
-  else mode.push({ keys: ["B"], does: TEXTS.openIslands });
   // Space twice, as in Minecraft. Walking waits while the island rises: a floor not yet standing is air
-  mode.push({ keys: ["Space", "Space"], does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
+  mode.push({ keys: TEXTS.flightKeys, does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
+  mode.push({ keys: [TEXTS.islandKey], does: TEXTS.openIsland });
   const groups = [props.hud.building ? [...mode, ...TEXTS.toolHints] : mode];
   if (props.hud.flying) groups.push(TEXTS.flightHints);
   groups.push([TEXTS.hideHints]);
@@ -194,7 +222,7 @@ const sideHints = computed(() => {
   <div v-else class="hud" :class="{ dimmed }">
     <div v-if="hud.onIsland" class="corner corner-left">
       <span class="chip" :class="{ on: hud.building && hud.mayBuild, away: !own }" data-test="chip">{{ chipText }}</span>
-      <span class="chip quiet">{{ hud.flying ? TEXTS.flying : TEXTS.walking }}</span>
+      <span class="chip quiet" data-test="moving-chip">{{ hud.flying ? TEXTS.flying : hud.arriving ? TEXTS.arriving : TEXTS.walking }}</span>
     </div>
 
     <div v-if="hud.onIsland && hud.most > 0" class="corner corner-right">
@@ -205,9 +233,12 @@ const sideHints = computed(() => {
         @animationend.self="risen = false"
       >
         <div class="meter-label">
-          <span class="meter-name">
-            {{ risingShown ? TEXTS.rising : broughtBackShown ? TEXTS.broughtBack : cardName }}
-            <AccessIcon v-if="openTo" class="meter-access" :access="openTo" data-test="island-open" />
+          <span class="meter-title">
+            <KeyGlyph v-if="hintsShown && !risingShown && !broughtBackShown" class="meter-key" :name="TEXTS.islandKey" />
+            <span class="meter-name">
+              {{ risingShown ? TEXTS.rising : broughtBackShown ? TEXTS.broughtBack : cardName }}
+              <AccessIcon v-if="openTo" class="meter-access" :access="openTo" data-test="island-open" />
+            </span>
           </span>
           <span v-if="risingShown" class="meter-count">{{ hud.standing.toLocaleString("en") }} / {{ hud.count.toLocaleString("en") }}</span>
           <span v-else-if="!broughtBackShown && group && hud.building" class="meter-count" :class="{ over: group.pieces > room }">
@@ -224,7 +255,7 @@ const sideHints = computed(() => {
     <div v-if="invitedBy !== null" class="invitation" data-test="invitation">
       <span class="invitation-line">{{ TEXTS.invitation(invitedBy) }}</span>
       <span class="invitation-how">
-        <template v-for="(key, at) in invitationKeys" :key="key"><span v-if="at > 0" class="invitation-then">{{ TEXTS.then }}</span><KeyGlyph :name="key" /></template>
+        <KeyGlyph :name="TEXTS.islandKey" />
         {{ TEXTS.invitationHow }}
       </span>
     </div>
@@ -234,7 +265,8 @@ const sideHints = computed(() => {
     </div>
 
     <template v-else-if="hud.building">
-      <div class="reticle" :class="{ unfit: (held || group) && !hud.fits }" />
+      <div v-if="!hud.overview" class="reticle" :class="{ unfit: (held || group) && !hud.fits }" />
+      <HoldRing v-if="!hud.overview && hud.removing > 0" :key="hud.holds" class="at-reticle" :seconds="hud.removing" />
 
       <div class="dock">
         <div v-if="toast" class="toast" data-test="toast">{{ toast }}</div>
@@ -261,7 +293,7 @@ const sideHints = computed(() => {
           </div>
         </div>
 
-        <KeyHints v-if="hintsShown" :groups="group ? TEXTS.groupHints : hud.moving ? TEXTS.movingHints : TEXTS.hints" data-test="hints" />
+        <KeyHints v-if="hintsShown" :groups="handHints" data-test="hints" />
       </div>
     </template>
 
