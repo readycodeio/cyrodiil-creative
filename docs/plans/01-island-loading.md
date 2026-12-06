@@ -8,7 +8,7 @@ under and around the player first, then the rest outward, lights and plants last
 Built on 2026-12-02, run in no game. The platform's part is oblivion-mod's commit `b1839d42` on `rp-framework`
 (`PropControl::Tick` with `CollectWaiting` and `SpawnWaiting`, `SpawnAgain`, `PropSpawnOrder.h` with its tests), not
 pushed yet; the mod's part is here (`IslandModel.CheckRising`, the island card). It differs from the plan below in
-these ways, after two audits ([the second](../audit-2026-12-02.md)):
+these ways, after two reviews of it:
 
 - The mode counts what stands itself (`ILocalProps.TryLocate` on each piece not yet seen standing, four times a second
   while the island rises) instead of reading a new count from the platform. `TryLocate` now says false for a piece

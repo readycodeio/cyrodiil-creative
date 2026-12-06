@@ -11,7 +11,10 @@ the key hints in a column at the right (F1 hides them). It differs from the plan
   have pieces when this ships". After that, an owner whose island has pieces by the time the welcome would rise (one
   who pressed B and placed within the first moment) found the mode alone: the page marks the welcome and the checklist
   seen without showing either, so the checklist never begins, not on the island undone to no pieces nor on one cleared
-  later.
+  later. Changed on 2026-12-04 at the user's word: the welcome is the account's to have seen, not a guess from the
+  island's pieces. A migration (`WelcomeAnew`) takes every account's mark for it back, the page shows it once to an
+  owner whatever their island holds, and one who reads it over an island they built on is marked for the checklist
+  too, which stays a new island's.
 - **Messages.** `GuidesSeen(guides)` goes to the game every time it asks for its island, once the server has read them,
   not once a join: the game counts what it was told as unread after every new pawn (`GuidesCopy`), as it does the saved
   groups. `SeenGuide(guide)` as planned. The guides are read as the player joins without the update thread waiting
@@ -50,7 +53,14 @@ the key hints in a column at the right (F1 hides them). It differs from the plan
   says Back on its button, and closing it marks nothing, unless its guide was not seen yet: a welcome read from the "?"
   before it rose is seen, and does not rise once the catalogue closes. A card shown the first time says in its lower
   band where its "?" is.
-- **The welcome's third step** draws the mouse's buttons in place of "left click" and "right click".
+- **The welcome is four pages** since 2026-12-04, and not one card of three lines: the user asked, after playing, for
+  a guide to what the mode is. The island, building, getting around, and what else there is, three steps each. Space,
+  Enter, the right arrow or a click turns to the next page and closes the guide after the last, the left arrow or
+  Backspace turns back, Esc closes it from any page, and a diamond a page shows where one is. The keys act as they come
+  up, as before. Its steps name the keys of that day: Delete removes (the right mouse button no longer does), and Space
+  twice is written "2x Space". Later the same day the user had its picture taken out and its words rewritten: the page
+  stands in the middle of the screen in large letters, with no picture for now (the precise tool's card likewise), and
+  says what the mode is in plain words, with no measures and none of the mode's own names for its parts.
 - **Sound:** the welcome rises with the game's `ui_hud_area_new` (the HUD's sound of a new place found, which Cyrodiil
   Roleplay's fishing plays at a rare catch) the first time; shown again from the "?" it rises with none (`CreativeCard`
   says whether a card is shown again), and the precise tool's card always with none.
