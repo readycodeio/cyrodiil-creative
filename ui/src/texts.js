@@ -15,6 +15,8 @@ export const TEXTS = {
   // The island's own key, O: its window at the island's tab.
   islandKey: "O",
   openIsland: "island",
+  // The same key away from home, where the window's header has the way back.
+  openIslandAway: "island, way home",
   // Under the island card for a moment, as someone comes onto the island.
   came: (name) => `${name || "A player"} came`,
   rising: "Raising island",

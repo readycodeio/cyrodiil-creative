@@ -1359,6 +1359,11 @@ describe("going to other islands", () => {
 
   it("puts the way home in the window's header while away, whatever tab shows, and it closes the window", async () => {
     await open({ ...HUD, mayBuild: false, building: false, role: "guest", owner: "Valen" });
+
+    // The island's key says so among the hints, before the window is open
+    const island = page.findAll('[data-test="side-hints"] .hint').find((hint) => hint.text().includes(TEXTS.openIslandAway));
+    expect(island.get("kbd").text()).toBe(TEXTS.islandKey);
+
     await openCatalogue();
 
     expect(page.get('[data-test="here"] h2').text()).toBe("Valen's island");

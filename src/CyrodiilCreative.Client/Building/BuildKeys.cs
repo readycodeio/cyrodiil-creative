@@ -15,8 +15,9 @@ namespace CyrodiilCreative.Client.Building;
 // changes between walking and flying, as in Minecraft's creative mode, and H shows or hides the key hints: heard
 // whenever the player is in the world, and left to the game as well, which jumps on Space and has no use for B or H.
 // On an island the player may not build on (a visit), B opens the island's window instead: the way home and to other
-// islands. O opens that window on any island, building or not, at the island's own tab: its owner's settings, or who
-// is on another's. The game has no use for O.
+// islands. So does Tab there, taken before the game, whose own menu it would open: a visitor who looks for the way
+// home tries the key that opens the window at home. O opens that window on any island, building or not, at the
+// island's own tab: its owner's settings, or who is on another's. The game has no use for O.
 //
 // The left mouse button places. The right one lets go of what the hand carries of the island (a piece being moved, a
 // saved group), and with nothing carried takes the piece at the crosshair away once it was held on it for a second,
@@ -79,6 +80,9 @@ internal sealed partial class BuildKeys(
     // mouse's buttons do nothing then, and are taken from the game too, which would swing the character's arm.
     private readonly List<IDisposable> _lookKeys = [];
 
+    // Tab on an island the player may not build on: held while the game has the keys there.
+    private IDisposable? _awayTab;
+
     // How long N is held before the next piece of the row shows where it would stand, in seconds: a tap, an unhurried
     // one too, stands it the way the row goes.
     private const float AimRowAfterSeconds = 0.35f;
@@ -110,6 +114,8 @@ internal sealed partial class BuildKeys(
     {
         GiveBack();
         GiveBackLookKeys();
+        _awayTab?.Dispose();
+        _awayTab = null;
     }
 
     private void GiveBackLookKeys()
@@ -142,6 +148,17 @@ internal sealed partial class BuildKeys(
         else if (!looking && _lookKeys.Count > 0)
         {
             GiveBackLookKeys();
+        }
+
+        var away = !wanted && !precise.IsOn && pawn.InWorld && menus.HasGameKeys && island.Model is { Frame: not null, MayBuild: false };
+        if (away && _awayTab is null)
+        {
+            _awayTab = input.RegisterKeyBind(Key.TAB, overlay.OpenIslands, KeySource.BeforeGame);
+        }
+        else if (!away && _awayTab is not null)
+        {
+            _awayTab.Dispose();
+            _awayTab = null;
         }
 
         // R held: the piece straight and whole again, once.

@@ -172,7 +172,7 @@ round any axis but the upright one.
 | Key | What |
 |---|---|
 | B | Building off and on (it is on as the player arrives on an island they may build on). On an island the player may not build on: the island's window, as O |
-| Tab | The window at its Pieces tab, while building. Tab or Esc closes it |
+| Tab | The window at its Pieces tab, while building. On an island the player may not build on: the island's window, as O. Tab or Esc closes it |
 | O | The window at the island's own tab: Your island (its weather, backups and who may come) for its owner, This island (who is on it) away from home, with the way home in the header. From there Visit is a click away |
 | Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump. The page writes it "2x Space" |
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
@@ -417,6 +417,7 @@ Then what the round of 2026-12-04 changed after the first session with those con
 - the grid's sizes: that [ and ] reach the mod at all (at the crosshair as the platform's `OEM_FOUR` and `OEM_SIX`,
   in the page as the keys "[" and "]"), that a piece stands on two tiles a step and on an eighth, that the lines
   follow the size, and that G held half a second brings whole tiles back;
+- Tab on an island the player may not build on opens the island's window and not the game's menu;
 - a drag that turns the view from above needs the platform to say the held button on every mouse move (new in the
   platform beside this build: without it the page never saw a button on a move, and no drag turned the view);
 - J and a piece aimed at a wall: standing on it, the piece sticks out from the wall with its foot on it, and with its
@@ -594,8 +595,8 @@ Still open, in the order to check them:
 17. **Visiting and co-builders** ([plan](docs/plans/06-visiting-and-co-builders.md)). Never run with two players. That
     Visit loads the game into the other island's world and the player arrives at its spot, held there, with the island
     whole, and Back to your island the same at home; that the other players on it see each other and every change at
-    once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O and B open the island's window
-    for a visitor and the game's Tab still opens its own menu then; that an invitation's line shows for twenty seconds
+    once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O, B and Tab open the island's window
+    for a visitor, the game's own menu staying shut on Tab, and the key hints say "island, way home" there; that an invitation's line shows for twenty seconds
     and the island waits in the Visit tab; that "Martin came" shows as someone comes; that a co-builder builds while
     the owner is there, each one's Ctrl+Z takes back only their own, and building ends with a line as the owner leaves
     or drops, with nothing left in hand; that Visit and Back to your island end building at once and a click before the

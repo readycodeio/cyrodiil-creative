@@ -190,7 +190,7 @@ const handHints = computed(() => {
 
 // The keys of the whole mode, in a column at the right, a group for each kind: building on and off with flying and
 // walking, how to fly, the windows (the pieces and the tools while building), and what one sees. Under the bar, the hand's own keys alone. One who may not
-// build here has no use for B but the island's window, which O says.
+// build here has no use for B but the island's window, which O says, with the way home while away.
 const sideHints = computed(() => {
   // In the view from above: the way back down, the camera's keys, and the two windows.
   if (props.hud.building && props.hud.overview) {
@@ -208,7 +208,7 @@ const sideHints = computed(() => {
   mode.push({ keys: TEXTS.flightKeys, does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
   const groups = [mode];
   if (props.hud.flying) groups.push(TEXTS.flightHints);
-  const island = { keys: [TEXTS.islandKey], does: TEXTS.openIsland };
+  const island = { keys: [TEXTS.islandKey], does: own.value ? TEXTS.openIsland : TEXTS.openIslandAway };
   // The windows in the order of their use: the pieces, the island, the precise tool
   groups.push(props.hud.building ? [TEXTS.toolHints[0], island, ...TEXTS.toolHints.slice(1)] : [island]);
   groups.push(props.hud.building ? [...TEXTS.viewHints, TEXTS.hideHints] : [TEXTS.hideHints]);
