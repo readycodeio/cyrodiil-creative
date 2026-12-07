@@ -39,7 +39,7 @@ namespace CyrodiilCreative.Client.Building;
 // building ends. A bind with no modifiers takes its key whatever modifier is held: Alt holds the height while a click
 // places, and Shift and Ctrl fly faster and down. B, Space and H are heard with any of the three held.
 //
-// U goes up into the view from above (Overview), and so does F5 as the fourth of its views. There the page has the
+// U goes up into the view from above (Overview), which is none of F5's views. There the page has the
 // mouse and keys and says what the builder does with them: none of the binds here are held then, H and O are the
 // page's to hear, and B and Space twice do nothing until the builder is down again.
 //
@@ -296,15 +296,14 @@ internal sealed partial class BuildKeys(
             overlay.Toast(BuildRefusal.NoGroundYet);
     }
 
-    // F5 alone: the next view, and after the game's own three the view from above, where the page hears the F5 that
-    // goes on to first person. With Ctrl and Shift it is the platform's own reload of the pages, which hears it as well.
+    // F5 alone: the next of the game's own three views. The view from above is none of them: it has a key of its own,
+    // U. With Ctrl and Shift F5 is the platform's own reload of the pages, which hears it as well.
     private void OnViewKey()
     {
         if (input.IsKeyDown(ModifierKeys.Control) || input.IsKeyDown(ModifierKeys.Shift) || input.IsKeyDown(ModifierKeys.Alt))
             return;
 
-        if (!views.IsFarthest || !overview.Enter())
-            views.Next();
+        views.Next();
     }
 
     // H: the key hints away, or back. The page hears it itself while it has the keys (the precise tool's panel), and

@@ -823,8 +823,8 @@ internal sealed partial class BuildOverlay(
             case "leave":
                 overview.Leave();
                 break;
-            case "view":
-                overview.LeaveToFirstPerson();
+            case "spin":
+                overview.Spin(Number(0), Number(1));
                 break;
         }
     }

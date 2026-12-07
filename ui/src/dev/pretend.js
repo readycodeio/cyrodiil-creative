@@ -434,7 +434,7 @@ export function pretendGame(readym) {
         onVisit(...args);
         break;
       case "OverviewDo":
-        if (args[0] === "leave" || args[0] === "view") {
+        if (args[0] === "leave") {
           state.overview = false;
           sendHud();
         } else if (args[0] === "pieces") setOpen(true);

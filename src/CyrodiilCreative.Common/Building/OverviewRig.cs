@@ -35,6 +35,10 @@ public readonly record struct OverviewRig(Vector3 Focus, float Yaw, float Pitch,
     public const float TurnDegrees = 240f;
     public const float TiltDegrees = 120f;
 
+    // The turning and tilting keys held turn the view this far a second.
+    public const float KeyTurnDegrees = 90f;
+    public const float KeyTiltDegrees = 45f;
+
     // A hitch carries the focus no farther than this.
     public const float LongestStepSeconds = 0.1f;
 
@@ -76,6 +80,18 @@ public readonly record struct OverviewRig(Vector3 Focus, float Yaw, float Pitch,
         Yaw = MathF.IEEERemainder(Yaw - across * TurnDegrees, 360f),
         Pitch = Math.Clamp(Pitch + down * TiltDegrees, LeastPitch, MostPitch),
     };
+
+    // The turning keys held for this long: turn above zero turns the view to the right, tilt above zero looks from
+    // higher up. Each at most 1.
+    public OverviewRig Turn(float turn, float tilt, float seconds)
+    {
+        var held = Math.Clamp(seconds, 0f, LongestStepSeconds);
+        return this with
+        {
+            Yaw = MathF.IEEERemainder(Yaw + Math.Clamp(turn, -1f, 1f) * KeyTurnDegrees * held, 360f),
+            Pitch = Math.Clamp(Pitch + Math.Clamp(tilt, -1f, 1f) * KeyTiltDegrees * held, LeastPitch, MostPitch),
+        };
+    }
 
     // The wheel turned by this many notches: above zero farther off, below it nearer.
     public OverviewRig Zoom(int notches) =>

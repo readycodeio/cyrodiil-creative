@@ -67,12 +67,12 @@ What is in:
   picked moves it along an axis or turns it round, snapped to steps the panel sets, and everything picked changes
   together as one step of undo. Duplicate, drop to the floor, walk through, a list of the island's pieces by name. The
   right mouse button held, or Tab, gives the mouse back to the game to look and fly.
-- **The view from above** (U, or F5 as the fourth of its views), as a city builder has it. A camera of the mode's own stands over the island, free of
+- **The view from above** (U, a key of its own and none of F5's views), as a city builder has it. A camera of the mode's own stands over the island, free of
   the character, which stays where it stood. The mouse's cursor is the aim in place of the crosshair: a click places
   what is in hand where the cursor is, the right button held still removes the piece under it, and the hand's other
-  keys are the same. The camera is moved over the island with W A S D, turned and tilted with the right button held
-  and dragged, and brought nearer and farther with the wheel. Tab and O open the two windows over it, U or Esc
-  goes back down, and F5 goes down and on to first person. From first person the game's view is held in third person meanwhile, so the character is drawn
+  keys are the same. The camera is moved over the island with W A S D, turned and tilted with the arrows or with
+  the middle button held and dragged (the right one too), and brought nearer and farther with the wheel. Tab and O
+  open the two windows over it, and U or Esc goes back down. From first person the game's view is held in third person meanwhile, so the character is drawn
   whole.
 - **Changes show at once.** A piece stands in the builder's game ahead of the server's answer, and is taken back if the
   server refuses it.
@@ -193,7 +193,7 @@ round any axis but the upright one.
 | J | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | T | The last piece placed, as it stood |
-| F5 | The view: first person, third person, third person further back, and from above |
+| F5 | The game's view: first person, third person, third person further back |
 | F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone |
 | H | The key hints away, and back; the page keeps which for the next start. The hand's keys are under the bar, the mode's (B, Space twice, Tab, P, F5, F1, flight) in a column at the right |
 | P | The precise tool, and back. Right after a saved group was stamped: with its pieces picked |
@@ -210,16 +210,16 @@ In the view from above the page has the mouse and the keys, and says to the game
 |---|---|
 | Mouse | The aim: the piece in hand hangs where the cursor is |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
-| Middle mouse | Take the like of the piece under the cursor into the hand |
+| Middle mouse | Clicked: take the like of the piece under the cursor into the hand. Held and dragged: turn and tilt the view |
 | Right mouse | Held 1 s on a piece, the mouse still: remove it, and held on, the next under the cursor. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
 | Mouse wheel | Nearer, farther |
-| W A S D, arrows; Shift | Move the view over the island; faster |
+| W A S D; Shift | Move the view over the island; faster |
+| Arrows | Turn the view to the left and right, tilt it up and down |
 | M, Q, E, R, X, C, F, V, G, J, T, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, and R held sets the piece straight, as there. N stands the next piece the way the row goes: it is not aimed here |
 | Alt (held) | Keep the piece at the height it has, as at the crosshair |
 | Tab, O | The window at its Pieces tab, at the island's |
 | H | The key hints away, and back |
 | U, Esc | Back down to the game's own view |
-| F5 | Back down, and on to first person: the view from above is the fourth of F5's views |
 
 In the precise tool the page has the mouse and the keys:
 
@@ -407,7 +407,9 @@ Then what the round of 2026-12-04 changed after the first session with those con
   turn is one degree, and a flyer does not go down on that Ctrl;
 - a piece aimed past the slab's edge at the sea hangs out there on the ground's height, and not before the face
   (`BuildAim.FindSurface`); aimed level or up it still hangs 6 m ahead;
-- F5 from third person further back goes up into the view from above, and F5 there comes down into first person;
+- U goes up into the view from above and comes back down, and F5 there does nothing (and reloads no page);
+- a drag that turns the view from above needs the platform to say the held button on every mouse move (new in the
+  platform beside this build: without it the page never saw a button on a move, and no drag turned the view);
 - J and a piece aimed at a wall: standing on it, the piece sticks out from the wall with its foot on it, and with its
   back to it, it stays upright and turns as the wall turns; on a slope it lies on the slope. That rests on the
   normal the game's line gives (`ScreenTrace.Normal`), which nothing here has read before: whether it is the face
@@ -461,7 +463,8 @@ controller's own deprojection, which goes through whatever the view is on). To s
   other keys still work; R held sets the piece straight;
 - as the pieces' window closes the piece hangs where the cursor is now;
 - W A S D move the view and stop as the key comes up (the page hears the keys: one that the game's browser does not say
-  up would keep the view moving until pressed again), the right button dragged turns and tilts, the wheel zooms;
+  up would keep the view moving until pressed again), the arrows turn and tilt the view while held, the middle button dragged does the same and clicked still copies,
+  the right button dragged turns and tilts, the wheel zooms;
 - what the game draws of the character meanwhile, and that it neither walks nor flies on those keys;
 - Tab and O open the windows over it and it is there again as they close; the catalogue's search takes letters without
   moving the view;

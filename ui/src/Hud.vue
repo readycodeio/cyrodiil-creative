@@ -195,10 +195,7 @@ const sideHints = computed(() => {
   // In the view from above: the way back down, the camera's keys, and the two windows.
   if (props.hud.building && props.hud.overview) {
     return [
-      [
-        { keys: ["U"], does: TEXTS.overview.leave },
-        { keys: ["F5"], does: TEXTS.overview.nextView },
-      ],
+      [{ keys: ["U"], does: TEXTS.overview.leave }],
       TEXTS.overview.cameraHints,
       [TEXTS.toolHints[0], { keys: [TEXTS.islandKey], does: TEXTS.openIsland }],
       [TEXTS.hideHints],

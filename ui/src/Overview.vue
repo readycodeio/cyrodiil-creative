@@ -5,9 +5,13 @@ import HoldRing from "./HoldRing.vue";
 // The view from above: the page has the mouse and the keys, and says to the game what the builder does with them
 // (BuildOverlay's OverviewDo). The mouse's cursor is the tool's aim: where it is goes to the game as it moves, a left
 // click places what is in hand there, the middle button takes the like of the piece under it, and the keys are the
-// crosshair's own (Q and E turn, M moves, and the rest). The camera is the builder's too: W A S D or the arrows move it
-// over the island, Shift faster, the right button held and dragged turns and tilts it, and the wheel goes nearer and
-// farther. The right button held still on a piece takes it away once the hold is through, with a ring closing round the
+// crosshair's own (Q and E turn, M moves, and the rest). The camera is the builder's too, as in a game that builds from
+// above: W A S D move it over the island, Shift faster, the arrows turn and tilt it, the middle button held and dragged
+// does the same (as does the right one), and the wheel goes nearer and farther.
+//
+// A move says which buttons are down (buttons) only where the game's browser is told so: a platform that does not
+// tell says none on every move, which must not end a drag. So a button counts as gone up unsaid only after a move of
+// its own hold has shown it down (seen). The right button held still on a piece takes it away once the hold is through, with a ring closing round the
 // cursor meanwhile, and held on, each next piece the cursor comes onto. A right click with no drag lets go of what the
 // hand carries, as at the crosshair. Q and E say their press once: the game goes on turning while the key is down. Alt held
 // keeps the piece at its height, as at the crosshair: the game reads that key itself, and every other key works with it.
@@ -68,8 +72,10 @@ function aim(event) {
   });
 }
 
-// The right button held: where the mouse was last, and whether it has gone far enough to be a drag.
+// The right button held: where the mouse was last, and whether it has gone far enough to be a drag. And the same of
+// the middle button.
 let turning = null;
+let orbiting = null;
 
 function onMouseDown(event) {
   // Beside a window opened over the view (its margins): the click is nobody's.
@@ -77,12 +83,13 @@ function onMouseDown(event) {
   aimNow(event);
   if (event.button === 0) act("place");
   else if (event.button === 1) {
-    // The browser would start its own scrolling on the middle button.
+    // The browser would start its own scrolling on the middle button. Let go where it went down, it takes the like of
+    // the piece under it; dragged, it turns the view.
     event.preventDefault();
-    act("copy");
+    orbiting = { x: event.clientX, y: event.clientY, from: { x: event.clientX, y: event.clientY }, dragged: false, seen: false };
   } else if (event.button === 2) {
     // Held still, it takes the piece under the cursor away; dragged, it turns the view. The game times the hold.
-    turning = { x: event.clientX, y: event.clientY, from: { x: event.clientX, y: event.clientY }, dragged: false };
+    turning = { x: event.clientX, y: event.clientY, from: { x: event.clientX, y: event.clientY }, dragged: false, seen: false };
     act("remove-begin");
   }
 }
@@ -92,7 +99,8 @@ function onMouseMove(event) {
   if (props.covered) return;
 
   // The game's browser does not always say that a button went up: a move with it up ends the drag.
-  if (turning && (event.buttons & 2) === 0) {
+  if (turning && (event.buttons & 2) !== 0) turning.seen = true;
+  if (turning && turning.seen && (event.buttons & 2) === 0) {
     turning = null;
     act("remove-end");
   }
@@ -105,10 +113,32 @@ function onMouseMove(event) {
     turning.x = event.clientX;
     turning.y = event.clientY;
   }
+  // A middle button that went up unsaid, never dragged, was a click.
+  if (orbiting && (event.buttons & 4) !== 0) orbiting.seen = true;
+  if (orbiting && orbiting.seen && (event.buttons & 4) === 0) {
+    if (!orbiting.dragged) act("copy");
+    orbiting = null;
+  }
+  if (orbiting) {
+    if (!orbiting.dragged && Math.hypot(event.clientX - orbiting.from.x, event.clientY - orbiting.from.y) >= DRAG_AFTER_PX) orbiting.dragged = true;
+    if (orbiting.dragged) act("orbit", (event.clientX - orbiting.x) / window.innerWidth, (event.clientY - orbiting.y) / window.innerHeight);
+    orbiting.x = event.clientX;
+    orbiting.y = event.clientY;
+  }
   aim(event);
 }
 
 function onMouseUp(event) {
+  if (event.button === 1 && orbiting) {
+    const dragged = orbiting.dragged;
+    orbiting = null;
+    if (!dragged && !props.covered) {
+      // The copy is of what the cursor is on now, not of where it was a frame ago
+      aimNow(event);
+      act("copy");
+    }
+    return;
+  }
   if (event.button !== 2 || !turning) return;
   const dragged = turning.dragged;
   turning = null;
@@ -127,14 +157,19 @@ let pushed = "0,0,0";
 
 const PUSH = {
   w: [0, 1],
-  arrowup: [0, 1],
   s: [0, -1],
-  arrowdown: [0, -1],
   a: [-1, 0],
-  arrowleft: [-1, 0],
   d: [1, 0],
-  arrowright: [1, 0],
 };
+
+// The arrows turn the view to the left and right and tilt it: up looks from higher.
+const SPIN = {
+  arrowleft: [-1, 0],
+  arrowright: [1, 0],
+  arrowup: [0, 1],
+  arrowdown: [0, -1],
+};
+let spun = "0,0";
 
 function sayPush() {
   let right = 0;
@@ -151,12 +186,29 @@ function sayPush() {
   act("push", ...now);
 }
 
+function saySpin() {
+  let turn = 0;
+  let tilt = 0;
+  for (const key of held) {
+    const way = SPIN[key];
+    if (!way) continue;
+    turn += way[0];
+    tilt += way[1];
+  }
+  const now = [Math.sign(turn), Math.sign(tilt)];
+  if (now.join() === spun) return;
+  spun = now.join();
+  act("spin", ...now);
+}
+
 function release() {
   held.clear();
   clearTimeout(straightening);
   if (turning) act("remove-end");
   turning = null;
+  orbiting = null;
   sayPush();
+  saySpin();
 }
 
 // R: the next axis at once, and held this long, the piece straight and whole again, as at the crosshair.
@@ -187,8 +239,8 @@ const KEYS = {
   o: () => openOver("o", "island"),
   u: () => act("leave"),
   escape: () => act("leave"),
-  // The view from above is the fourth of F5's views: the next is first person.
-  f5: () => act("view"),
+  // F5 goes through the game's own views and is none of this view's: here it does nothing, and reloads no page.
+  f5: () => {},
   h: () => emit("hints"),
   0: () => emit("slot", -1),
 };
@@ -200,7 +252,7 @@ const CTRL_SHIFT_KEYS = { z: () => act("redo") };
 
 // The keys that switch or open something, and N, which stands a piece: held down, such a key would do it again and
 // again as it repeats. Q and E are said once too: the game reads the key itself and goes on turning at its own pace while it is down.
-const ONCE = new Set(["tab", "o", "u", "escape", "f5", "h", "g", "j", "r", "m", "t", "n", "q", "e"]);
+const ONCE = new Set(["tab", "o", "u", "escape", "h", "g", "j", "r", "m", "t", "n", "q", "e"]);
 const down = new Set();
 
 // The keys that are not this view's until they come up: one heard down under a window was the window's (the Tab or
@@ -245,10 +297,11 @@ function onKeyDown(event) {
     }
     return;
   }
-  if (key in PUSH || key === "shift") {
-    if (key in PUSH) event.preventDefault();
+  if (key in PUSH || key in SPIN || key === "shift") {
+    if (key !== "shift") event.preventDefault();
     held.add(key);
     sayPush();
+    saySpin();
     return;
   }
   const run = KEYS[key];
@@ -267,7 +320,10 @@ function onKeyUp(event) {
   if (key === "r") clearTimeout(straightening);
   stale.delete(key);
   down.delete(key);
-  if (held.delete(key)) sayPush();
+  if (held.delete(key)) {
+    sayPush();
+    saySpin();
+  }
 }
 
 // A window opened over the view: whatever was held is let go, since its going up will be the window's to hear. Closed

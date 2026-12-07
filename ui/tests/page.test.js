@@ -2073,8 +2073,6 @@ describe("the view from above", () => {
     const side = page.get('[data-test="side-hints"]').text();
     for (const hint of TEXTS.overview.cameraHints) expect(side).toContain(hint.does);
     expect(side).toContain(TEXTS.overview.leave);
-    // F5 goes on from here, to the first of the game's own views
-    expect(side).toContain(TEXTS.overview.nextView);
     expect(side).not.toContain(TEXTS.switchToFly);
     // The wheel is the camera's: the hand's keys do not offer it for the bar
     expect(page.findAll('[data-test="hints"] svg.mouse').map((each) => each.attributes("data-key"))).toEqual(["lmb", "rmb", "mmb"]);
@@ -2093,19 +2091,21 @@ describe("the view from above", () => {
     mouse("mousemove", { clientX: 250, clientY: 100 });
     await layer().trigger("mousedown", { button: 0, clientX: 500, clientY: 250 });
     await layer().trigger("mousedown", { button: 1, clientX: 500, clientY: 250 });
+    mouse("mouseup", { button: 1, clientX: 500, clientY: 250 });
     await layer().trigger("wheel", { deltaY: 120 });
     await layer().trigger("wheel", { deltaY: -120 });
 
-    // Before a click the cursor's place goes at once, so the click lands where the cursor is
-    expect(did()).toEqual(["aim 0.25000,0.20000", "aim 0.50000,0.50000", "place", "aim 0.50000,0.50000", "copy", "zoom 1", "zoom -1"]);
+    // Before a click the cursor's place goes at once, so the click lands where the cursor is: the middle button
+    // says it as it goes down and again as it comes up, where the copy is made
+    expect(did()).toEqual(["aim 0.25000,0.20000", "aim 0.50000,0.50000", "place", "aim 0.50000,0.50000", "aim 0.50000,0.50000", "copy", "zoom 1", "zoom -1"]);
 
     // A quick mouse says its place once a frame at most
     mouse("mousemove", { clientX: 100, clientY: 100 });
     mouse("mousemove", { clientX: 200, clientY: 100 });
     mouse("mousemove", { clientX: 300, clientY: 100 });
-    expect(did().slice(7)).toEqual([]);
+    expect(did().slice(8)).toEqual([]);
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(did().slice(7)).toEqual(["aim 0.30000,0.20000"]);
+    expect(did().slice(8)).toEqual(["aim 0.30000,0.20000"]);
   });
 
   it("hears a key from its first moment, and takes one held under a window over it for not its own until it comes up", async () => {
@@ -2157,14 +2157,57 @@ describe("the view from above", () => {
     }
   });
 
-  it("goes on to first person on F5, once for a key held, and reloads nothing", async () => {
+  it("turns and tilts the view with the arrows, and with the middle button dragged, which then copies nothing", async () => {
+    await openAbove();
+    window.innerWidth = 1000;
+    window.innerHeight = 500;
+
+    key("keydown", "ArrowLeft");
+    key("keydown", "ArrowUp");
+    key("keyup", "ArrowLeft");
+    key("keyup", "ArrowUp");
+    expect(did()).toEqual(["spin -1,0", "spin -1,1", "spin 0,1", "spin 0,0"]);
+
+    await layer().trigger("mousedown", { button: 1, clientX: 500, clientY: 250 });
+    mouse("mousemove", { buttons: 4, clientX: 600, clientY: 250 });
+    mouse("mouseup", { button: 1, clientX: 600, clientY: 250 });
+    const after = did().slice(4).filter((each) => !each.startsWith("aim"));
+    expect(after).toEqual(["orbit 0.10000,0"]);
+  });
+
+  it("keeps a drag going where the game's browser says no button on a move, and ends one it saw go up unsaid", async () => {
+    await openAbove();
+    window.innerWidth = 1000;
+    window.innerHeight = 500;
+    const said = () => did().filter((each) => !each.startsWith("aim"));
+
+    // A platform that says no buttons on a move: the right drag turns the view all the same, and so does the middle
+    await layer().trigger("mousedown", { button: 2, clientX: 500, clientY: 250 });
+    mouse("mousemove", { buttons: 0, clientX: 600, clientY: 250 });
+    mouse("mousemove", { buttons: 0, clientX: 650, clientY: 250 });
+    mouse("mouseup", { button: 2, clientX: 650, clientY: 250 });
+    expect(said()).toEqual(["remove-begin", "remove-end", "orbit 0.10000,0", "orbit 0.05000,0"]);
+
+    await layer().trigger("mousedown", { button: 1, clientX: 500, clientY: 250 });
+    mouse("mousemove", { buttons: 0, clientX: 400, clientY: 250 });
+    mouse("mouseup", { button: 1, clientX: 400, clientY: 250 });
+    expect(said().slice(4)).toEqual(["orbit -0.10000,0"]);
+
+    // One that does say them: a middle button seen down and then up with no word of it was a click
+    await layer().trigger("mousedown", { button: 1, clientX: 500, clientY: 250 });
+    mouse("mousemove", { buttons: 4, clientX: 501, clientY: 250 });
+    mouse("mousemove", { buttons: 0, clientX: 502, clientY: 250 });
+    expect(said().slice(5)).toEqual(["copy"]);
+  });
+
+  it("does nothing on F5, which is the game's own views' key, and reloads nothing", async () => {
     await openAbove();
 
     const pressed = key("keydown", "F5");
     key("keydown", "F5");
     key("keyup", "F5");
 
-    expect(did()).toEqual(["view"]);
+    expect(did()).toEqual([]);
     expect(pressed.defaultPrevented).toBe(true);
     // On foot, the mode's keys name the view from above by its own key
     expect(TEXTS.viewHints.find((hint) => hint.keys[0] === "U").does).toContain("above");
@@ -2239,8 +2282,10 @@ describe("the view from above", () => {
     mouse("mouseup", { button: 2, clientX: 550, clientY: 250 });
     expect(did().filter((each) => !each.startsWith("aim")).slice(3)).toEqual(["remove-begin", "remove-end", "orbit 0.10000,0.10000", "orbit 0.05000,0"]);
 
-    // The game's browser does not always say that a button went up: a move with it up ends the drag and the hold
+    // The game's browser does not always say that a button went up: a move with it up, after one that showed it
+    // down, ends the drag and the hold
     await layer().trigger("mousedown", { button: 2, clientX: 400, clientY: 200 });
+    mouse("mousemove", { clientX: 401, clientY: 200, buttons: 2 });
     mouse("mousemove", { clientX: 700, clientY: 200, buttons: 0 });
     expect(did().filter((each) => each.startsWith("orbit"))).toHaveLength(2);
     expect(did().filter((each) => !each.startsWith("aim")).slice(7)).toEqual(["remove-begin", "remove-end"]);

@@ -81,6 +81,25 @@ public sealed class OverviewRigTests
         Assert.Equal(OverviewRig.LeastDistance, rig.Zoom(-40).Distance);
     }
 
+    [Fact]
+    public void The_turning_keys_turn_and_tilt_the_view_by_the_time_they_are_held_and_no_farther_than_a_hitch_allows()
+    {
+        var rig = OverviewRig.Over(Vector3.Zero, yaw: 10f);
+
+        Assert.Equal(10f + OverviewRig.KeyTurnDegrees * 0.05f, rig.Turn(1f, 0f, 0.05f).Yaw, 3);
+        Assert.Equal(10f - OverviewRig.KeyTurnDegrees * 0.05f, rig.Turn(-1f, 0f, 0.05f).Yaw, 3);
+        Assert.Equal(OverviewRig.StartPitch + OverviewRig.KeyTiltDegrees * 0.05f, rig.Turn(0f, 1f, 0.05f).Pitch, 3);
+        Assert.Equal(rig, rig.Turn(0f, 0f, 0.05f));
+
+        // A second lost to a hitch turns the view as far as its longest step, and a tilt stops at the steepest view
+        Assert.Equal(rig.Turn(1f, 0f, OverviewRig.LongestStepSeconds), rig.Turn(1f, 0f, 1f));
+        var steep = rig;
+        for (var step = 0; step < 100; step++)
+            steep = steep.Turn(0f, 1f, OverviewRig.LongestStepSeconds);
+
+        Assert.Equal(OverviewRig.MostPitch, steep.Pitch);
+    }
+
     // Who has the mouse and keys: a window of the page covers the island, the view from above builds through the page.
     [Fact]
     public void A_page_that_builds_is_no_menu_but_has_the_keys_and_a_window_over_it_is_one()

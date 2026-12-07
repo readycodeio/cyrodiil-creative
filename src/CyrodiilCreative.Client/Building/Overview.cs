@@ -47,20 +47,20 @@ internal sealed partial class Overview(
     private bool _viewLocked;
     private float? _leftAt;
 
-    // F5 took the builder down: once the glide is through, the game's view goes on to first person.
-    private bool _toFirstPerson;
-
     // Which way the move keys push now, to the view's right and ahead, and whether the hurry key is held.
     private Vector2 _push;
     private bool _isHurried;
+
+    // Which way the turning keys turn the view now: X to the right, Y to look from higher up.
+    private Vector2 _spin;
 
     public bool IsOn { get; private set; }
 
     // Something the builder did that is heard: a BuildSound.
     public event Action<string>? Sounded;
 
-    // U while building, or F5 from the farthest of the game's own views: up over where the character stands, looking
-    // the way the builder looked. False when it cannot be now.
+    // U while building: up over where the character stands, looking the way the builder looked. False when it cannot
+    // be now.
     public bool Enter()
     {
         if (IsOn || !tool.IsOn || precise.IsOn || !pawn.InWorld || !menus.HasGameKeys
@@ -74,8 +74,8 @@ internal sealed partial class Overview(
         _pawn = pawn.Number;
         _push = Vector2.Zero;
         _isHurried = false;
+        _spin = Vector2.Zero;
         _leftAt = null;
-        _toFirstPerson = false;
         if (!_viewLocked && camera.View == CameraView.FirstPerson)
             _viewLocked = camera.LockView(CameraView.ThirdPerson);
 
@@ -83,18 +83,6 @@ internal sealed partial class Overview(
         tool.AimAt(Aim.ScreenMiddle, Aim.ScreenMiddle, Reach);
         Sounded?.Invoke(BuildSound.On);
         return true;
-    }
-
-    // F5 in the view from above: down, and on to the first of the game's views, as the round of F5 goes, once the
-    // glide down is through (GiveBack): before that the view would glide into a character drawn as its arms alone. A
-    // view held in third person for the view from above was first person before, and comes back as it is let go.
-    public void LeaveToFirstPerson()
-    {
-        if (!IsOn)
-            return;
-
-        Leave();
-        _toFirstPerson = !_viewLocked;
     }
 
     public void Leave()
@@ -135,10 +123,6 @@ internal sealed partial class Overview(
 
         Unlock();
         _leftAt = null;
-        if (_toFirstPerson)
-            camera.SetView(CameraView.FirstPerson);
-
-        _toFirstPerson = false;
     }
 
     private void Unlock()
@@ -164,6 +148,13 @@ internal sealed partial class Overview(
 
         _push = new Vector2(Math.Clamp(right, -1f, 1f), Math.Clamp(ahead, -1f, 1f));
         _isHurried = isHurried;
+    }
+
+    // The turning keys as they are held now: to the right, and to look from higher up. Zero for none.
+    public void Spin(float turn, float tilt)
+    {
+        if (float.IsFinite(turn) && float.IsFinite(tilt))
+            _spin = new Vector2(Math.Clamp(turn, -1f, 1f), Math.Clamp(tilt, -1f, 1f));
     }
 
     // The mouse dragged with the turning button held, by these shares of the screen.
@@ -199,6 +190,9 @@ internal sealed partial class Overview(
         // Under a window of the page (the pieces, a guide) the keys are the window's.
         if (!menus.IsPageHolding && _push != Vector2.Zero)
             _rig = _rig.Pan(_push, _isHurried, Time.DeltaTime, frame.Shape);
+
+        if (!menus.IsPageHolding && _spin != Vector2.Zero)
+            _rig = _rig.Turn(_spin.X, _spin.Y, Time.DeltaTime);
 
         // Set anew as the view moved, and again should the game have taken the view for itself.
         if (_shown == _rig && camera.IsSet)

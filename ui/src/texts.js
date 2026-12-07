@@ -43,7 +43,6 @@ export const TEXTS = {
   overview: {
     title: "Overview",
     leave: "back down",
-    nextView: "first person",
     hints: [
       [
         { keys: ["lmb"], does: "place" },
@@ -69,7 +68,8 @@ export const TEXTS = {
     cameraHints: [
       { keys: ["W", "A", "S", "D"], does: "move the view" },
       { keys: ["Shift"], does: "faster" },
-      { keys: ["rmb"], does: "drag: turn the view" },
+      { keys: ["Arrows"], does: "turn and tilt the view" },
+      { keys: ["mmb"], does: "drag: turn the view" },
       { keys: ["scroll"], does: "nearer, farther" },
     ],
   },
