@@ -9,12 +9,12 @@ html {
   --ink-quiet: #ad9f80;
   --ink-dim: #8c806a;
 
-  /* The one warm colour of the page: what is picked, lit or asked for. */
+  /* The one bright colour of the page: what is picked, under the mouse or asked for. Never a line at rest. */
   --accent: #dcb462;
   --accent-bright: #f0d590;
   --accent-deep: #86632a;
-  --line: rgba(220, 180, 98, 0.34);
-  --line-quiet: rgba(220, 180, 98, 0.15);
+  --line: rgba(239, 228, 200, 0.16);
+  --line-quiet: rgba(239, 228, 200, 0.08);
   --warn: #e7a23c;
   --alarm: #e2584a;
   --shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.65);
@@ -28,10 +28,17 @@ html {
   --well: #241b12;
   --well-lit: #33271a;
 
+  /* What a piece's picture stands on, in a tile and in a slot: a warm light behind it and a dark edge round it, plain
+     and lit. And the tray such cells lie in, the darkest of a window. */
+  --stage: radial-gradient(ellipse 75% 62% at 50% 44%, #4b3927 0%, #2b2117 58%, #1a140d 100%);
+  --stage-lit: radial-gradient(ellipse 75% 62% at 50% 44%, #6a5237 0%, #3a2c1e 58%, #20180f 100%);
+  --stage-edge: #0a0705;
+  --tray: #120d08;
+
   /* The frames, each a picture cut in nine: a hairline round a card, and the plate the HUD's words stand on, plain and
      lit. No corners cut, nothing hung on them. */
-  --frame-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Crect x='.5' y='.5' width='47' height='47' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='45' height='45' stroke='%23dcb462' stroke-opacity='.3'/%3E%3C/svg%3E");
-  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%231c160f' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23dcb462' stroke-opacity='.3'/%3E%3C/svg%3E");
+  --frame-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Crect x='.5' y='.5' width='47' height='47' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='45' height='45' stroke='%23efe4c8' stroke-opacity='.14'/%3E%3C/svg%3E");
+  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%231c160f' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23efe4c8' stroke-opacity='.14'/%3E%3C/svg%3E");
   --plate-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%2333271a' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23dcb462'/%3E%3C/svg%3E");
   --glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cg stroke='%23ad9f80' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/g%3E%3C/svg%3E");
 
@@ -433,14 +440,14 @@ kbd {
   width: 4.25rem;
   height: 4.25rem;
   padding: 0;
-  border: 1px solid var(--line-quiet);
-  background: var(--well);
+  border: 1px solid var(--stage-edge);
+  background: var(--stage);
   overflow: hidden;
 }
 
 .slot.picked {
   border-color: var(--accent);
-  background: var(--well-lit);
+  background: var(--stage-lit);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
@@ -472,8 +479,8 @@ kbd {
 .thumb-icon {
   width: 46%;
   height: 46%;
-  color: #a5a9b9;
-  filter: drop-shadow(0 0 0.375rem rgba(142, 145, 160, 0.55));
+  color: var(--ink-quiet);
+  filter: drop-shadow(0 0 0.375rem rgba(0, 0, 0, 0.55));
 }
 
 .thumb img {
@@ -847,8 +854,8 @@ kbd {
   display: flex;
   flex-direction: column;
   border: 1px solid #000;
-  background: linear-gradient(180deg, #251c13 0%, #1d160f 100%);
-  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.85), 0 0 0 100vmax rgba(6, 5, 3, 0.45), inset 0 0 0 1px var(--line-quiet);
+  background: #1b140d;
+  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.85), 0 0 0 100vmax rgba(6, 5, 3, 0.65), inset 0 1px 0 rgba(239, 228, 200, 0.08);
   pointer-events: auto;
   user-select: none;
   animation: window-open 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -868,8 +875,8 @@ kbd {
   align-items: center;
   gap: 1.5rem;
   padding: 1.125rem 1.75rem 0.875rem;
-  background: none;
-  border-bottom: 1px solid var(--line-quiet);
+  background: #15100a;
+  border-bottom: 1px solid var(--stage-edge);
 }
 
 /* The three tabs stand where the window's title stood, in its letters. */
@@ -931,8 +938,8 @@ kbd {
   min-width: 0;
   height: 2.625rem;
   padding: 0 0.875rem 0 2.625rem;
-  border: 1px solid var(--line);
-  background: var(--glass) 0.8125rem center / 1.125rem no-repeat, #140f0a;
+  border: 1px solid rgba(239, 228, 200, 0.1);
+  background: var(--glass) 0.8125rem center / 1.125rem no-repeat, #0f0b07;
   box-shadow: none;
   font-family: var(--serif);
   font-size: 1.125rem;
@@ -946,7 +953,7 @@ kbd {
 }
 
 .search::placeholder {
-  color: rgba(155, 158, 174, 0.6);
+  color: rgba(173, 159, 128, 0.7);
   font-style: italic;
 }
 
@@ -989,7 +996,6 @@ kbd {
   align-items: center;
   gap: 0.5rem 1.5rem;
   padding: 0.75rem 1.25rem 0.625rem;
-  border-bottom: 1px solid var(--line-quiet);
 }
 
 .chips {
@@ -1005,27 +1011,27 @@ kbd {
 .chip-button {
   height: 1.875rem;
   padding: 0 0.75rem;
-  border: 1px solid var(--line);
-  background: none;
+  border: 1px solid transparent;
+  background: rgba(239, 228, 200, 0.05);
   box-shadow: none;
   color: var(--ink-quiet);
   font-size: 0.9375rem;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.12s ease, box-shadow 0.12s ease;
+  transition: color 0.12s ease, background-color 0.12s ease;
 }
 
 .chip-button:hover {
   box-shadow: none;
   color: var(--ink);
-  border-color: var(--ink-quiet);
+  background: rgba(239, 228, 200, 0.1);
 }
 
 .chip-button.picked {
-  background: var(--ink);
+  background: rgba(220, 180, 98, 0.16);
   box-shadow: none;
-  color: #1d160f;
-  border-color: var(--ink);
+  color: var(--accent-bright);
+  border-color: var(--accent);
   font-weight: 700;
 }
 
@@ -1053,7 +1059,6 @@ kbd {
   flex-direction: column;
   width: 16rem;
   padding: 0.875rem 0.75rem 0.75rem 1rem;
-  border-right: 1px solid var(--line-quiet);
   background: none;
 }
 
@@ -1128,6 +1133,8 @@ kbd {
   min-width: 0;
   padding: 0.75rem;
   overflow-y: auto;
+  background: var(--tray);
+  box-shadow: inset 0 0.75rem 0.75rem -0.75rem rgba(0, 0, 0, 0.8);
 }
 
 .grid-space {
@@ -1153,17 +1160,19 @@ kbd {
   width: calc(100% - var(--tile-gap));
   height: calc(var(--row-pitch) - var(--tile-gap));
   padding: 0.25rem;
-  border: 1px solid transparent;
-  background: var(--well);
-  box-shadow: none;
+  border: 1px solid var(--stage-edge);
+  background: var(--stage);
+  box-shadow: inset 0 1px 0 rgba(239, 228, 200, 0.05);
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  transition: transform 0.09s ease-out;
 }
 
+/* Under the mouse: a bright frame, more light, and a step nearer. No glow outside it. */
 .tile:hover {
   z-index: 1;
-  background: var(--well-lit);
-  border-color: var(--accent);
+  background: var(--stage-lit);
+  box-shadow: inset 0 0 0 2px var(--accent-bright);
+  transform: scale(1.04);
 }
 
 .tile .thumb {
@@ -1300,8 +1309,8 @@ kbd {
   align-items: center;
   gap: 1.25rem;
   padding: 0.75rem 1.75rem 0.875rem;
-  background: none;
-  border-top: 1px solid var(--line-quiet);
+  background: #15100a;
+  border-top: 1px solid var(--stage-edge);
 }
 
 .detail {
@@ -1337,18 +1346,16 @@ kbd {
   color: var(--ink-quiet);
 }
 
+/* The bar in the window's foot lies in a tray as the tiles do. Its slots keep their own look, the picked one too. */
 .bar.in-catalogue {
   box-shadow: none;
-  padding: 0;
-  border: none;
-  background: none;
+  padding: 0.3125rem;
+  border: 1px solid var(--stage-edge);
+  background: var(--tray);
 }
 
 .bar.in-catalogue .slot {
   cursor: pointer;
-  border: 1px solid var(--line-quiet);
-  background: var(--well);
-  box-shadow: none;
 }
 
 /* Every box of the page that scrolls has the one pale bar, never the system's white one with its arrows. */
@@ -1359,16 +1366,16 @@ kbd {
 
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
-  background: rgba(220, 180, 98, 0.076);
+  background: rgba(239, 228, 200, 0.04);
 }
 
 ::-webkit-scrollbar-thumb {
   border: none;
-  background: rgba(220, 180, 98, 0.456);
+  background: rgba(239, 228, 200, 0.22);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(220, 180, 98, 0.76);
+  background: rgba(239, 228, 200, 0.4);
 }
 
 .packs-label.first {

@@ -155,8 +155,10 @@ What is in:
   and a button. Each is one of the game's own interface sounds (`BuildSounds`), so the mode sounds as the game's menus
   do and follows the player's volume settings.
 - **A dark and plain page.** The page's letters are built into it (Spectral SC for titles, Spectral for names and
-  Alegreya Sans for what is small, under the SIL Open Font License). Its panels are flat dark brown with hairlines
-  of gold round them, and gold says what is picked, lit or asked for. Each pack of the pieces has an icon before
+  Alegreya Sans for what is small, under the SIL Open Font License). Its panels are flat dark brown in three
+  values (a window's head and foot, its columns, and the tray its tiles lie in), a piece's picture stands on a warm
+  light with a dark edge in a tile and in a slot, hairlines are the ink's, and gold says only what is picked, under
+  the mouse or asked for. Each pack of the pieces has an icon before
   its name, of one set drawn as lines (`PackIcon.vue`). Nothing of it is fetched. The mode's keys stand in a column
   at the right as a table, the keys ending at one line and the words beginning at the next, in groups: the mode,
   flight, the windows, what one sees.
