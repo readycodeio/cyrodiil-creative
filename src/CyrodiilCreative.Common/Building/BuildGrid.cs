@@ -12,14 +12,24 @@ public static class BuildGrid
 
     public const float TileCentimetres = UnitsPerTile * CentimetresPerUnit;
 
-    // Steps of the grid a tile, the choices a builder has: whole, half and quarter tiles, or 0 for no grid.
-    public static readonly int[] Steps = [1, 2, 4, 0];
+    // Steps of the grid a tile, the sizes a builder has from the coarsest to the finest: a step of two tiles (half a
+    // step a tile), then whole, half, quarter and eighth tiles.
+    public static readonly float[] Sizes = [0.5f, 1f, 2f, 4f, 8f];
+
+    // No grid, as a count of steps a tile.
+    public const float NoGrid = 0f;
+
+    // The size a builder starts with and comes back to, as a place in Sizes: whole tiles.
+    public const int DefaultSize = 1;
+
+    // Every choice there is: the sizes, and no grid.
+    public static readonly float[] Steps = [.. Sizes, NoGrid];
 
     // How close to a step, as a share of the step, a value counts as on it, against a float's rounding.
     private const float OnStep = 0.01f;
 
     // To the nearest step, a fraction of a tile, or as it is with no grid.
-    public static float Snap(float centimetres, int stepsPerTile)
+    public static float Snap(float centimetres, float stepsPerTile)
     {
         if (stepsPerTile <= 0)
             return centimetres;
@@ -56,5 +66,5 @@ public static class BuildGrid
 
     // How long a step of the grid is, in centimetres, at this many steps to a tile. With the grid off (0), the length
     // given.
-    public static float StepCentimetres(int stepsPerTile, float whenOff) => stepsPerTile > 0 ? TileCentimetres / stepsPerTile : whenOff;
+    public static float StepCentimetres(float stepsPerTile, float whenOff) => stepsPerTile > 0 ? TileCentimetres / stepsPerTile : whenOff;
 }

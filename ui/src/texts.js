@@ -26,7 +26,9 @@ export const TEXTS = {
   groupInHand: (name, pieces) => `${name}, ${pieces.toLocaleString("en")} pieces`,
   needsRoom: (needs, room) => `Needs ${needs.toLocaleString("en")}, room for ${Math.max(0, room).toLocaleString("en")}`,
   gridOff: "Grid off",
-  grid: { 1: "Grid: whole tile", 2: "Grid: half tile", 4: "Grid: quarter tile" },
+  // After the grid's step, when its lines round the piece in hand are switched off (L).
+  gridLinesHidden: ", lines hidden",
+  grid: { 0.5: "Grid: two tiles", 1: "Grid: whole tile", 2: "Grid: half tile", 4: "Grid: quarter tile", 8: "Grid: eighth tile" },
   axis: { Yaw: "Turn: around", Pitch: "Turn: tip forward", Roll: "Turn: tip sideways" },
   // How the piece in hand holds to the surface the aim is on (J), said only while it does.
   surface: { StandOn: "Surface: stands on it", BackTo: "Surface: back to it" },
@@ -60,7 +62,9 @@ export const TEXTS = {
       [
         { keys: ["N"], does: "next in row" },
         { keys: ["T"], does: "last" },
-        { keys: ["G"], does: "grid" },
+        { keys: ["G"], does: "grid (hold: default)" },
+        { keys: ["[", "]"], does: "grid finer, coarser" },
+        { keys: ["L"], does: "grid lines" },
         { keys: ["J"], does: "hold to surface" },
         { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
       ],
@@ -290,7 +294,9 @@ export const TEXTS = {
     [
       { keys: ["N"], does: "next in row (hold: aim)" },
       { keys: ["T"], does: "last" },
-      { keys: ["G"], does: "grid" },
+      { keys: ["G"], does: "grid (hold: default)" },
+      { keys: ["[", "]"], does: "grid finer, coarser" },
+      { keys: ["L"], does: "grid lines" },
       { keys: ["J"], does: "hold to surface" },
       { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
     ],
@@ -327,7 +333,7 @@ export const TEXTS = {
     world: "World",
     piece: "The piece's own",
     grid: "Grid",
-    gridSteps: { 1: "Whole", 2: "Half", 4: "Quarter", 0: "Off" },
+    gridSteps: { 0.5: "Two tiles", 1: "Whole", 2: "Half", 4: "Quarter", 8: "Eighth", 0: "Off" },
     turnStep: "Turn by",
     liftStep: "Raise by, cm",
     duplicate: "Duplicate",
@@ -374,7 +380,7 @@ export const TEXTS = {
       [
         { keys: ["T"], does: "gizmo" },
         { keys: ["R"], does: "axes" },
-        { keys: ["G"], does: "grid" },
+        { keys: ["G", "[", "]"], does: "grid" },
         { keys: ["Space"], does: "to the floor" },
       ],
       [

@@ -455,6 +455,7 @@ internal sealed partial class BuildOverlay(
         json.WriteBoolean("rising", model.IsRising && model.Frame is not null);
         json.WriteNumber("most", model.MostPieces);
         json.WriteNumber("grid", tool.StepsPerTile);
+        json.WriteBoolean("gridLines", tool.ShowsGridLines);
         json.WriteString("axis", AxisNames[(int)tool.Axis]);
 
         // How the piece holds to the surface the aim is on: "Off", "StandOn" or "BackTo".
@@ -796,6 +797,15 @@ internal sealed partial class BuildOverlay(
                 break;
             case "grid":
                 tool.NextGrid();
+                break;
+            case "grid-size":
+                tool.StepGrid(Whole(0));
+                break;
+            case "grid-default":
+                tool.DefaultGrid();
+                break;
+            case "grid-lines":
+                tool.ToggleGridLines();
                 break;
             case "surface":
                 tool.NextSurface();

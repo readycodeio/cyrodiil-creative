@@ -31,7 +31,10 @@ const emit = defineEmits(["do", "save-group", "guide", "hints"]);
 const HANDLES = { x: 0, y: 1, z: 2, ring: 3 };
 const TURN_STEPS = [90, 45, 15, 5, 1];
 const LIFT_STEPS = [100, 50, 25, 10, 5, 1];
-const GRID_STEPS = [1, 2, 4, 0];
+const GRID_STEPS = [0.5, 1, 2, 4, 8, 0];
+
+// The grid's sizes alone, from the coarsest to the finest, for the brackets.
+const GRID_SIZES = GRID_STEPS.filter((step) => step > 0);
 
 // How far the mouse goes with its button down before a click becomes a box, in pixels.
 const BOX_AFTER_PX = 6;
@@ -194,6 +197,13 @@ function onWheel(event) {
 
 const next = (steps, current) => steps[(steps.indexOf(current) + 1) % steps.length];
 
+// A grid a size finer (1) or coarser (-1), no farther than the ends. From none, whole tiles.
+function gridSize(direction) {
+  const at = GRID_SIZES.indexOf(props.state.grid);
+  const to = at < 0 ? GRID_SIZES.indexOf(1) : Math.min(Math.max(at + direction, 0), GRID_SIZES.length - 1);
+  if (GRID_SIZES[to] !== props.state.grid) emit("do", "set", ["grid", String(GRID_SIZES[to])]);
+}
+
 // What each key does: by the key's own name, lowered. With Ctrl held, the keys under "ctrl".
 const KEYS = {
   tab: () => act("look", 0),
@@ -213,6 +223,8 @@ const KEYS = {
   x: () => act("size", -1),
   c: () => act("size", 1),
   g: () => emit("do", "set", ["grid", String(next(GRID_STEPS, props.state.grid))]),
+  "[": () => gridSize(1),
+  "]": () => gridSize(-1),
   t: () => emit("do", "set", ["gizmo", props.state.gizmo === "turn" ? "0" : "1"]),
   r: () => emit("do", "set", ["along", props.state.along ? "0" : "1"]),
   " ": () => act("floor"),

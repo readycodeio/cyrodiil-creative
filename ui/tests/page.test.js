@@ -95,6 +95,16 @@ describe("the bar over the game", () => {
     expect(readout).toContain(TEXTS.axis.Roll);
   });
 
+  it("says beside the grid's step that its lines are hidden, and nothing while they show", async () => {
+    await open({ ...HUD, grid: 2, gridLines: false });
+    expect(page.get('[data-test="readout"]').text()).toContain(TEXTS.grid[2] + TEXTS.gridLinesHidden);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, grid: 2, gridLines: true }));
+    await flushPromises();
+    expect(page.get('[data-test="readout"]').text()).toContain(TEXTS.grid[2]);
+    expect(page.get('[data-test="readout"]').text()).not.toContain(TEXTS.gridLinesHidden);
+  });
+
   it("warns as the island fills", async () => {
     await open({ ...HUD, count: 1700 });
     expect(page.get('[data-test="meter"]').classes()).toContain("warn");
@@ -454,6 +464,17 @@ describe("the precise tool", () => {
     page.get('[data-test="precise-search"]').element.dispatchEvent(new KeyboardEvent("keydown", { key: "w", bubbles: true }));
 
     expect(did()).toEqual([["nudge", "1,0"], ["turn", "1"], ["duplicate", ""], ["set", "grid,2"], ["delete", ""]]);
+  });
+
+  it("goes a grid finer and coarser on the brackets, as far as two tiles, and shows every size as a chip", async () => {
+    await openPrecise();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "[" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "]" }));
+    expect(did()).toEqual([["set", "grid,2"], ["set", "grid,0.5"]]);
+
+    const chips = page.findAll(".chip-button").map((chip) => chip.text());
+    for (const size of Object.values(TEXTS.precise.gridSteps)) expect(chips).toContain(size);
   });
 
   it("hides its key hints on H and shows them again, as the game's H does while it has the keys", async () => {
@@ -2173,6 +2194,42 @@ describe("the view from above", () => {
     mouse("mouseup", { button: 1, clientX: 600, clientY: 250 });
     const after = did().slice(4).filter((each) => !each.startsWith("aim"));
     expect(after).toEqual(["orbit 0.10000,0"]);
+  });
+
+  it("steps the grid on G and shows or hides its lines on L, once for a key held", async () => {
+    await openAbove();
+
+    key("keydown", "g");
+    key("keyup", "g");
+    key("keydown", "l");
+    key("keydown", "l");
+    key("keyup", "l");
+
+    expect(did()).toEqual(["grid", "grid-lines"]);
+  });
+
+  it("goes a grid finer and coarser on the brackets, and G held half a second sets the grid as it starts", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await openAbove();
+
+    key("keydown", "[");
+    key("keydown", "[");
+    key("keyup", "[");
+    key("keydown", "]");
+    key("keyup", "]");
+    expect(did()).toEqual(["grid-size 1", "grid-size -1"]);
+
+    // A tap of G is the next grid alone. Held, said down again and again: the next grid once, then the default, once
+    key("keydown", "g");
+    vi.advanceTimersByTime(200);
+    key("keyup", "g");
+    vi.advanceTimersByTime(1000);
+    key("keydown", "g");
+    vi.advanceTimersByTime(300);
+    key("keydown", "g");
+    vi.advanceTimersByTime(1000);
+    key("keyup", "g");
+    expect(did().slice(2)).toEqual(["grid", "grid", "grid-default"]);
   });
 
   it("keeps a drag going where the game's browser says no button on a move, and ends one it saw go up unsaid", async () => {

@@ -204,6 +204,7 @@ function saySpin() {
 function release() {
   held.clear();
   clearTimeout(straightening);
+  clearTimeout(defaulting);
   if (turning) act("remove-end");
   turning = null;
   orbiting = null;
@@ -221,6 +222,15 @@ function axis() {
   straightening = setTimeout(() => act("straighten"), STRAIGHTEN_AFTER_MS);
 }
 
+// G: the next grid at once, and held as long as R, the grid as it starts, as at the crosshair.
+let defaulting = 0;
+
+function grid() {
+  act("grid");
+  clearTimeout(defaulting);
+  defaulting = setTimeout(() => act("grid-default"), STRAIGHTEN_AFTER_MS);
+}
+
 // What each key does, by the key's own name, lowered: the crosshair's keys, here for the cursor.
 const KEYS = {
   m: () => act("grab"),
@@ -231,7 +241,10 @@ const KEYS = {
   c: () => act("size", 1),
   f: () => act("raise", 1),
   v: () => act("raise", -1),
-  g: () => act("grid"),
+  g: grid,
+  "[": () => act("grid-size", 1),
+  "]": () => act("grid-size", -1),
+  l: () => act("grid-lines"),
   j: () => act("surface"),
   t: () => act("last"),
   n: () => act("row"),
@@ -252,7 +265,7 @@ const CTRL_SHIFT_KEYS = { z: () => act("redo") };
 
 // The keys that switch or open something, and N, which stands a piece: held down, such a key would do it again and
 // again as it repeats. Q and E are said once too: the game reads the key itself and goes on turning at its own pace while it is down.
-const ONCE = new Set(["tab", "o", "u", "escape", "h", "g", "j", "r", "m", "t", "n", "q", "e"]);
+const ONCE = new Set(["tab", "o", "u", "escape", "h", "l", "g", "[", "]", "j", "r", "m", "t", "n", "q", "e"]);
 const down = new Set();
 
 // The keys that are not this view's until they come up: one heard down under a window was the window's (the Tab or
@@ -318,6 +331,7 @@ function onKeyUp(event) {
   const key = event.key.toLowerCase();
   if (key === opener) opener = null;
   if (key === "r") clearTimeout(straightening);
+  if (key === "g") clearTimeout(defaulting);
   stale.delete(key);
   down.delete(key);
   if (held.delete(key)) {
@@ -357,6 +371,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("blur", onBlur);
   cancelAnimationFrame(frame);
   clearTimeout(straightening);
+  clearTimeout(defaulting);
 });
 </script>
 

@@ -44,7 +44,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private float _scale = 1f;
     private float _lift;
     private float? _lockedZ;
-    private int _stepIndex;
+    private GridChoice _grid = GridChoice.Default;
     private HeldPiece? _last;
 
     // Where on the screen the builder aims, in shares of it, how far into the world the line through it reaches, and
@@ -123,7 +123,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     public string Held => _held ?? string.Empty;
 
-    public int StepsPerTile => BuildGrid.Steps[_stepIndex];
+    public float StepsPerTile => _grid.StepsPerTile;
+
+    // Whether the grid's lines are drawn round the piece in hand (GridLines), where that piece's foot is now, in the
+    // island's own measures (null with nothing shown), and whether it stands as a surface has it (J) and not on the
+    // grid.
+    public bool ShowsGridLines { get; private set; } = true;
+
+    public Vector3? GhostAt { get; private set; }
+
+    public bool GhostOnSurface { get; private set; }
 
     public BuildAxis Axis { get; private set; }
 
@@ -408,9 +417,36 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
+    // G: the next finer grid, then none, then round to the coarsest.
     public void NextGrid()
     {
-        _stepIndex = (_stepIndex + 1) % BuildGrid.Steps.Length;
+        _grid = _grid.Next();
+        Sounded?.Invoke(BuildSound.Step);
+    }
+
+    // The brackets: a grid a size finer (1) or coarser (-1). At the finest and the coarsest it stays, without a sound.
+    public void StepGrid(int direction)
+    {
+        var stepped = _grid.Step(direction);
+        if (stepped == _grid)
+            return;
+
+        _grid = stepped;
+        Sounded?.Invoke(BuildSound.Step);
+    }
+
+    // G held: the grid as a builder starts with it, whole tiles with their lines shown.
+    public void DefaultGrid()
+    {
+        _grid = GridChoice.Default;
+        ShowsGridLines = true;
+        Sounded?.Invoke(BuildSound.Step);
+    }
+
+    // L: the grid's lines shown round the piece in hand, or not. The grid itself stays as it is.
+    public void ToggleGridLines()
+    {
+        ShowsGridLines = !ShowsGridLines;
         Sounded?.Invoke(BuildSound.Step);
     }
 
@@ -783,6 +819,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         var onSurface = Surface != SurfaceHold.Off && trace.Hit != ScreenHit.Nothing && hit == frame.ToLocal(trace.Location)
             ? BuildSurface.Find(hit.Value, trace.Normal, box ?? default, _rotation, _scale, _lift, Surface)
             : null;
+        GhostOnSurface = onSurface is not null;
         var spot = onSurface
             ?? BuildAim.Find(hit, frame.ToLocal(trace.Origin), trace.Direction, box ?? default, _rotation, _scale, StepsPerTile, _lift, _lockedZ);
         // A piece the builder carries is on the island already: putting it down adds none.
@@ -995,6 +1032,8 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private void ShowGhost(string asset, Vector3 position, PieceSpot spot, PieceBox? box)
     {
+        // The foot, not the origin: a mesh's origin is wherever its maker put it (BuildAim stands the box's lowest on the hit)
+        GhostAt = box is { } standing ? spot.Position + Vector3.UnitZ * standing.Min.Z : spot.Position;
         if (_ghost is { } ghost && _ghostOf == (asset, spot.Scale))
         {
             props.Move(ghost, position, spot.Rotation);
@@ -1034,6 +1073,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private void HideGhost()
     {
+        GhostAt = null;
         Remove(ref _ghost);
         Remove(ref _ghostBox);
     }

@@ -37,6 +37,8 @@ const hud = reactive({
   rising: false,
   most: 0,
   grid: 1,
+  // Whether the grid's lines are drawn in the world round the piece in hand.
+  gridLines: true,
   axis: "Yaw",
   // How the piece in hand holds to the surface the aim is on: "Off", "StandOn" or "BackTo".
   surface: "Off",

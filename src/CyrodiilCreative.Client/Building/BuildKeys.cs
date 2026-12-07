@@ -23,6 +23,9 @@ namespace CyrodiilCreative.Client.Building;
 // and then each next one it is held on (BuildTool.BeginRemove): a click alone removes nothing, so a slip of the hand
 // costs no piece.
 //
+// G is the next grid, a size finer each time, then none, then round to the coarsest, and held a moment, the grid as it
+// starts. The brackets go a size finer ([) and coarser (]) and stop at the ends. L shows and hides the grid's lines.
+//
 // Q and E turn the piece in hand a step, and held, on and on. With Ctrl held the step is one degree. J sets how the
 // piece holds to the surface the aim is on: not at all, standing on it (a candle out from a wall), or with its back to
 // it (a torch in its holder).
@@ -65,8 +68,10 @@ internal sealed partial class BuildKeys(
     // Every set of Alt, Ctrl and Shift. A polled bind fires only when exactly its own modifiers are held.
     private static readonly ModifierKeys[] AnyModifiers = [.. Enumerable.Range(0, 8).Select(held => (ModifierKeys)held)];
 
-    // How long R is held to set the piece straight again, in seconds: a tap changes the axis.
+    // How long R is held to set the piece straight again, in seconds: a tap changes the axis. G held as long sets the
+    // grid as it starts: a tap is the next grid.
     private const float StraightenAfterSeconds = 0.5f;
+    private const float DefaultGridAfterSeconds = 0.5f;
 
     private readonly List<IDisposable> _taken = [];
 
@@ -79,6 +84,7 @@ internal sealed partial class BuildKeys(
     private const float AimRowAfterSeconds = 0.35f;
 
     private float? _axisKeyDownAt;
+    private float? _gridKeyDownAt;
 
     // Since when N is down, null while it is up, and whether it was held long enough to aim the row.
     private float? _rowKeyDownAt;
@@ -150,6 +156,18 @@ internal sealed partial class BuildKeys(
             }
         }
 
+        // G held: the grid as it starts, once.
+        if (_gridKeyDownAt is { } gridSince)
+        {
+            if (!input.IsKeyDown(Key.G))
+                _gridKeyDownAt = null;
+            else if (Time.Elapsed - gridSince >= DefaultGridAfterSeconds)
+            {
+                _gridKeyDownAt = null;
+                tool.DefaultGrid();
+            }
+        }
+
         // N: held, the next piece of the row shows; up, it stands.
         if (_rowKeyDownAt is { } down)
         {
@@ -192,7 +210,12 @@ internal sealed partial class BuildKeys(
         Bind(Key.C, () => tool.Resize(1));
         Bind(Key.F, () => tool.Raise(1));
         Bind(Key.V, () => tool.Raise(-1));
-        Bind(Key.G, tool.NextGrid);
+        Bind(Key.G, OnGridKey);
+
+        // The brackets, as in an editor: [ a finer grid, ] a coarser one.
+        Bind(Key.OEM_FOUR, () => tool.StepGrid(1));
+        Bind(Key.OEM_SIX, () => tool.StepGrid(-1));
+        Bind(Key.L, tool.ToggleGridLines);
         Bind(Key.J, tool.NextSurface);
         Bind(Key.T, tool.HoldLast);
         Bind(Key.M, tool.Grab);
@@ -213,6 +236,7 @@ internal sealed partial class BuildKeys(
 
         _taken.Clear();
         _axisKeyDownAt = null;
+        _gridKeyDownAt = null;
 
         // The keys went to a page or a menu with N or the right button held: nothing stands as N comes up, and
         // nothing goes.
@@ -260,6 +284,12 @@ internal sealed partial class BuildKeys(
     {
         tool.NextAxis();
         _axisKeyDownAt = Time.Elapsed;
+    }
+
+    private void OnGridKey()
+    {
+        tool.NextGrid();
+        _gridKeyDownAt = Time.Elapsed;
     }
 
     private void OnToggleBuilding()

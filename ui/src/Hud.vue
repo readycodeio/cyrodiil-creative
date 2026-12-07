@@ -163,7 +163,7 @@ const meterLevel = computed(() => (share.value >= ALARM_SHARE ? "alarm" : share.
 const settings = computed(() => {
   const lines = [];
   if (!held.value && !group.value) return lines;
-  lines.push(props.hud.grid > 0 ? TEXTS.grid[props.hud.grid] : TEXTS.gridOff);
+  lines.push(props.hud.grid > 0 ? TEXTS.grid[props.hud.grid] + (props.hud.gridLines === false ? TEXTS.gridLinesHidden : "") : TEXTS.gridOff);
   if (group.value) {
     if (props.hud.lift !== 0) lines.push(TEXTS.lift(props.hud.lift));
     if (props.hud.locked) lines.push(TEXTS.heightHeld);

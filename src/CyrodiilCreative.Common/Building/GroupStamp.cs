@@ -40,7 +40,7 @@ public static class GroupStamp
     // The bottom centre moved the least way that puts the group's first piece on the grid, turned by the yaw: the box's
     // middle need not be on it (two walls a tile long, side by side on the grid, meet half a tile from their middle), and
     // a group saved from pieces on the grid stands on it again. As it is with the grid off.
-    public static Vector3 OnGrid(Vector3 at, PieceSpot first, float yaw, int stepsPerTile)
+    public static Vector3 OnGrid(Vector3 at, PieceSpot first, float yaw, float stepsPerTile)
     {
         var reference = PreciseMove.TurnRound(first.Position, Vector3.Zero, yaw);
         return new Vector3(BuildGrid.Snap(at.X + reference.X, stepsPerTile) - reference.X, BuildGrid.Snap(at.Y + reference.Y, stepsPerTile) - reference.Y, at.Z);

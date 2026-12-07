@@ -32,7 +32,7 @@ public static class BuildAim
 
     // Hit: the point the crosshair is on, or null in the open air (FindSurface). Origin and direction: the view's line. Box: the
     // piece's bounding box at its scale, around its origin. LockedZ: the height held with the lock key, or null.
-    public static PieceSpot Find(Vector3? hit, Vector3 origin, Vector3 direction, PieceBox box, Vector3 rotation, float scale, int stepsPerTile,
+    public static PieceSpot Find(Vector3? hit, Vector3 origin, Vector3 direction, PieceBox box, Vector3 rotation, float scale, float stepsPerTile,
         float lift, float? lockedZ)
     {
         var onGrid = stepsPerTile > 0;

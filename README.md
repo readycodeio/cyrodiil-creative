@@ -31,7 +31,7 @@ What is in:
   island's ground stands in their game, about six seconds after a load: the HUD says ARRIVING, the keys move nothing,
   and then they walk. Space twice in that time makes it a flight of their own.
 - **A grid on the game's own measure.** A tile is 128 game units, what the game's building kits are modelled on, so a
-  kit's walls and floors meet without gaps. Whole, half and quarter tiles, or off.
+  kit's walls and floors meet without gaps. Five sizes, from two tiles a step down to an eighth of a tile, or off.
 - **Turn, size, raise.** Any of three axes, sizes from 0.1x to 10x, a height that can be held while a row is laid.
   Q or E held goes on turning by itself, and with Ctrl a turn is one degree.
 - **Holding to a surface.** J sets how the piece in hand holds to what the aim is on: not at all, standing on it
@@ -189,7 +189,9 @@ round any axis but the upright one.
 | X, C | Smaller, bigger |
 | F, V | Raise, lower |
 | Alt (held) | Keep the piece at the height it has |
-| G | Grid: whole, half, quarter tile, off |
+| G | The next grid: a size finer each time (two tiles, whole, half, quarter, eighth of a tile), then off, then round. Held half a second: whole tiles with their lines shown, as a builder starts |
+| [, ] | A grid a size finer, coarser. They stop at the eighth and at two tiles, and bring a grid that is off back at the size it had |
+| L | The grid's lines round the piece in hand, shown or not |
 | J | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | T | The last piece placed, as it stood |
@@ -232,7 +234,7 @@ In the precise tool the page has the mouse and the keys:
 | F, V | Raise, lower |
 | Q, E, mouse wheel | Turn what is picked together, round its middle |
 | X, C | Smaller, bigger |
-| T, R, G | The gizmo: move or turn. Its axes: the world's or the piece's own. The grid |
+| T, R, G | The gizmo: move or turn. Its axes: the world's or the piece's own. The grid, which [ and ] take a size finer and coarser |
 | Space | Let the one picked piece fall onto what is under it |
 | K | Walked through, or blocking the way |
 | Ctrl+D, Ctrl+A, Delete | Duplicate, pick all, remove |
@@ -252,7 +254,7 @@ again. A key held as the card rose does nothing until it comes up.
 | `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, and the catalogue of pieces (`Pieces/pieces.tsv`, built in) |
 | `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
-| `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight |
+| `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight |
 | `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
 | `tools/catalogue/` | Builds the catalogue's two files from the asset catalog's bundle, the fires (`fires.mjs`), the house kits (`kits.mjs`) and the list of pieces the game's line cannot hit (`nohit.tsv`) |
 | `tools/smoke/` | Starts the packed mod on a real server and reads its log |
@@ -408,6 +410,13 @@ Then what the round of 2026-12-04 changed after the first session with those con
 - a piece aimed past the slab's edge at the sea hangs out there on the ground's height, and not before the face
   (`BuildAim.FindSurface`); aimed level or up it still hangs 6 m ahead;
 - U goes up into the view from above and comes back down, and F5 there does nothing (and reloads no page);
+- the grid's lines round the piece in hand (`GridLines`, the platform's `PlaceLine`): that they show at all and how
+  thin a 2 cm line reads from afar, that they lie on the floor the piece stands on without flickering in it, that
+  they follow the piece and the height of its foot, that L takes them away and brings them back, and that they wait
+  out of sight, not drawn anew, while a window is open;
+- the grid's sizes: that [ and ] reach the mod at all (at the crosshair as the platform's `OEM_FOUR` and `OEM_SIX`,
+  in the page as the keys "[" and "]"), that a piece stands on two tiles a step and on an eighth, that the lines
+  follow the size, and that G held half a second brings whole tiles back;
 - a drag that turns the view from above needs the platform to say the held button on every mouse move (new in the
   platform beside this build: without it the page never saw a button on a move, and no drag turned the view);
 - J and a piece aimed at a wall: standing on it, the piece sticks out from the wall with its foot on it, and with its

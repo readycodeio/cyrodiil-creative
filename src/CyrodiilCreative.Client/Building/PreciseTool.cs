@@ -108,7 +108,7 @@ internal sealed partial class PreciseTool(
     // The gizmo's arrows and the move keys go along the picked piece's own turn, not the world's axes.
     public bool AlongPiece { get; private set; }
 
-    public int StepsPerTile { get; private set; } = 1;
+    public float StepsPerTile { get; private set; } = BuildGrid.Sizes[BuildGrid.DefaultSize];
 
     public float TurnStep { get; private set; } = 15f;
 
@@ -206,8 +206,8 @@ internal sealed partial class PreciseTool(
             case "along":
                 AlongPiece = value > 0f;
                 break;
-            case "grid" when Array.IndexOf(BuildGrid.Steps, (int)value) >= 0:
-                StepsPerTile = (int)value;
+            case "grid" when Array.IndexOf(BuildGrid.Steps, value) >= 0:
+                StepsPerTile = value;
                 break;
             case "turn" when Array.IndexOf(TurnSteps, value) >= 0:
                 TurnStep = value;
