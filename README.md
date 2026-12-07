@@ -365,11 +365,14 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.c88f9616`, built by
-oblivion-mod's CI from `rp-framework` at `c88f9616` (the code of `c5cf78c4`), and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.d1396fbc`, built by
+oblivion-mod's CI from `rp-framework` at `d1396fbc`, and the game needs that build's mod as
 well as the server its SDK:
 
 - the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;
+- the game's own HUD (its bars and compass) is hidden a second after every load and shown again as the mod stops
+  (`GameHud`, through the platform's `IUserInterface.SetGameHudVisible`, new in this SDK). Nothing of it has run: not
+  known is what of the HUD the game's toggle hides, and whether the game shows it again by itself, after a menu say;
 - arriving, the player is held where they arrive until the island stands, then walks; after a backup is brought
   back, which puts everyone in flight, they come down once the island has risen again, and not before; Space twice
   flies, twice again comes down, and Ctrl held down onto the ground lands there, each time without the game's cry of a
