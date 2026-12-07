@@ -155,11 +155,11 @@ What is in:
   and a button. Each is one of the game's own interface sounds (`BuildSounds`), so the mode sounds as the game's menus
   do and follows the player's volume settings.
 - **A dark and plain page.** The page's letters are built into it (Spectral SC for titles, Spectral for names and
-  Alegreya Sans for what is small, under the SIL Open Font License). Its panels are flat dark slate with hairlines
-  round them, and one warm colour says what is picked, lit or asked for. Each pack of the pieces has an icon before
-  its name, of one set drawn as lines (`PackIcon.vue`). Nothing of it is fetched. The user picked this look on
-  2026-12-06 from three drawn side by side, after a first skin of gold on brown with cut corners, diamonds and glows
-  read as made by a machine, and a grain over its panels had gone before that.
+  Alegreya Sans for what is small, under the SIL Open Font License). Its panels are flat dark brown with hairlines
+  of gold round them, and gold says what is picked, lit or asked for. Each pack of the pieces has an icon before
+  its name, of one set drawn as lines (`PackIcon.vue`). Nothing of it is fetched. The mode's keys stand in a column
+  at the right as a table, the keys ending at one line and the words beginning at the next, in groups: the mode,
+  flight, the windows, what one sees.
 
 What is not in yet: taking a whole house of the game's apart into its kit's parts, standing a kit's part upright by
 itself (some kits are modelled lying down: tip the part with R or the precise tool), and turning many pieces together
@@ -365,14 +365,17 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.d1396fbc`, built by
-oblivion-mod's CI from `rp-framework` at `d1396fbc`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.e784ec5f`, built by
+oblivion-mod's CI from `rp-framework` at `e784ec5f`, and the game needs that build's mod as
 well as the server its SDK:
 
 - the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;
-- the game's own HUD (its bars and compass) is hidden a second after every load and shown again as the mod stops
-  (`GameHud`, through the platform's `IUserInterface.SetGameHudVisible`, new in this SDK). Nothing of it has run: not
-  known is what of the HUD the game's toggle hides, and whether the game shows it again by itself, after a menu say;
+- the game's own HUD (its bars, compass and reticle) is hidden while the mod runs and shown again as it stops
+  (`GameHud`, through the platform's `IUserInterface.SetGameHudVisible`, new in this SDK). The game shows its HUD
+  again by itself as it fades back in after a load, and the platform keeps it from doing so; it gives the HUD back
+  as the connection ends, so the mod hides it for every pawn anew. Not seen: that the HUD stays away after a load
+  without flashing in, that the game's menus show as ever, and what else goes with the HUD (the game's
+  notifications and quick keys stand in the same layout);
 - arriving, the player is held where they arrive until the island stands, then walks; after a backup is brought
   back, which puts everyone in flight, they come down once the island has risen again, and not before; Space twice
   flies, twice again comes down, and Ctrl held down onto the ground lands there, each time without the game's cry of a
@@ -422,9 +425,9 @@ Then what the round of 2026-12-04 changed after the first session with those con
 - **the sounds**: that any of them is heard at all (the platform's `ISounds` has not run in the game either), that
   each fits what it is played for (they were chosen by their names in the asset catalog, none was listened to), and
   that a tile under the mouse and the wheel through the bar tick and do not rattle;
-- **the page's look** in the game's browser. The look of 2026-12-06 (flat slate, Spectral) has not been seen in the
-  game at all: that its fonts load, that the HUD's words read over a bright sky without the old frames, and that the
-  window scrolls smoothly. Seen in the game on 2026-12-04 with the look before it: built-in fonts and a
+- **the page's look** in the game's browser. The flat look with Spectral was seen in the game on 2026-12-07 in grey (its
+  fonts load, the HUD reads). Its brown and gold of the same day, and the keys' column as a table, have not been
+  seen there, nor that the window scrolls smoothly. Seen in the game on 2026-12-04 with the look before it: built-in fonts and a
   `border-image` of an SVG show as in Chrome;
 - the welcome's four pages: Enter and Space turn a page and do not lift the flyer, the left arrow turns back, Esc
   closes it without opening the game's menu;
