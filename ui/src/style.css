@@ -5,16 +5,16 @@ html {
 }
 
 :root {
-  --ink: #ebe8e1;
-  --ink-quiet: #a8a499;
-  --ink-dim: #77746c;
+  --ink: #efe4c8;
+  --ink-quiet: #ad9f80;
+  --ink-dim: #8c806a;
 
   /* The one warm colour of the page: what is picked, lit or asked for. */
-  --accent: #d6b566;
-  --accent-bright: #ecd596;
-  --accent-deep: #8b7743;
-  --line: rgba(255, 255, 255, 0.16);
-  --line-quiet: rgba(255, 255, 255, 0.08);
+  --accent: #dcb462;
+  --accent-bright: #f0d590;
+  --accent-deep: #86632a;
+  --line: rgba(220, 180, 98, 0.34);
+  --line-quiet: rgba(220, 180, 98, 0.15);
   --warn: #e7a23c;
   --alarm: #e2584a;
   --shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.65);
@@ -22,18 +22,18 @@ html {
   --serif: "Spectral", Georgia, serif;
   --sans: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
 
-  /* What the page's panels are made of: dark slate, flat, a shade lighter at the top. And a well in it, for what
+  /* What the page's panels are made of: dark brown, flat, a shade lighter at the top. And a well in it, for what
      stands in a panel (a tile, a slot, a button), plain and lit. */
-  --hide: linear-gradient(180deg, #1a1b1f 0%, #141518 100%);
-  --well: #1d1f23;
-  --well-lit: #24272c;
+  --hide: linear-gradient(180deg, #1c160f 0%, #130f0a 100%);
+  --well: #241b12;
+  --well-lit: #33271a;
 
   /* The frames, each a picture cut in nine: a hairline round a card, and the plate the HUD's words stand on, plain and
      lit. No corners cut, nothing hung on them. */
-  --frame-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Crect x='.5' y='.5' width='47' height='47' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='45' height='45' stroke='%23fff' stroke-opacity='.14'/%3E%3C/svg%3E");
-  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%231a1b1f' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23fff' stroke-opacity='.14'/%3E%3C/svg%3E");
-  --plate-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%2324272c' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23d6b566'/%3E%3C/svg%3E");
-  --glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cg stroke='%23a8a499' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Crect x='.5' y='.5' width='47' height='47' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='45' height='45' stroke='%23dcb462' stroke-opacity='.3'/%3E%3C/svg%3E");
+  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%231c160f' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23dcb462' stroke-opacity='.3'/%3E%3C/svg%3E");
+  --plate-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' fill='none'%3E%3Crect x='.5' y='.5' width='63' height='31' fill='%2333271a' stroke='%23000'/%3E%3Crect x='1.5' y='1.5' width='61' height='29' stroke='%23dcb462'/%3E%3C/svg%3E");
+  --glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cg stroke='%23ad9f80' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/g%3E%3C/svg%3E");
 
   /* A button of the page: a well with a hairline round it, the accent's when lit. */
   --button: var(--well);
@@ -89,8 +89,8 @@ kbd {
   min-width: 1.5625rem;
   height: 1.5625rem;
   padding: 0 0.4375rem;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-bottom-color: #1f2024;
+  border: 1px solid rgba(220, 180, 98, 0.418);
+  border-bottom-color: #2c2116;
   border-radius: 0.25rem;
   background: var(--well-lit);
   box-shadow: none;
@@ -115,14 +115,14 @@ kbd {
 }
 
 .mouse-body {
-  fill: #202125;
-  stroke: #828592;
+  fill: #2d2217;
+  stroke: #9b8e73;
   stroke-width: 1.5;
 }
 
 .mouse-line {
   fill: none;
-  stroke: #828592;
+  stroke: #9b8e73;
   stroke-width: 1.25;
 }
 
@@ -131,7 +131,7 @@ kbd {
 }
 
 .mouse-wheel {
-  fill: #202125;
+  fill: #2d2217;
   stroke: var(--ink-quiet);
   stroke-width: 1.25;
 }
@@ -143,7 +143,7 @@ kbd {
 
 .mouse-ridges {
   fill: none;
-  stroke: #202125;
+  stroke: #2d2217;
   stroke-width: 0.9;
 }
 
@@ -260,8 +260,8 @@ kbd {
   height: 0.4375rem;
   margin: 0.4375rem -0.375rem -0.375rem;
   border: 1px solid #000;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), rgba(23, 24, 27, 0.8));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), rgba(33, 25, 17, 0.8));
+  box-shadow: 0 1px 0 rgba(220, 180, 98, 0.076);
   overflow: hidden;
 }
 
@@ -379,7 +379,7 @@ kbd {
   gap: 0.875rem;
   min-height: 1.875rem;
   padding: 0.25rem 4rem;
-  background: linear-gradient(90deg, rgba(6, 6, 8, 0) 0%, rgba(6, 6, 8, 0.78) 22%, rgba(6, 6, 8, 0.78) 78%, rgba(6, 6, 8, 0) 100%);
+  background: linear-gradient(90deg, rgba(9, 7, 5, 0) 0%, rgba(9, 7, 5, 0.78) 22%, rgba(9, 7, 5, 0.78) 78%, rgba(9, 7, 5, 0) 100%);
   text-shadow: 0 1px 2px #000;
   white-space: nowrap;
 }
@@ -404,7 +404,7 @@ kbd {
 .readout-moving {
   padding: 0.0625rem 0.5rem;
   border: 1px solid var(--accent-deep);
-  background: rgba(255, 255, 255, 0.048);
+  background: rgba(220, 180, 98, 0.091);
   color: var(--accent);
   font-family: var(--display);
   font-size: 0.8125rem;
@@ -498,7 +498,7 @@ kbd {
   gap: 0.375rem 0;
   max-width: 96vw;
   padding: 0.4375rem 3rem;
-  background: linear-gradient(90deg, rgba(6, 6, 8, 0) 0%, rgba(6, 6, 8, 0.74) 12%, rgba(6, 6, 8, 0.74) 88%, rgba(6, 6, 8, 0) 100%);
+  background: linear-gradient(90deg, rgba(9, 7, 5, 0) 0%, rgba(9, 7, 5, 0.74) 12%, rgba(9, 7, 5, 0.74) 88%, rgba(9, 7, 5, 0) 100%);
   font-size: 0.9375rem;
   color: var(--ink);
   text-shadow: 0 1px 2px #000;
@@ -540,21 +540,37 @@ kbd {
   transition: opacity 0.15s ease;
 }
 
+/* Read down like a table: the keys end at one line and the words begin at the next, whatever a key's width, and a
+   hairline parts the groups. */
 .hints.column {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 1.125rem;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
   max-width: none;
-  padding: 1rem 0.5rem 1rem 1.75rem;
-  border-right: 0.125rem solid var(--accent-deep);
-  background: linear-gradient(90deg, rgba(6, 6, 8, 0) 0%, rgba(6, 6, 8, 0.7) 35%, rgba(6, 6, 8, 0.82) 100%);
+  padding: 0.25rem 1rem 0.25rem 2.5rem;
+  background: linear-gradient(90deg, rgba(9, 7, 5, 0) 0%, rgba(9, 7, 5, 0.72) 30%, rgba(9, 7, 5, 0.8) 100%);
 }
 
 .hints.column .hint-group {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0 0.75rem;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+}
+
+.hints.column .hint-group + .hint-group {
+  border-top: 1px solid var(--line-quiet);
+}
+
+.hints.column .hint {
+  gap: 0.75rem;
+}
+
+.hints.column .hint-keys {
+  flex: none;
+  justify-content: flex-end;
+  width: 5.25rem;
 }
 
 /* In a panel of the page's own: no plate behind the hints. */
@@ -605,7 +621,7 @@ kbd {
 .precise-box {
   position: absolute;
   border: 1px solid var(--accent);
-  background: rgba(255, 255, 255, 0.048);
+  background: rgba(220, 180, 98, 0.091);
   pointer-events: none;
 }
 
@@ -807,13 +823,13 @@ kbd {
 }
 
 .precise-piece:hover {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.056), rgba(255, 255, 255, 0));
+  background: linear-gradient(90deg, rgba(220, 180, 98, 0.106), rgba(220, 180, 98, 0));
   color: var(--ink);
 }
 
 .precise-piece.picked {
   border-left-color: var(--accent);
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.104), rgba(255, 255, 255, 0));
+  background: linear-gradient(90deg, rgba(220, 180, 98, 0.198), rgba(220, 180, 98, 0));
   color: var(--accent-bright);
 }
 
@@ -831,8 +847,8 @@ kbd {
   display: flex;
   flex-direction: column;
   border: 1px solid #000;
-  background: linear-gradient(180deg, #1a1b1f 0%, #141518 100%);
-  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.85), 0 0 0 100vmax rgba(4, 4, 6, 0.45), inset 0 0 0 1px var(--line-quiet);
+  background: linear-gradient(180deg, #251c13 0%, #1d160f 100%);
+  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.85), 0 0 0 100vmax rgba(6, 5, 3, 0.45), inset 0 0 0 1px var(--line-quiet);
   pointer-events: auto;
   user-select: none;
   animation: window-open 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -916,7 +932,7 @@ kbd {
   height: 2.625rem;
   padding: 0 0.875rem 0 2.625rem;
   border: 1px solid var(--line);
-  background: var(--glass) 0.8125rem center / 1.125rem no-repeat, #0e0f11;
+  background: var(--glass) 0.8125rem center / 1.125rem no-repeat, #140f0a;
   box-shadow: none;
   font-family: var(--serif);
   font-size: 1.125rem;
@@ -1008,7 +1024,7 @@ kbd {
 .chip-button.picked {
   background: var(--ink);
   box-shadow: none;
-  color: #141518;
+  color: #1d160f;
   border-color: var(--ink);
   font-weight: 700;
 }
@@ -1080,13 +1096,13 @@ kbd {
 }
 
 .pack:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(220, 180, 98, 0.076);
   color: var(--ink);
 }
 
 .pack.picked {
   border-left-color: var(--accent);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(220, 180, 98, 0.133);
   color: var(--ink);
 }
 
@@ -1232,7 +1248,7 @@ kbd {
   height: 1.75rem;
   border: 1px solid #000;
   border-radius: 50%;
-  background: rgba(12, 12, 15, 0.85);
+  background: rgba(17, 13, 9, 0.85);
   box-shadow: inset 0 0 0 1px var(--line-quiet);
   color: var(--ink-quiet);
   opacity: 0;
@@ -1343,16 +1359,16 @@ kbd {
 
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(220, 180, 98, 0.076);
 }
 
 ::-webkit-scrollbar-thumb {
   border: none;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(220, 180, 98, 0.456);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(220, 180, 98, 0.76);
 }
 
 .packs-label.first {
@@ -1415,7 +1431,7 @@ kbd {
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, var(--line) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(90deg, var(--line) 0%, rgba(220, 180, 98, 0) 100%);
 }
 
 .weather-icon {
@@ -1520,7 +1536,7 @@ kbd {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(9, 9, 11, 0.85) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(13, 10, 7, 0.85) 100%);
 }
 
 .weather-tile.pictured > * {
@@ -1540,13 +1556,13 @@ kbd {
 }
 
 .weather-tile.picked {
-  background-color: rgba(255, 255, 255, 0.112);
+  background-color: rgba(220, 180, 98, 0.213);
   color: var(--accent-bright);
   box-shadow: inset 0 0 0 0.125rem var(--accent-bright);
 }
 
 .weather-tile.pictured.picked::before {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 35%, rgba(28, 29, 33, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(220, 180, 98, 0.061) 35%, rgba(40, 30, 20, 0.9) 100%);
 }
 
 /* While the island rises after a load, its meter fills with what stands; a glint along its border as the last piece does. */
@@ -1621,7 +1637,7 @@ kbd {
 
 .backup-slot.saved {
   border: 1px solid #000;
-  background: radial-gradient(ellipse 120% 80% at 50% 0%, rgba(73, 74, 82, 0.5) 0%, rgba(26, 27, 30, 0.6) 70%);
+  background: radial-gradient(ellipse 120% 80% at 50% 0%, rgba(101, 76, 52, 0.5) 0%, rgba(37, 28, 19, 0.6) 70%);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -1762,7 +1778,7 @@ kbd {
 }
 
 .backup-button.danger {
-  box-shadow: inset 0 0 0 1px rgba(226, 88, 74, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.048);
+  box-shadow: inset 0 0 0 1px rgba(226, 88, 74, 0.5), inset 0 1px 0 rgba(220, 180, 98, 0.091);
   color: var(--alarm);
 }
 
@@ -1782,7 +1798,7 @@ kbd {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.112), rgba(255, 255, 255, 0.2));
+  background: linear-gradient(90deg, rgba(220, 180, 98, 0.213), rgba(220, 180, 98, 0.38));
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -1877,7 +1893,7 @@ kbd {
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #898c99;
+  color: #a39578;
 }
 
 .access-count {
@@ -1905,7 +1921,7 @@ kbd {
   min-height: 2.625rem;
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
   border-left: 0.125rem solid var(--accent-deep);
-  background: linear-gradient(90deg, rgba(73, 74, 82, 0.45) 0%, rgba(40, 41, 46, 0.25) 100%);
+  background: linear-gradient(90deg, rgba(101, 76, 52, 0.45) 0%, rgba(56, 42, 29, 0.25) 100%);
 }
 
 .access-people.barred .access-person {
@@ -2028,8 +2044,8 @@ kbd {
   height: 8.5rem;
   padding: 0.5rem;
   border: 1px solid #000;
-  background: radial-gradient(ellipse 80% 90% at 22% 40%, rgba(88, 90, 99, 0.45) 0%, rgba(26, 27, 30, 0.55) 60%, rgba(8, 8, 10, 0.75) 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.044);
+  background: radial-gradient(ellipse 80% 90% at 22% 40%, rgba(122, 92, 63, 0.45) 0%, rgba(37, 28, 19, 0.55) 60%, rgba(11, 9, 6, 0.75) 100%);
+  box-shadow: inset 0 0 0 1px rgba(220, 180, 98, 0.084);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
@@ -2158,7 +2174,7 @@ kbd {
   margin: 0;
   padding: 0.3125rem 1rem;
   border-right: 0.125rem solid var(--accent-deep);
-  background: linear-gradient(90deg, rgba(6, 6, 8, 0) 0%, rgba(6, 6, 8, 0.8) 40%);
+  background: linear-gradient(90deg, rgba(9, 7, 5, 0) 0%, rgba(9, 7, 5, 0.8) 40%);
   font-family: var(--serif);
   font-size: 1.0625rem;
   text-shadow: 0 1px 2px #000;
@@ -2285,7 +2301,7 @@ kbd {
   justify-content: space-between;
   height: 5.5rem;
   padding: 0.375rem 0.5rem;
-  background: linear-gradient(180deg, rgba(40, 41, 46, 0.6), rgba(9, 9, 11, 0.8)) center / cover no-repeat;
+  background: linear-gradient(180deg, rgba(56, 42, 29, 0.6), rgba(13, 10, 7, 0.8)) center / cover no-repeat;
   color: var(--ink-quiet);
 }
 
@@ -2293,7 +2309,7 @@ kbd {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(9, 9, 11, 0.8) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(13, 10, 7, 0.8) 100%);
 }
 
 .visit-banner > * {
@@ -2310,7 +2326,7 @@ kbd {
 .visit-tag {
   padding: 0.125rem 0.5rem 0;
   border: 1px solid var(--accent);
-  background: rgba(13, 13, 16, 0.9);
+  background: rgba(18, 14, 10, 0.9);
   color: var(--accent-bright);
   font-family: var(--display);
   font-size: 0.75rem;
@@ -2394,7 +2410,7 @@ kbd {
 
 .backup-button.toggle.on {
   border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.088);
+  background: rgba(220, 180, 98, 0.167);
   color: var(--accent);
 }
 
@@ -2462,7 +2478,7 @@ kbd {
 .guide-veil {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 80% 75% at 50% 50%, rgba(8, 8, 10, 0.84) 0%, rgba(5, 5, 7, 0.95) 100%);
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, rgba(11, 9, 6, 0.84) 0%, rgba(7, 6, 4, 0.95) 100%);
   /* What of the page is under the card (the catalogue, the precise tool's panel) is blurred, so none of its words
      stand behind the steps. The game itself is not the page's to blur. */
   backdrop-filter: blur(0.375rem);
@@ -2472,7 +2488,7 @@ kbd {
 .guide-band {
   position: relative;
   flex: none;
-  background: #040405;
+  background: #060403;
 }
 
 .guide-band-top {
@@ -2528,7 +2544,7 @@ kbd {
   content: "";
   width: 4rem;
   height: 1px;
-  background: linear-gradient(90deg, rgba(99, 101, 112, 0) 0%, var(--accent-deep) 100%);
+  background: linear-gradient(90deg, rgba(137, 104, 71, 0) 0%, var(--accent-deep) 100%);
 }
 
 .guide-eyebrow::after {
@@ -2757,7 +2773,7 @@ kbd {
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #898c99;
+  color: #a39578;
 }
 
 .checklist-steps {
@@ -2812,7 +2828,7 @@ kbd {
 }
 
 .checklist-step.done .checklist-mark rect {
-  fill: rgba(255, 255, 255, 0.072);
+  fill: rgba(220, 180, 98, 0.137);
   stroke: var(--accent);
 }
 

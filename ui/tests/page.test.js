@@ -168,7 +168,8 @@ describe("the bar over the game", () => {
     await open();
 
     const side = page.get('[data-test="side-hints"]').text();
-    for (const does of [TEXTS.stopBuilding, TEXTS.switchToWalk, ...TEXTS.toolHints.map((hint) => hint.does), ...TEXTS.flightHints.map((hint) => hint.does)]) {
+    const hints = [...TEXTS.toolHints, ...TEXTS.viewHints, ...TEXTS.flightHints, TEXTS.hideHints];
+    for (const does of [TEXTS.stopBuilding, TEXTS.switchToWalk, TEXTS.openIsland, ...hints.map((hint) => hint.does)]) {
       expect(side).toContain(does);
     }
     expect(page.get('[data-test="hints"]').text()).not.toContain("catalogue");
@@ -2165,8 +2166,8 @@ describe("the view from above", () => {
 
     expect(did()).toEqual(["view"]);
     expect(pressed.defaultPrevented).toBe(true);
-    // On foot, the mode's keys say that the view from above is the fourth of F5's
-    expect(TEXTS.toolHints.find((hint) => hint.keys[0] === "F5").does).toContain("above");
+    // On foot, the mode's keys name the view from above by its own key
+    expect(TEXTS.viewHints.find((hint) => hint.keys[0] === "U").does).toContain("above");
   });
 
   it("works with Alt held, which keeps the piece's height: the keys and the clicks are the same", async () => {

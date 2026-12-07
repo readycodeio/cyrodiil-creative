@@ -297,11 +297,15 @@ export const TEXTS = {
   ],
   // Space twice: flying, or back on foot.
   flightKeys: ["2x", "Space"],
-  // The keys of the whole mode, at the right of the screen: the windows and tools while building, and flight.
+  // The keys of the whole mode, at the right of the screen, in groups: the mode and flight, the windows and tools
+  // while building (the island's key is put with them), then what one sees.
   toolHints: [
     { keys: ["Tab"], does: "pieces" },
     { keys: ["P"], does: "precise" },
-    { keys: ["F5"], does: "view (4th: from above)" },
+  ],
+  viewHints: [
+    { keys: ["U"], does: "view from above" },
+    { keys: ["F5"], does: "camera" },
     { keys: ["F1"], does: "hide UI" },
   ],
   hideHints: { keys: ["H"], does: "hide hints" },

@@ -188,8 +188,8 @@ const handHints = computed(() => {
   return props.hud.overview ? TEXTS.overview.hints : TEXTS.hints;
 });
 
-// The keys of the whole mode, in a column at the right: building on and off, flying and walking, the island's window,
-// the pieces and the tools while building, and how to fly. Under the bar, the hand's own keys alone. One who may not
+// The keys of the whole mode, in a column at the right, a group for each kind: building on and off with flying and
+// walking, how to fly, the windows (the pieces and the tools while building), and what one sees. Under the bar, the hand's own keys alone. One who may not
 // build here has no use for B but the island's window, which O says.
 const sideHints = computed(() => {
   // In the view from above: the way back down, the camera's keys, and the two windows.
@@ -209,10 +209,12 @@ const sideHints = computed(() => {
   if (props.hud.mayBuild) mode.push({ keys: ["B"], does: props.hud.building ? TEXTS.stopBuilding : TEXTS.startBuilding });
   // Space twice, as in Minecraft. Walking waits while the island rises: a floor not yet standing is air
   mode.push({ keys: TEXTS.flightKeys, does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly, dim: props.hud.flying && props.hud.rising });
-  mode.push({ keys: [TEXTS.islandKey], does: TEXTS.openIsland });
-  const groups = [props.hud.building ? [...mode, ...TEXTS.toolHints] : mode];
+  const groups = [mode];
   if (props.hud.flying) groups.push(TEXTS.flightHints);
-  groups.push([TEXTS.hideHints]);
+  const island = { keys: [TEXTS.islandKey], does: TEXTS.openIsland };
+  // The windows in the order of their use: the pieces, the island, the precise tool
+  groups.push(props.hud.building ? [TEXTS.toolHints[0], island, ...TEXTS.toolHints.slice(1)] : [island]);
+  groups.push(props.hud.building ? [...TEXTS.viewHints, TEXTS.hideHints] : [TEXTS.hideHints]);
   return groups;
 });
 </script>
