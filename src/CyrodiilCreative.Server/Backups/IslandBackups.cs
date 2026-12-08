@@ -102,9 +102,9 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
         }
 
         shelf.LastSavedAt = now;
-        var backup = new IslandBackup(slot, tidy, island.Weather, now, island.Pieces);
+        var backup = new IslandBackup(slot, tidy, island.Weather, now, island.Pieces, island.Ground);
         shelf.Put(backup);
-        store.SaveBackup(island.Id, slot, tidy, island.Weather, backup.SavedAt);
+        store.SaveBackup(island.Id, slot, tidy, island.Weather, backup.SavedAt, island.Ground);
         Show(owner, session, saved: slot);
     }
 
@@ -165,6 +165,13 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
             island.Weather = backup.Weather;
             store.SaveWeather(island.Id, backup.Weather);
             answers.WeatherSet(session);
+        }
+
+        if (island.Ground != backup.Ground)
+        {
+            island.Ground = backup.Ground;
+            store.SaveGround(island.Id, backup.Ground);
+            answers.GroundSet(session);
         }
 
         foreach (var visitor in session.Visitors)

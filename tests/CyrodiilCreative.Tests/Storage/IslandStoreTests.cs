@@ -563,6 +563,26 @@ public sealed class IslandStoreTests : IDisposable
         Assert.True(store.LoadOrCreate(Guid.NewGuid()).CoBuildersAlone);
     }
 
+    // The file of the build before grounds were: its islands and their backups stand on the plain slab, and a ground
+    // written since is read back.
+    [Fact]
+    public async Task An_island_kept_before_grounds_were_stands_on_the_plain_slab_as_the_file_is_migrated()
+    {
+        var owner = Guid.NewGuid();
+        MigrateTo("20261208120147_CoBuildersAlone");
+        Run($"INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', 'fog', 'private', 0);"
+            + " INSERT INTO island_backups (island_id, slot, note, weather, saved_at) VALUES (7, 1, '', 'fog', '2026-12-01 12:00:00+00:00');");
+
+        using var store = Open();
+
+        Assert.Equal(IslandGrounds.Plain, store.LoadOrCreate(owner).Ground);
+        Assert.Equal(IslandGrounds.Plain, Assert.Single(await store.LoadBackups(7)).Ground);
+        store.SaveGround(7, "snow");
+        store.SaveBackup(7, 2, "", "", DateTimeOffset.UnixEpoch, "mud");
+        Assert.Equal("snow", store.LoadOrCreate(owner).Ground);
+        Assert.Equal([IslandGrounds.Plain, "mud"], (await store.LoadBackups(7)).Select(backup => backup.Ground));
+    }
+
     // The file of the build before the guides, with an island of two pieces and one of none: the owner who built already
     // was taken to know the mode, and marked as having seen the welcome and the checklist. Since the welcome is a guide
     // to what the mode is, everyone is to see it once: its mark goes again, and the checklist's stays.

@@ -73,6 +73,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandEnded += OnEnded;
         rpc.IslandOutOfReach += OnOutOfReach;
         rpc.IslandWeatherArrived += OnWeather;
+        rpc.IslandGroundArrived += OnGround;
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
         rpc.PiecesRemoved += OnRemoved;
@@ -90,6 +91,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandEnded -= OnEnded;
         rpc.IslandOutOfReach -= OnOutOfReach;
         rpc.IslandWeatherArrived -= OnWeather;
+        rpc.IslandGroundArrived -= OnGround;
         rpc.PiecesPlaced -= OnPlaced;
         rpc.PiecesMoved -= OnMoved;
         rpc.PiecesRemoved -= OnRemoved;
@@ -109,6 +111,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     private void OnWeather(long island, string weather) => Model.SetWeather(island, weather);
 
+    private void OnGround(long island, string ground) => Model.SetGround(island, ground);
+
     // A role this build does not know is taken for a guest's, who builds nothing.
     private void OnRole(long island, string owner, int role, bool mayBuild)
     {
@@ -119,6 +123,9 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     // The owner holds the island in a weather, by the server's key, or gives it back to the game's own (empty).
     public void SetWeather(string weather) => rpc.SendSetWeather(weather);
+
+    // The owner lays the island's slab with a ground, by its key, or makes it plain again (empty).
+    public void SetGround(string ground) => rpc.SendSetGround(ground);
 
     private void OnRemoved(long island, int tag, long[] ids) => Model.OnRemoved(island, tag, ids ?? []);
 

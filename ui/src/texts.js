@@ -166,7 +166,8 @@ export const TEXTS = {
     roles: { owner: "Owner", coBuilder: "Co-builder", guest: "" },
   },
   // The island's own settings in the Your island tab, for its owner: its sections in the left column, as the packs are
-  // in the Pieces tab, and the one picked beside them. A weather's key is the server's (IslandWeathers.cs).
+  // in the Pieces tab, and the one picked beside them. A weather's key is the server's (IslandWeathers.cs), and so is a
+  // ground's (IslandGrounds.cs).
   islandSettings: {
     nav: "Settings",
     packs: "Packs",
@@ -176,10 +177,11 @@ export const TEXTS = {
     // What the section picked does, in the footer.
     footers: {
       weather: "A weather picked changes your island at once for everyone on it.",
-      backups: "A backup brought back changes the island's pieces and weather at once for everyone on it, and never who may come.",
+      ground: "A ground picked lays your island's slab at once for everyone on it. A backup keeps it with the pieces.",
+      backups: "A backup brought back changes the island's pieces, weather and ground at once for everyone on it, and never who may come.",
       access: "Who may come changes at once, and anyone it sends home is told by whom. Kept with the island: a backup never changes it.",
       visit: "A visit loads the island, and you arrive where its owner set. Your island stays as you left it.",
-      here: "Only the owner changes the island's weather, backups and who may come.",
+      here: "Only the owner changes the island's weather, ground, backups and who may come.",
     },
     // short: what the weather's entry in the left column says of it now.
     weathers: [
@@ -192,6 +194,25 @@ export const TEXTS = {
       { key: "thunderstorm", name: "Thunderstorm", short: "Storm" },
       { key: "snow", name: "Snow", short: "Snow" },
     ],
+    // The ground the island's slab is laid with: the section, what it says of the one picked, and each ground's name.
+    ground: "Ground",
+    groundNote: (name) => `${name} under everyone on your island, now and at every visit.`,
+    plainNote: "The plain slab every island starts on.",
+    grounds: {
+      "": "Plain",
+      grass: "Grass",
+      lawn: "Lawn",
+      forest: "Forest floor",
+      drygrass: "Dry grass",
+      snow: "Snow",
+      sand: "Sand",
+      dirt: "Dirt",
+      mud: "Mud",
+      cobble: "Cobblestone",
+      ash: "Ash",
+      lavarock: "Lava rock",
+      scorched: "Scorched ground",
+    },
   },
   // Who may come to the island, a section of the Your island tab for its owner. A mode's key is the server's (AccessWire.cs).
   access: {

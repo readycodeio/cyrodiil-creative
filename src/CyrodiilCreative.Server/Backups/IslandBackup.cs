@@ -1,12 +1,14 @@
+using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Server.Building;
 using CyrodiilCreative.Server.Islands;
 
 namespace CyrodiilCreative.Server.Backups;
 
-// A saved state of an island in one of its slots: its pieces as they stood, each under its own id, and the weather it
-// was held in, under a note of its owner's. Nothing else of the island: bringing it back never changes who may be on
+// A saved state of an island in one of its slots: its pieces as they stood, each under its own id, the weather it was
+// held in and the ground its slab was laid with, under a note of its owner's. Nothing else of the island: bringing it back never changes who may be on
 // the island or build on it.
-internal sealed class IslandBackup(int slot, string note, string weather, DateTimeOffset savedAt, IEnumerable<StandingPiece> pieces)
+internal sealed class IslandBackup(int slot, string note, string weather, DateTimeOffset savedAt, IEnumerable<StandingPiece> pieces,
+    string ground = IslandGrounds.Plain)
 {
     private readonly Dictionary<long, StandingPiece> _pieces = pieces.ToDictionary(piece => piece.Id);
 
@@ -17,6 +19,9 @@ internal sealed class IslandBackup(int slot, string note, string weather, DateTi
     // An IslandWeathers key: the empty one for the game's own weather. A key this build does not know is taken for the
     // game's own, as the owner's pick of one is refused, so it is neither brought back nor shown as it was written.
     public string Weather { get; } = IslandWeathers.IsKnown(weather) ? weather : IslandWeathers.TheGames;
+
+    // An IslandGrounds key, a key this build does not know taken for the plain slab, as the weather's.
+    public string Ground { get; } = IslandGrounds.IsKnown(ground) ? ground : IslandGrounds.Plain;
 
     public DateTimeOffset SavedAt { get; } = savedAt;
 

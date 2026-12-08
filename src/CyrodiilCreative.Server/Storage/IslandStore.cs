@@ -501,6 +501,10 @@ internal sealed class IslandStore : IDisposable
         _jobs.Add(db => db.SavedGroups.Where(row => row.Id == group && row.Account == accountText).ExecuteDelete());
     }
 
+    // Writes the ground an island's slab is laid with. Does not wait.
+    public void SaveGround(long islandId, string ground) =>
+        _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.Ground, ground)));
+
     // Writes the weather an island is held in. Does not wait.
     public void SaveWeather(long islandId, string weather) =>
         _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.Weather, weather)));
@@ -519,14 +523,14 @@ internal sealed class IslandStore : IDisposable
             .Where(row => row.IslandId == islandId)
             .OrderBy(row => row.Slot)
             .AsEnumerable()
-            .Select(row => new IslandBackup(row.Slot, row.Note, row.Weather, row.SavedAt, pieces.GetValueOrDefault(row.Slot) ?? []))
+            .Select(row => new IslandBackup(row.Slot, row.Note, row.Weather, row.SavedAt, pieces.GetValueOrDefault(row.Slot) ?? [], row.Ground))
             .ToList();
     });
 
-    // Copies the island's pieces into a slot, in place of what it held, with the note and the weather: in one
+    // Copies the island's pieces into a slot, in place of what it held, with the note, the weather and the ground: in one
     // transaction, after every change asked before it, so the copy is the island as the update thread holds it. Does not
     // wait.
-    public void SaveBackup(long islandId, int slot, string note, string weather, DateTimeOffset savedAt) => _jobs.Add(db =>
+    public void SaveBackup(long islandId, int slot, string note, string weather, DateTimeOffset savedAt, string ground = IslandGrounds.Plain) => _jobs.Add(db =>
     {
         using var transaction = db.Database.BeginTransaction();
         DeleteBackup(db, islandId, slot);
@@ -536,6 +540,7 @@ internal sealed class IslandStore : IDisposable
             Slot = slot,
             Note = note,
             Weather = weather,
+            Ground = ground,
             SavedAt = savedAt,
         });
         db.SaveChanges();
@@ -580,6 +585,7 @@ internal sealed class IslandStore : IDisposable
         {
             Access = AccessWire.TryRead(row.Access, out var access) ? access : AccessMode.Private,
             CoBuildersAlone = row.CoBuildersAlone,
+            Ground = IslandGrounds.IsKnown(row.Ground) ? row.Ground : IslandGrounds.Plain,
             OwnerName = ReadNickname(db, row.Owner),
         };
 

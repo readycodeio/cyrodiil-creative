@@ -254,6 +254,27 @@ public sealed class SharedRulesTests
         Assert.True(catalogue.Keys.Count(key => catalogue.TryFindAsset(key, out var asset) && asset.StartsWith("/Game/Forms/worldobjects/light/")) >= 30);
     }
 
+    // A ground is laid by the game's object paths: each names its package's object twice, as /Game/A/B.B.
+    [Fact]
+    public void Every_ground_names_the_games_textures_and_physical_material_by_their_object_paths()
+    {
+        Assert.Equal(IslandGrounds.All.Count, IslandGrounds.All.Select(ground => ground.Key).Distinct().Count());
+        Assert.True(IslandGrounds.IsKnown(IslandGrounds.Plain));
+        Assert.False(IslandGrounds.TryFind(IslandGrounds.Plain, out _));
+        Assert.False(IslandGrounds.IsKnown("Snow"));
+        Assert.False(IslandGrounds.IsKnown(null));
+        Assert.True(IslandGrounds.TryFind("snow", out var snow));
+        Assert.EndsWith("T_ChunkySnow_NNRD.T_ChunkySnow_NNRD", snow.Packed);
+        Assert.Equal("/Game/Art/landscape/PM_Landscape_Snow.PM_Landscape_Snow", snow.PhysicalMaterial);
+        foreach (var ground in IslandGrounds.All)
+        {
+            Assert.Matches("^[a-z]+$", ground.Key);
+            foreach (var path in new[] { ground.Colour, ground.Packed, ground.PhysicalMaterial, IslandGrounds.Parent })
+                Assert.Matches(@"^/Game/(?:[^/.]+/)*([^/.]+)\.\1$", path);
+            Assert.InRange(ground.TileCentimetres, 50f, 2000f);
+        }
+    }
+
     [Fact]
     public void A_tile_of_the_grid_is_128_of_the_games_units()
     {

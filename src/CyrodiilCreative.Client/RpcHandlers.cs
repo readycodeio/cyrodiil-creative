@@ -19,6 +19,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<long, string>? IslandWeatherArrived;
 
+    public event Action<long, string>? IslandGroundArrived;
+
     public event Action<long, int, long[], string[], float[]>? PiecesPlaced;
 
     public event Action<long, int, long[], float[]>? PiecesMoved;
@@ -68,6 +70,9 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     partial void OnIslandWeather(long island, string weather) =>
         Run(nameof(OnIslandWeather), () => IslandWeatherArrived?.Invoke(island, weather ?? ""));
+
+    partial void OnIslandGround(long island, string ground) =>
+        Run(nameof(OnIslandGround), () => IslandGroundArrived?.Invoke(island, ground ?? ""));
 
     partial void OnIslandOutOfReach() =>
         Run(nameof(OnIslandOutOfReach), () => IslandOutOfReach?.Invoke());

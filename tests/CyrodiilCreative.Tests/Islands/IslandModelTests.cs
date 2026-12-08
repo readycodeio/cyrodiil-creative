@@ -358,6 +358,42 @@ public sealed class IslandModelTests
     }
 
     [Fact]
+    public void The_slab_is_laid_with_the_islands_ground_and_plain_again_without_one()
+    {
+        Arrive();
+        var slab = _props.Standing.Single(prop => prop.Value.Asset == IslandShape.SlabAsset).Key;
+        Assert.Empty(_props.Surfaces);
+
+        _model.SetGround(IslandId, "snow");
+
+        var surface = _props.Surfaces[slab];
+        Assert.Equal(IslandGrounds.Parent, surface.Material);
+        Assert.Contains(surface.Textures, texture => texture.Texture.EndsWith("T_ChunkySnow_NNRD.T_ChunkySnow_NNRD") && texture.Layer == 0);
+        Assert.Equal("/Game/Art/landscape/PM_Landscape_Snow.PM_Landscape_Snow", surface.PhysicalMaterial);
+
+        // Another island's ground, and a key this build does not know, which is the plain slab
+        _model.SetGround(IslandId + 1, "grass");
+        Assert.Same(surface, _props.Surfaces[slab]);
+        _model.SetGround(IslandId, "marble");
+        Assert.Empty(_props.Surfaces);
+        Assert.Equal(IslandGrounds.Plain, _model.Ground);
+    }
+
+    [Fact]
+    public void A_ground_is_laid_once_and_kept_through_a_load()
+    {
+        Arrive();
+        _model.SetGround(IslandId, "sand");
+        var surface = Assert.Single(_props.Surfaces).Value;
+
+        // The game asks again after a load: the same island, the same ground
+        Arrive();
+        _model.SetGround(IslandId, "sand");
+
+        Assert.Same(surface, Assert.Single(_props.Surfaces).Value);
+    }
+
+    [Fact]
     public void After_a_load_what_still_stands_is_left_alone_and_only_the_difference_changes()
     {
         Arrive((1, Wall, At(0f)), (2, Wall, At(100f)), (3, Chair, At(200f)));

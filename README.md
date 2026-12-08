@@ -94,6 +94,13 @@ What is in:
   through this tab, so that a change of the sky was seen as it came, and the user had it taken out as a background
   that fell apart. The time of day is one clock for the whole server and not the island's to set: the platform keeps
   it on the one `World` entity of the server (`GameTime`, advanced by `WorldClock`), where the weather is an area's.
+- **The island's ground.** In Ground the owner lays the island's slab with one of twelve grounds of Cyrodiil's
+  (grass, lawn, forest floor, dry grass, snow, sand, dirt, mud, cobblestone, ash, lava rock, scorched ground) or
+  keeps it plain, for everyone on it, kept with the island and with its backups (`IslandGrounds` in Common). Each
+  ground is the game's own textures of it, laid by the one parent material of the game's that tiles a texture by
+  where it stands in the world (`MIC_anvil_white_wood`, `WA_Tiling`), with the game's physical material of that
+  ground for the footsteps. The page shows each ground as the average colour of its texture. The server, the store,
+  the backups and the page hold it, and each game lays it on its slab (`ILocalProps.SetSurface`, `IslandModel`).
 - **Favourites and Recently used.** A tile's star keeps a piece in Favourites (200 at most), and Recently used lists
   the last 50 pieces placed. Both are the account's, kept on the server for every machine it plays on, over the packs
   in the catalogue, and searched and filtered as a pack is.
@@ -318,7 +325,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size
 ```
 
@@ -502,6 +509,10 @@ Then what 2026-12-08 added, none of it run in the game:
   crosshair finds and outlines it by the small box at its foot (a fog as wide as a room is picked only there), that
   the catalog's pictures of effects load in the game's browser, that one with a long warm-up (a mist, 30 s) shows at
   all, and what a few dozen of them cost the frame.
+
+- **the ground**: that the slab shows the ground picked, lit as the game's ground is, from
+  above and from its sides; how wide a repeat looks (`WA_Tiling` 250, a guess) and how much 128 m of one texture
+  repeats from the air; that the footsteps sound of the ground; that a backup brings the ground back.
 
 Still open, in the order to check them:
 

@@ -16,6 +16,7 @@ const SCENARIOS = [
   "arriving",
   "catalogue",
   "island",
+  "ground",
   "backups",
   "saving",
   "replacing",

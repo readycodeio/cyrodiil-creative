@@ -34,6 +34,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     private readonly List<string> _savedWeathers = [];
 
+    private readonly List<string> _savedGrounds = [];
+
     // The pieces each placing used, by the builder who placed them.
     private readonly List<(PlayerId Builder, string[] Keys)> _used = [];
 
@@ -50,7 +52,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var catalogue = new PieceCatalogue([new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01")]);
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
-            id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add((builder, placed, removed)));
+            id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add((builder, placed, removed)),
+            (_, ground) => _savedGrounds.Add(ground));
         _sessions.Enter(Ann, Owner);
     }
 
@@ -69,6 +72,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add((to, nameof(IBuildAnswers.Removed), tag, ids));
 
     void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add((default, session.Island.Weather, IslandBuilds.NoTag, []));
+
+    void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add((default, $"Ground {session.Island.Ground}", IslandBuilds.NoTag, []));
 
     void IBuildAnswers.Used(PlayerId builder, string[] keys) => _used.Add((builder, keys));
 
@@ -286,6 +291,45 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
         Assert.Equal(nameof(BuildRefusal.NotYours), _answers.Single().What);
         Assert.Empty(_savedWeathers);
+    }
+
+    // -- the ground ---------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_owner_lays_the_islands_slab_with_a_ground_and_makes_it_plain_again()
+    {
+        Assert.Equal(IslandGrounds.Plain, Session.Island.Ground);
+
+        _builds.SetGround(Ann, Owner, "snow");
+        _builds.SetGround(Ann, Owner, "snow");
+        _builds.SetGround(Ann, Owner, IslandGrounds.Plain);
+
+        Assert.Equal(["snow", IslandGrounds.Plain], _savedGrounds);
+        Assert.Equal(["Ground snow", "Ground "], _answers.Select(answer => answer.What));
+        Assert.Equal(IslandGrounds.Plain, Session.Island.Ground);
+    }
+
+    [Theory]
+    [InlineData("lava")]
+    [InlineData("Snow")]
+    [InlineData(null)]
+    public void A_ground_the_server_does_not_know_is_refused(string? ground)
+    {
+        _builds.SetGround(Ann, Owner, ground);
+
+        Assert.Equal((Ann, nameof(BuildRefusal.Malformed)), (_answers.Single().To, _answers.Single().What));
+        Assert.Empty(_savedGrounds);
+    }
+
+    [Fact]
+    public void Nobody_but_the_owner_lays_the_ground_not_even_a_co_builder()
+    {
+        var bobs = LetBobBuild();
+
+        _builds.SetGround(Bob, bobs, "grass");
+
+        Assert.Equal(nameof(BuildRefusal.NotYours), _answers.Single().What);
+        Assert.Empty(_savedGrounds);
     }
 
     private IslandSession Session => _sessions.TryFind(Ann, out var session) ? session : throw new InvalidOperationException("Ann is on no island.");

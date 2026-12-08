@@ -11,6 +11,7 @@
 //   #precise    the precise tool, two pieces picked and the gizmo over them
 //   #turning    the precise tool with the ring that turns
 //   #island     the catalogue open at the island's weather, held in clear weather
+//   #ground     the catalogue open at the island's ground, laid with snow
 //   #rising     the island still rising after a load
 //   #favourites the catalogue open at the account's Favourites, one of them just taken away
 //   #recent     the catalogue open at Recently used
@@ -90,6 +91,7 @@ const SCENARIOS = {
   precise: {},
   turning: {},
   island: { weather: "clear" },
+  ground: { weather: "clear", ground: "snow" },
   rising: { building: false, slot: -1, held: "", count: 1842, standing: 1140, rising: true },
   favourites: {},
   recent: {},
@@ -194,6 +196,7 @@ const ISLAND = (section) => (section === "visit" ? ['[data-test="tab-visit"]'] :
 const OPEN_AT = {
   guideagain: ['[data-test="catalogue-guide"]'],
   island: ISLAND("weather"),
+  ground: ISLAND("ground"),
   favourites: ['[data-test="favourites"]', '[data-test="tile"]:nth-child(2) [data-test="star"]'],
   recent: ['[data-test="recent"]'],
   nofavourites: ['[data-test="favourites"]'],
@@ -417,6 +420,10 @@ export function pretendGame(readym) {
         break;
       case "CreativeWeather":
         state.weather = args[0];
+        sendHud();
+        break;
+      case "CreativeGround":
+        state.ground = args[0];
         sendHud();
         break;
       case "CreativeFavourite":

@@ -47,7 +47,7 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
         _sessions = new IslandSessions(_store);
         var catalogue = new PieceCatalogue([new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01")]);
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 2_000, _store.TakeNextPieceId);
-        _builds = new IslandBuilds(_sessions, desk, _store.Save, _store.SaveWeather, this);
+        _builds = new IslandBuilds(_sessions, desk, _store.Save, _store.SaveWeather, this, saveGround: _store.SaveGround);
         _backups = new IslandBackups(_sessions, _store, this, _log, () => _now);
         Enter(Ann);
     }
@@ -69,6 +69,8 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add((to, "Removed", ids));
 
     void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add((default, $"Weather {session.Island.Weather}", []));
+
+    void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add((default, $"Ground {session.Island.Ground}", []));
 
     void IBuildAnswers.Used(PlayerId builder, string[] keys)
     {
@@ -200,6 +202,24 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
         Assert.Contains(_answers, answer => answer.What == "Weather thunderstorm");
         _store.Flush();
         Assert.Equal("thunderstorm", _store.LoadOrCreate(Owner).Weather);
+    }
+
+    [Fact]
+    public async Task The_ground_comes_back_with_the_pieces_and_is_written()
+    {
+        Place(0f);
+        _builds.SetGround(Ann, Owner, "snow");
+        _backups.Save(Ann, Owner, 1, "");
+        _builds.SetGround(Ann, Owner, "grass");
+        _answers.Clear();
+
+        _backups.BringBack(Ann, Owner, 1);
+
+        Assert.Equal("snow", Island.Ground);
+        Assert.Contains(_answers, answer => answer.What == "Ground snow");
+        _store.Flush();
+        Assert.Equal("snow", _store.LoadOrCreate(Owner).Ground);
+        Assert.Equal("snow", Assert.Single(await _store.LoadBackups(Island.Id)).Ground);
     }
 
     // The way back after clearing an island by mistake.

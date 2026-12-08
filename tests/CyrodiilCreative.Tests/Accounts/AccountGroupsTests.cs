@@ -90,6 +90,10 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
     {
     }
 
+    void IBuildAnswers.GroundSet(IslandSession session)
+    {
+    }
+
     void IBuildAnswers.Used(PlayerId builder, string[] keys)
     {
     }

@@ -27,6 +27,8 @@ const hud = reactive({
   role: "owner",
   owner: "",
   weather: "",
+  // The ground the island's slab is laid with, by the server's key, "" for the plain slab.
+  ground: "",
   flying: false,
   // The view from above is on: the page has the mouse and keys, and the cursor is the tool's aim.
   overview: false,
@@ -397,6 +399,7 @@ onBeforeUnmount(() => {
     :role="hud.role"
     :owner="hud.owner"
     :weather="hud.weather"
+    :ground="hud.ground ?? ''"
     :account="account"
     :backups="backups"
     :groups="groups"
@@ -412,6 +415,7 @@ onBeforeUnmount(() => {
     @clear-slot="clearSlot"
     @close="bridge.closeCatalogue()"
     @weather="(weather) => bridge.setWeather(weather)"
+    @ground="(ground) => bridge.setGround(ground)"
     @favourite="(key, on) => bridge.setFavourite(key, on)"
     @backup="backup"
     @group="group"

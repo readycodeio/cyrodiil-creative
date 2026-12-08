@@ -41,6 +41,8 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
             island.ToTable("islands");
             island.HasIndex(row => row.Owner).IsUnique();
             island.Property(row => row.Weather).HasDefaultValue("");
+            // An island made before grounds were stands on the plain slab.
+            island.Property(row => row.Ground).HasDefaultValue("");
             // An island made before access was is private, as a new one is.
             island.Property(row => row.Access).HasDefaultValue("private");
         });

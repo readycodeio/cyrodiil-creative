@@ -45,7 +45,8 @@
 // catalogue closed from the page, the game's own mouse cursor coming and going, and what the builder does in the
 // precise tool: PreciseDo, an action by name and what it takes (numbers, or a setting's name and its number) with a
 // comma between them. And a piece's key the page has no picture of, for the game to draw one (CreativePicture), and
-// the weather the owner picked for the island, by its key, "" for the game's own (CreativeWeather), and a piece starred
+// the weather the owner picked for the island, by its key, "" for the game's own (CreativeWeather), the ground the
+// owner picked for its slab, by its key, "" for the plain slab (CreativeGround), and a piece starred
 // or not (CreativeFavourite, its key and true or false), and what the owner did with a backup (CreativeBackup: "save",
 // "clear" or "bring-back", the slot, and the note of a save), and what the builder did with a saved group
 // (CreativeGroup: "save" what the precise tool has picked under a name, "rename" or "delete" a group, or "take" one in
@@ -99,6 +100,7 @@ export function createBridge(readym) {
     closeCatalogue: () => readym.sendCreativeCloseCatalogue(),
     reportCursor: (shown) => readym.sendCreativeCursor(shown),
     setWeather: (weather) => readym.sendCreativeWeather(weather),
+    setGround: (ground) => readym.sendCreativeGround(ground),
     setFavourite: (key, on) => readym.sendCreativeFavourite(key, on),
     backup: (action, slot, note) => readym.sendCreativeBackup(action, slot, note),
     group: (action, id, name = "") => readym.sendCreativeGroup(action, id, name),

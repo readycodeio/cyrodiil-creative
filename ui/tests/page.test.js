@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import { STARTER_BAR } from "../src/bar.js";
 import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
+import { GROUNDS } from "../src/grounds.js";
 import { TEXTS } from "../src/texts.js";
 import { HUD, createGame } from "./readym.js";
 
@@ -706,7 +707,7 @@ describe("the island's settings", () => {
   }
 
   const sections = () => page.findAll('[data-test="island-section"]');
-  const shown = () => ["weather-section", "backups", "access", "section-unread"].filter((each) => page.find(`[data-test="${each}"]`).exists());
+  const shown = () => ["weather-section", "ground-section", "backups", "access", "section-unread"].filter((each) => page.find(`[data-test="${each}"]`).exists());
 
   it("list the island's sections under its label, each with how it stands, and show the one picked alone", async () => {
     await open({ ...HUD, weather: "fog" });
@@ -718,9 +719,14 @@ describe("the island's settings", () => {
     // Three tabs side by side: the pieces, the island and the islands to visit
     expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.pieces, TEXTS.tabs.island, TEXTS.tabs.visit]);
     expect(page.findAll(".packs .packs-label").map((each) => each.text())).toEqual([TEXTS.islandSettings.nav]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["weather", "backups", "access"]);
-    expect(sections().map((each) => each.find(".yours-name").text())).toEqual([TEXTS.islandSettings.weather, TEXTS.backups.title, TEXTS.access.title]);
-    expect(sections().map((each) => each.find(".pack-count").text())).toEqual(["Fog", TEXTS.backups.count(1, 3), "By invitation"]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["weather", "ground", "backups", "access"]);
+    expect(sections().map((each) => each.find(".yours-name").text())).toEqual([
+      TEXTS.islandSettings.weather,
+      TEXTS.islandSettings.ground,
+      TEXTS.backups.title,
+      TEXTS.access.title,
+    ]);
+    expect(sections().map((each) => each.find(".pack-count").text())).toEqual(["Fog", TEXTS.islandSettings.grounds[""], TEXTS.backups.count(1, 3), "By invitation"]);
     expect(page.find('[data-test="go-home"]').exists()).toBe(false);
     expect(page.get('[data-section="access"] .access-icon').attributes("data-icon")).toBe("invited");
     expect(page.find('[data-test="pack"]').exists()).toBe(false);
@@ -790,6 +796,28 @@ describe("the island's settings", () => {
     await page.get('[data-weather=""]').trigger("click");
 
     expect(game.readSent("CreativeWeather")).toEqual([["clear"], [""]]);
+  });
+
+  it("lay the island's slab with the ground picked, and say the one it is laid with", async () => {
+    await open({ ...HUD, ground: "snow" });
+    await openCatalogue();
+    await openIslands();
+
+    expect(page.get('[data-section="ground"] .pack-count').text()).toBe(TEXTS.islandSettings.grounds.snow);
+    await openSection("ground");
+
+    expect(shown()).toEqual(["ground-section"]);
+    const grounds = page.findAll('[data-test="ground"]');
+    expect(grounds.map((each) => each.attributes("data-ground"))).toEqual(GROUNDS.map((each) => each.key));
+    expect(grounds.map((each) => each.text())).toEqual(GROUNDS.map((each) => TEXTS.islandSettings.grounds[each.key]));
+    expect(grounds.filter((each) => each.classes("picked")).map((each) => each.attributes("data-ground"))).toEqual(["snow"]);
+    expect(page.get('[data-test="ground-note"]').text()).toBe(TEXTS.islandSettings.groundNote("Snow"));
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.ground);
+
+    await page.get('[data-ground="grass"]').trigger("click");
+    await page.get('[data-ground=""]').trigger("click");
+
+    expect(game.readSent("CreativeGround")).toEqual([["grass"], [""]]);
   });
 
   it("say the weather now beside its entry and over the tiles, and nothing of pieces while open", async () => {

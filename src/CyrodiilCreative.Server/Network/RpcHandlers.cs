@@ -29,6 +29,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<PlayerId, string?>? WeatherAsked;
 
+    public event Action<PlayerId, string?>? GroundAsked;
+
     public event Action<PlayerId, string?, bool>? FavouriteAsked;
 
     public event Action<PlayerId>? BackupsAsked;
@@ -96,6 +98,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
     partial void OnSetFlying(RpcContext context, bool flying) => Run(nameof(OnSetFlying), () => FlyingAsked?.Invoke(context.Sender, flying));
 
     partial void OnSetWeather(RpcContext context, string weather) => Run(nameof(OnSetWeather), () => WeatherAsked?.Invoke(context.Sender, weather));
+
+    partial void OnSetGround(RpcContext context, string ground) => Run(nameof(OnSetGround), () => GroundAsked?.Invoke(context.Sender, ground));
 
     partial void OnSetFavourite(RpcContext context, string key, bool on) =>
         Run(nameof(OnSetFavourite), () => FavouriteAsked?.Invoke(context.Sender, key, on));

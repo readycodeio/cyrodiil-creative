@@ -59,6 +59,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // The weather the island is held in, by the server's key: empty for the game's own.
     public string Weather { get; private set; } = "";
 
+    // The ground the island's slab is laid with, by its key (IslandGrounds): empty for the plain slab.
+    public string Ground { get; private set; } = IslandGrounds.Plain;
+
     // The server has sent the island whole since the game last asked.
     public bool IsComplete { get; private set; }
 
@@ -257,6 +260,30 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
             Weather = weather;
     }
 
+    // The ground the server says this island's slab is laid with. A key this build does not know is the plain slab's.
+    public void SetGround(long island, string ground)
+    {
+        var known = IslandGrounds.IsKnown(ground) ? ground : IslandGrounds.Plain;
+        if (island != IslandId || known == Ground)
+            return;
+
+        Ground = known;
+        LayGround();
+    }
+
+    // The slab drawn in the island's ground, or in its own grey. The platform keeps a surface through loads: it is laid
+    // as the ground changes alone. A slab is stood anew only after Clear, which makes the ground plain.
+    private void LayGround()
+    {
+        if (_slab is not { } slab)
+            return;
+
+        if (IslandGrounds.TryFind(Ground, out var ground))
+            props.SetSurface(slab, IslandGrounds.SurfaceOf(ground));
+        else
+            props.ClearSurface(slab);
+    }
+
     // What the server says the player is on this island, and whether they may build there now. False for another island.
     public bool SetRole(long island, string owner, IslandRole role, bool mayBuild)
     {
@@ -337,6 +364,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         Role = IslandRole.Owner;
         OwnerName = "";
         Weather = "";
+        Ground = IslandGrounds.Plain;
         IsComplete = false;
         RiseAnew();
         if (_slab is { } slab)

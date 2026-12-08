@@ -8,6 +8,7 @@ import * as groups from "../src/groups.js";
 import * as guides from "../src/guides.js";
 import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../src/bar.js";
 import { columnsThatFit, rowsInView } from "../src/grid.js";
+import { GROUNDS } from "../src/grounds.js";
 import { MOST_FAVOURITES, formatSize, prepare, readableName, search } from "../src/pieces.js";
 import { TEXTS } from "../src/texts.js";
 import * as visits from "../src/visits.js";
@@ -17,6 +18,7 @@ const tsv = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/piece
 const refusals = readFileSync(new URL("../../src/CyrodiilCreative.Common/Building/BuildRefusal.cs", import.meta.url), "utf8");
 const notices = readFileSync(new URL("../../src/CyrodiilCreative.Client/Building/BuildNotice.cs", import.meta.url), "utf8");
 const weathers = readFileSync(new URL("../../src/CyrodiilCreative.Server/Islands/IslandWeathers.cs", import.meta.url), "utf8");
+const grounds = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandGrounds.cs", import.meta.url), "utf8");
 const pieceLists = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceLists.cs", import.meta.url), "utf8");
 const backupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/BackupWire.cs", import.meta.url), "utf8");
 const groupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/GroupWire.cs", import.meta.url), "utf8");
@@ -151,6 +153,16 @@ describe("the page beside the server", () => {
   });
 
   // By the server's keys, the game's own first: one the server does not know would be refused at every pick.
+  it("offers the grounds the server knows and no other, each with a name and a colour", () => {
+    const keys = [...grounds.matchAll(/^\s+(?:Of|new)\("(\w+)"/gm)].map((match) => match[1]);
+    expect(keys.length).toBeGreaterThan(5);
+    expect(GROUNDS.map((each) => each.key)).toEqual(["", ...keys]);
+    for (const each of GROUNDS) {
+      expect(TEXTS.islandSettings.grounds[each.key]).toBeTruthy();
+      expect(each.colour).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
   it("offers the weathers the server knows and no other", () => {
     const keys = [...weathers.matchAll(/^\s+\["(\w+)"\] = 0x[0-9A-F]+,$/gm)].map((match) => match[1]);
 

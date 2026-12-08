@@ -44,6 +44,16 @@ public static partial class CreativeContracts
     [ClientToServer]
     public static partial void SetWeather(string weather);
 
+    // The ground the island's slab is laid with, by its key (IslandGrounds), empty for the plain slab. Sent after
+    // IslandWeather, and to everyone on the island when its owner changes it or a backup brings another back.
+    [ServerToClient]
+    public static partial void IslandGround(long island, string ground);
+
+    // The island's owner lays its slab with a ground, by its key, or makes it plain again (empty). Refused to anyone
+    // else, and for a key the server does not know (Malformed).
+    [ClientToServer]
+    public static partial void SetGround(string ground);
+
     // The island stands in an area the character is not in, and the server cannot move a character to another area:
     // the player has to walk out into the open world, where the game asks again.
     [ServerToClient]

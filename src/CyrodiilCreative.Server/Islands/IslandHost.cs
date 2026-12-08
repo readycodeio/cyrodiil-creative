@@ -66,7 +66,7 @@ internal sealed partial class IslandHost(
     // A player put on another island's world builds nothing until their game asks for that island with a new pawn: it
     // shows the island they left until its load.
     private IslandBuilds Builds => _builds ??= new IslandBuilds(ledger.Sessions, ledger.Desk, ledger.Store.Save, ledger.Store.SaveWeather, this,
-        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built);
+        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built, ledger.Store.SaveGround);
 
     private AccountStats? _stats;
 
@@ -119,6 +119,7 @@ internal sealed partial class IslandHost(
         rpc.UndoAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.Undo(id, visitor.Account));
         rpc.RedoAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.Redo(id, visitor.Account));
         rpc.WeatherAsked += (id, weather) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetWeather(id, visitor.Account, weather));
+        rpc.GroundAsked += (id, ground) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetGround(id, visitor.Account, ground));
         rpc.FavouriteAsked += OnFavouriteAsked;
         rpc.BackupsAsked += OnBackupsAsked;
         rpc.BackupSaveAsked += (id, slot, note) => Change(id, IslandBuilds.NoTag, visitor => Backups.Save(id, visitor.Account, slot, note));
@@ -391,6 +392,7 @@ internal sealed partial class IslandHost(
 
         rpc.SendIslandEnd(id, island.Id);
         rpc.SendIslandWeather(id, island.Id, island.Weather);
+        rpc.SendIslandGround(id, island.Id, island.Ground);
     }
 
     // A look at a character on its way to the island, and what the look asks for. The server moves a character only
@@ -670,5 +672,12 @@ internal sealed partial class IslandHost(
             logger.LogInformation("[CyrodiilCreative] Island #{Island} is in the game's own weather again.", island.Id);
         else
             logger.LogInformation("[CyrodiilCreative] Island #{Island} is held in the weather {Weather}.", island.Id, island.Weather);
+    }
+
+    public void GroundSet(IslandSession session)
+    {
+        var island = session.Island;
+        foreach (var each in session.Visitors)
+            rpc.SendIslandGround(each, island.Id, island.Ground);
     }
 }

@@ -26,7 +26,7 @@ import { NO_VISITS } from "./visits.js";
 // group into the hand; a click on a tile's star keeps it in Favourites, or takes it out. Delete with the mouse over a
 // slot of the bar empties it. Offered while building only.
 // Your island (O): for the island's owner its settings, each a section listed in the left column as a pack is, with how
-// it stands, and shown beside it one at a time (IslandSettings.vue): its weather, its backups and who may come. Away
+// it stands, and shown beside it one at a time (IslandSettings.vue): its weather, its ground, its backups and who may come. Away
 // from home the tab is This island: whose it is and who is on it, and Back to your island stands in the header.
 // Visit: the islands one may go to. On one's own island a "?" in the header shows the welcome again.
 // The window is made anew each time it opens. What its Pieces tab showed (the pack, the words searched, the chips and
@@ -43,6 +43,8 @@ const props = defineProps({
   role: { type: String, default: "owner" },
   owner: { type: String, default: "" },
   weather: { type: String, default: "" },
+  // The ground the island's slab is laid with, by its key, "" for the plain slab.
+  ground: { type: String, default: "" },
   // The account's piece lists by key, the newest and the last first, and whether the server has sent them yet.
   account: { type: Object, default: () => ({ ready: false, favourites: [], recent: [] }) },
   // "pieces", "island" or "visit": the game says which as it opens the window, and a click changes it.
@@ -70,7 +72,7 @@ const props = defineProps({
 // owner did on the access card, an action and its value (IslandAccess.vue). visit: "ask" for the islands to visit,
 // "visit" one by its owner's account, or "home". guide: the "?" was clicked. keep: what the Pieces tab shows, as the
 // window closes.
-const emit = defineEmits(["pick", "select-slot", "clear-slot", "close", "weather", "favourite", "backup", "group", "access", "visit", "guide", "keep", "update:tab", "update:section"]);
+const emit = defineEmits(["pick", "select-slot", "clear-slot", "close", "weather", "ground", "favourite", "backup", "group", "access", "visit", "guide", "keep", "update:tab", "update:section"]);
 
 // The rows kept ready above and below the view. How far apart tiles and rows are is style.css's to say (--tile-pitch
 // and --row-pitch on the scroller), and is read from there.
@@ -164,9 +166,10 @@ const groupsShown = computed(() => pack.value === GROUPS && props.groups.ready);
 // itself, alone and so with no list. What each one's entry says of it now: the weather by its short name, how many
 // backups are saved and who may come; and on the tabs, who is on the island one visits and how many islands are
 // listed. Nothing of what the game has not sent. A section kept from elsewhere shows as the first one here.
-const OWN_SECTIONS = ["weather", "backups", "access"];
+const OWN_SECTIONS = ["weather", "ground", "backups", "access"];
 const SECTION_NAMES = {
   weather: TEXTS.islandSettings.weather,
+  ground: TEXTS.islandSettings.ground,
   backups: TEXTS.backups.title,
   access: TEXTS.access.title,
 };
@@ -180,6 +183,7 @@ const columnShown = computed(() => tabShown.value === "pieces" || (tabShown.valu
 const weatherNow = computed(() => TEXTS.islandSettings.weathers.find((each) => each.key === props.weather) ?? TEXTS.islandSettings.weathers[0]);
 const sectionStates = computed(() => ({
   weather: weatherNow.value.short,
+  ground: TEXTS.islandSettings.grounds[props.ground] ?? TEXTS.islandSettings.grounds[""],
   backups: props.backups.ready ? TEXTS.backups.count(props.backups.slots.filter((slot) => slot.saved).length, SLOTS) : "",
   access: props.access.ready ? (TEXTS.access.modes[props.access.access]?.name ?? "") : "",
   here: props.access.peopleReady ? String(props.access.people.length) : "",
@@ -366,6 +370,9 @@ onBeforeUnmount(() => {
             <span class="yours-name">
               <WeatherIcon v-if="each === 'weather'" :weather="weather" />
               <AccessIcon v-else-if="each === 'access'" :access="access.access" />
+              <svg v-else-if="each === 'ground'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 18h18M5 21h14M7 18l1-5 1 5M11.5 18l1-7 1 7M16 18l1-4 1 4" />
+              </svg>
               <svg v-else class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3.5 3.5 7.5l8.5 4 8.5-4z" />
                 <path d="M3.5 12l8.5 4 8.5-4" />
@@ -432,6 +439,7 @@ onBeforeUnmount(() => {
         v-if="islandShown"
         :section="partShown"
         :weather="weather"
+        :ground="ground"
         :picture-site="catalogue.thumbBase"
         :backups="backups"
         :access="access"
@@ -439,6 +447,7 @@ onBeforeUnmount(() => {
         :hud="hereState"
         :query="query"
         @weather="(each) => emit('weather', each)"
+        @ground="(each) => emit('ground', each)"
         @backup="(action, slot, note) => emit('backup', action, slot, note)"
         @access="(action, value) => emit('access', action, value)"
         @visit="(action, value) => emit('visit', action, value)"

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { NO_ACCESS } from "./access.js";
+import { GROUNDS } from "./grounds.js";
 import IslandAccess from "./IslandAccess.vue";
 import IslandBackups from "./IslandBackups.vue";
 import IslandHere from "./IslandHere.vue";
@@ -10,15 +11,17 @@ import { NO_VISITS } from "./visits.js";
 import WeatherIcon from "./WeatherIcon.vue";
 
 // The catalogue's Islands tab, one section at a time as the left column picks it. For the island's owner its own
-// settings: the weather it is held in, a key the server knows ("" for the game's own), the island's backups
+// settings: the weather it is held in, a key the server knows ("" for the game's own), the ground its slab is laid
+// with (grounds.js, "" for the plain slab), the island's backups
 // (IslandBackups.vue) and who may come (IslandAccess.vue). Away from home, the island one is on (IslandHere.vue). For
 // everyone, the islands to visit (IslandVisit.vue). A section the game has not sent yet says it is on its way. A pick
 // goes to the server, and the island shows it once the server has said so. Each held weather shows the catalog site's
 // picture of it, the Imperial City at noon under that sky, at the site's lasting address for it.
 const props = defineProps({
-  // The section shown: "weather", "backups", "access", "here" or "visit".
+  // The section shown: "weather", "ground", "backups", "access", "here" or "visit".
   section: { type: String, default: "weather" },
   weather: { type: String, required: true },
+  ground: { type: String, default: "" },
   // Any address on the catalog site (the catalogue's pictures of pieces come from there), "" for no pictures.
   pictureSite: { type: String, default: "" },
   // The island's backups as the game says them (IslandBackups.vue).
@@ -33,7 +36,7 @@ const props = defineProps({
 });
 
 // visit: "ask" for the islands to visit, or "visit" one by its owner's account.
-const emit = defineEmits(["weather", "backup", "access", "visit"]);
+const emit = defineEmits(["weather", "ground", "backup", "access", "visit"]);
 
 // The game's own first (key ""), then the held ones, each with its picture.
 const WEATHERS = TEXTS.islandSettings.weathers;
@@ -43,6 +46,10 @@ const pictures = computed(() => {
   const base = new URL("/img/weather/", props.pictureSite).href;
   return Object.fromEntries(WEATHERS.filter((each) => each.key).map((each) => [each.key, `url("${base}${each.key}.webp")`]));
 });
+
+const groundNote = computed(() =>
+  props.ground && TEXTS.islandSettings.grounds[props.ground] ? TEXTS.islandSettings.groundNote(TEXTS.islandSettings.grounds[props.ground]) : TEXTS.islandSettings.plainNote,
+);
 
 const note = computed(() => {
   const now = WEATHERS.find((each) => each.key === props.weather);
@@ -68,6 +75,27 @@ const note = computed(() => {
           >
             <WeatherIcon :weather="each.key" />
             <span>{{ each.name }}</span>
+          </button>
+          <span v-if="each.key === ''" class="weathers-divider" />
+        </template>
+      </div>
+    </div>
+
+    <div v-else-if="section === 'ground'" class="setting" data-test="ground-section">
+      <h2>{{ TEXTS.islandSettings.ground }}</h2>
+      <p class="setting-note" data-test="ground-note">{{ groundNote }}</p>
+      <div class="weathers grounds">
+        <template v-for="each in GROUNDS" :key="each.key">
+          <button
+            type="button"
+            class="weather-tile ground-tile pictured"
+            :class="{ picked: ground === each.key }"
+            :style="{ backgroundImage: `linear-gradient(${each.colour}, ${each.colour})` }"
+            :data-ground="each.key"
+            data-test="ground"
+            @click="emit('ground', each.key)"
+          >
+            <span>{{ TEXTS.islandSettings.grounds[each.key] }}</span>
           </button>
           <span v-if="each.key === ''" class="weathers-divider" />
         </template>

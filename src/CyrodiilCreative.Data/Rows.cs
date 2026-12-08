@@ -13,6 +13,9 @@ public sealed class IslandRow
     // The weather it is held in, by the server's key (IslandWeathers), empty for the game's own.
     public string Weather { get; set; } = "";
 
+    // The ground its slab is laid with, by its key (IslandGrounds), empty for the plain slab.
+    public string Ground { get; set; } = "";
+
     // Who may come onto it, by its key (AccessWire): "private", "invited" or "public".
     public string Access { get; set; } = "private";
 
@@ -119,7 +122,7 @@ public sealed class PieceRow
 }
 
 // A saved state of an island in one of its slots, 1 to 3: the note its owner gave it, the weather the island was held
-// in and when it was saved. Its pieces are BackupPieceRows, which are read with it and counted as they are read.
+// in, the ground its slab was laid with and when it was saved. Its pieces are BackupPieceRows, which are read with it and counted as they are read.
 public sealed class BackupRow
 {
     public long IslandId { get; set; }
@@ -129,6 +132,8 @@ public sealed class BackupRow
     public string Note { get; set; } = "";
 
     public string Weather { get; set; } = "";
+
+    public string Ground { get; set; } = "";
 
     public DateTimeOffset SavedAt { get; set; }
 }

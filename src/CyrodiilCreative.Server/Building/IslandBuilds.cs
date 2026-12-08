@@ -20,6 +20,9 @@ internal interface IBuildAnswers
     // The island's weather changed: it goes on the island's world and to everyone on it.
     void WeatherSet(IslandSession session);
 
+    // The ground of the island's slab changed: it goes to everyone on it.
+    void GroundSet(IslandSession session);
+
     // The builder placed pieces of these keys, in this order: the account's recent pieces take them.
     void Used(PlayerId builder, string[] keys);
 }
@@ -39,7 +42,8 @@ internal sealed class IslandBuilds(
     Action<long, string> saveWeather,
     IBuildAnswers answers,
     Func<PlayerId, bool>? onTheWay = null,
-    Action<PlayerId, int, int>? built = null)
+    Action<PlayerId, int, int>? built = null,
+    Action<long, string>? saveGround = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
@@ -94,6 +98,33 @@ internal sealed class IslandBuilds(
         session.Island.Weather = weather;
         saveWeather(session.Island.Id, weather);
         answers.WeatherSet(session);
+    }
+
+    // The owner lays the island's slab with a ground (IslandGrounds), or makes it plain again. As the weather, no change
+    // of pieces, no undo, and the owner's alone.
+    public void SetGround(PlayerId builder, Guid account, string? ground)
+    {
+        if (!TryFindOwn(builder, account, NoTag, out var session))
+            return;
+
+        if (account != session.Island.Owner)
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.NotYours);
+            return;
+        }
+
+        if (!IslandGrounds.IsKnown(ground))
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.Malformed);
+            return;
+        }
+
+        if (session.Island.Ground == ground)
+            return;
+
+        session.Island.Ground = ground!;
+        saveGround?.Invoke(session.Island.Id, ground!);
+        answers.GroundSet(session);
     }
 
     public void Undo(PlayerId builder, Guid account) => Replay(builder, account, undo: true);

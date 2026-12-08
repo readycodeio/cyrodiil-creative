@@ -445,6 +445,7 @@ internal sealed partial class BuildOverlay(
         json.WriteString("role", AccessCopy.RoleName(model.Role));
         json.WriteString("owner", model.OwnerName);
         json.WriteString("weather", model.Weather);
+        json.WriteString("ground", model.Ground);
         json.WriteBoolean("overview", overview.IsOn);
         json.WriteBoolean("flying", flight.IsAloft);
         json.WriteBoolean("arriving", flight.IsArriving);
@@ -853,6 +854,14 @@ internal sealed partial class BuildOverlay(
     {
         if (island.Model.Role == IslandRole.Owner)
             island.SetWeather(weather);
+    }
+
+    // The owner picked a ground for the island's slab in the catalogue's island settings: a key, empty for the plain slab.
+    [ReceiveFromCef]
+    private void OnCreativeGround(BrowserHandle browser, string ground)
+    {
+        if (island.Model.Role == IslandRole.Owner)
+            island.SetGround(ground);
     }
 
     // A piece starred on the page, or not. The page offers no star past the most favourites; were it to, the star is

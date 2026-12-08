@@ -14,7 +14,7 @@ internal readonly record struct IslandBar(Guid Account, string Nickname, DateTim
 internal readonly record struct IslandCoBuilder(Guid Account, string Nickname, DateTimeOffset AddedAt);
 
 // One player's island as the server holds it while anyone is on it: whose it is, every piece standing on it, the
-// weather it is held in, who may come onto it and build on it, and where they arrive. Update thread only.
+// weather it is held in, the ground its slab is laid with, who may come onto it and build on it, and where they arrive. Update thread only.
 internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pieces, string weather = IslandWeathers.TheGames)
 {
     private readonly Dictionary<long, StandingPiece> _pieces = pieces.ToDictionary(piece => piece.Id);
@@ -29,6 +29,9 @@ internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pie
 
     // An IslandWeathers key: the empty one for the game's own weather.
     public string Weather { get; set; } = weather;
+
+    // An IslandGrounds key: the empty one for the plain slab.
+    public string Ground { get; set; } = IslandGrounds.Plain;
 
     // Who may come onto it besides its owner. A new island is private.
     public AccessMode Access { get; set; } = AccessMode.Private;
