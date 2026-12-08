@@ -9,7 +9,7 @@ namespace CyrodiilCreative.Client.Building;
 
 // Who may come to the island as the server last told its owner, who builds on it, and who else is on it (AccessCopy),
 // for the access card in the catalogue's Islands tab, and what the owner does there: private, by invitation or public,
-// kick, ban, unban, let build or no longer, where arrivals stand. The server sends it with the island
+// kick, ban, unban, let build or no longer, whether co-builders build while the owner is away, where arrivals stand. The server sends it with the island
 // after every new pawn, until which the card waits. And, for a guest, why they were sent home, kept until the page shows
 // it.
 [Service]
@@ -49,8 +49,11 @@ internal sealed partial class OwnAccess(RpcHandlers rpc, IslandWorld island, ICa
 
     public void Unbar(string account) => rpc.SendUnbar(account);
 
-    // A connected player, by their number, builds on the island while its owner is on it, or no longer.
+    // A connected player, by their number, builds on the island, or no longer.
     public void SetCoBuilder(long player, bool on) => rpc.SendSetCoBuilder(player, on);
+
+    // The island's co-builders build while its owner is away too, or only while the owner is on it.
+    public void SetCoBuildersAlone(bool alone) => rpc.SendSetCoBuildersAlone(alone);
 
     // A co-builder off the list by the account's text, connected or not.
     public void RemoveCoBuilder(string account) => rpc.SendRemoveCoBuilder(account);
@@ -75,9 +78,9 @@ internal sealed partial class OwnAccess(RpcHandlers rpc, IslandWorld island, ICa
     // For the page (AccessCopy.Write).
     public void Write(Utf8JsonWriter json) => _copy.Write(json, island.Model.IslandId);
 
-    private void OnAccess(long islandId, string access, bool arrival, string[]? barred, string[]? names)
+    private void OnAccess(long islandId, string access, bool arrival, string[]? barred, string[]? names, bool coBuildersAlone)
     {
-        if (!_copy.TakeAccess(islandId, access, arrival, barred, names))
+        if (!_copy.TakeAccess(islandId, access, arrival, barred, names, coBuildersAlone))
             logger.LogError("[CyrodiilCreative] The server sent the access of island #{Island} with bars that do not pair with their names.", islandId);
     }
 

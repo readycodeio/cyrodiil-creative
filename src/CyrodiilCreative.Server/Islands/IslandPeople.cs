@@ -24,9 +24,10 @@ internal interface IPeopleAnswers
 }
 
 // Who is on each island, told to everyone on it once their game has asked for the island: who else is on it and what
-// they are there, what the player is there and whether they may build now (a co-builder only while the owner is on the
-// island), and to the owner who builds on it with them, connected or not. Each is told again whenever it changed: the
-// server compares every tick, so nothing is made while nothing changed. Update thread only.
+// they are there, what the player is there and whether they may build now (a co-builder of an island that does not let
+// them build alone only while the owner is on it), and to the owner who builds on it with them, connected or not. Each
+// is told again whenever it changed: the server compares every tick, so nothing is made while nothing changed. Update
+// thread only.
 internal sealed class IslandPeople(IslandSessions sessions, IPeopleAnswers answers)
 {
     // What a player's game was last told, of the island it asked for.

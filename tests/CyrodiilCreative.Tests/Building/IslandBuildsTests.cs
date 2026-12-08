@@ -323,9 +323,10 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     }
 
     [Fact]
-    public void A_co_builder_builds_nothing_while_the_owner_is_away_and_never_sets_the_weather()
+    public void A_co_builder_builds_nothing_while_the_owner_is_away_on_an_island_that_does_not_let_them_and_never_sets_the_weather()
     {
         var bobs = LetBobBuild();
+        Session.Island.CoBuildersAlone = false;
         _builds.SetWeather(Bob, bobs, "fog");
 
         _sessions.Leave(Ann);
@@ -334,6 +335,17 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal([nameof(BuildRefusal.NotYours), nameof(BuildRefusal.NotYours)], _answers.Select(answer => answer.What));
         Assert.Empty(_saved);
         Assert.Empty(_savedWeathers);
+    }
+
+    [Fact]
+    public void A_co_builder_builds_while_the_owner_is_away_as_an_island_lets_them_unless_told_otherwise()
+    {
+        var bobs = LetBobBuild();
+
+        _sessions.Leave(Ann);
+        _builds.Place(Bob, bobs, tag: 3, [Wall], At(0f));
+
+        Assert.Equal([nameof(IBuildAnswers.Placed)], _answers.Select(answer => answer.What));
     }
 
     // The owner's undo does not take a co-builder's change back: a co-builder moves or removes few pieces at once. A

@@ -110,7 +110,7 @@ public sealed class IslandSessionsTests : IDisposable
     }
 
     [Fact]
-    public void The_owner_builds_on_an_island_and_a_co_builder_only_while_the_owner_is_on_it()
+    public void The_owner_builds_on_an_island_and_a_co_builder_while_the_owner_is_away_too_unless_the_island_says_otherwise()
     {
         var owner = Guid.NewGuid();
         var bobs = Guid.NewGuid();
@@ -118,6 +118,7 @@ public sealed class IslandSessionsTests : IDisposable
         session.Island.CoBuilders[bobs] = new IslandCoBuilder(bobs, "Martin", DateTimeOffset.UnixEpoch);
         _sessions.Enter(Bob, bobs, owner);
 
+        Assert.True(session.Island.CoBuildersAlone);
         Assert.True(session.MayBuild(owner));
         Assert.True(session.MayBuild(bobs));
         Assert.False(session.MayBuild(Guid.NewGuid()));
@@ -125,7 +126,31 @@ public sealed class IslandSessionsTests : IDisposable
 
         _sessions.Leave(Ann);
 
+        Assert.True(session.MayBuild(bobs));
+        session.Island.CoBuildersAlone = false;
         Assert.False(session.MayBuild(bobs));
+    }
+
+    // By invitation, a co-builder comes while the owner is away as long as the island lets them build alone; one invited
+    // never does.
+    [Fact]
+    public void An_island_by_invitation_lets_its_co_builders_on_while_its_owner_is_away_unless_it_says_otherwise()
+    {
+        var owner = Guid.NewGuid();
+        var bobs = Guid.NewGuid();
+        var asked = Guid.NewGuid();
+        var island = new Island(1, owner, []) { Access = AccessMode.Invited };
+        island.CoBuilders[bobs] = new IslandCoBuilder(bobs, "Martin", DateTimeOffset.UnixEpoch);
+
+        Assert.True(IslandSession.AdmitsOnto(island, bobs));
+        Assert.False(IslandSession.AdmitsOnto(island, asked));
+
+        island.CoBuildersAlone = false;
+        Assert.False(IslandSession.AdmitsOnto(island, bobs));
+
+        island.Access = AccessMode.Private;
+        island.CoBuildersAlone = true;
+        Assert.False(IslandSession.AdmitsOnto(island, bobs));
     }
 
     // The plan's "Done when": with seven others on, an eighth is refused, and the owner still gets back in.

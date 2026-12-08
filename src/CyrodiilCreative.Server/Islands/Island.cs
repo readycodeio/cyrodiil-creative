@@ -9,8 +9,8 @@ internal readonly record struct ArrivalSpot(Vector3 Position, float Yaw);
 // An account the owner barred from the island, with the nickname it was last seen with, and when it was barred.
 internal readonly record struct IslandBar(Guid Account, string Nickname, DateTimeOffset BarredAt);
 
-// An account the owner lets build on the island while the owner is on it, with the nickname it was last seen with, and
-// when it was let.
+// An account the owner lets build on the island, with the nickname it was last seen with, and when it was let: while the
+// owner is away too, unless the island says otherwise (Island.CoBuildersAlone).
 internal readonly record struct IslandCoBuilder(Guid Account, string Nickname, DateTimeOffset AddedAt);
 
 // One player's island as the server holds it while anyone is on it: whose it is, every piece standing on it, the
@@ -39,8 +39,12 @@ internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pie
     // The accounts barred from it, by account.
     public Dictionary<Guid, IslandBar> Bars { get; } = [];
 
-    // The accounts that build on it while its owner is on it, by account.
+    // The accounts that build on it, by account.
     public Dictionary<Guid, IslandCoBuilder> CoBuilders { get; } = [];
+
+    // Its co-builders come onto it and build while its owner is away too. On unless the owner turns it off: then they
+    // build only while the owner is on it, and come onto an island by invitation only then.
+    public bool CoBuildersAlone { get; set; } = true;
 
     public int Count => _pieces.Count;
 

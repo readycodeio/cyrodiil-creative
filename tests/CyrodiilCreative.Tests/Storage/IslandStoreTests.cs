@@ -495,6 +495,7 @@ public sealed class IslandStoreTests : IDisposable
         store.SaveNickname(open, "Valen", at);
         store.SaveCoBuilder(invitedId, new IslandCoBuilder(builder, "Martin", at));
         store.SaveBar(openId, new IslandBar(barred, "Griefer", at));
+        store.SaveCoBuildersAlone(invitedId, alone: false);
 
         var listed = await store.LoadListed(500);
 
@@ -503,6 +504,7 @@ public sealed class IslandStoreTests : IDisposable
             listed.Select(island => (island.Access, island.Pieces, island.OwnerName, island.Weather)));
         Assert.Equal([builder], listed[0].CoBuilders);
         Assert.Equal([barred], listed[1].Bars);
+        Assert.Equal([false, true], listed.Select(island => island.CoBuildersAlone));
         Assert.Single(await store.LoadListed(1));
     }
 
@@ -544,6 +546,21 @@ public sealed class IslandStoreTests : IDisposable
         var listed = Assert.Single(await store.LoadListed(500));
 
         Assert.Equal((owner, 2), (listed.Owner, listed.Pieces));
+    }
+
+    // The file of the build before co-builders could build alone: every island there was lets them, as a new one does.
+    [Fact]
+    public async Task An_island_kept_before_co_builders_could_build_alone_lets_them_as_the_file_is_migrated()
+    {
+        var owner = Guid.NewGuid();
+        MigrateTo("20261204155017_AccountTimes");
+        Run($"INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', '', 'invited', 0);");
+
+        using var store = Open();
+
+        Assert.True(store.LoadOrCreate(owner).CoBuildersAlone);
+        Assert.True(Assert.Single(await store.LoadListed(500)).CoBuildersAlone);
+        Assert.True(store.LoadOrCreate(Guid.NewGuid()).CoBuildersAlone);
     }
 
     // The file of the build before the guides, with an island of two pieces and one of none: the owner who built already

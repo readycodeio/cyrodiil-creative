@@ -26,7 +26,7 @@ internal interface IBuildAnswers
 
 // A change a builder asks for, from the ask to the answer: it is checked and made (BuildDesk), written, kept for the
 // builder's undo, and told to everyone on the island as it happens. The tag goes back to the builder alone. Who builds
-// is the island's owner, and a co-builder while the owner is on it (IslandSession.MayBuild); each one's undo takes back
+// is the island's owner, and a co-builder as the island lets them (IslandSession.MayBuild); each one's undo takes back
 // their own changes alone. Nobody builds while on their way to another island (onTheWay: a visit, the way home, sent
 // home, until their game asks for the island it loaded): every island stands in the same place, so what their game,
 // still on the island they leave, asks would land on the one they go to. What a builder's own hand stood and took away
@@ -142,8 +142,7 @@ internal sealed class IslandBuilds(
         return false;
     }
 
-    // The builder on an island they may build on now: its owner, or a co-builder while the owner is on it, and not on
-    // their way to another.
+    // The builder on an island they may build on now (IslandSession.MayBuild), and not on their way to another.
     private bool TryFindOwn(PlayerId builder, Guid account, int tag, out IslandSession session)
     {
         if (onTheWay?.Invoke(builder) == true)

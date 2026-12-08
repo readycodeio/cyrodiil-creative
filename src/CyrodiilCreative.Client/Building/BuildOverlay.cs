@@ -910,8 +910,9 @@ internal sealed partial class BuildOverlay(
 
     // What the owner did on the access card: "access" with an AccessWire key, "send-home" or "bar" a player by their
     // number, "unbar" an account by its text, "invite" a connected player or let one build ("co-builder-on") or no longer
-    // ("co-builder-off") by their number, "co-builder-remove" an account by its text, "arrival" where the owner stands
-    // now, or "reset-arrival". The server refuses anyone but the owner.
+    // ("co-builder-off") by their number, "co-builder-remove" an account by its text, "co-builders-alone" with "on" or
+    // "off" (co-builders build while the owner is away, or not), "arrival" where the owner stands now, or
+    // "reset-arrival". The server refuses anyone but the owner.
     [ReceiveFromCef]
     private void OnCreativeAccess(BrowserHandle browser, string action, string value)
     {
@@ -943,6 +944,9 @@ internal sealed partial class BuildOverlay(
                 break;
             case "co-builder-remove":
                 access.RemoveCoBuilder(value);
+                break;
+            case "co-builders-alone" when value is "on" or "off":
+                access.SetCoBuildersAlone(value == "on");
                 break;
             case "arrival":
                 access.SetArrival();

@@ -73,8 +73,8 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
     private static IReadOnlyCollection<OnlinePlayer> Online() => [new(Ann, Anns, "Valen"), new(Bob, Bobs, "Martin"), new(Players.Number(3), Guid.NewGuid(), "")];
 
     private static ListedIsland Listed(Guid owner, AccessMode access = AccessMode.Public, int pieces = 20, string name = "", IReadOnlySet<Guid>? builders = null,
-        IReadOnlySet<Guid>? bars = null) =>
-        new(Math.Abs(owner.GetHashCode()), owner, name, access, "", pieces, builders ?? Nobody, bars ?? Nobody);
+        IReadOnlySet<Guid>? bars = null, bool alone = true) =>
+        new(Math.Abs(owner.GetHashCode()), owner, name, access, "", pieces, builders ?? Nobody, bars ?? Nobody, alone);
 
     private static List<IslandCard> Compose(IReadOnlyList<ListedIsland> listed, IEnumerable<IslandSession>? inUse = null, IReadOnlyList<Invitation>? invitations = null,
         IReadOnlySet<Guid>? online = null) =>
@@ -88,6 +88,7 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
     public void Lists_invitations_first_then_islands_one_builds_on_then_open_ones_and_never_private_barring_or_ones_own()
     {
         Guid invitedBy = Guid.NewGuid(), building = Guid.NewGuid(), open = Guid.NewGuid(), barring = Guid.NewGuid(), offline = Guid.NewGuid();
+        Guid alone = Guid.NewGuid();
         ListedIsland[] listed =
         [
             Listed(open, pieces: 900),
@@ -95,14 +96,16 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
             Listed(invitedBy, AccessMode.Invited, name: "Valen"),
             Listed(barring, pieces: 2000, bars: new HashSet<Guid> { Bobs }),
             Listed(Bobs, pieces: 5000),
-            Listed(offline, AccessMode.Invited, builders: new HashSet<Guid> { Bobs }),
+            Listed(offline, AccessMode.Invited, builders: new HashSet<Guid> { Bobs }, alone: false),
+            Listed(alone, AccessMode.Invited, builders: new HashSet<Guid> { Bobs }),
         ];
 
         var cards = Compose(listed, invitations: [new Invitation(invitedBy, "Valen", Bobs, _now.AddMinutes(5), _now)],
             online: new HashSet<Guid> { invitedBy, building, open, barring });
 
-        Assert.Equal([Text(invitedBy), Text(building), Text(open)], cards.Select(card => card.Owner));
-        Assert.Equal([(true, false), (false, true), (false, false)], cards.Select(card => (card.Invited, card.CoBuilder)));
+        // An island one builds on is listed while its owner is away only when it lets its co-builders build alone
+        Assert.Equal([Text(invitedBy), Text(building), Text(alone), Text(open)], cards.Select(card => card.Owner));
+        Assert.Equal([(true, false), (false, true), (false, true), (false, false)], cards.Select(card => (card.Invited, card.CoBuilder)));
         Assert.Equal("Valen", cards[0].Name);
     }
 

@@ -112,8 +112,8 @@ What is in:
   slab. The island card shows a sealed letter or an open gate by its name while the island is not private. Kept with
   the island; a backup never changes it.
 - **Visiting** ([plan](docs/plans/06-visiting-and-co-builders.md)). The window's Visit tab lists the islands
-  the player may go to: those they were invited to, those they build on whose owner is connected, then those open to
-  anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each with
+  the player may go to: those they were invited to, those they build on (while their owner is connected, or at any time
+  when the island lets its co-builders build alone), then those open to anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each with
   its weather's picture, who is on it, its pieces and Visit. A private island is never listed. Visit loads the island,
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
   "Valen's island"; O (and B) opens the window at This island, with Back to your island in its header. Eight at most on an island: the
@@ -123,11 +123,13 @@ What is in:
   an island by invitation while the owner is there. Never onto a private island. One still on the island as it ends
   stays until they leave; after that only a new invitation lets them on.
 - **Co-builders.** The owner lets someone on the island build (Co-builder in their row), up to 16, kept with the island
-  and listed on the access card. A co-builder builds only while the owner is on the island, with their own bar,
-  favourites, saved groups and undo; the owner's undo never takes their change back, and nobody's undo takes away or
-  moves a piece another builder moved since. They move or remove 20 pieces at most at once, have no Pick all, and never
-  change the weather, backups or access. As the owner leaves, their building ends, what they held is let go, and a line
-  says why; another says when they may build again. Visit and Back to your island end building at once, and nothing is
+  and listed on the access card. A co-builder builds with their own bar, favourites, saved groups and undo; the owner's
+  undo never takes their change back, and nobody's undo takes away or moves a piece another builder moved since. They
+  move or remove 20 pieces at most at once, have no Pick all, and never change the weather, backups or access. They
+  come and build while the owner is away too, also on an island by invitation (never on a private one), unless the
+  owner turns "Build while you are away" off on the access card (`Island.CoBuildersAlone`, kept with the island, on for
+  every island there was before it). Off, a co-builder builds only while the owner is on the island: as the owner
+  leaves, their building ends, what they held is let go, and a line says why; another says when they may build again. Visit and Back to your island end building at once, and nothing is
   built until the other island has loaded: every island stands in the same place.
 - **First steps** ([plan](docs/plans/07-first-steps.md)). The first time an owner arrives on their own island, after a
   moment of open sky, black bands slide in, the game darkens, and a guide of four pages says what the island is, how
@@ -602,8 +604,10 @@ Still open, in the order to check them:
     once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O, B and Tab open the island's window
     for a visitor, the game's own menu staying shut on Tab, and the key hints say "island, way home" there; that an invitation's line shows for twenty seconds
     and the island waits in the Visit tab; that "Martin came" shows as someone comes; that a co-builder builds while
-    the owner is there, each one's Ctrl+Z takes back only their own, and building ends with a line as the owner leaves
-    or drops, with nothing left in hand; that Visit and Back to your island end building at once and a click before the
+    the owner is there, each one's Ctrl+Z takes back only their own; that with "Build while you are away" on (as it is
+    for every island since 2026-12-08) a co-builder finds the island of an owner not connected in the Visit tab, comes
+    and builds there, and goes on building as the owner leaves, and with it off building ends with a line as the owner
+    leaves or drops, with nothing left in hand; that Visit and Back to your island end building at once and a click before the
     load places nothing on either island; that a co-builder's page never shows the owner's settings, not even for a
     moment after the load; that an eighth guest is refused and the owner still gets on; and that the server's log has
     no error. The server's side runs in the tests (the list, invitations and their end, co-builders across a restart,

@@ -71,6 +71,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<PlayerId, string?>? CoBuilderRemoveAsked;
 
+    public event Action<PlayerId, bool>? CoBuildersAloneAsked;
+
     public event Action<PlayerId, string?>? GuideSeen;
 
     partial void OnAskIsland(RpcContext context, int pawn) => Run(nameof(OnAskIsland), () => IslandAsked?.Invoke(context.Sender, pawn));
@@ -144,6 +146,9 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     partial void OnRemoveCoBuilder(RpcContext context, string account) =>
         Run(nameof(OnRemoveCoBuilder), () => CoBuilderRemoveAsked?.Invoke(context.Sender, account));
+
+    partial void OnSetCoBuildersAlone(RpcContext context, bool alone) =>
+        Run(nameof(OnSetCoBuildersAlone), () => CoBuildersAloneAsked?.Invoke(context.Sender, alone));
 
     partial void OnSeenGuide(RpcContext context, string guide) => Run(nameof(OnSeenGuide), () => GuideSeen?.Invoke(context.Sender, guide));
 

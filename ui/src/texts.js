@@ -158,8 +158,8 @@ export const TEXTS = {
   },
   // The island one is on, away from home: whose it is, who else is on it and what one may do there.
   here: {
-    note: { guest: "You look around here.", coBuilder: "You build here while the owner is on the island." },
-    building: (name) => `${owner(name)} is here: you may build (B).`,
+    note: { guest: "You look around here." },
+    building: (name) => `${owner(name)} lets you build here (B).`,
     waiting: (name) => `${owner(name)} is away: building waits until they return.`,
     people: "On this island",
     nobody: "Nobody else is here.",
@@ -199,7 +199,7 @@ export const TEXTS = {
     unread: "Who may come is still on its way from the server.",
     modes: {
       private: { name: "Private", line: "Only you." },
-      invited: { name: "By invitation", line: "Co-builders, and those you invite, while you are here." },
+      invited: { name: "By invitation", line: "Your co-builders, and those you invite while you are here." },
       public: { name: "Public", line: "Anyone may come and look around, also while you are away." },
     },
     // Before a mode that sends people home: how many are here, and the button that goes ahead.
@@ -220,9 +220,14 @@ export const TEXTS = {
     barsFull: (most) => `${most} banned, as many as an island keeps: unban someone first.`,
     barred: (count) => `Banned (${count})`,
     unbar: "Unban",
-    // Who builds on the island while its owner is on it: a toggle in their row, and the list of them.
+    // Who builds on the island: a toggle in their row, and the list of them.
     coBuilder: "Co-builder",
-    coBuilderNote: "Builds here while you are here, with their own undo. Never the weather, backups or access.",
+    coBuilderNote: "Builds here with their own undo, also while you are away unless you turn that off. Never the weather, backups or access.",
+    // Whether co-builders come and build while the owner is away: on for a new island.
+    aloneTitle: "Co-builders",
+    alone: "Build while you are away",
+    aloneOn: "Your co-builders may come and build also while you are away.",
+    aloneOff: "Your co-builders build only while you are on the island.",
     coBuilders: (count) => `Co-builders (${count})`,
     coBuildersFull: (most) => `${most} co-builders, as many as an island keeps: take one off first.`,
     offline: "not connected",

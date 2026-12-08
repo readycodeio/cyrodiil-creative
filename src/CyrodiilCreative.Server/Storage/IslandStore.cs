@@ -133,6 +133,10 @@ internal sealed class IslandStore : IDisposable
         _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.Access, key)));
     }
 
+    // Writes whether an island's co-builders build while its owner is away. Does not wait.
+    public void SaveCoBuildersAlone(long islandId, bool alone) =>
+        _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.CoBuildersAlone, alone)));
+
     // Writes where arrivals stand on an island, or that they stand over the middle of the slab (null). Does not wait.
     public void SaveArrival(long islandId, ArrivalSpot? spot)
     {
@@ -189,7 +193,7 @@ internal sealed class IslandStore : IDisposable
     }
 
     // The islands that are not private, the most pieces first and at most this many, each with its owner's last
-    // nickname, its co-builders and its bars: what the list of islands to visit is made from. Read on the store's
+    // nickname, its co-builders, whether they build alone, and its bars: what the list of islands to visit is made from. Read on the store's
     // thread: the task ends there, and the update thread looks at it without waiting. An island of a key of access this
     // build does not know counts as private, and is left out.
     public Task<IReadOnlyList<ListedIsland>> LoadListed(int most) => Enqueue<IReadOnlyList<ListedIsland>>(db => ReadListed(db, most));
@@ -209,6 +213,7 @@ internal sealed class IslandStore : IDisposable
                 island.Owner,
                 island.Access,
                 island.Weather,
+                island.CoBuildersAlone,
                 Pieces = island.PieceCount,
                 Name = db.Accounts.Where(account => account.Account == island.Owner).Select(account => account.Nickname).FirstOrDefault(),
             })
@@ -227,7 +232,7 @@ internal sealed class IslandStore : IDisposable
                 continue;
 
             listed.Add(new ListedIsland(row.Id, owner, Nicknames.Clean(row.Name), access, row.Weather, row.Pieces,
-                Accounts(builders[row.Id]), Accounts(bars[row.Id])));
+                Accounts(builders[row.Id]), Accounts(bars[row.Id]), row.CoBuildersAlone));
         }
 
         return listed;
@@ -574,6 +579,7 @@ internal sealed class IslandStore : IDisposable
         var island = new Island(row.Id, owner, [], row.Weather)
         {
             Access = AccessWire.TryRead(row.Access, out var access) ? access : AccessMode.Private,
+            CoBuildersAlone = row.CoBuildersAlone,
             OwnerName = ReadNickname(db, row.Owner),
         };
 

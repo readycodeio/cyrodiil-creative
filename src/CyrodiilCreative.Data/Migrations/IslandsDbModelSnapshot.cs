@@ -268,6 +268,10 @@ namespace CyrodiilCreative.Data.Migrations
                         .HasColumnType("REAL")
                         .HasColumnName("arrival_z");
 
+                    b.Property<bool>("CoBuildersAlone")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("co_builders_alone");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT")
                         .HasColumnName("created_at");

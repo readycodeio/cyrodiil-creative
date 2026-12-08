@@ -172,9 +172,10 @@ public static partial class CreativeContracts
 
     // Who may come to the island, to its owner: with the island, and after every change of it. Access: an AccessWire
     // key. Arrival: whether the owner set where arrivals stand, else over the middle of the slab. The accounts barred,
-    // the newest bar first, each as its GUID's text, and the nickname each was last seen with.
+    // the newest bar first, each as its GUID's text, and the nickname each was last seen with. Whether its co-builders
+    // come and build while the owner is away (SetCoBuildersAlone).
     [ServerToClient]
-    public static partial void IslandAccess(long island, string access, bool arrival, string[] barred, string[] names);
+    public static partial void IslandAccess(long island, string access, bool arrival, string[] barred, string[] names, bool coBuildersAlone);
 
     // Who else is on the island, to everyone on it: with the island, and whenever someone comes, goes, is first named or
     // is let build or no longer. Each by the platform's number for the player (PlayerId.RawValue), their nickname, empty
@@ -217,7 +218,7 @@ public static partial class CreativeContracts
 
     // What the player is on the island they are on: its owner's nickname (empty while the server does not know it), an
     // IslandRole by number, and whether they may build there now. With the island, and whenever one of them changes: a
-    // co-builder builds only while the owner is on the island.
+    // co-builder of an island that does not let them build alone builds only while the owner is on it.
     [ServerToClient]
     public static partial void RoleOnIsland(long island, string owner, int role, bool mayBuild);
 
@@ -227,7 +228,7 @@ public static partial class CreativeContracts
     public static partial void AskIslands();
 
     // The islands the player may visit, in the order they are shown: the invitations first, then the islands they build
-    // on whose owner is connected, then those open to anyone. Each as VisitWire writes an IslandCard.
+    // on whose owner is connected or that let them build alone, then those open to anyone. Each as VisitWire writes an IslandCard.
     [ServerToClient]
     public static partial void IslandList(string[] owners, string[] names, string[] weathers, long[] numbers);
 
@@ -255,10 +256,15 @@ public static partial class CreativeContracts
     [ServerToClient]
     public static partial void Invited(string owner, string name);
 
-    // The owner lets a player on the island build on it while the owner is on it, or no longer, by their number, as Bar
-    // names one. Refused past VisitWire.MostCoBuilders (CoBuildersFull) and for one not on the island (NotOnIsland).
+    // The owner lets a player on the island build on it, or no longer, by their number, as Bar names one. Refused past
+    // VisitWire.MostCoBuilders (CoBuildersFull) and for one not on the island (NotOnIsland).
     [ClientToServer]
     public static partial void SetCoBuilder(long player, bool on);
+
+    // The owner lets the island's co-builders come and build while the owner is away (as a new island does), or only
+    // while the owner is on it. Refused (NotYours) to anyone but the owner on their island.
+    [ClientToServer]
+    public static partial void SetCoBuildersAlone(bool alone);
 
     // A co-builder taken off the island's list, by the account's GUID text as IslandCoBuilders said it: one not connected
     // too.

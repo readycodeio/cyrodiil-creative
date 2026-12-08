@@ -16,6 +16,10 @@ public sealed class IslandRow
     // Who may come onto it, by its key (AccessWire): "private", "invited" or "public".
     public string Access { get; set; } = "private";
 
+    // Its co-builders build on it while its owner is away too, as they do unless the owner turns it off: every island
+    // made before this was there does too (its migration says so).
+    public bool CoBuildersAlone { get; set; } = true;
+
     // How many pieces stand on it, kept with every change of its pieces in the same transaction: the list of islands to
     // visit reads it, and counts no piece.
     public int PieceCount { get; set; }
@@ -44,7 +48,8 @@ public sealed class IslandBarRow
     public DateTimeOffset BarredAt { get; set; }
 }
 
-// An account the owner of an island lets build on it while the owner is there, with the nickname it had then.
+// An account the owner of an island lets build on it, with the nickname it had then: while the owner is away too unless
+// the island says otherwise (IslandRow.CoBuildersAlone).
 public sealed class IslandCoBuilderRow
 {
     public long IslandId { get; set; }

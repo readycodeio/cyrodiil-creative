@@ -6,7 +6,8 @@ using ReadyM.Api.Idents;
 namespace CyrodiilCreative.Server.Islands;
 
 // Why an island does not let an account on: it bars the account, it is private, it is by invitation and the account was
-// not asked or its owner is away, it has as many on it as it takes, or it was never made.
+// not asked, or its owner is away and nothing lets the account on without them, it has as many on it as it takes, or it
+// was never made.
 internal enum EntryRefusal
 {
     None = 0,
@@ -55,14 +56,17 @@ internal sealed class IslandSession(Island island, Task<IReadOnlyList<IslandBack
     // As many others as the island takes are on it: the owner's place is always kept.
     public bool IsFull => _visitors.Count(each => each.Value != Island.Owner) >= VisitWire.MostGuests;
 
-    // The island's owner builds on it, and a co-builder while the owner is on it.
-    public bool MayBuild(Guid account) => account == Island.Owner || (Island.CoBuilders.ContainsKey(account) && OwnerIsHere);
+    // The island's owner builds on it, and a co-builder: while the owner is on it, or at any time when the island lets its
+    // co-builders build alone.
+    public bool MayBuild(Guid account) =>
+        account == Island.Owner || (Island.CoBuilders.ContainsKey(account) && (OwnerIsHere || Island.CoBuildersAlone));
 
     public IslandRole RoleOf(Guid account) =>
         account == Island.Owner ? IslandRole.Owner : Island.CoBuilders.ContainsKey(account) ? IslandRole.CoBuilder : IslandRole.Guest;
 
     // Whether a player of this account may come onto the island: its owner always, a barred account never, anyone else
-    // while it is public, and a co-builder or one the owner invited while it is by invitation and the owner is on it.
+    // while it is public; while it is by invitation, one the owner invited while the owner is on it, and a co-builder
+    // while the owner is on it or at any time when the island lets its co-builders build alone.
     public bool Admits(Guid account) => Admits(Island, account, OwnerIsHere, Asked.Contains(account));
 
     // Whether this player, of this account, who is on the island, may stay: as Admits, but the owner's leaving sends
@@ -81,7 +85,8 @@ internal sealed class IslandSession(Island island, Task<IReadOnlyList<IslandBack
         }
     }
 
-    // Admits, of an island nobody is on: its owner is not on it, so by invitation lets nobody else on.
+    // Admits, of an island nobody is on: its owner is not on it, so by invitation lets nobody else on but co-builders, and
+    // those only when the island lets them build alone.
     public static bool AdmitsOnto(Island island, Guid account) => Admits(island, account, ownerIsHere: false, asked: false);
 
     // Why an account the island does not let on is not: barred, else the island's access.
@@ -115,7 +120,7 @@ internal sealed class IslandSession(Island island, Task<IReadOnlyList<IslandBack
         return island.Access switch
         {
             AccessMode.Public => true,
-            AccessMode.Invited => ownerIsHere && (island.CoBuilders.ContainsKey(account) || asked),
+            AccessMode.Invited => island.CoBuilders.ContainsKey(account) ? ownerIsHere || island.CoBuildersAlone : ownerIsHere && asked,
             _ => false,
         };
     }

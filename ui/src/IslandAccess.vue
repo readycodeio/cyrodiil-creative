@@ -7,12 +7,12 @@ import { MOST_CO_BUILDERS } from "./visits.js";
 
 // Who may come to the island, a section of the Islands tab for its owner: private, by invitation or public, who else
 // is on it (each let build, kicked, or banned after a question in their row), the accounts banned and those who build
-// there, whom to invite of the players connected, and where arrivals stand. Each goes to the game, and the card
+// there, whether they build while the owner is away, whom to invite of the players connected, and where arrivals stand. Each goes to the game, and the card
 // shows what the server says: a mode picked shows once the server has it, as the weather does. Who is connected comes
 // with the islands to visit, asked for as the card shows.
 const props = defineProps({
-  // {ready, access, arrival, barred: [{account, name}], coBuilders: [{account, name, online}], people: [{id, name,
-  // role}]} (access.js).
+  // {ready, access, arrival, coBuildersAlone, barred: [{account, name}], coBuilders: [{account, name, online}],
+  // people: [{id, name, role}]} (access.js).
   access: { type: Object, required: true },
   // The islands to visit and the players connected (visits.js).
   visits: { type: Object, default: () => ({ ready: false, islands: [], players: [] }) },
@@ -34,6 +34,8 @@ const note = computed(() => TEXTS.access.modes[props.access.access]?.line ?? "")
 const barsFull = computed(() => props.access.barred.length >= MOST_BARS);
 const coBuilders = computed(() => props.access.coBuilders ?? []);
 const buildersFull = computed(() => coBuilders.value.length >= MOST_CO_BUILDERS);
+// A game that does not say it has them build alone, as the server does for an island that never said otherwise.
+const alone = computed(() => props.access.coBuildersAlone !== false);
 
 // Whom to invite: the players connected who are not on the island already.
 const invitable = computed(() => {
@@ -227,6 +229,23 @@ watch(
               </span>
             </li>
           </ul>
+        </div>
+
+        <div class="access-part" data-test="access-alone-part">
+          <h3>{{ TEXTS.access.aloneTitle }}</h3>
+          <p class="access-line" data-test="access-alone-line">{{ alone ? TEXTS.access.aloneOn : TEXTS.access.aloneOff }}</p>
+          <div class="backup-actions">
+            <button
+              type="button"
+              class="backup-button toggle"
+              :class="{ on: alone }"
+              :aria-pressed="alone"
+              data-test="access-alone"
+              @click="emit('access', 'co-builders-alone', alone ? 'off' : 'on')"
+            >
+              {{ TEXTS.access.alone }}
+            </button>
+          </div>
         </div>
 
         <div class="access-part">

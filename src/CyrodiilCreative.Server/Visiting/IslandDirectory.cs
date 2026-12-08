@@ -9,8 +9,10 @@ using ReadyM.Api.Idents;
 namespace CyrodiilCreative.Server.Visiting;
 
 // An island that is not private, as the store read it for the list of islands to visit: its owner and the nickname
-// they were last seen with, its access, weather and pieces, who builds on it and whom it bars.
-internal sealed record ListedIsland(long Id, Guid Owner, string OwnerName, AccessMode Access, string Weather, int Pieces, IReadOnlySet<Guid> CoBuilders, IReadOnlySet<Guid> Bars);
+// they were last seen with, its access, weather and pieces, who builds on it, whom it bars, and whether its co-builders
+// come and build while its owner is away (Island.CoBuildersAlone).
+internal sealed record ListedIsland(long Id, Guid Owner, string OwnerName, AccessMode Access, string Weather, int Pieces, IReadOnlySet<Guid> CoBuilders,
+    IReadOnlySet<Guid> Bars, bool CoBuildersAlone = true);
 
 // A connected player, as the list of islands sees them.
 internal readonly record struct OnlinePlayer(PlayerId Player, Guid Account, string Nickname);
@@ -27,7 +29,7 @@ internal interface IDirectoryAnswers
 }
 
 // The islands a player may visit, as they ask for them: the invitations that wait for them first, the newest first; then
-// the islands they build on whose owner is connected; then those open to anyone, the ones with people on them first, of
+// the islands they build on whose owner is connected, or that let their co-builders build alone; then those open to anyone, the ones with people on them first, of
 // an owner who is not connected only with VisitWire.LeastPiecesListed pieces, at most VisitWire.MostListed of them. A
 // private island is never listed, nor one that bars the player, nor their own. The islands nobody is on come from the
 // store, read without the update thread waiting and kept a few seconds for everyone who asks meanwhile; an island in use
@@ -136,7 +138,7 @@ internal sealed class IslandDirectory(
             }
 
             var live = new ListedIsland(island.Id, island.Owner, island.OwnerName, island.Access, island.Weather, island.Count,
-                island.CoBuilders.Keys.ToHashSet(), island.Bars.Keys.ToHashSet());
+                island.CoBuilders.Keys.ToHashSet(), island.Bars.Keys.ToHashSet(), island.CoBuildersAlone);
             islands[island.Owner] = (live, session.Visitors.Count, session.OwnerIsHere);
         }
 
@@ -162,7 +164,8 @@ internal sealed class IslandDirectory(
         }
 
         var building = islands
-            .Where(each => !shown.Contains(each.Key) && each.Value.Island.CoBuilders.Contains(asker) && online.Contains(each.Key))
+            .Where(each => !shown.Contains(each.Key) && each.Value.Island.CoBuilders.Contains(asker)
+                && (online.Contains(each.Key) || each.Value.Island.CoBuildersAlone))
             .OrderByDescending(each => each.Value.OwnerHere)
             .ThenByDescending(each => each.Value.People)
             .Select(each => each.Key)

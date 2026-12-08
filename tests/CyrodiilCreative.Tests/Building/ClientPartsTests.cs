@@ -205,16 +205,18 @@ public sealed class ClientPartsTests
     public void The_access_a_game_heard_counts_for_the_island_it_shows_until_it_asks_for_the_island_anew()
     {
         var copy = new AccessCopy();
-        Assert.Equal("{\"ready\":false,\"access\":\"private\",\"arrival\":false,\"barred\":[],\"coBuilders\":[],\"peopleReady\":false,\"people\":[]}",
+        Assert.Equal("{\"ready\":false,\"access\":\"private\",\"arrival\":false,\"coBuildersAlone\":true,\"barred\":[],\"coBuilders\":[],\"peopleReady\":false,\"people\":[]}",
             Written(copy, islandShown: 7));
 
         Assert.True(copy.TakeAccess(7, AccessWire.Public, arrival: true, ["b5c0"], ["Griefer"]));
-        Assert.Equal("{\"ready\":true,\"access\":\"public\",\"arrival\":true,\"barred\":[{\"account\":\"b5c0\",\"name\":\"Griefer\"}],\"coBuilders\":[],"
+        Assert.Equal("{\"ready\":true,\"access\":\"public\",\"arrival\":true,\"coBuildersAlone\":true,\"barred\":[{\"account\":\"b5c0\",\"name\":\"Griefer\"}],\"coBuilders\":[],"
             + "\"peopleReady\":false,\"people\":[]}", Written(copy, islandShown: 7));
 
         Assert.True(copy.TakePeople(7, [2, 3], ["Martin", ""], [(long)IslandRole.CoBuilder, 9]));
         Assert.True(copy.TakeCoBuilders(7, ["a1"], ["Martin"], [1]));
+        Assert.True(copy.TakeAccess(7, AccessWire.Public, arrival: true, ["b5c0"], ["Griefer"], coBuildersAlone: false));
         var written = Written(copy, islandShown: 7);
+        Assert.Contains("\"coBuildersAlone\":false", written);
         Assert.Contains("\"people\":[{\"id\":2,\"name\":\"Martin\",\"role\":\"coBuilder\"},{\"id\":3,\"name\":\"\",\"role\":\"guest\"}]", written);
         Assert.Contains("\"coBuilders\":[{\"account\":\"a1\",\"name\":\"Martin\",\"online\":true}]", written);
         Assert.Contains("\"ready\":false", Written(copy, islandShown: 8));
@@ -231,7 +233,7 @@ public sealed class ClientPartsTests
         Assert.NotEqual(version, copy.Version);
         Assert.Contains("\"ready\":false", Written(copy, islandShown: 7));
         copy.TakeAccess(7, "open", arrival: false, null, null);
-        Assert.Equal("{\"ready\":true,\"access\":\"private\",\"arrival\":false,\"barred\":[],\"coBuilders\":[],\"peopleReady\":false,\"people\":[]}",
+        Assert.Equal("{\"ready\":true,\"access\":\"private\",\"arrival\":false,\"coBuildersAlone\":true,\"barred\":[],\"coBuilders\":[],\"peopleReady\":false,\"people\":[]}",
             Written(copy, islandShown: 7));
     }
 

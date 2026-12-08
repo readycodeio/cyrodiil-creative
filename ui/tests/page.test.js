@@ -1553,6 +1553,26 @@ describe("co-builders and invitations on the access card", () => {
     expect(sent()).toEqual([["co-builder-remove", "b2"]]);
   });
 
+  it("lets co-builders build while the owner is away, as a new island does, and turns it off and on", async () => {
+    await openAccess();
+
+    const button = page.get('[data-test="access-alone"]');
+    expect(button.classes()).toContain("on");
+    expect(page.get('[data-test="access-alone-line"]').text()).toBe(TEXTS.access.aloneOn);
+    await button.trigger("click");
+    expect(sent()).toEqual([["co-builders-alone", "off"]]);
+
+    game.emit("Access", JSON.stringify({ ready: true, access: "public", arrival: false, coBuildersAlone: false, barred: [], coBuilders: [], peopleReady: true, people: PEOPLE }));
+    await flushPromises();
+    expect(page.get('[data-test="access-alone"]').classes()).not.toContain("on");
+    expect(page.get('[data-test="access-alone-line"]').text()).toBe(TEXTS.access.aloneOff);
+    await page.get('[data-test="access-alone"]').trigger("click");
+    expect(sent()).toEqual([
+      ["co-builders-alone", "off"],
+      ["co-builders-alone", "on"],
+    ]);
+  });
+
   it("offers to let nobody more build past the most co-builders", async () => {
     await openAccess({ coBuilders: Array.from({ length: 16 }, (_, at) => ({ account: `a${at}`, name: "", online: false })) });
 

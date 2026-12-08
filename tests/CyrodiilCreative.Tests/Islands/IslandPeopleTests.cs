@@ -144,10 +144,11 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
         Assert.Equal(1, Count(Ann, "CoBuilders"));
     }
 
-    // The plan's "Done when": building waits while the owner is away, and comes back with them.
+    // An island whose owner turned off building alone: building waits while the owner is away, and comes back with them.
     [Fact]
-    public void A_co_builder_may_build_only_while_the_owner_is_on_the_island_and_is_told_each_time_it_changes()
+    public void A_co_builder_of_an_island_that_does_not_let_them_build_alone_builds_only_while_the_owner_is_on_it_and_is_told_each_time()
     {
+        Session.Island.CoBuildersAlone = false;
         Session.Island.CoBuilders[Bobs] = new IslandCoBuilder(Bobs, "Martin", DateTimeOffset.UnixEpoch);
         Come(Bob, Bobs);
         _people.Ask(Bob, Bobs);
@@ -163,6 +164,23 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
         _people.Update();
         Assert.True(_roles[Bob].MayBuild);
         Assert.Equal(3, Count(Bob, "Role"));
+    }
+
+    // As an island is unless its owner says otherwise: the owner's leaving changes nothing for a co-builder.
+    [Fact]
+    public void A_co_builder_goes_on_building_as_the_owner_leaves_and_is_told_nothing_new()
+    {
+        Session.Island.CoBuilders[Bobs] = new IslandCoBuilder(Bobs, "Martin", DateTimeOffset.UnixEpoch);
+        Come(Bob, Bobs);
+        _people.Ask(Bob, Bobs);
+
+        var island = Session;
+        _sessions.Leave(Ann);
+        _people.Update();
+
+        Assert.Equal(("Valen", IslandRole.CoBuilder, true), _roles[Bob]);
+        Assert.True(island.MayBuild(Bobs));
+        Assert.Equal(1, Count(Bob, "Role"));
     }
 
     [Fact]

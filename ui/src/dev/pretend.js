@@ -129,6 +129,7 @@ const ACCESS = {
   ready: true,
   access: "public",
   arrival: true,
+  coBuildersAlone: true,
   barred: [
     { account: "6f1d2c9e-3b7a-4e0f-9a51-1c2d3e4f5a6b", name: "Mehrunes Fan" },
     { account: "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d", name: "Griefer of Bravil" },
@@ -305,6 +306,8 @@ export function pretendGame(readym) {
       if (builder && action === "co-builder-on") access.coBuilders = [...access.coBuilders, { account: `player-${id}`, name: builder.name, online: true }];
     } else if (action === "co-builder-remove") {
       access.coBuilders = access.coBuilders.filter((each) => each.account !== value);
+    } else if (action === "co-builders-alone") {
+      access.coBuildersAlone = value === "on";
     }
     sendAccess();
   }

@@ -13,6 +13,7 @@ internal sealed class AccessCopy
     private long _island;
     private string _access = AccessWire.Private;
     private bool _arrival;
+    private bool _coBuildersAlone = true;
     private (string Account, string Name)[] _barred = [];
 
     private long _peopleOf;
@@ -25,7 +26,7 @@ internal sealed class AccessCopy
     public int Version { get; private set; }
 
     // False for lists that do not pair up, which change nothing. The platform hands over an array sent empty as none.
-    public bool TakeAccess(long island, string access, bool arrival, string[]? barred, string[]? names)
+    public bool TakeAccess(long island, string access, bool arrival, string[]? barred, string[]? names, bool coBuildersAlone = true)
     {
         barred ??= [];
         names ??= [];
@@ -35,6 +36,7 @@ internal sealed class AccessCopy
         _island = island;
         _access = AccessWire.TryRead(access, out var mode) ? AccessWire.Write(mode) : AccessWire.Private;
         _arrival = arrival;
+        _coBuildersAlone = coBuildersAlone;
         _barred = [.. barred.Zip(names, (account, name) => (account ?? "", name ?? ""))];
         Version++;
         return true;
@@ -86,8 +88,8 @@ internal sealed class AccessCopy
         Version++;
     }
 
-    // For the page: {ready, access, arrival, barred: [{account, name}], coBuilders: [{account, name, online}],
-    // peopleReady, people: [{id, name, role}]}: ready once the copy of the access is of the island the game shows, and
+    // For the page: {ready, access, arrival, coBuildersAlone, barred: [{account, name}], coBuilders: [{account, name,
+    // online}], peopleReady, people: [{id, name, role}]}: ready once the copy of the access is of the island the game shows, and
     // the co-builders with it; peopleReady once who else is on it is, for its owner and anyone else on it. A role is
     // "owner", "guest" or "coBuilder".
     public void Write(Utf8JsonWriter json, long islandShown)
@@ -98,6 +100,7 @@ internal sealed class AccessCopy
         json.WriteBoolean("ready", ready);
         json.WriteString("access", ready ? _access : AccessWire.Private);
         json.WriteBoolean("arrival", ready && _arrival);
+        json.WriteBoolean("coBuildersAlone", !ready || _coBuildersAlone);
         json.WriteStartArray("barred");
         foreach (var (account, name) in ready ? _barred : [])
         {

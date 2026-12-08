@@ -58,7 +58,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
     private readonly List<(PlayerId To, string What)> _answers = [];
 
     // What each owner was shown last of the access.
-    private readonly Dictionary<PlayerId, (string Access, bool Arrival, string[] Barred, string[] Names)> _shown = [];
+    private readonly Dictionary<PlayerId, (string Access, bool Arrival, string[] Barred, string[] Names, bool CoBuildersAlone)> _shown = [];
 
     // Who was told they are invited, by whose account and name.
     private readonly List<(PlayerId To, string Owner, string Name)> _invited = [];
@@ -85,9 +85,9 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
     private string DatabasePath => Path.Combine(_folder.Path, "islands.sqlite");
 
-    void IAccessAnswers.ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names)
+    void IAccessAnswers.ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names, bool coBuildersAlone)
     {
-        _shown[to] = (access, arrival, barred, names);
+        _shown[to] = (access, arrival, barred, names, coBuildersAlone);
         _answers.Add((to, "Access"));
     }
 
@@ -591,6 +591,28 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         Assert.Empty(Island.CoBuilders);
         Assert.False(Session.MayBuild(_accounts[Bob]));
         Assert.Empty(_store.LoadOrCreate(Owner).CoBuilders);
+    }
+
+    // On for an island as it is made; off, kept with the island and told to the owner. Nobody else changes it.
+    [Fact]
+    public void Whether_co_builders_build_while_the_owner_is_away_is_the_owners_to_say_and_is_kept_with_the_island()
+    {
+        Island.Access = AccessMode.Public;
+        Come(Bob);
+        Assert.True(Island.CoBuildersAlone);
+
+        _access.SetCoBuildersAlone(Bob, _accounts[Bob], alone: false);
+        Assert.True(Island.CoBuildersAlone);
+        Assert.Equal([nameof(BuildRefusal.NotYours)], Refusals(Bob));
+
+        _access.SetCoBuildersAlone(Ann, Owner, alone: false);
+        Assert.False(Island.CoBuildersAlone);
+        Assert.False(_shown[Ann].CoBuildersAlone);
+        Assert.False(_store.LoadOrCreate(Owner).CoBuildersAlone);
+
+        _access.SetCoBuildersAlone(Ann, Owner, alone: true);
+        Assert.True(_shown[Ann].CoBuildersAlone);
+        Assert.True(_store.LoadOrCreate(Owner).CoBuildersAlone);
     }
 
     [Fact]

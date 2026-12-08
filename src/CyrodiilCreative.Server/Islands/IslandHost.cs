@@ -141,6 +141,7 @@ internal sealed partial class IslandHost(
         rpc.InviteAsked += (id, player) => Change(id, IslandBuilds.NoTag, visitor => Access.Invite(id, visitor.Account, player));
         rpc.CoBuilderAsked += (id, player, on) => Change(id, IslandBuilds.NoTag, visitor => Access.SetCoBuilder(id, visitor.Account, player, on));
         rpc.CoBuilderRemoveAsked += (id, account) => Change(id, IslandBuilds.NoTag, visitor => Access.RemoveCoBuilder(id, visitor.Account, account));
+        rpc.CoBuildersAloneAsked += (id, alone) => Change(id, IslandBuilds.NoTag, visitor => Access.SetCoBuildersAlone(id, visitor.Account, alone));
 
         // Spends nothing of the budget of changes: a guide is written once a connection at most (AccountGuides), and the
         // player closing a card is never told it was too fast.
@@ -607,8 +608,8 @@ internal sealed partial class IslandHost(
     public void GroupPieces(PlayerId to, long group, IReadOnlyList<GroupPiece> pieces) =>
         rpc.SendGroupPieces(to, group, [.. pieces.Select(piece => piece.Key)], PieceWire.Write([.. pieces.Select(piece => piece.Spot)]));
 
-    public void ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names) =>
-        rpc.SendIslandAccess(to, island, access, arrival, barred, names);
+    public void ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names, bool coBuildersAlone) =>
+        rpc.SendIslandAccess(to, island, access, arrival, barred, names, coBuildersAlone);
 
     public void ShowPeople(PlayerId to, long island, long[] players, string[] names, long[] roles) => rpc.SendIslandPeople(to, island, players, names, roles);
 

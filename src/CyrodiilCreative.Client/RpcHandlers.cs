@@ -39,7 +39,7 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<long, string[]?, float[]?>? GroupPiecesArrived;
 
-    public event Action<long, string, bool, string[]?, string[]?>? IslandAccessArrived;
+    public event Action<long, string, bool, string[]?, string[]?, bool>? IslandAccessArrived;
 
     public event Action<long, long[]?, string[]?, long[]?>? IslandPeopleArrived;
 
@@ -103,8 +103,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
     partial void OnGroupPieces(long group, string[] keys, float[] numbers) =>
         Run(nameof(OnGroupPieces), () => GroupPiecesArrived?.Invoke(group, keys, numbers));
 
-    partial void OnIslandAccess(long island, string access, bool arrival, string[] barred, string[] names) =>
-        Run(nameof(OnIslandAccess), () => IslandAccessArrived?.Invoke(island, access ?? "", arrival, barred, names));
+    partial void OnIslandAccess(long island, string access, bool arrival, string[] barred, string[] names, bool coBuildersAlone) =>
+        Run(nameof(OnIslandAccess), () => IslandAccessArrived?.Invoke(island, access ?? "", arrival, barred, names, coBuildersAlone));
 
     partial void OnIslandPeople(long island, long[] players, string[] names, long[] roles) =>
         Run(nameof(OnIslandPeople), () => IslandPeopleArrived?.Invoke(island, players, names, roles));

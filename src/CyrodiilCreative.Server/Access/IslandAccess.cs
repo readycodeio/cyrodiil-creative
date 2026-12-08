@@ -13,9 +13,10 @@ namespace CyrodiilCreative.Server.Access;
 // What the server tells the games of an island's access (CreativeContracts), and what it needs of the connection.
 internal interface IAccessAnswers
 {
-    // Who may come onto the island, to its owner: an AccessWire key, whether arrivals stand where the owner set, and
-    // the accounts barred with their nicknames, the newest bar first.
-    void ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names);
+    // Who may come onto the island, to its owner: an AccessWire key, whether arrivals stand where the owner set, the
+    // accounts barred with their nicknames, the newest bar first, and whether its co-builders build while the owner is
+    // away.
+    void ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names, bool coBuildersAlone);
 
     // The guest goes to their own island, and is told why there with the owner's nickname (IslandGate.SendHome). They
     // are on it once this returns, or were kicked where it could not be read or entered: it does not throw for that.
@@ -38,7 +39,8 @@ internal interface IAccessAnswers
 internal readonly record struct Invitation(Guid Owner, string OwnerName, Guid Invitee, DateTimeOffset Until, DateTimeOffset ToldAt);
 
 // Who may come onto each island and build on it, its owner's alone to say (by account): nobody else, those invited
-// and its co-builders while the owner is on it, or anyone; who of those on it goes home, and whose account may not come
+// while the owner is on it and its co-builders (while the owner is away too, unless the owner turns that off), or
+// anyone; who of those on it goes home, and whose account may not come
 // again; who builds on it with the owner; where arrivals stand. A change of access sends home everyone it no longer lets
 // stay (IslandSession.Keeps; every way onto an island asks IslandSession.Admits). The owner's game is told the access
 // with the island and after each change; who is on the island and who builds on it is IslandPeople's to tell. A bar is
@@ -280,7 +282,7 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
         answers.Invited(invited, account.ToString("D", CultureInfo.InvariantCulture), name);
     }
 
-    // The owner lets a player on the island build on it while the owner is on it, or no longer, by their number, as a bar
+    // The owner lets a player on the island build on it, or no longer, by their number, as a bar
     // names one: the owner lets build someone they see there. One no longer let build stays on the island as one invited
     // until they leave it: they came as a co-builder.
     public void SetCoBuilder(PlayerId owner, Guid account, long player, bool on)
@@ -307,6 +309,23 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
             var added = new IslandCoBuilder(builder, answers.NicknameOf(other), _clock());
             island.CoBuilders[builder] = added;
             store.SaveCoBuilder(island.Id, added);
+        }
+
+        Show(owner, island);
+    }
+
+    // The island's co-builders build while its owner is away, or only while the owner is on it. The owner is on it as
+    // they change it, so nobody's building ends now: it does as the owner leaves, if it is off by then (IslandPeople).
+    public void SetCoBuildersAlone(PlayerId owner, Guid account, bool alone)
+    {
+        if (!TryFindOwn(owner, account, out var session))
+            return;
+
+        var island = session.Island;
+        if (island.CoBuildersAlone != alone)
+        {
+            island.CoBuildersAlone = alone;
+            store.SaveCoBuildersAlone(island.Id, alone);
         }
 
         Show(owner, island);
@@ -459,6 +478,6 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
     {
         var bars = island.Bars.Values.OrderByDescending(bar => bar.BarredAt).ToList();
         answers.ShowAccess(owner, island.Id, AccessWire.Write(island.Access), island.Arrival is not null,
-            [.. bars.Select(bar => bar.Account.ToString("D", CultureInfo.InvariantCulture))], [.. bars.Select(bar => bar.Nickname)]);
+            [.. bars.Select(bar => bar.Account.ToString("D", CultureInfo.InvariantCulture))], [.. bars.Select(bar => bar.Nickname)], island.CoBuildersAlone);
     }
 }
