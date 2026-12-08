@@ -213,12 +213,13 @@ export const TEXTS = {
     nobody: "Nobody else is here.",
     // A player whose nickname the server does not know yet.
     someone: "A player",
-    sendHome: "Send home",
-    bar: "Bar",
-    barQuestion: (name) => `Bar ${name}? They go home and cannot come back until you take the bar back.`,
-    barsFull: (most) => `${most} barred, as many as an island keeps: take a bar back first.`,
-    barred: (count) => `Barred (${count})`,
-    unbar: "Take back",
+    // Kick sends a guest home; Ban does and keeps their account out until it is unbanned.
+    sendHome: "Kick",
+    bar: "Ban",
+    barQuestion: (name) => `Ban ${name} from your island? They go home and cannot come back until you unban them.`,
+    barsFull: (most) => `${most} banned, as many as an island keeps: unban someone first.`,
+    barred: (count) => `Banned (${count})`,
+    unbar: "Unban",
     // Who builds on the island while its owner is on it: a toggle in their row, and the list of them.
     coBuilder: "Co-builder",
     coBuilderNote: "Builds here while you are here, with their own undo. Never the weather, backups or access.",
@@ -535,7 +536,7 @@ export const TEXTS = {
     OutOfReach: "Your island is out in the open world. Leave this place to reach it.",
     IslandRising: "A moment: your island is still rising.",
     ArrivalOutside: "Stand on your island's ground, or over it, to set where guests arrive.",
-    BarsFull: "As many are barred as an island keeps. Take a bar back first.",
+    BarsFull: "As many are banned as an island keeps. Unban someone first.",
     NotOnIsland: "They are not on your island any more.",
     IslandClosed: "That island does not let you on now.",
     IslandCrowded: "That island has as many on it as it takes. Try again later.",

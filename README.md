@@ -105,8 +105,8 @@ What is in:
   of it as one placing, one step of undo, or nothing when the island has no room or a piece would stand outside it. It
   stays in hand for the next one. P right after a stamp picks its pieces.
 - **Who may come.** In the Your island tab's Access the island is private (as a new one is), by invitation (those asked,
-  while the owner is there) or public. Anyone else on it is sent home with a click, or barred after a question in their
-  row, which keeps their account out until the bar is taken back from "Barred". A change that would send people home
+  while the owner is there) or public. Anyone else on it is sent home with Kick in their row, or banned with Ban after a
+  question, which keeps their account out until Unban in the list of the banned. A change that would send people home
   asks first, and the question goes once they have all gone. "Guests arrive here" has everyone who comes from elsewhere
   arrive where the owner stands over the slab, looking the way they look; Reset puts it back over the middle of the
   slab. The island card shows a sealed letter or an open gate by its name while the island is not private. Kept with

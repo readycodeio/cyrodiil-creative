@@ -6,8 +6,8 @@ import { TEXTS } from "./texts.js";
 import { MOST_CO_BUILDERS } from "./visits.js";
 
 // Who may come to the island, a section of the Islands tab for its owner: private, by invitation or public, who else
-// is on it (each let build, sent home, or barred after a question in their row), the accounts barred and those who
-// build there, whom to invite of the players connected, and where arrivals stand. Each goes to the game, and the card
+// is on it (each let build, kicked, or banned after a question in their row), the accounts banned and those who build
+// there, whom to invite of the players connected, and where arrivals stand. Each goes to the game, and the card
 // shows what the server says: a mode picked shows once the server has it, as the weather does. Who is connected comes
 // with the islands to visit, asked for as the card shows.
 const props = defineProps({

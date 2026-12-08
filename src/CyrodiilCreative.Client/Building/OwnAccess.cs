@@ -9,7 +9,7 @@ namespace CyrodiilCreative.Client.Building;
 
 // Who may come to the island as the server last told its owner, who builds on it, and who else is on it (AccessCopy),
 // for the access card in the catalogue's Islands tab, and what the owner does there: private, by invitation or public,
-// send home, bar, take a bar back, let build or no longer, where arrivals stand. The server sends it with the island
+// kick, ban, unban, let build or no longer, where arrivals stand. The server sends it with the island
 // after every new pawn, until which the card waits. And, for a guest, why they were sent home, kept until the page shows
 // it.
 [Service]
