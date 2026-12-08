@@ -1,17 +1,22 @@
+using System.Globalization;
 using System.Numerics;
 
 namespace CyrodiilCreative.Common.Islands;
 
-// A place of the game's own world an island can stand at: the area it is in, by the platform's name for it, a spot of
-// the land there in the world's centimetres, which is the island's origin, and the way an arrival looks, a yaw in
-// degrees. Each spot is one the game itself stands a character on, where a door of its lets one out, so it is on the
-// ground and nothing stands in it (the asset catalog's places.json: a city's gates[].outside, a door's destination).
+// A place of the game's own world an island can stand at: the area it is in, by the platform's name for it, a spot
+// there in the world's centimetres, which is the island's origin, and the way an arrival looks, a yaw in degrees. Each
+// spot is one the game itself stands a character at: where a door of its lets one out, or where a fast travel to a
+// map marker ends (the asset catalog's places.json: a city's gates[].outside, a door's destination, a marker's own
+// place). A door's spot is on the ground. A marker's height is the marker's own, a little over the land or under it:
+// an arrival's own game looks for the land there before it walks (IslandModel.GroundStands, Flight).
 public sealed record IslandLocation(string Key, string Area, Vector3 Spot, float Yaw);
 
 // The locations an island's owner picks from, by key. A key is kept with every island that holds it: never change what
 // one means. The empty key is where every island stood before locations were: from scratch, on a slab of its own over
 // the sea, at the origin the server's config names. Anywhere else an island has no slab: the land is its ground, as it
-// lies, with what the game stands on it, and the island's building room is the same box round the spot.
+// lies, with what the game stands on it, and the island's building room is the same box round the spot. Both halves
+// read the same list, built into this assembly (locations.tsv, which tools/locations/build.mjs writes), so the server
+// knows every key a game can send.
 public static class IslandLocations
 {
     public const string Scratch = "";
@@ -20,34 +25,10 @@ public static class IslandLocations
     // than in it, so the game sets the character down by a short drop.
     public const float ArrivalLift = 100f;
 
-    private const string Tamriel = "L_Tamriel";
+    private const string Resource = "locations.tsv";
+    private const char Separator = '\t';
 
-    public static readonly IReadOnlyList<IslandLocation> All =
-    [
-        // The hilltop before Kvatch's gate, the gate to Oblivion ahead: where the city's gate lets one out (door 0007214F).
-        new("kvatch", Tamriel, new Vector3(-206963.1f, 22739.68f, 16374.35f), 86.65f),
-
-        // The headland of Anvil's lighthouse, at the keeper's door (000308E8).
-        new("anvil-lighthouse", Tamriel, new Vector3(-280792.46f, 53750.88f, 1281.9f), 220.54f),
-
-        // Weye, on the shore of Lake Rumare across from the Imperial City, before the Wawnet Inn (00031383).
-        new("lake-rumare", Tamriel, new Vector3(-655.12f, -91326.06f, 1607.53f), 89.4f),
-
-        // Weatherleah, a clearing of the Great Forest south of Chorrol, at the farmhouse's door (0002B755).
-        new("weatherleah", Tamriel, new Vector3(-107545.7f, -74750.16f, 13723.2f), 278.11f),
-
-        // The snow under Bruma's east gate, in the Jerall Mountains (0000360C).
-        new("bruma", Tamriel, new Vector3(40054.99f, -209588.1f, 36608.04f), 355.94f),
-
-        // Water's Edge, a hamlet in the marsh of Blackwood north of Leyawiin, at a house's door (0004D6A5).
-        new("waters-edge", Tamriel, new Vector3(116678.65f, 161761.09f, 149.87f), 338.76f),
-
-        // Shardrock, a farm of the West Weald on the Gold Road, at the farmhouse's door (000315CF).
-        new("shardrock", Tamriel, new Vector3(-155223.43f, -14575.24f, 9676.15f), 0.71f),
-
-        // The rock in Niben Bay with the strange door on it, where that door lets one out (0008D313).
-        new("niben-bay", Tamriel, new Vector3(127443.5f, 48887.22f, 915.71f), 173.56f),
-    ];
+    public static readonly IReadOnlyList<IslandLocation> All = LoadShipped();
 
     private static readonly Dictionary<string, IslandLocation> ByKey = All.ToDictionary(location => location.Key);
 
@@ -60,4 +41,27 @@ public static class IslandLocations
 
     // Whether an island at this location stands on a slab of its own: from scratch alone.
     public static bool HasSlab(string? key) => !TryFind(key, out _);
+
+    private static IslandLocation[] LoadShipped()
+    {
+        using var stream = typeof(IslandLocations).Assembly.GetManifestResourceStream(Resource)
+            ?? throw new InvalidOperationException($"The assembly carries no {Resource}: run tools/locations/build.mjs and build again.");
+        using var reader = new StreamReader(stream);
+        return [.. Parse(reader.ReadToEnd())];
+    }
+
+    // A line is a key, an area, the spot's three numbers and the yaw, a tab between each.
+    internal static IEnumerable<IslandLocation> Parse(string text)
+    {
+        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = line.Split(Separator);
+            var numbers = new float[4];
+            if (parts.Length != 6 || parts[0].Length == 0 || parts[1].Length == 0
+                || !parts.Skip(2).Select((part, index) => float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[index]) && float.IsFinite(numbers[index])).All(read => read))
+                throw new FormatException($"The line '{line}' of {Resource} is not a key, an area, a spot and a yaw.");
+
+            yield return new IslandLocation(parts[0], parts[1], new Vector3(numbers[0], numbers[1], numbers[2]), numbers[3]);
+        }
+    }
 }

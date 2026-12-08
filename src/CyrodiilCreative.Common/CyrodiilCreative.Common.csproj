@@ -13,6 +13,11 @@
         <EmbeddedResource Include="Pieces\pieces.tsv" LogicalName="pieces.tsv" />
     </ItemGroup>
 
+    <!-- Every location's key, area and spot (tools/locations/build.mjs writes it from the asset catalog's bundle). -->
+    <ItemGroup>
+        <EmbeddedResource Include="Islands\locations.tsv" LogicalName="locations.tsv" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="CyrodiilCreative.Tests" />
     </ItemGroup>

@@ -36,18 +36,19 @@ const props = defineProps({
   // Who may come to the island as the game says it (access.js).
   access: { type: Object, default: () => NO_ACCESS },
   // The islands to visit and the players connected (visits.js), the HUD's state for the island one is on, and the
-  // catalogue's search, which narrows the islands by their owner's name.
+  // catalogue's search, which narrows the islands by their owner's name, and the places while all of them show.
   visits: { type: Object, default: () => NO_VISITS },
   hud: { type: Object, default: () => ({}) },
   query: { type: String, default: "" },
 });
 
 // visit: "ask" for the islands to visit, or "visit" one by its owner's account. location: the place the owner moves the
-// island to, by its key.
-const emit = defineEmits(["weather", "ground", "location", "backup", "access", "visit"]);
+// island to, by its key. places: every place shows in the Location section (true) or no longer does, so the window's
+// search box is the places' meanwhile.
+const emit = defineEmits(["weather", "ground", "location", "backup", "access", "visit", "places"]);
 
-// The place picked in the Location section: where the island stands, until another card is clicked, and again once
-// the island stands somewhere else.
+// The place picked in the Location section, or its ninth tile: where the island stands, until another card is
+// clicked, and again once the island stands somewhere else.
 const pickedLocation = ref(props.location);
 watch(
   () => props.location,
@@ -91,7 +92,9 @@ const note = computed(() => {
         :site="pictureSite"
         :pieces="pieces"
         :others="others"
+        :query="query"
         @move="(key) => emit('location', key)"
+        @update:all="(shown) => emit('places', shown)"
       />
     </div>
 

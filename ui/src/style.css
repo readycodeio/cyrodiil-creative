@@ -2938,15 +2938,41 @@ kbd {
   object-fit: cover;
 }
 
-/* From scratch is drawn: the slab over the sea, in the slab's own grey. */
+/* A still shows once it has loaded. */
+.location-picture img {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.location-picture img.loaded {
+  opacity: 1;
+}
+
+/* From scratch is drawn: the slab over the sea, in the ink and parchment of the game's map, which the ninth tile
+   shows. */
 .scratch-sea {
   fill: none;
-  stroke: rgba(239, 228, 200, 0.16);
+  stroke: rgba(59, 44, 26, 0.5);
 }
 
 .scratch-grid {
   fill: none;
-  stroke: rgba(0, 0, 0, 0.26);
+  stroke: rgba(59, 44, 26, 0.32);
+  stroke-width: 0.8;
+}
+
+.scratch-ink {
+  fill: none;
+  stroke: #3b2c1a;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+/* The game's map of Cyrodiil, on the tile that opens every place: drawn near, the Imperial City and the land round
+   it. */
+.location-picture.map img {
+  transform: scale(1.5);
+  transform-origin: 56% 40%;
 }
 
 .location-caption {
@@ -3087,6 +3113,85 @@ kbd {
   color: var(--ink);
 }
 
+/* Every place (LocationPicker.vue): the way back, the search and the chips over the cards, which scroll under them,
+   four to a row. As high as the first screen's nine tiles, so the place picked stays where it was beside them. */
+.location-all {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  height: 35.5rem;
+}
+
+.location-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.location-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.location-back kbd {
+  margin-left: 0.25rem;
+}
+
+.location-all-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.location-bar .search {
+  flex: 1;
+}
+
+.location-bar .found {
+  margin-left: auto;
+}
+
+/* Room round the cards for the one under the mouse, which steps up. */
+.location-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  overflow-y: auto;
+}
+
+.location-scroll .location-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* A card out of view is not drawn: three hundred of them scroll as a few do. */
+.location-scroll .location-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 9.5rem;
+}
+
+.location-scroll .location-name {
+  font-size: 0.9375rem;
+}
+
+.location-scroll .nothing {
+  margin: 2.5rem 0;
+}
+
+.location-all .chip-button {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  font-size: 0.875rem;
+}
+
 /* The choice of where to build, over the game (LocationChooser.vue): a guide's bands, a shorter title, and the places
    under it as wide as the screen lets them. */
 .guide.choosing .guide-body {
@@ -3108,9 +3213,16 @@ kbd {
   font-size: 2.75rem;
 }
 
+/* Over the game there is room for more of the places at once: the first screen keeps the same room, so nothing
+   moves as they open. */
 .chooser .locations {
+  min-height: 40rem;
   text-align: left;
   animation: guide-rise 0.5s ease-out 0.4s both;
+}
+
+.chooser .location-all {
+  height: 40rem;
 }
 
 .chooser .location-detail {

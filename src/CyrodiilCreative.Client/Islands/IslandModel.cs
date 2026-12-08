@@ -101,15 +101,37 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // The island stands on a slab of its own: from scratch alone.
     public bool HasSlab => IslandLocations.HasSlab(Location);
 
+    // How far over a location's spot the land is looked for, where it is not under it, and how far from the spot one
+    // may stand and still be at it, both in centimetres.
+    public const float LandLookHeight = 3_000f;
+    public const float SpotReach = 200f;
+
     // The ground stands in this game, with its collision: the slab, a solid mesh that has no actor until the game lets
-    // it. An island with no slab stands on the game's own land: that is there once the game finds the landscape under
-    // the island's origin, a spot on the ground. It is looked for from where an arrival stands, a step over the spot,
-    // down as far as a flyer's landing looks, and not from higher: the game's line goes on beneath only so many things
-    // that stand on the land, and what the builder stood over the spot would use them up.
+    // it. An island with no slab stands on the game's own land: that is there once the game finds the landscape at
+    // the island's origin, a spot on the ground or near it. It is looked for from where an arrival stands, a step over
+    // the spot, down as far as a flyer's landing looks, and where it is not there, over the arrival (TryFindLandOver).
+    // Not from higher than that: the game's line goes on beneath only so many things that stand on the land, and what
+    // the builder stood over the spot would use them up.
     public bool GroundStands => _slab is { } slab
         ? props.TryLocate(slab, out _, out _)
         : Frame is { } frame && !HasSlab
-            && props.TryFindGround(frame.Origin.X, frame.Origin.Y, frame.Origin.Z + IslandLocations.ArrivalLift, FlightRules.LandingReach, out _);
+            && (props.TryFindGround(frame.Origin.X, frame.Origin.Y, frame.Origin.Z + IslandLocations.ArrivalLift, FlightRules.LandingReach, out _)
+                || TryFindLandOver(frame.Origin + new Vector3(0f, 0f, IslandLocations.ArrivalLift), out _));
+
+    // The land over one whose feet are at the island's own spot, where the spot lies beneath it: a location's spot can
+    // be a map marker's, whose height is the marker's own and not the ground's (IslandLocations), and an arrival let go
+    // under the land would fall out of the world. Only at the spot, where the server stands an arrival, and on an
+    // island with no slab: one who flew under the land elsewhere, to build there, is under it by choice.
+    public bool TryFindLandOver(Vector3 feet, out float landZ)
+    {
+        landZ = 0f;
+        if (Frame is not { } frame || HasSlab)
+            return false;
+
+        var top = frame.Origin.Z + LandLookHeight;
+        return MathF.Abs(feet.X - frame.Origin.X) <= SpotReach && MathF.Abs(feet.Y - frame.Origin.Y) <= SpotReach && feet.Z < top
+            && props.TryFindGround(frame.Origin.X, frame.Origin.Y, top, top - feet.Z, out landZ);
+    }
 
     public IReadOnlyCollection<LocalPiece> Pieces => _pieces.Values;
 

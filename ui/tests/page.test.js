@@ -4,7 +4,7 @@ import App from "../src/App.vue";
 import { STARTER_BAR } from "../src/bar.js";
 import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
 import { GROUNDS } from "../src/grounds.js";
-import { LOCATIONS } from "../src/locations.js";
+import { FIRST, PLACES } from "../src/locations.js";
 import { TEXTS } from "../src/texts.js";
 import { HUD, createGame } from "./readym.js";
 
@@ -3031,6 +3031,8 @@ describe("the island's location", () => {
   const cards = () => page.findAll('[data-test="location"]');
   const picked = () => cards().filter((each) => each.classes("picked")).map((each) => each.attributes("data-location"));
   const chooser = () => page.find('[data-test="location-chooser"]');
+  const more = () => page.get('[data-test="location-more"]');
+  const everyPlace = () => page.find('[data-test="location-all"]');
   const banner = () => page.find('[data-test="place-banner"]');
   const moves = () => game.readSent("CreativeLocation");
 
@@ -3065,19 +3067,26 @@ describe("the island's location", () => {
     await press("keyup", key);
   }
 
-  it("lists the places with from scratch first and Kvatch second, marks the island's, and shows the one picked with what one finds there", async () => {
+  it("lists nine tiles with from scratch first, Kvatch second and More places last, marks the island's, and shows the one picked with what one finds there", async () => {
     await openLocation({ ...OWN, location: "kvatch" });
 
-    expect(cards().map((each) => each.attributes("data-location"))).toEqual(LOCATIONS.map((each) => each.key));
+    expect(cards().map((each) => each.attributes("data-location"))).toEqual(FIRST);
+    expect(cards()).toHaveLength(8);
     expect(cards().slice(0, 2).map((each) => each.get(".location-name").text())).toEqual(["Start from scratch", "Kvatch"]);
+    // The ninth tile: the game's own map of Cyrodiil, and how many places it opens
+    expect(page.get('.location-grid > :last-child').attributes("data-test")).toBe("location-more");
+    expect(more().text()).toContain(TEXTS.locations.more.name);
+    expect(more().text()).toContain(TEXTS.locations.more.count(PLACES.length));
+    expect(more().get(".location-picture.map img").attributes("src")).toBe("https://catalog.obmp.readym.io/media/places/maps/cyrodiil-resized-b528e77f04.webp");
     expect(page.get('[data-section="location"] .pack-count').text()).toBe("Kvatch");
     expect(page.get('[data-test="location-note"]').text()).toBe(TEXTS.locations.note("Kvatch"));
     expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.location);
     expect(picked()).toEqual(["kvatch"]);
     expect(page.findAll('[data-test="location-here"]')).toHaveLength(1);
     expect(page.get('[data-location="kvatch"] [data-test="location-here"]').text()).toBe(TEXTS.locations.here);
+    // Kvatch by the still of the hill below it, without the gate to Oblivion
     expect(page.get('[data-location="kvatch"] .location-picture img').attributes("src")).toBe(
-      "https://catalog.obmp.readym.io/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp",
+      "https://catalog.obmp.readym.io/media/places/stills/kvatchmapmarker-1a82a6226a.webp",
     );
     // From scratch is the page's own drawing: the catalog has no picture of the slab
     expect(page.get('[data-location=""] .location-picture svg').exists()).toBe(true);
@@ -3085,12 +3094,12 @@ describe("the island's location", () => {
     expect(page.get('[data-test="location-is-here"]').text()).toBe(TEXTS.locations.isHere);
     expect(page.find('[data-test="location-move"]').exists()).toBe(false);
 
-    await page.get('[data-location="bruma"]').trigger("click");
+    await page.get('[data-location="shardrock"]').trigger("click");
 
-    expect(picked()).toEqual(["bruma"]);
-    expect(page.get('[data-test="location-title"]').text()).toBe("Bruma");
-    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.places.bruma.ground);
-    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.places.bruma.around);
+    expect(picked()).toEqual(["shardrock"]);
+    expect(page.get('[data-test="location-title"]').text()).toBe("Shardrock");
+    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.places.shardrock.ground);
+    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.places.shardrock.around);
     expect(page.get('[data-test="location-move"]').text()).toBe(TEXTS.locations.move);
     expect(moves()).toEqual([]);
   });
@@ -3133,14 +3142,14 @@ describe("the island's location", () => {
 
     // Another place picked meanwhile is asked about anew
     await page.get('[data-test="location-move"]').trigger("click");
-    await page.get('[data-location="bruma"]').trigger("click");
+    await page.get('[data-location="weatherleah"]').trigger("click");
     expect(page.find('[data-test="location-question"]').exists()).toBe(false);
 
     await page.get('[data-test="location-move"]').trigger("click");
-    expect(page.get('[data-test="location-question"]').text()).toContain(TEXTS.locations.question("Bruma"));
+    expect(page.get('[data-test="location-question"]').text()).toContain(TEXTS.locations.question("Weatherleah"));
     await page.get('[data-test="location-confirm"]').trigger("click");
 
-    expect(moves()).toEqual([["bruma"]]);
+    expect(moves()).toEqual([["weatherleah"]]);
   });
 
   it("asks of a move back to from scratch by its own words, and says nothing of people where there are none", async () => {
@@ -3152,6 +3161,127 @@ describe("the island's location", () => {
     const question = page.get('[data-test="location-question"]').text();
     expect(question).toContain(TEXTS.locations.questionScratch);
     expect(question).not.toContain("travel");
+  });
+
+  it("opens every place from More places: by name, searched from the window's own box, narrowed to a region and a kind, and moved to as from the first screen", async () => {
+    await openLocation({ ...OWN, location: "kvatch", count: 0 });
+    expect(everyPlace().exists()).toBe(false);
+
+    await more().trigger("click");
+
+    expect(everyPlace().exists()).toBe(true);
+    expect(cards()).toHaveLength(PLACES.length);
+    const names = cards().map((each) => each.get(".location-name").text());
+    expect(names).toEqual([...names].sort((one, other) => one.localeCompare(other, "en")));
+    // A picture is asked for as its card comes near the view
+    expect(cards()[0].get("img").attributes("loading")).toBe("lazy");
+    // The island's own place is picked and marked there
+    expect(picked()).toEqual(["kvatch"]);
+    expect(page.findAll('[data-test="location-here"]')).toHaveLength(1);
+    expect(page.get('[data-location="kvatch"] [data-test="location-here"]').exists()).toBe(true);
+    expect(page.get('[data-test="location-found"]').text()).toBe(TEXTS.locations.all.found(PLACES.length));
+
+    // The window's search box is the places' meanwhile: words typed stay on this tab
+    const search = page.get('[data-test="search"]');
+    expect(search.attributes("placeholder")).toBe(TEXTS.locations.all.search);
+    expect(page.find('[data-test="location-search"]').exists()).toBe(false);
+    await search.setValue("fort");
+    expect(page.get('[data-test="tab-islands"]').classes()).toContain("picked");
+    expect(cards().length).toBeGreaterThan(10);
+    expect(cards().length).toBeLessThan(PLACES.length);
+    await search.setValue("sutch fort");
+    expect(cards().map((each) => each.attributes("data-location"))).toEqual(["fortsutchmapmarker"]);
+    expect(picked()).toEqual(["fortsutchmapmarker"]);
+    await search.setValue("no such place");
+    expect(cards()).toHaveLength(0);
+    expect(page.get('[data-test="location-nothing"]').text()).toBe(TEXTS.locations.all.nothing);
+    await search.setValue("");
+    expect(everyPlace().exists()).toBe(true);
+
+    await page.get('[data-region="The Jerall Mountains"]').trigger("click");
+    const inJerall = cards().length;
+    expect(inJerall).toBeGreaterThan(5);
+    expect(cards().every((each) => each.get(".location-region").text() === "The Jerall Mountains")).toBe(true);
+    await page.get('[data-kind="cave"]').trigger("click");
+    expect(cards().length).toBeGreaterThan(0);
+    expect(cards().length).toBeLessThan(inJerall);
+    expect(page.get('[data-test="location-found"]').text()).toBe(TEXTS.locations.all.found(cards().length));
+    await page.findAll('[data-test="location-kind"]')[0].trigger("click");
+    expect(cards()).toHaveLength(inJerall);
+
+    await page.get('[data-location="dragonclawrockmapmarker"]').trigger("click");
+    expect(picked()).toEqual(["dragonclawrockmapmarker"]);
+    expect(page.get('[data-test="location-title"]').text()).toBe("Dragonclaw Rock");
+    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.kinds.landmark.one);
+    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.land);
+    await page.get('[data-test="location-move"]').trigger("click");
+
+    expect(moves()).toEqual([["dragonclawrockmapmarker"]]);
+  });
+
+  it("moves the pick with the arrows, opens the ninth tile on Enter, and goes back from every place on Esc before Esc closes the window", async () => {
+    await openLocation({ ...OWN, location: "kvatch" });
+
+    await press("keydown", "ArrowDown");
+    expect(picked()).toEqual(["applewatchmapmarker"]);
+    await press("keydown", "ArrowDown");
+    await press("keydown", "ArrowRight");
+    expect(picked()).toEqual([]);
+    expect(more().classes()).toContain("picked");
+    expect(page.get('[data-test="location-title"]').text()).toBe(TEXTS.locations.more.name);
+    expect(page.get('[data-test="location-open"]').text()).toBe(TEXTS.locations.more.open);
+    expect(page.find('[data-test="location-move"]').exists()).toBe(false);
+
+    await press("keydown", "Enter");
+    expect(everyPlace().exists()).toBe(true);
+    expect(picked()).toEqual(["kvatch"]);
+
+    // Rows of four there
+    const keys = cards().map((each) => each.attributes("data-location"));
+    await press("keydown", "ArrowDown");
+    expect(picked()).toEqual([keys[keys.indexOf("kvatch") + 4]]);
+    await press("keydown", "ArrowUp");
+    expect(picked()).toEqual(["kvatch"]);
+
+    await press("keydown", "Escape");
+    expect(everyPlace().exists()).toBe(false);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(0);
+    expect(picked()).toEqual(["kvatch"]);
+
+    // Enter on a place asks for the move as its button does, and does not answer the question
+    await press("keydown", "ArrowRight");
+    expect(picked()).toEqual(["lake-rumare"]);
+    await press("keydown", "Enter");
+    expect(page.get('[data-test="location-question"]').text()).toContain(TEXTS.locations.question("Lake Rumare"));
+    await press("keydown", "Enter");
+    expect(moves()).toEqual([]);
+
+    // A place with no card on the first screen shows on the ninth tile there
+    await more().trigger("click");
+    await page.get('[data-location="fortsutchmapmarker"]').trigger("click");
+    await page.get('[data-test="location-back"]').trigger("click");
+    expect(everyPlace().exists()).toBe(false);
+    expect(more().classes()).toContain("picked");
+    expect(page.get('[data-test="search"]').attributes("placeholder")).toBe(TEXTS.searchPlaceholder);
+
+    await press("keydown", "Escape");
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+  });
+
+  it("marks the ninth tile for an island that stands at a place behind it, and the place among all of them", async () => {
+    await openLocation({ ...OWN, location: "fortsutchmapmarker" });
+
+    expect(page.get('[data-test="location-note"]').text()).toBe(TEXTS.locations.note("Fort Sutch"));
+    expect(page.get('[data-section="location"] .pack-count').text()).toBe("Fort Sutch");
+    expect(picked()).toEqual([]);
+    expect(more().classes()).toEqual(expect.arrayContaining(["picked", "here"]));
+    expect(more().get('[data-test="location-here"]').text()).toBe(TEXTS.locations.here);
+    expect(page.get('[data-test="location-title"]').text()).toBe("Fort Sutch");
+    expect(page.get('[data-test="location-is-here"]').exists()).toBe(true);
+
+    await more().trigger("click");
+    expect(picked()).toEqual(["fortsutchmapmarker"]);
+    expect(page.get('[data-location="fortsutchmapmarker"] [data-test="location-here"]').exists()).toBe(true);
   });
 
   it("says in the Ground section that at a location the land is the island's ground", async () => {
@@ -3179,7 +3309,7 @@ describe("the island's location", () => {
     await press("keydown", "ArrowRight");
     expect(picked()).toEqual(["kvatch"]);
     await press("keydown", "ArrowDown");
-    expect(picked()).toEqual(["weatherleah"]);
+    expect(picked()).toEqual(["applewatchmapmarker"]);
     await press("keydown", "ArrowUp");
     await press("keydown", "ArrowLeft");
     await press("keydown", "ArrowLeft");
@@ -3224,7 +3354,7 @@ describe("the island's location", () => {
     await arrive();
     await wait(1000);
     await wait(600);
-    await page.get('[data-location="bruma"]').trigger("click");
+    await page.get('[data-location="shardrock"]').trigger("click");
     await page.get('[data-location=""]').trigger("click");
     await page.get('[data-test="location-build"]').trigger("click");
 
@@ -3237,11 +3367,71 @@ describe("the island's location", () => {
     await wait(1000);
     await wait(600);
 
-    await page.get('[data-location="niben-bay"]').trigger("click");
+    await page.get('[data-location="waters-edge"]').trigger("click");
     expect(chooser().exists()).toBe(true);
     await page.get('[data-test="location-build"]').trigger("click");
 
-    expect(moves()).toEqual([["niben-bay"]]);
+    expect(moves()).toEqual([["waters-edge"]]);
+  });
+
+  it("opens every place from the chooser's ninth tile, where words typed are its search box's, Esc comes back and Enter builds at the place picked", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+
+    // On the first screen a letter is the card's, and goes nowhere
+    const letter = new KeyboardEvent("keydown", { key: "f", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(letter);
+    expect(letter.defaultPrevented).toBe(true);
+
+    await press("keydown", "ArrowDown");
+    await press("keydown", "ArrowDown");
+    await press("keydown", "ArrowRight");
+    await press("keydown", "ArrowRight");
+    expect(picked()).toEqual([]);
+    expect(more().classes()).toContain("picked");
+    expect(page.get('[data-test="location-build"]').text()).toContain(TEXTS.locations.more.open);
+    await pressAndRelease("Enter");
+
+    expect(chooser().exists()).toBe(true);
+    expect(everyPlace().exists()).toBe(true);
+    expect(moves()).toEqual([]);
+    expect(cards()).toHaveLength(PLACES.length);
+    expect(page.find('[data-test="location-here"]').exists()).toBe(false);
+    expect(picked()).toEqual([cards()[0].attributes("data-location")]);
+    expect(page.get('[data-test="location-build"]').text()).toContain(TEXTS.locations.build);
+
+    // A letter goes on to the search box now, and the arrows to what the search finds
+    const typed = new KeyboardEvent("keydown", { key: "f", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(typed);
+    expect(typed.defaultPrevented).toBe(false);
+    await page.get('[data-test="location-search"]').setValue("applewatch");
+    expect(cards().map((each) => each.attributes("data-location"))).toEqual(["applewatchmapmarker"]);
+    // What the search finds is picked, where it no longer finds what was
+    expect(picked()).toEqual(["applewatchmapmarker"]);
+    await press("keydown", "ArrowRight");
+    expect(picked()).toEqual(["applewatchmapmarker"]);
+
+    // Enter on a search that finds nothing builds nowhere
+    await page.get('[data-test="location-search"]').setValue("no such place");
+    await pressAndRelease("Enter");
+    expect(chooser().exists()).toBe(true);
+    expect(moves()).toEqual([]);
+    await page.get('[data-test="location-search"]').setValue("applewatch");
+
+    // Esc comes back to the first screen, the chooser still up: Applewatch has a card there
+    await pressAndRelease("Escape");
+    expect(chooser().exists()).toBe(true);
+    expect(everyPlace().exists()).toBe(false);
+    expect(picked()).toEqual(["applewatchmapmarker"]);
+
+    await more().trigger("click");
+    expect(cards()).toHaveLength(PLACES.length);
+    await page.get('[data-location="fortsutchmapmarker"]').trigger("click");
+    await pressAndRelease("Enter");
+
+    expect(chooser().exists()).toBe(false);
+    expect(moves()).toEqual([["fortsutchmapmarker"]]);
   });
 
   it("takes a key held as the chooser rose for held until it comes up", async () => {
@@ -3317,7 +3507,7 @@ describe("the island's location", () => {
 
     const visit = page.findAll('[data-test="visit-card"]');
     expect(visit.map((each) => each.get('[data-test="visit-where"]').text())).toEqual(["Kvatch, 1,420 pieces", "From scratch, 12 pieces"]);
-    expect(visit[0].get(".visit-banner").attributes("style")).toContain("/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp");
+    expect(visit[0].get(".visit-banner").attributes("style")).toContain("/media/places/stills/kvatchmapmarker-1a82a6226a.webp");
     expect(visit[1].get(".visit-banner").attributes("style")).toContain("/img/weather/fog.webp");
   });
 });
@@ -3387,7 +3577,7 @@ describe("the photo mode", () => {
 
     const [natural, oldFilm, portrait] = panel().findAll(".look-picture");
     // The same still for every look, from the catalog site the pieces' pictures come from
-    for (const picture of [natural, oldFilm, portrait]) expect(picture.get("img").attributes("src")).toContain("/img/places/wawnet-inn-wawnet-inn-map-marker.webp");
+    for (const picture of [natural, oldFilm, portrait]) expect(picture.get("img").attributes("src")).toContain("/media/places/stills/wawnetinnmapmarker-4ed7ac0206.webp");
     expect(natural.get("feColorMatrix").attributes("values")).toBe("1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0");
     expect(oldFilm.get("feColorMatrix").attributes("values").split(" ").slice(0, 3).map(Number)).toEqual([0.4488, 0.5006, 0.0505]);
     expect(oldFilm.get(".look-scene").attributes("style")).toContain("url(#look-colours-oldfilm)");

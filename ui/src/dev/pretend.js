@@ -14,7 +14,10 @@
 //   #ground     the catalogue open at the island's ground, laid with snow
 //   #location   the catalogue open at where the island stands: at Kvatch, with another place picked
 //   #moving     the same, the question before a move that carries the island's pieces and two others along
+//   #places     the same, "More places" opened: every place, narrowed to the Jerall Mountains, one of them picked
+//   #elsewhere  the catalogue open at where the island stands, at a place behind "More places": its tile is marked
 //   #choose     a new owner on an island with no pieces: where to build is asked first, over the game
+//   #chooseall  the same, "More places" opened: every place there is, over the game
 //   #arrived    a moment after a load onto Valen's island at Kvatch: the place is named over the game
 //   #rising     the island still rising after a load
 //   #favourites the catalogue open at the account's Favourites, one of them just taken away
@@ -103,7 +106,10 @@ const SCENARIOS = {
   ground: { weather: "clear", ground: "snow" },
   location: { count: 1420, weather: "clear", location: "kvatch" },
   moving: { count: 1420, weather: "clear", location: "kvatch" },
+  places: { count: 1420, weather: "clear", location: "kvatch" },
+  elsewhere: { count: 1420, weather: "clear", location: "fortsutchmapmarker" },
   choose: { building: false, slot: -1, held: "", count: 0, standing: 0 },
+  chooseall: { building: false, slot: -1, held: "", count: 0, standing: 0 },
   arrived: { ...AWAY, location: "kvatch", building: false, mayBuild: false, slot: -1, held: "", arriving: true, standing: 1420 },
   rising: { building: false, slot: -1, held: "", count: 1842, standing: 1140, rising: true },
   favourites: {},
@@ -138,7 +144,7 @@ const SCENARIOS = {
 };
 
 // The guides the account has seen, as the server would say them: all of them, but where a scenario shows one.
-const SEEN = { welcome: ["location"], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], choose: [] };
+const SEEN = { welcome: ["location"], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], choose: [], chooseall: [] };
 
 // Who may come to the island as the server would tell its owner: public, three others on it, the last not named yet,
 // one of them a co-builder, and another co-builder not connected.
@@ -235,7 +241,9 @@ const OPEN_AT = {
   island: ISLAND("weather"),
   ground: ISLAND("ground"),
   location: [...ISLAND("location"), '[data-location="lake-rumare"]'],
-  moving: [...ISLAND("location"), '[data-location="bruma"]', '[data-test="location-move"]'],
+  moving: [...ISLAND("location"), '[data-test="location-more"]', '[data-location="bruma"]', '[data-test="location-move"]'],
+  places: [...ISLAND("location"), '[data-test="location-more"]', '[data-region="The Jerall Mountains"]', '[data-location="dragonclawrockmapmarker"]'],
+  elsewhere: ISLAND("location"),
   favourites: ['[data-test="favourites"]', '[data-test="tile"]:nth-child(2) [data-test="star"]'],
   recent: ['[data-test="recent"]'],
   nofavourites: ['[data-test="favourites"]'],
@@ -255,6 +263,9 @@ const OPEN_AT = {
 
 // How long after the page is ready a scenario's refusal comes: within the time a picture waits for, and the line's own.
 const REFUSED_AFTER_MS = 1500;
+
+// How long after the page is ready the choice of where to build is up, and its ninth tile there to click.
+const CHOOSER_UP_MS = 1800;
 
 // The precise tool as the game would say it, for a look at it in a browser.
 const RING = Array.from({ length: 32 }, (_, index) => {
@@ -476,6 +487,7 @@ export function pretendGame(readym) {
           readym.emit("PrecisePieces", JSON.stringify(ISLAND_PIECES));
         }
         if (scenario === "savegroup") setTimeout(() => document.querySelector('[data-test="precise-save-group"]')?.click(), 100);
+        if (scenario === "chooseall") setTimeout(() => document.querySelector('[data-test="location-more"]')?.click(), CHOOSER_UP_MS);
         break;
       case "CreativeBar":
         bar = args[0].split(BAR_SEPARATOR);

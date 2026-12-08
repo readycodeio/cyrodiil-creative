@@ -187,6 +187,14 @@ const sectionShown = computed(() => (islandSections.value.includes(props.section
 const visitShown = computed(() => tabShown.value === "visit");
 // What shows beside the left column, and what the footer says of it.
 const partShown = computed(() => (visitShown.value ? "visit" : sectionShown.value));
+// Every place shows in the Location section (LocationPicker.vue): the words typed are a search among them, and start
+// empty there and after. They are emptied while they are the places', so their going is no search for pieces.
+const placesShown = ref(false);
+function showPlaces(shown) {
+  placesShown.value = true;
+  query.value = "";
+  placesShown.value = shown;
+}
 // The left column lists the packs, or the island's sections where there is more than one.
 const columnShown = computed(() => tabShown.value === "pieces" || (tabShown.value === "island" && islandSections.value.length > 1));
 const weatherNow = computed(() => TEXTS.islandSettings.weathers.find((each) => each.key === props.weather) ?? TEXTS.islandSettings.weathers[0]);
@@ -245,12 +253,17 @@ function toggleStar(piece) {
   emit("favourite", piece.k, on);
 }
 
-// Words typed are a search for pieces, or with the islands to visit shown, for an island by its owner's name. One who
-// has no Pieces tab has no pieces to search: their words go to the islands.
-watch(query, () => {
-  if (visitShown.value) return;
-  emit("update:tab", piecesOffered.value ? "pieces" : "visit");
-});
+// Words typed are a search for pieces, or with the islands to visit shown, for an island by its owner's name, or with
+// every place shown, for a place. One who has no Pieces tab has no pieces to search: their words go to the islands.
+// Heard as they change, so words emptied for the places are not taken for the pieces' a moment later.
+watch(
+  query,
+  () => {
+    if (visitShown.value || placesShown.value) return;
+    emit("update:tab", piecesOffered.value ? "pieces" : "visit");
+  },
+  { flush: "sync" },
+);
 
 // The groups count as unread again after a load or a reconnect, until the game has them anew.
 watch(
@@ -346,7 +359,7 @@ onBeforeUnmount(() => {
         type="text"
         spellcheck="false"
         autocomplete="off"
-        :placeholder="visitShown || !piecesOffered ? TEXTS.visits.searchPlaceholder : TEXTS.searchPlaceholder"
+        :placeholder="placesShown ? TEXTS.locations.all.search : visitShown || !piecesOffered ? TEXTS.visits.searchPlaceholder : TEXTS.searchPlaceholder"
         data-test="search"
       >
       <span v-show="!islandShown" class="found" data-test="found">{{ groupsShown ? TEXTS.groups.count(groupsFound.length) : TEXTS.pieces(found.length) }}</span>
@@ -468,6 +481,7 @@ onBeforeUnmount(() => {
         @backup="(action, slot, note) => emit('backup', action, slot, note)"
         @access="(action, value) => emit('access', action, value)"
         @visit="(action, value) => emit('visit', action, value)"
+        @places="showPlaces"
       />
       <SavedGroups
         v-if="!islandShown && groupsShown"

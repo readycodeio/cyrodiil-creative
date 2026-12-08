@@ -22,7 +22,7 @@ const refusals = readFileSync(new URL("../../src/CyrodiilCreative.Common/Buildin
 const notices = readFileSync(new URL("../../src/CyrodiilCreative.Client/Building/BuildNotice.cs", import.meta.url), "utf8");
 const weathers = readFileSync(new URL("../../src/CyrodiilCreative.Server/Islands/IslandWeathers.cs", import.meta.url), "utf8");
 const grounds = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandGrounds.cs", import.meta.url), "utf8");
-const islandLocations = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandLocations.cs", import.meta.url), "utf8");
+const locationsTsv = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/locations.tsv", import.meta.url), "utf8");
 const pieceLists = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceLists.cs", import.meta.url), "utf8");
 const backupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/BackupWire.cs", import.meta.url), "utf8");
 const groupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/GroupWire.cs", import.meta.url), "utf8");
@@ -169,28 +169,72 @@ describe("the page beside the server", () => {
     }
   });
 
-  // By the server's keys, from scratch first and Kvatch second: one the server does not know would be refused at every
-  // move, and one the page does not list could never be picked.
-  it("offers the locations the server knows and no other, each with its words and a picture's address", () => {
-    const keys = [...islandLocations.matchAll(/^\s+new\("([a-z-]+)", /gm)].map((match) => match[1]);
-    expect(keys.length).toBeGreaterThan(5);
-    expect(locations.LOCATIONS.map((each) => each.key)).toEqual(["", ...keys]);
-    expect(locations.LOCATIONS[1].key).toBe("kvatch");
-    expect(Object.keys(TEXTS.locations.places)).toEqual(locations.LOCATIONS.map((each) => each.key));
-    for (const each of locations.LOCATIONS) {
-      const words = TEXTS.locations.places[each.key];
-      for (const part of ["name", "region", "line", "ground", "around"]) expect(words[part]).toBeTruthy();
-      expect(each.picture).toMatch(each.key ? /^[a-z]+(-[a-z]+)*$/ : /^$/);
+  // By the server's keys, the list built into the server and the game (locations.tsv), which tools/locations/build.mjs
+  // writes together with the page's: a key the server does not know would be refused at every move, and one the page
+  // does not list could never be picked.
+  it("offers the locations the server knows and no other, each with a name, a region, a kind, a line and a picture's address", () => {
+    const keys = locationsTsv.split("\n").filter(Boolean).map((line) => line.split("\t")[0]);
+    expect(keys.length).toBeGreaterThan(300);
+    expect(locations.PLACES.map((each) => each.key)).toEqual(keys);
+    expect(keys[0]).toBe("kvatch");
+    for (const each of locations.PLACES) {
+      expect(each.key).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(each.name).toBeTruthy();
+      expect(each.line).toBeTruthy();
+      expect(locations.REGIONS).toContain(each.region);
+      expect(locations.KINDS).toContain(each.kind);
+      expect(each.picture).toMatch(/^media[/]places[/]stills[/][a-z0-9-]+[.]webp$/);
     }
-    expect(locations.pictureOf("kvatch", "https://catalog.obmp.readym.io/thumbs/")).toBe(
-      "https://catalog.obmp.readym.io/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp",
-    );
-    expect(locations.pictureOf("", "https://catalog.obmp.readym.io/thumbs/")).toBe("");
+    // A card is told from another by its name
+    expect(new Set(locations.PLACES.map((each) => each.name)).size).toBe(locations.PLACES.length);
+    for (const kind of locations.KINDS) {
+      expect(TEXTS.locations.kinds[kind].one).toBeTruthy();
+      expect(TEXTS.locations.kinds[kind].many).toBeTruthy();
+    }
+  });
+
+  // The first screen: from scratch, Kvatch, six places and then the tile that opens every place. Each of its places
+  // has words of our own, and so have the first eight locations there were.
+  it("puts from scratch first and Kvatch second on the first screen, each of its places with its words", () => {
+    const keys = locations.PLACES.map((each) => each.key);
+    expect(locations.FIRST).toHaveLength(8);
+    expect(locations.FIRST.slice(0, 2)).toEqual(["", "kvatch"]);
+    expect(new Set(locations.FIRST).size).toBe(8);
+    for (const key of locations.FIRST) {
+      if (key) expect(keys).toContain(key);
+      const words = locations.wordsOf(key);
+      for (const part of ["name", "region", "line", "ground", "around"]) expect(words[part]).toBeTruthy();
+      expect(TEXTS.locations.places[key].line).toBe(words.line);
+    }
+    for (const key of ["anvil-lighthouse", "bruma", "niben-bay"]) expect(TEXTS.locations.places[key].ground).toBeTruthy();
+    // Words written for a place the list does not hold would never show
+    for (const key of Object.keys(TEXTS.locations.places)) expect(["", ...keys]).toContain(key);
+    expect(locations.FIRST).not.toContain("anvil-lighthouse");
+    expect(locations.FIRST).not.toContain("niben-bay");
+  });
+
+  it("says a location's words and its picture's address on the catalog site, and from scratch's for a key it does not know", () => {
+    const site = "https://catalog.obmp.readym.io/thumbs/";
+    // Kvatch by the still of the hill below it, without the gate to Oblivion
+    expect(locations.pictureOf("kvatch", site)).toBe("https://catalog.obmp.readym.io/media/places/stills/kvatchmapmarker-1a82a6226a.webp");
+    expect(locations.pictureOf(locations.MORE, site)).toBe("https://catalog.obmp.readym.io/media/places/maps/cyrodiil-resized-b528e77f04.webp");
+    expect(locations.pictureOf("", site)).toBe("");
+    expect(locations.pictureOf("atlantis", site)).toBe("");
     expect(locations.pictureOf("kvatch", "")).toBe("");
-    // A key the page does not know is from scratch's, as the server reads it
-    expect(locations.findLocation("atlantis").key).toBe("");
+    expect(locations.wordsOf("atlantis")).toBe(TEXTS.locations.places[""]);
     expect(locations.shortName("")).toBe("From scratch");
     expect(locations.shortName("bruma")).toBe("Bruma");
+    expect(locations.wordsOf("bruma").region).toBe("The Jerall Mountains");
+    // A place with no words of our own says what it is and where, and not the catalog's words about its still
+    const mine = locations.wordsOf("abandonedminemapmarker");
+    expect(mine).toMatchObject({ name: "Abandoned Mine", region: "The Nibenay Basin", kind: "mine", line: "A mine in the Nibenay Basin." });
+    expect(locations.wordsOf("shardrock").line).toBe(TEXTS.locations.places.shardrock.line);
+    expect(mine.ground).toBeUndefined();
+    expect(locations.wordsOf(locations.MORE)).toEqual({
+      name: TEXTS.locations.more.name,
+      region: TEXTS.locations.more.count(locations.PLACES.length),
+      line: TEXTS.locations.more.line,
+    });
   });
 
   it("offers the weathers the server knows and no other", () => {
@@ -273,8 +317,46 @@ describe("the island's locations", () => {
     expect(locations.asksFirst(0, 2)).toBe(true);
   });
 
-  it("move the pick with the arrows in rows of three, and not past an edge", () => {
-    const count = locations.LOCATIONS.length;
+  it("show a place under its own tile of the first screen, or under the ninth", () => {
+    expect(locations.tileOf("")).toBe("");
+    expect(locations.tileOf("kvatch")).toBe("kvatch");
+    expect(locations.tileOf("bruma")).toBe(locations.MORE);
+    expect(locations.tileOf("fortsutchmapmarker")).toBe(locations.MORE);
+    expect(locations.tileOf(locations.MORE)).toBe(locations.MORE);
+    // A key the page does not know is from scratch's
+    expect(locations.tileOf("atlantis")).toBe("");
+  });
+
+  it("list every place by name, narrowed to a region, a kind and the words typed", () => {
+    const every = locations.searchPlaces();
+    expect(every).toHaveLength(locations.PLACES.length);
+    expect(every.map((place) => place.name)).toEqual(every.map((place) => place.name).sort((one, other) => one.localeCompare(other, "en")));
+    expect(every.map((place) => place.key)).toContain("kvatch");
+
+    const coast = locations.searchPlaces("", "The Gold Coast");
+    expect(coast.length).toBeGreaterThan(10);
+    expect(coast.every((place) => place.region === "The Gold Coast")).toBe(true);
+    const camps = locations.searchPlaces("", "The Gold Coast", "camp");
+    expect(camps.length).toBeGreaterThan(0);
+    expect(camps.length).toBeLessThan(coast.length);
+    expect(camps.map((place) => place.key)).toContain("varuscampmapmarker");
+
+    // Each word typed, in any case and order, in the name, the region or the kind as the page says it
+    expect(locations.searchPlaces("  SUTCH fort ").map((place) => place.key)).toEqual(["fortsutchmapmarker"]);
+    expect(locations.searchPlaces("ayleid").every((place) => place.kind === "elven ruin")).toBe(true);
+    expect(locations.searchPlaces("ayleid").length).toBeGreaterThan(40);
+    expect(locations.searchPlaces("jerall cave").every((place) => place.region === "The Jerall Mountains")).toBe(true);
+    expect(locations.searchPlaces("sutch", "Blackwood")).toEqual([]);
+    expect(locations.searchPlaces("no such place")).toEqual([]);
+  });
+
+  it("move the pick with the arrows in rows of three, or of four among all the places, and not past an edge", () => {
+    const count = locations.FIRST.length + 1;
+    expect(locations.stepFrom(1, "ArrowDown", 10, locations.ALL_COLUMNS)).toBe(5);
+    expect(locations.stepFrom(3, "ArrowRight", 10, locations.ALL_COLUMNS)).toBe(3);
+    expect(locations.stepFrom(4, "ArrowLeft", 10, locations.ALL_COLUMNS)).toBe(4);
+    expect(locations.stepFrom(6, "ArrowDown", 10, locations.ALL_COLUMNS)).toBe(6);
+    expect(locations.stepFrom(8, "ArrowRight", 10, locations.ALL_COLUMNS)).toBe(9);
     expect(locations.COLUMNS).toBe(3);
     expect(locations.stepFrom(0, "ArrowRight", count)).toBe(1);
     expect(locations.stepFrom(0, "ArrowLeft", count)).toBe(0);

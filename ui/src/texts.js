@@ -221,8 +221,9 @@ export const TEXTS = {
   },
   // Where an island stands: a section of the Your island tab for its owner, the choice an owner makes as they first
   // arrive, and the banner over the game as anyone arrives at a place. A location's key is the server's
-  // (IslandLocations.cs), "" for from scratch. Of each: its name, where in Cyrodiil it is, what one finds there, what
-  // the island's ground is and what stands round it.
+  // (IslandLocations.cs), "" for from scratch. A place's name, region and kind are the list's (locations.js), and so
+  // is the asset catalog's sentence about it. Here are from scratch's words, and for the places of the first screen
+  // and the first eight a line of our own, what the island's ground is and what stands round it.
   locations: {
     title: "Location",
     places: {
@@ -235,63 +236,91 @@ export const TEXTS = {
         around: "Open sea and sky.",
       },
       kvatch: {
-        name: "Kvatch",
-        region: "The Gold Coast",
         line: "The hilltop before the ruined city's gate: ash, dead trees and a broken wall.",
         ground: "The burnt hilltop, as it lies.",
         around: "Kvatch's wall behind you, a gate to Oblivion ahead.",
       },
       "anvil-lighthouse": {
-        name: "Anvil Lighthouse",
-        region: "The Gold Coast",
         line: "A rocky headland at the mouth of Anvil's harbour, with the sea on three sides.",
         ground: "Rock and dry grass, and water to build over.",
         around: "The lighthouse, Anvil's walls and its ships.",
       },
       "lake-rumare": {
-        name: "Lake Rumare",
-        region: "The Heartlands",
         line: "The green shore at Weye, across the water from the Imperial City.",
         ground: "Grass sloping down to the lake.",
         around: "The Wawnet Inn, the great bridge and the White-Gold Tower.",
       },
       weatherleah: {
-        name: "Weatherleah",
-        region: "The Great Forest",
         line: "A clearing in the old woods south of Chorrol, round a lone farmhouse.",
         ground: "Forest floor and grass on a gentle slope.",
         around: "Tall trees on every side.",
       },
       bruma: {
-        name: "Bruma",
-        region: "The Jerall Mountains",
         line: "Snow and pines under the city's east gate, high in the north.",
         ground: "Snow over rock.",
         around: "Bruma's wall and stables, and the peaks above them.",
       },
       "waters-edge": {
-        name: "Water's Edge",
-        region: "Blackwood",
         line: "Low, wet land by a pond, with willows and a hamlet's few houses.",
         ground: "Flat marsh grass and mud.",
         around: "Thatched cottages, reeds and still water.",
       },
       shardrock: {
-        name: "Shardrock",
-        region: "The West Weald",
         line: "Rolling farmland on the Gold Road, west of Skingrad.",
         ground: "Grassy hills with rock showing through.",
         around: "A farmhouse, its field and fences.",
       },
       "niben-bay": {
-        name: "Niben Bay",
-        region: "The Heartlands",
         line: "A small rock island in the bay, with a strange door in a stone head.",
         ground: "A little rock, and a bay of water to build over.",
         around: "Wooded shores far off, and the door.",
       },
+      applewatchmapmarker: {
+        line: "A lone farmhouse high in the snow, among frosted pines.",
+        ground: "Snow on a mountainside, steep in places.",
+        around: "The farmhouse, pines and the peaks of the Jerall Mountains.",
+      },
+      varuscampmapmarker: {
+        line: "Open hills of dry grass, with boulders and scattered pines.",
+        ground: "Dry grass and rock on gentle slopes.",
+        around: "A camp's tent, pines and far hills.",
+      },
     },
-    facts: { ground: "Ground", around: "Around you" },
+    facts: { ground: "Ground", around: "Around you", kind: "Kind" },
+    // The ground of a place with no words of its own here.
+    land: "The land there, as it lies, with what the game stands on it.",
+    // The line of a place with no words of its own here: what it is and where. "A cave in the Great Forest."
+    placeLine: (kind, region) => `${TEXTS.locations.kinds[kind].a} ${region === "The Gold Coast" ? "on" : "in"} ${region.replace(/^The /, "the ")}.`,
+    // The kinds of place, by the asset catalog's type of a map marker: one of them, and the chip that narrows to them.
+    kinds: {
+      settlement: { one: "Settlement", many: "Settlements", a: "A settlement" },
+      camp: { one: "Camp", many: "Camps", a: "A camp" },
+      tavern: { one: "Inn or stables", many: "Inns", a: "A stop on the road" },
+      landmark: { one: "Landmark", many: "Landmarks", a: "A landmark" },
+      "fort ruin": { one: "Fort ruin", many: "Forts", a: "A fort ruin" },
+      "elven ruin": { one: "Ayleid ruin", many: "Ayleid ruins", a: "An Ayleid ruin" },
+      cave: { one: "Cave", many: "Caves", a: "A cave" },
+      mine: { one: "Mine", many: "Mines", a: "A mine" },
+      "daedric shrine": { one: "Daedric shrine", many: "Shrines", a: "A Daedric shrine" },
+      city: { one: "City", many: "Cities", a: "A city" },
+    },
+    // The ninth tile of the first screen, with the game's map of Cyrodiil on it, and what it opens: every place, to
+    // scroll through, to search and to narrow to a region and a kind.
+    more: {
+      name: "More places",
+      count: (count) => `${count} places across Cyrodiil`,
+      line: "Every place the map of Cyrodiil names: settlements, camps, inns, forts, Ayleid ruins, caves, mines and shrines, each as the game made it.",
+      open: "See all places",
+    },
+    all: {
+      title: "All places",
+      back: "Back",
+      search: "Search places: a name, a region, a kind...",
+      found: (count) => `${count.toLocaleString("en")} ${count === 1 ? "place" : "places"}`,
+      anyRegion: "All of Cyrodiil",
+      anyKind: "Every kind",
+      nothing: "No place like that. Try other words, or another region.",
+    },
     // In the island's window: where the island stands now, the card's mark of it, and the way to another.
     note: (name) => `Your island stands at ${name}.`,
     scratchNote: "Your island stands on a slab of its own, over the sea.",

@@ -661,12 +661,42 @@ public sealed class IslandModelTests
         _props.Land = kvatch.Spot.Z - 40f;
         Assert.True(_model.GroundStands);
 
-        // Land further under the island than a flyer's landing looks is none to walk on, and the land is looked for
-        // from a step over the spot down, under what the builder stood over it
+        // Land further under the island than a flyer's landing looks is none to walk on
         _props.Land = kvatch.Spot.Z - 40_000f;
         Assert.False(_model.GroundStands);
+
+        // A spot under the land (a map marker's height is its own) has its ground over it, and not from any height
         _props.Land = kvatch.Spot.Z + IslandLocations.ArrivalLift + 1f;
+        Assert.True(_model.GroundStands);
+        _props.Land = kvatch.Spot.Z + IslandModel.LandLookHeight + 1f;
         Assert.False(_model.GroundStands);
+    }
+
+    // One held at a location's spot that lies under the land is told where the land is, to be brought up onto it. Not
+    // away from the spot, where one is under the land by choice, not over the land, and never on a slab.
+    [Fact]
+    public void The_land_over_a_buried_spot_is_found_for_one_who_stands_at_the_spot()
+    {
+        Assert.True(IslandLocations.TryFind("kvatch", out var kvatch));
+        _model.Begin(IslandId, Frame with { Origin = kvatch.Spot }, MostPieces, IslandRole.Owner, mayBuild: true, kvatch.Key);
+        var held = kvatch.Spot + new Vector3(0f, 0f, IslandLocations.ArrivalLift);
+
+        Assert.False(_model.TryFindLandOver(held, out _));
+
+        _props.Land = kvatch.Spot.Z + 450f;
+        Assert.True(_model.TryFindLandOver(held, out var land));
+        Assert.Equal(kvatch.Spot.Z + 450f, land);
+        // Fallen further under it before the server held them
+        Assert.True(_model.TryFindLandOver(held - new Vector3(50f, -50f, 900f), out _));
+        Assert.False(_model.TryFindLandOver(held + new Vector3(IslandModel.SpotReach + 1f, 0f, 0f), out _));
+        Assert.False(_model.TryFindLandOver(held + new Vector3(0f, -IslandModel.SpotReach - 1f, 0f), out _));
+
+        _props.Land = kvatch.Spot.Z + 20f;
+        Assert.False(_model.TryFindLandOver(held, out _));
+
+        Arrive();
+        _props.Land = Frame.Origin.Z + 450f;
+        Assert.False(_model.TryFindLandOver(Frame.Origin, out _));
     }
 
     [Fact]

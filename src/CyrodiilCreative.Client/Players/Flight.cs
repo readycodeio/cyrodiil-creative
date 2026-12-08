@@ -21,6 +21,8 @@ namespace CyrodiilCreative.Client.Players;
 // An arrival is no flight to the player: the server holds the character where it arrives, a step over the ground, only
 // because the ground does not stand in this game yet. Until it does the keys move nothing, the page says the player is
 // arriving, and Space twice makes it a flight of their own. So a player starts on foot, as the mode's default is.
+// Where the island stands at a place of the game's world and its spot lies under the land, the one held there is
+// brought up onto the land first.
 //
 // A backup brought back puts everyone on the island in flight before its changes come, so that nobody falls through a
 // floor that goes: a flight the player did not ask for that begins after the island stood is held until the island has
@@ -199,7 +201,10 @@ internal sealed partial class Flight(
         }
 
         if (!_chosen && !_descending && !_heldForRise && MayWalk)
+        {
             _descending = true;
+            RiseOntoLand();
+        }
 
         // Brought down whatever has the keys: no key of the player's moves it.
         if (_descending)
@@ -256,6 +261,18 @@ internal sealed partial class Flight(
 
         if (descent - step <= 0f)
             AskToWalk();
+    }
+
+    // One held at a location's spot that lies under the land is brought up onto it before the way down, which then
+    // has nothing left to go: let go where they were held, they would fall out of the world (IslandModel.TryFindLandOver).
+    private void RiseOntoLand()
+    {
+        if (players.LocalMainCharacter is not { } me || !island.Model.TryFindLandOver(me.Position, out var land))
+            return;
+
+        var rise = FlightRules.FindRise(me.Position.Z, land);
+        if (rise > 0f)
+            character.MoveBy(new Vector3(0f, 0f, rise));
     }
 
     // How far down the flyer goes to stand on what is under its feet: the island's ground or a piece on it.

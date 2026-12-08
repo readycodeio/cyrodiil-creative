@@ -25,12 +25,20 @@ What is in:
   through EF Core, written as each change is made.
 - **Where the island stands.** Its owner picks a location (`IslandLocations` in Common, a key kept with the island):
   Start from scratch, the slab over the Abecean Sea every island began on, or a place of the game's own world, where
-  the land is the island's ground as it lies, with what the game stands on it, and there is no slab: Kvatch (the
-  hilltop before the ruined city's gate, in Tamriel, and not the city's own small world spaces behind it), Anvil
-  Lighthouse, Lake Rumare, Weatherleah, Bruma, Water's Edge, Shardrock and Niben Bay. Each is a spot the game itself
-  stands a character on, where a door of its lets one out, taken from the asset catalog's places. The first time an
-  owner stands on an island with no pieces, "Where will you build?" is asked over the game, before the welcome, with a
-  card and a picture for each place and from scratch picked. Later the island's window has it under Location: a move
+  the land is the island's ground as it lies, with what the game stands on it, and there is no slab. There are 301
+  places, all in Tamriel, each a spot the game itself stands a character at, taken from the asset catalog's places:
+  the first eight where a door of the game lets one out (Kvatch, which is the hilltop before the ruined city's gate
+  and not the city's own small world spaces behind it, Anvil Lighthouse, Lake Rumare, Weatherleah, Bruma, Water's
+  Edge, Shardrock and Niben Bay), and 293 map markers the catalog has a still of, where a fast travel ends:
+  settlements, camps, inns and stables, landmarks, fort ruins, Ayleid ruins, caves, mines, Daedric shrines and
+  cities. The first screen is nine tiles: Start from scratch, Kvatch, six places picked for the ground they give a
+  builder (Lake Rumare, Weatherleah, Applewatch, Water's Edge, Shardrock, Varus Camp), and More places, with the
+  game's own map of Cyrodiil on it, which opens every place: picture cards by name that scroll, a search by name,
+  region or kind, chips for the ten regions and the ten kinds, the place picked large beside them as on the first
+  screen, the arrows from card to card, and Esc back. A place's picture is the catalog site's still of it; from
+  scratch's is drawn by the page. The first time an
+  owner stands on an island with no pieces, "Where will you build?" is asked over the game, before the welcome, with
+  from scratch picked. Later the island's window has it under Location: a move
   of an island with pieces or guests asks first. A move changes nothing of the pieces, which are measured from the
   island's middle and stand the same way round it on the other ground, nor the weather, the backups or who may come;
   only "Guests arrive here" is the place's own again. Everyone on the island goes along through a load, and as anyone
@@ -313,7 +321,7 @@ again. A key held as the card rose does nothing until it comes up.
 
 | Path | What |
 |---|---|
-| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), and the catalogue of pieces (`Pieces/pieces.tsv`, built in) |
+| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), the catalogue of pieces (`Pieces/pieces.tsv`, built in) and the list of locations (`Islands/locations.tsv`, built in) |
 | `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
 | `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight, the photo mode (`Players/PhotoMode`) |
@@ -339,7 +347,13 @@ of the game's own actors and things in it: seeded, every island's world took a c
 one visitor's game then ran, 10,110 other refs, about two seconds of the server's one thread at each first visit).
 
 Where an island stands is its location's to say (`IslandSettings.SiteOf`): the area, the island's frame there, where
-arrivals stand, and whether it has a slab. Before a player is put in an island's world, the server sets the platform's
+arrivals stand, and whether it has a slab. A map marker's height is the marker's own and not the ground's: by the
+2006 game's terrain the 293 marker spots lie from 0.6 m under the land to 7 m over it (over it where the marker
+stands on a ruin's floor, a bridge or a dock). An arrival stands 1 m over the spot, held until its own game finds the
+land (`IslandModel.GroundStands`): under the arrival as far as a flyer's landing looks, or over it up to 30 m, where
+the spot lies beneath the land. Then the game brings the character down onto what is under it, the land or what
+stands on it, and one held under the land is brought up onto it first (`IslandModel.TryFindLandOver`,
+`Flight.RiseOntoLand`). Before a player is put in an island's world, the server sets the platform's
 spawn point of their character to where the island's arrivals stand (`SpawnPoints.Set`, `IslandHost.StartAt`): the
 platform's reload of the game for the new world reads that point in place of the saved place, so the load ends on the
 island, in its area, wherever the character stood. The server still looks at the character after the load and puts it
@@ -384,7 +398,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #location, #moving, #choose, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #location, #moving, #places, #elsewhere, #choose, #chooseall, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
@@ -418,6 +432,27 @@ A piece's key is kept by every island that holds it: never change what a key mea
 the `pieces.tsv` that is there first and writes nothing when a key of it would be gone or would stand as something
 else, unless `--allow-drop` or `--allow-remap` says that is meant (`nohit` may change: it is how a piece is found, not
 what it stands as). The catalogue itself refuses a key written twice.
+
+### The locations
+
+`tools/locations/build.mjs <bundle>` reads the places of the same bundle (`places.json`) and writes
+`src/CyrodiilCreative.Common/Islands/locations.tsv` (a key, the area, the spot and the yaw of an arrival: built into
+Common, what the server and the game know of a location) and `ui/src/data/locations.json` (what the page shows: the
+name, the region, the kind and where the catalog site serves its still, and the
+game's map of Cyrodiil). Both are in the repository. The first eight locations are written in the tool with their
+spots, as they were before it. Every other is a map marker of Tamriel under the catalog's slug of it, at the marker's
+own place. Left out: the gates to Oblivion (99, switched off until the main quest opens them), markers of no kind or
+no name (4), markers the catalog has no still of (30), and the eight that are the place of one of the first eight
+already (Kvatch, Anvil Lighthouse, Wawnet Inn and Weye for Lake Rumare, Weatherleah, Water's Edge, Shardrock, and A
+Strange Door for Niben Bay, whose marker hangs 68 m over the bay's floor). A place is filed under the first of the
+ten great regions over its cell, or where none is, under its nearest neighbour's.
+
+A location's key is kept by every island that stands there: the tool reads the `locations.tsv` that is there first
+and writes nothing when a key of it would be gone or would stand somewhere else, unless `--allow-drop` or
+`--allow-remap` says that is meant. `--check-pictures` asks the catalog site for every picture the page's file names
+(`/media/` and the bundle's own path of the file) and writes nothing where one does not answer: the site serves a
+bundle's pictures once that bundle is deployed to it, and a still shot anew has a new name, so the tool is run again
+after a new bundle. Which places stand on the first screen is the page's to say (`FIRST` in `ui/src/locations.js`).
 
 ## Configuration
 
@@ -578,13 +613,28 @@ Then what 2026-12-08 added, none of it run in the game:
   a player to another area (`PlayerTeleportEvent`) and the terrain's height (`ILocalProps.TryFindGround`). To see:
   - a new owner is asked where to build before the welcome, the arrows and Enter pick a place, and Esc or Enter with
     from scratch picked leaves the island on its slab with no load; the keys of that card do not reach the game;
+  - More places, over the game and in the island's window: that its 301 cards scroll smoothly in the game's browser
+    with the pictures coming as they near the view, that the wheel scrolls them, that words typed reach the search
+    box (over the game the page has to have the keyboard for it), that an arrow held goes on from card to card, and
+    that Esc there goes back to the first screen and does nothing of the game's;
   - Build here, and Move the island in the island's window, load the game and end at the place: on the ground a step
     from the door the spot was taken from, looking away from it, with ARRIVING until the land is found and then on
     foot; that the load itself ends there (the spawn point) and the character is not seen moved after it; that the
     place's name stands over the game for some seconds; and the same for a guest who was on the island;
-  - each of the eight places: that the spot is open ground and not inside something the Remaster added, how much
-    of the 128 m room round it is land one can build on (Anvil Lighthouse and Niben Bay are mostly water, Kvatch and
-    Bruma have a city wall in the room), and that the building room's 16 m down is enough on its slopes;
+  - each of the first eight places: that the spot is open ground and not inside something the Remaster added, how
+    much of the 128 m room round it is land one can build on (Anvil Lighthouse and Niben Bay are mostly water, Kvatch
+    and Bruma have a city wall in the room), and that the building room's 16 m down is enough on its slopes;
+  - the 293 places that are map markers, none of which was stood at: that a marker's spot is where the Remaster's
+    fast travel ends and is open; that the Remaster's land lies where the 2006 terrain does, against which the spots
+    were measured (0.6 m under it to 7 m over it); that an arrival at a spot over the land comes down onto it or onto
+    what stands there (the dock at the Imperial City Waterfront, the bridge at Castle Skingrad, the floors of
+    Miscarcand, Ceyatatar and Fort Homestead), and at a spot under it (Cracked Wood Cave, 0.6 m by the old terrain)
+    is on the land after ARRIVING and has not fallen through it; that the way a marker faces is a way worth looking;
+    which places are too steep or too wet to build on (by the old terrain the land of half of them rises 33 m or
+    more across the room, 17 are a third water or more, and Dzonot Cave and the Imperial Sewer's south east exit
+    stand in the shallows);
+  - Applewatch and Varus Camp, which are on the first screen for their ground, unseen: snow on a mountainside that
+    rises 20 m across the room, and dry hills that rise 9 m;
   - what the game stands at a place in a world the server holds no actors of: the gate to Oblivion at Kvatch, the
     people of Water's Edge and Weye, animals, whether any of them attack (nobody takes harm with `noHarm`), and the
     red sky at Kvatch against a weather the owner holds the island in;
@@ -597,8 +647,8 @@ Then what 2026-12-08 added, none of it run in the game:
     connecting (the spawn point is set as they connect, before their game's first load);
   - the island moved back to from scratch stands on its slab with every piece where it was, and "Guests arrive here"
     is over the middle of the slab again;
-  - the Visit tab shows each island's place and its picture, and the catalog site's pictures of places load in the
-    game's browser as its pictures of pieces do;
+  - the Visit tab shows each island's place and its picture, and the catalog site's pictures of places, and its map
+    of Cyrodiil on the More places tile, load in the game's browser as its pictures of pieces do;
   - the server's log has `Spawn point of ...` at every going, `Island #... stands at '...'` at a move, and no error.
 
 - **the photo mode**, nothing of which has run in the game, and it stands on a part of the platform that has not

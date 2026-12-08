@@ -102,6 +102,16 @@ public sealed class SharedRulesTests
         Assert.Equal(descent, FlightRules.FindDescent(feetZ, groundZ));
     }
 
+    [Theory]
+    [InlineData(100f, 550f, 465f)]
+    [InlineData(-800f, 550f, 1365f)]
+    [InlineData(565f, 550f, 0f)]
+    [InlineData(900f, 550f, 0f)]
+    public void One_under_the_land_is_raised_to_stand_a_little_over_it_and_never_lowered(float feetZ, float landZ, float rise)
+    {
+        Assert.Equal(rise, FlightRules.FindRise(feetZ, landZ));
+    }
+
     [Fact]
     public void A_flyer_brought_down_goes_at_its_speed_and_stops_where_the_descent_ends()
     {
@@ -273,11 +283,45 @@ public sealed class SharedRulesTests
         Assert.Equal("L_Tamriel", kvatch.Area);
         foreach (var location in IslandLocations.All)
         {
-            Assert.Matches("^[a-z]+(-[a-z]+)*$", location.Key);
+            Assert.Matches("^[a-z0-9]+(-[a-z0-9]+)*$", location.Key);
             Assert.StartsWith("L_", location.Area);
             Assert.True(float.IsFinite(location.Spot.X) && float.IsFinite(location.Spot.Y) && float.IsFinite(location.Spot.Z));
             Assert.InRange(location.Yaw, 0f, 360f);
         }
+    }
+
+    // The list is built into the assembly (locations.tsv, from tools/locations/build.mjs): the first eight, each at a
+    // door of the game's, and the map markers of Tamriel under the asset catalog's slugs. Islands stand at these keys:
+    // none of them may come to mean another spot.
+    [Theory]
+    [InlineData("kvatch", -206963.1f, 22739.68f, 16374.35f, 86.65f)]
+    [InlineData("anvil-lighthouse", -280792.46f, 53750.88f, 1281.9f, 220.54f)]
+    [InlineData("lake-rumare", -655.12f, -91326.06f, 1607.53f, 89.4f)]
+    [InlineData("weatherleah", -107545.7f, -74750.16f, 13723.2f, 278.11f)]
+    [InlineData("bruma", 40054.99f, -209588.1f, 36608.04f, 355.94f)]
+    [InlineData("waters-edge", 116678.65f, 161761.09f, 149.87f, 338.76f)]
+    [InlineData("shardrock", -155223.43f, -14575.24f, 9676.15f, 0.71f)]
+    [InlineData("niben-bay", 127443.5f, 48887.22f, 915.71f, 173.56f)]
+    [InlineData("applewatchmapmarker", 8662.75f, -214710.4f, 38402.08f, 330.4f)]
+    [InlineData("varuscampmapmarker", -260480.92f, -38028.05f, 7493.99f, 270f)]
+    public void A_location_stands_where_it_always_stood(string key, float x, float y, float z, float yaw)
+    {
+        Assert.True(IslandLocations.TryFind(key, out var location));
+        Assert.Equal(new IslandLocation(key, "L_Tamriel", new Vector3(x, y, z), yaw), location);
+    }
+
+    [Fact]
+    public void The_shipped_list_holds_the_map_markers_of_tamriel_and_a_line_that_does_not_read_is_refused()
+    {
+        Assert.InRange(IslandLocations.All.Count, 300, 600);
+        Assert.All(IslandLocations.All, location => Assert.Equal("L_Tamriel", location.Area));
+
+        var read = Assert.Single(IslandLocations.Parse("fort\tL_Tamriel\t1.5\t-2\t300\t90\n"));
+        Assert.Equal(new IslandLocation("fort", "L_Tamriel", new Vector3(1.5f, -2f, 300f), 90f), read);
+        Assert.Throws<FormatException>(() => IslandLocations.Parse("fort\tL_Tamriel\t1.5\t-2\t300\n").ToList());
+        Assert.Throws<FormatException>(() => IslandLocations.Parse("fort\tL_Tamriel\t1.5\t-2\tup\t90\n").ToList());
+        Assert.Throws<FormatException>(() => IslandLocations.Parse("\tL_Tamriel\t1.5\t-2\t300\t90\n").ToList());
+        Assert.Throws<FormatException>(() => IslandLocations.Parse("fort\tL_Tamriel\t1.5\t-2\tNaN\t90\n").ToList());
     }
 
     [Fact]

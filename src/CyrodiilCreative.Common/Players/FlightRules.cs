@@ -28,6 +28,10 @@ public static class FlightRules
     // centimetres. Zero for a flyer that low already.
     public static float FindDescent(float feetZ, float groundZ) => MathF.Max(0f, feetZ - (groundZ + LandingGap));
 
+    // How far up one goes to stand on land that lies over the feet, both heights in centimetres: to the same gap over
+    // it a descent leaves. Zero for one over the land already.
+    public static float FindRise(float feetZ, float landZ) => MathF.Max(0f, landZ + LandingGap - feetZ);
+
     // How far a flyer being brought down goes this frame, out of the descent still before it: all of it once that is
     // closer than a frame's way.
     public static float FindDescentStep(float descent, float seconds) => MathF.Min(MathF.Max(descent, 0f), DescentSpeed * Math.Clamp(seconds, 0f, LongestStepSeconds));
