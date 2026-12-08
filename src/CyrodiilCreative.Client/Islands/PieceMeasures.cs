@@ -4,7 +4,8 @@ using OblivionMP.SDK;
 namespace CyrodiilCreative.Client.Islands;
 
 // A piece's box round its origin at a size. The game is asked for a mesh's box once, at its own size: the box at
-// another size is that one scaled. A fire has no mesh, and the box its flames burn in stands for it.
+// another size is that one scaled. An effect (a fire or another) has no mesh, and the box a fire's flames burn in stands
+// for it.
 internal sealed class PieceMeasures(ILocalProps props, PieceCatalogue catalogue)
 {
     private readonly Dictionary<string, PieceBox> _atOwnSize = [];
@@ -16,7 +17,7 @@ internal sealed class PieceMeasures(ILocalProps props, PieceCatalogue catalogue)
         if (!catalogue.TryFind(key, out var entry))
             return false;
 
-        if (entry.IsFlame)
+        if (entry.IsEffect)
         {
             box = FlameShape.Box.Scaled(scale);
             return true;

@@ -53,6 +53,8 @@ export const PACKS = [
   // Every light form and the catalogue's own fires go here whatever their folder (build.mjs), and so does what the
   // game keeps in its folders of lights and fires.
   { id: "lights", name: "Lights and fire", prefixes: ["lights", "fire"] },
+  // The game's effects that keep playing (effects.mjs): no folder of forms leads here, build.mjs puts them in.
+  { id: "effects", name: "Effects", prefixes: [] },
   { id: "decoration", name: "Decoration", prefixes: ["clutter", "weapons", "armor"] },
   { id: "nature", name: "Nature", prefixes: ["rocks", "trees", "plants", "landscape"] },
 ];

@@ -1,13 +1,15 @@
-// Builds the mode's catalogue of pieces from the OB:MP asset catalog's bundle (its catalog.json, the props):
+// Builds the mode's catalogue of pieces from the OB:MP asset catalog's bundle (its catalog.json, the props, and its
+// effects.json, the effects):
 //
 //   node tools/catalogue/build.mjs <path to the catalog's bundle folder> [--allow-drop] [--allow-remap]
 //
 // It writes two files, both committed, so a clone builds without the bundle:
 //   src/CyrodiilCreative.Common/Pieces/pieces.tsv   key, a tab, the asset: what both halves name a piece by. Then,
 //                                                   each after a tab: "walk" for a piece walked through,
-//                                                   "light=red,green,blue,reach" for one that brings a light, and
-//                                                   "nohit" for one whose mesh the game's line through the screen
-//                                                   cannot hit (the pieces tools/catalogue/nohit.tsv lists)
+//                                                   "light=red,green,blue,reach" for one that brings a light,
+//                                                   "effect" for an effect with no mesh (effects.mjs), and "nohit"
+//                                                   for one whose mesh the game's line through the screen cannot hit
+//                                                   (the pieces tools/catalogue/nohit.tsv lists)
 //   ui/src/data/catalogue.json                      what the catalogue page shows of each piece
 //
 // A piece is a prop the game can stand as a mesh. Its key is the form's editor id, which a saved island keeps, so a key
@@ -17,6 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EFFECTS_PACK, readEffects } from "./effects.mjs";
 import { FIRES, LIGHTS_PACK } from "./fires.mjs";
 import { KITS, KITS_PACK } from "./kits.mjs";
 import { OTHER_PACK, PACKS, findPack } from "./packs.mjs";
@@ -129,6 +132,17 @@ for (const fire of FIRES) {
   pieces.push({ k: fire.k, m: fire.m, a: fire.a, walk: true, light: fire.light, p: LIGHTS_PACK, c: "fire", d: fire.d, w: "fire flame light burn", s: [0, 0, 0], t: "", r: "FIRE" });
 }
 
+// The game's effects that keep playing (effects.mjs): walked through, found by a box of their own, with no size the
+// catalogue knows.
+for (const effect of readEffects(bundle, FIRES.map((fire) => fire.a))) {
+  if (effect.k.length > LONGEST_KEY || /[\t\r\n]/.test(effect.k) || /[\t\r\n]/.test(effect.a))
+    throw new Error(`The effect ${effect.k} has a key or an asset the catalogue cannot hold.`);
+  if (seen.has(effect.k.toLowerCase()))
+    throw new Error(`Two pieces share the key ${effect.k}.`);
+  seen.add(effect.k.toLowerCase());
+  pieces.push({ ...effect, walk: true, effect: true, p: EFFECTS_PACK, s: [0, 0, 0], r: "FX" });
+}
+
 // The parts of the game's town houses, a kit a house. A part's key is "kit." and its mesh's name without the "SM_" every
 // mesh starts with, lowered. Its name is its words after the house's own name, then the house's number:
 // SM_brumahouselower01_RoofSupports_A reads "Roof Supports A 01". The catalog has no picture and no size of a mesh that
@@ -193,7 +207,7 @@ const packs = [...PACKS, OTHER_PACK]
   .filter((pack) => pack.count > 0);
 
 const tsv = pieces.map((piece) =>
-  `${piece.k}\t${piece.a}${piece.walk ? "\twalk" : ""}${piece.light ? `\tlight=${piece.light.join(",")}` : ""}${piece.nohit ? `\t${NO_HIT}` : ""}\n`).join("");
+  `${piece.k}\t${piece.a}${piece.walk ? "\twalk" : ""}${piece.light ? `\tlight=${piece.light.join(",")}` : ""}${piece.effect ? "\teffect" : ""}${piece.nohit ? `\t${NO_HIT}` : ""}\n`).join("");
 
 // A key is forever: what the catalogue that is there says of a key, the new one says too, unless a flag lets it differ.
 // Whether the game's line can hit a piece's mesh is how the mode finds it, not what it stands as: it may change.
@@ -232,7 +246,7 @@ const page = {
   thumbBase: THUMB_BASE,
   packs,
   // The asset stays out of the page's file: the page names a piece by its key alone.
-  pieces: shownOrder.map(({ a, walk, light, nohit, ...shown }) => shown),
+  pieces: shownOrder.map(({ a, walk, light, effect, nohit, ...shown }) => shown),
 };
 // Both files or neither: each is written beside its place first, and both are put in place at the end.
 const written = [[TSV_PATH, tsv], [JSON_PATH, `${JSON.stringify(page)}\n`]];

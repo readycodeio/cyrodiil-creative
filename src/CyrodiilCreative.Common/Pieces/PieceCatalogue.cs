@@ -11,10 +11,11 @@ public sealed class PieceCatalogue
     private const string Resource = "pieces.tsv";
     private const char Separator = '\t';
 
-    // What a line may say after its asset: the piece is walked through, it brings a light of these four numbers, or the
-    // game's line through the screen cannot hit its mesh.
+    // What a line may say after its asset: the piece is walked through, it brings a light of these four numbers, it is
+    // an effect with no mesh, or the game's line through the screen cannot hit its mesh.
     private const string WalkedThrough = "walk";
     private const string LightPrefix = "light=";
+    private const string AnEffect = "effect";
     private const string NotHittable = "nohit";
 
     // A key reads the same in any letter case, as the game's own editor ids do.
@@ -72,6 +73,7 @@ public sealed class PieceCatalogue
 
             var collides = true;
             var hittable = true;
+            var effect = false;
             PieceLight? light = null;
             foreach (var extra in parts.Skip(2))
             {
@@ -79,13 +81,15 @@ public sealed class PieceCatalogue
                     collides = false;
                 else if (extra == NotHittable)
                     hittable = false;
+                else if (extra == AnEffect)
+                    effect = true;
                 else if (extra.StartsWith(LightPrefix, StringComparison.Ordinal))
                     light = ParseLight(extra[LightPrefix.Length..], line);
                 else
-                    throw new FormatException($"The line '{line}' of {Resource} says '{extra}', which is not '{WalkedThrough}', '{NotHittable}' or a light.");
+                    throw new FormatException($"The line '{line}' of {Resource} says '{extra}', which is not '{WalkedThrough}', '{NotHittable}', '{AnEffect}' or a light.");
             }
 
-            yield return new PieceEntry(parts[0], parts[1], collides, light, hittable);
+            yield return new PieceEntry(parts[0], parts[1], collides, light, hittable, effect);
         }
     }
 

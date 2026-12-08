@@ -3,7 +3,8 @@ import { computed, inject, ref, watch } from "vue";
 
 // A piece's picture. Most come from the public asset catalog. A piece the catalog has none of (a part of a house kit)
 // is drawn by the game, asked for once when a tile first shows it. A fire is drawn as a flame. Offline, until a picture
-// is there, and for a key the catalogue does not hold, the piece shows its name.
+// is there, and for a key the catalogue does not hold, the piece shows its name. A picture's path is under the props'
+// folder of thumbnails, or, starting with "/", from the root of the catalog's site (an effect's).
 const props = defineProps({
   piece: { type: Object, default: null },
   thumbBase: { type: String, default: "" },
@@ -16,7 +17,11 @@ const failed = ref(false);
 
 const isFire = computed(() => props.piece?.r === "FIRE");
 
-const fromCatalog = computed(() => (props.piece?.t && props.thumbBase && !failed.value ? props.thumbBase + props.piece.t : ""));
+const fromCatalog = computed(() => {
+  const path = props.piece?.t;
+  if (!path || !props.thumbBase || failed.value) return "";
+  return path.startsWith("/") ? new URL(path, props.thumbBase).href : props.thumbBase + path;
+});
 
 // The game draws what the catalogue holds and the catalog has no picture of.
 const drawnByGame = computed(() => Boolean(props.piece) && !props.piece.t && !props.piece.unknown && !isFire.value);

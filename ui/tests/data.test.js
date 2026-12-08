@@ -68,6 +68,20 @@ describe("the catalogue's two files", () => {
       expect(catalogue.pieces.filter((piece) => piece.p === pack.id)).toHaveLength(pack.count);
   });
 
+  it("hold the game's effects as pieces of their own, each with a picture from the catalog's site", () => {
+    const effects = catalogue.pieces.filter((piece) => piece.r === "FX");
+    expect(effects.length).toBeGreaterThan(100);
+    for (const piece of effects) {
+      expect(piece.k.startsWith("fx.")).toBe(true);
+      expect(piece.p).toBe("effects");
+      expect(piece.t).toMatch(/^\/media\/effects\/.+\.webp$/);
+      expect(new URL(piece.t, catalogue.thumbBase).href.startsWith("https://catalog.obmp.readym.io/media/effects/")).toBe(true);
+    }
+    const lines = tsv.split("\n").filter((line) => line.startsWith("fx."));
+    expect(lines.length).toBe(effects.length);
+    for (const line of lines) expect(line.split("\t").slice(2)).toEqual(["walk", "effect"]);
+  });
+
   it("hold every piece of the starter bar", () => {
     const keys = new Set(catalogue.pieces.map((piece) => piece.k));
 

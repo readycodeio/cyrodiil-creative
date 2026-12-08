@@ -1000,9 +1000,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         _hoveredId = aimed.Id;
-        if (island.Catalogue.TryFind(aimed.Key, out var entry) && entry.IsFlame && island.Measures.TryMeasure(aimed.Key, aimed.Spot.Scale, out var flames))
+        if (island.Catalogue.TryFind(aimed.Key, out var entry) && entry.IsEffect && island.Measures.TryMeasure(aimed.Key, aimed.Spot.Scale, out var flames))
         {
-            // A flame has no mesh for the game to outline: a box marks it.
+            // An effect has no mesh for the game to outline: a box marks it.
             _hoverBox = props.PlaceBox(new BoxOutline(frame.ToWorld(aimed.Spot.Position) + flames.Center, flames.Size / 2f, 0f,
                 OutlineColour.Fits.Red, OutlineColour.Fits.Green, OutlineColour.Fits.Blue, Aim.OutlineThickness));
         }

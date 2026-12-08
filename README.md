@@ -59,6 +59,12 @@ What is in:
 - **Lights and fire.** A light form stands as the game's own candle or lamp, which shines and burns. Seven fires of
   the Remaster's (a campfire, a hearth's fire, a torch's flame) are pieces too, each with a light of the catalogue's
   own. A plant is walked through.
+- **Effects.** 219 of the game's effects that play on and on stand as pieces, in a pack of their own (Effects) and a
+  chip: fireflies, mist and fog, smoke, sparks, magic glows, portals, waterfalls' spray. Each is a Niagara system of
+  the asset catalog's (`tools/catalogue/effects.mjs`, keys `fx.` and the catalog's slug), shown in the catalogue by
+  the catalog site's picture of it, walked through, with no light of its own, and found and outlined by a box at its
+  foot as a fire is (`PieceEntry.IsEffect`). Left out: an effect made to burn on a body, one that plays once, the
+  developers' tests and decals.
 - **House kits.** The parts of the game's own town houses, a kit a house: the walls, roofs, floors, beams and insides
   of Bruma's houses, the town house, Anvil's coastal cottages and town house, 467 parts in 11 kits. They are bare
   meshes and no forms, so the asset catalog has no pictures of them: the game draws each as the page first shows it.
@@ -258,7 +264,7 @@ again. A key held as the card rose does nothing until it comes up.
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
 | `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight |
 | `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
-| `tools/catalogue/` | Builds the catalogue's two files from the asset catalog's bundle, the fires (`fires.mjs`), the house kits (`kits.mjs`) and the list of pieces the game's line cannot hit (`nohit.tsv`) |
+| `tools/catalogue/` | Builds the catalogue's two files from the asset catalog's bundle, the fires (`fires.mjs`), the effects (`effects.mjs`), the house kits (`kits.mjs`) and the list of pieces the game's line cannot hit (`nohit.tsv`) |
 | `tools/smoke/` | Starts the packed mod on a real server and reads its log |
 | `tests/` | The C# tests |
 | `.sdk/` | The SDK packages the code compiles against |
@@ -327,18 +333,18 @@ branch, so the client project silences that one warning (NU1605) and uses the SD
 
 ### The catalogue
 
-`tools/catalogue/build.mjs <bundle>` reads the props of the [OB:MP asset catalog](https://catalog.obmp.readym.io)'s
+`tools/catalogue/build.mjs <bundle>` reads the props and the effects of the [OB:MP asset catalog](https://catalog.obmp.readym.io)'s
 bundle and writes `src/CyrodiilCreative.Common/Pieces/pieces.tsv` and `ui/src/data/catalogue.json`. It leaves out what
 there is nothing to build with: collision helpers, quest triggers and markers, the developers' test pieces, and meshes
 the game ships untextured. Both are in the repository, so a clone builds without the bundle. The catalogue page shows each piece's picture from the public catalog site. Without
 a connection a piece shows its name.
 
 A line of `pieces.tsv` is a key and an asset, and then what else holds of the piece: `walk` (walked through: a plant, a
-fire), `light=red,green,blue,reach` (a fire's light) and `nohit`. The crosshair and the precise tool's cursor find a
+fire), `light=red,green,blue,reach` (a fire's light), `effect` (an effect with no mesh) and `nohit`. The crosshair and the precise tool's cursor find a
 piece by the game's line through the screen (`ILocalProps.TryTraceScreen`, on Visibility without complex collision),
 which hits only a mesh's simple collision. A `nohit` piece is one whose mesh has none in the game itself: shrubs,
 ferns, ivy, roots, cobwebs, the bodies of some doors, some parts of the house kits, 100 pieces in all. The mode finds
-those by their boxes, as it does a fire and a piece walked through, and no other piece: the line through an arch would
+those by their boxes, as it does a fire, an effect and a piece walked through, and no other piece: the line through an arch would
 find the arch's box. `tools/catalogue/nohit.tsv` lists them and says how they were found, from the game's cooked
 packages; the tool reads it.
 
@@ -491,6 +497,11 @@ written.
 Then what 2026-12-08 added, none of it run in the game:
 
 - the right button's hold that removes takes half a second, and the ring closes in that time;
+- **the effects as pieces**: that one plays where it stands and goes on playing (the catalog's "plays on" is its own
+  reading of a recording, and nothing starts a system again that ends), that it is there again after a load, that the
+  crosshair finds and outlines it by the small box at its foot (a fog as wide as a room is picked only there), that
+  the catalog's pictures of effects load in the game's browser, that one with a long warm-up (a mist, 30 s) shows at
+  all, and what a few dozen of them cost the frame.
 
 Still open, in the order to check them:
 

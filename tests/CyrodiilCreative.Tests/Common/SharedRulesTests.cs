@@ -166,10 +166,11 @@ public sealed class SharedRulesTests
     }
 
     [Fact]
-    public void A_catalogue_line_says_when_a_piece_is_walked_through_or_brings_a_light()
+    public void A_catalogue_line_says_when_a_piece_is_walked_through_brings_a_light_or_is_an_effect()
     {
         var catalogue = new PieceCatalogue(PieceCatalogue.Parse(
-            "StoneWall01\t/Game/A.A\nWheatPlant\t/Game/W.W\twalk\nfire.campfire\t/Game/F.F\twalk\tlight=255,150,60,900\n"));
+            "StoneWall01\t/Game/A.A\nWheatPlant\t/Game/W.W\twalk\nfire.campfire\t/Game/F.F\twalk\tlight=255,150,60,900\n"
+            + "fx.mist\t/Game/M.M\twalk\teffect\n"));
 
         Assert.True(catalogue.TryFind("StoneWall01", out var wall));
         Assert.True(wall.Collides);
@@ -179,6 +180,10 @@ public sealed class SharedRulesTests
         Assert.True(catalogue.TryFind("fire.campfire", out var fire));
         Assert.False(fire.Collides);
         Assert.Equal(new PieceLight(255, 150, 60, 900f), fire.Light);
+        Assert.True(fire is { Effect: false, IsEffect: true });
+        Assert.True(catalogue.TryFind("fx.mist", out var mist));
+        Assert.True(mist is { Effect: true, IsEffect: true, IsFlame: false, Collides: false });
+        Assert.False(wall.IsEffect);
         Assert.Throws<FormatException>(() => PieceCatalogue.Parse("A\t/Game/A.A\tglows\n").ToList());
         Assert.Throws<FormatException>(() => PieceCatalogue.Parse("A\t/Game/A.A\tlight=1,2,3\n").ToList());
     }
@@ -225,7 +230,7 @@ public sealed class SharedRulesTests
     }
 
     [Fact]
-    public void The_shipped_catalogue_stands_lights_as_their_forms_and_has_the_fires()
+    public void The_shipped_catalogue_stands_lights_as_their_forms_and_has_the_fires_and_the_effects()
     {
         var catalogue = PieceCatalogue.LoadShipped();
 
@@ -234,7 +239,13 @@ public sealed class SharedRulesTests
         Assert.NotNull(fire.Light);
         Assert.False(fire.Collides);
         // No form of the game's has a dot in its editor id: the catalogue's own pieces alone do
-        Assert.All(catalogue.Keys.Where(key => key.Contains('.')), key => Assert.True(key.StartsWith("fire.") || key.StartsWith("kit."), key));
+        Assert.All(catalogue.Keys.Where(key => key.Contains('.')), key => Assert.True(key.StartsWith("fire.") || key.StartsWith("kit.") || key.StartsWith("fx."), key));
+        // An effect that plays on and on is walked through and has no mesh: found by a box of its own, with no light
+        Assert.True(catalogue.TryFind("fx.static-fireflies-01", out var fireflies));
+        Assert.Equal("/Game/Art/FX/Crowd/NS_Static_Fireflies_01.NS_Static_Fireflies_01", fireflies.Asset);
+        Assert.True(fireflies is { Effect: true, IsEffect: true, IsFlame: false, Collides: false, Light: null });
+        Assert.True(fire.IsEffect);
+        Assert.All(catalogue.Keys.Where(key => key.StartsWith("fx.")), key => Assert.True(catalogue.TryFind(key, out var each) && each.Effect && !each.Collides, key));
         // The parts of the game's town houses are bare meshes of its architecture
         Assert.True(catalogue.TryFind("kit.brumahouselower01_wall_a", out var wall));
         Assert.StartsWith("/Game/Art/Environment/Architecture/bruma/", wall.Asset);

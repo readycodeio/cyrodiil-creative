@@ -628,7 +628,7 @@ internal sealed partial class PreciseTool(
             if (!island.Model.TryFind(id, out var piece) || piece.Handle is not { } handle)
                 continue;
 
-            if (island.Catalogue.TryFind(piece.Key, out var entry) && entry.IsFlame)
+            if (island.Catalogue.TryFind(piece.Key, out var entry) && entry.IsEffect)
             {
                 if (_marked.ContainsKey(id) || _drag is not null || Measure(piece) is not { } flames)
                     continue;

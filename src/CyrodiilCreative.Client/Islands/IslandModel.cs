@@ -493,7 +493,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
         var piece = new LocalPiece(shown.Id, shown.Key, shown.Spot, null);
         _pieces[shown.Id] = piece;
-        if (catalogue.TryFind(shown.Key, out var entry) && (entry.IsFlame || !entry.Hittable || !shown.Spot.Collides))
+        if (catalogue.TryFind(shown.Key, out var entry) && (entry.IsEffect || !entry.Hittable || !shown.Spot.Collides))
             _unseen.Add(shown.Id);
         else
             _unseen.Remove(shown.Id);

@@ -30,8 +30,8 @@ export function formatSize(size) {
 }
 
 // What a piece is, by the kind of the game's record it comes from. Most are plain statics: walls, floors, rocks.
-const KIND_OF_RECORD = { FURN: "furniture", CONT: "containers", DOOR: "doors", LIGH: "lights", FIRE: "lights", FLOR: "plants", TREE: "plants" };
-export const KINDS = ["structures", "furniture", "containers", "doors", "lights", "plants"];
+const KIND_OF_RECORD = { FURN: "furniture", CONT: "containers", DOOR: "doors", LIGH: "lights", FIRE: "lights", FLOR: "plants", TREE: "plants", FX: "effects" };
+export const KINDS = ["structures", "furniture", "containers", "doors", "lights", "plants", "effects"];
 
 // How big a piece is, by its longest side in centimetres: each size up to its limit.
 export const SIZES = [
@@ -45,7 +45,7 @@ export function kindOf(piece) {
   return KIND_OF_RECORD[piece.r] ?? "structures";
 }
 
-// "" for a piece whose size the catalogue does not know: a flame, or a part of a house kit.
+// "" for a piece whose size the catalogue does not know: a flame, an effect, or a part of a house kit.
 export function sizeOf(piece) {
   const longest = Math.max(...piece.s);
   return longest > 0 ? SIZES.find((size) => longest <= size.upTo).id : "";

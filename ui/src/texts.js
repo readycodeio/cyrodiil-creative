@@ -115,7 +115,7 @@ export const TEXTS = {
   searchPlaceholder: "Search: wall, stairs, ayleid, candle...",
   everyPack: "Everything",
   anyKind: "Any kind",
-  kinds: { structures: "Structures", furniture: "Furniture", containers: "Containers", doors: "Doors", lights: "Lights", plants: "Plants" },
+  kinds: { structures: "Structures", furniture: "Furniture", containers: "Containers", doors: "Doors", lights: "Lights", plants: "Plants", effects: "Effects" },
   anySize: "Any size",
   sizes: { small: "Under 0.5 m", medium: "Up to 2 m", large: "2 to 5 m", huge: "Over 5 m" },
   mostUsedFirst: "Most used in the game first",
