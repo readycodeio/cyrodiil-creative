@@ -288,6 +288,13 @@ namespace CyrodiilCreative.Data.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("ground");
 
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("")
+                        .HasColumnName("location");
+
                     b.Property<string>("Owner")
                         .IsRequired()
                         .HasColumnType("TEXT")

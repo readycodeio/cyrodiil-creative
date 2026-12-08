@@ -11,8 +11,10 @@ public enum IslandRole
 
 // An island in the list of islands to visit (IslandList): whose it is (the owner's account as its GUID's text and
 // their nickname), the weather it is held in, how many pieces stand on it and how many players are on it, whether its
-// owner is on it, and why it is listed for the player who asked: invited, a co-builder of it, or for anyone.
-public readonly record struct IslandCard(string Owner, string Name, string Weather, int Pieces, int People, bool OwnerHere, bool Invited, bool CoBuilder);
+// owner is on it, why it is listed for the player who asked: invited, a co-builder of it, or for anyone, and the
+// location it stands at, by its key (IslandLocations), empty for from scratch.
+public readonly record struct IslandCard(string Owner, string Name, string Weather, int Pieces, int People, bool OwnerHere, bool Invited, bool CoBuilder,
+    string Location = IslandLocations.Scratch);
 
 // Visiting as the messages carry it, and the rules both halves hold to.
 public static class VisitWire
@@ -54,12 +56,15 @@ public static class VisitWire
         return number is >= (long)IslandRole.Owner and <= (long)IslandRole.CoBuilder;
     }
 
-    // The cards in their order: an owner, a name and a weather each, and three numbers: pieces, people, flags.
-    public static void Write(IReadOnlyList<IslandCard> cards, out string[] owners, out string[] names, out string[] weathers, out long[] numbers)
+    // The cards in their order: an owner, a name, a weather and a location each, and three numbers: pieces, people,
+    // flags.
+    public static void Write(IReadOnlyList<IslandCard> cards, out string[] owners, out string[] names, out string[] weathers, out string[] locations,
+        out long[] numbers)
     {
         owners = new string[cards.Count];
         names = new string[cards.Count];
         weathers = new string[cards.Count];
+        locations = new string[cards.Count];
         numbers = new long[cards.Count * NumbersPerCard];
         for (var index = 0; index < cards.Count; index++)
         {
@@ -68,22 +73,25 @@ public static class VisitWire
             owners[index] = card.Owner;
             names[index] = card.Name;
             weathers[index] = card.Weather;
+            locations[index] = card.Location;
             numbers[at] = card.Pieces;
             numbers[at + 1] = card.People;
             numbers[at + 2] = (card.OwnerHere ? OwnerHereFlag : 0) | (card.Invited ? InvitedFlag : 0) | (card.CoBuilder ? CoBuilderFlag : 0);
         }
     }
 
-    // False unless there is a name, a weather and three numbers for each owner. The platform hands over an array sent
-    // empty as none at all, and may hand over an empty text as none.
-    public static bool TryRead(string[]? owners, string[]? names, string[]? weathers, long[]? numbers, out IslandCard[] cards)
+    // False unless there is a name, a weather, a location and three numbers for each owner. The platform hands over an
+    // array sent empty as none at all, and may hand over an empty text as none.
+    public static bool TryRead(string[]? owners, string[]? names, string[]? weathers, string[]? locations, long[]? numbers, out IslandCard[] cards)
     {
         owners ??= [];
         names ??= [];
         weathers ??= [];
+        locations ??= [];
         numbers ??= [];
         cards = [];
-        if (names.Length != owners.Length || weathers.Length != owners.Length || numbers.Length != owners.Length * NumbersPerCard)
+        if (names.Length != owners.Length || weathers.Length != owners.Length || locations.Length != owners.Length
+            || numbers.Length != owners.Length * NumbersPerCard)
             return false;
 
         cards = new IslandCard[owners.Length];
@@ -92,7 +100,8 @@ public static class VisitWire
             var at = index * NumbersPerCard;
             var flags = numbers[at + 2];
             cards[index] = new IslandCard(owners[index] ?? "", names[index] ?? "", weathers[index] ?? "", (int)Math.Clamp(numbers[at], 0, int.MaxValue),
-                (int)Math.Clamp(numbers[at + 1], 0, MostOnIsland), (flags & OwnerHereFlag) != 0, (flags & InvitedFlag) != 0, (flags & CoBuilderFlag) != 0);
+                (int)Math.Clamp(numbers[at + 1], 0, MostOnIsland), (flags & OwnerHereFlag) != 0, (flags & InvitedFlag) != 0, (flags & CoBuilderFlag) != 0,
+                locations[index] ?? IslandLocations.Scratch);
         }
 
         return true;

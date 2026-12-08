@@ -13,7 +13,10 @@ public static class Guides
     // The checklist under the island card, all of it done.
     public const string Checklist = "checklist";
 
-    public static IReadOnlyList<string> All { get; } = [Welcome, Precise, Checklist];
+    // The choice of where to build, as an owner first arrives on an island with no pieces (IslandLocations).
+    public const string Location = "location";
+
+    public static IReadOnlyList<string> All { get; } = [Welcome, Precise, Checklist, Location];
 
     public static bool IsKnown(string? guide) => guide is not null && All.Contains(guide, StringComparer.Ordinal);
 }

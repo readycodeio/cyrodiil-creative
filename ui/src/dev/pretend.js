@@ -12,6 +12,10 @@
 //   #turning    the precise tool with the ring that turns
 //   #island     the catalogue open at the island's weather, held in clear weather
 //   #ground     the catalogue open at the island's ground, laid with snow
+//   #location   the catalogue open at where the island stands: at Kvatch, with another place picked
+//   #moving     the same, the question before a move that carries the island's pieces and two others along
+//   #choose     a new owner on an island with no pieces: where to build is asked first, over the game
+//   #arrived    a moment after a load onto Valen's island at Kvatch: the place is named over the game
 //   #rising     the island still rising after a load
 //   #favourites the catalogue open at the account's Favourites, one of them just taken away
 //   #recent     the catalogue open at Recently used
@@ -42,7 +46,8 @@
 //   #guideagain the catalogue open, and the welcome shown again from its "?"
 //   #preciseguide  the precise tool opened the first time: its card over it
 //   #checklist  building on a new island just after the welcome: a piece placed and turned, the catalogue not opened
-// B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So do the backups: a save, an
+// B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So does a move of the island
+// to another location: a moment later one arrives there. So do the backups: a save, an
 // emptying and a bringing back are answered as the server would; the saved groups: a save, a renaming, a deletion
 // and a group taken in hand; the access card: a mode, sending home, a bar and its taking back, letting build,
 // inviting, and the arrival; visiting: an island visited, and the way home; and the guides, each seen once closed.
@@ -92,6 +97,10 @@ const SCENARIOS = {
   turning: {},
   island: { weather: "clear" },
   ground: { weather: "clear", ground: "snow" },
+  location: { count: 1420, weather: "clear", location: "kvatch" },
+  moving: { count: 1420, weather: "clear", location: "kvatch" },
+  choose: { building: false, slot: -1, held: "", count: 0, standing: 0 },
+  arrived: { ...AWAY, location: "kvatch", building: false, mayBuild: false, slot: -1, held: "", arriving: true, standing: 1420 },
   rising: { building: false, slot: -1, held: "", count: 1842, standing: 1140, rising: true },
   favourites: {},
   recent: {},
@@ -123,7 +132,7 @@ const SCENARIOS = {
 };
 
 // The guides the account has seen, as the server would say them: all of them, but where a scenario shows one.
-const SEEN = { welcome: [], preciseguide: ["welcome", "checklist"], checklist: ["welcome"] };
+const SEEN = { welcome: ["location"], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], choose: [] };
 
 // Who may come to the island as the server would tell its owner: public, three others on it, the last not named yet,
 // one of them a co-builder, and another co-builder not connected.
@@ -150,11 +159,11 @@ const ACCESS = {
 
 // The islands one may visit and the players connected, as the server would send them.
 const ISLANDS = [
-  { owner: "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f", name: "Valen", weather: "fog", pieces: 1420, people: 3, ownerHere: true, invited: true, coBuilder: false },
-  { owner: "7c2e1d4f-8e3b-4d9f-a071-2b3c4d5e6f70", name: "Jauffre of the Blades", weather: "", pieces: 312, people: 0, ownerHere: false, invited: false, coBuilder: true },
-  { owner: "8d3f2e50-9f4c-4ea0-b182-3c4d5e6f7081", name: "Mazoga", weather: "snow", pieces: 2000, people: 7, ownerHere: false, invited: false, coBuilder: false },
-  { owner: "9e403f61-a05d-4fb1-c293-4d5e6f708192", name: "Baurus", weather: "clear", pieces: 640, people: 2, ownerHere: true, invited: false, coBuilder: false },
-  { owner: "af514072-b16e-40c2-d3a4-5e6f708192a3", name: "Hieronymus Lex", weather: "rain", pieces: 58, people: 0, ownerHere: false, invited: false, coBuilder: false },
+  { owner: "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f", name: "Valen", weather: "fog", location: "kvatch", pieces: 1420, people: 3, ownerHere: true, invited: true, coBuilder: false },
+  { owner: "7c2e1d4f-8e3b-4d9f-a071-2b3c4d5e6f70", name: "Jauffre of the Blades", weather: "", location: "", pieces: 312, people: 0, ownerHere: false, invited: false, coBuilder: true },
+  { owner: "8d3f2e50-9f4c-4ea0-b182-3c4d5e6f7081", name: "Mazoga", weather: "snow", location: "bruma", pieces: 2000, people: 7, ownerHere: false, invited: false, coBuilder: false },
+  { owner: "9e403f61-a05d-4fb1-c293-4d5e6f708192", name: "Baurus", weather: "clear", location: "", pieces: 640, people: 2, ownerHere: true, invited: false, coBuilder: false },
+  { owner: "af514072-b16e-40c2-d3a4-5e6f708192a3", name: "Hieronymus Lex", weather: "rain", location: "lake-rumare", pieces: 58, people: 0, ownerHere: false, invited: false, coBuilder: false },
 ];
 const PLAYERS = [
   { id: 11, name: "Baurus" },
@@ -197,6 +206,8 @@ const OPEN_AT = {
   guideagain: ['[data-test="catalogue-guide"]'],
   island: ISLAND("weather"),
   ground: ISLAND("ground"),
+  location: [...ISLAND("location"), '[data-location="lake-rumare"]'],
+  moving: [...ISLAND("location"), '[data-location="bruma"]', '[data-test="location-move"]'],
   favourites: ['[data-test="favourites"]', '[data-test="tile"]:nth-child(2) [data-test="star"]'],
   recent: ['[data-test="recent"]'],
   nofavourites: ['[data-test="favourites"]'],
@@ -249,7 +260,7 @@ export function pretendGame(readym) {
   let backups = BACKUP_SLOTS.map((slot) => ({ ...slot }));
   let groups = scenario === "nogroups" ? [] : GROUPS.map((group) => ({ ...group }));
   const picked = scenario === "savegroup" ? Array.from({ length: 14 }, (_, index) => index + 1) : PRECISE.picked;
-  const opened = scenario === "access" || scenario === "makeprivate" || scenario === "invite";
+  const opened = scenario === "access" || scenario === "makeprivate" || scenario === "invite" || scenario === "moving";
   let access = opened
     ? { ...ACCESS, barred: [...ACCESS.barred], people: ACCESS.people.map((each) => ({ ...each })) }
     : { ready: true, access: scenario === "senthome" ? "public" : "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: [] };
@@ -257,7 +268,7 @@ export function pretendGame(readym) {
   if (scenario === "here") access.people = [{ id: 4, name: "Martin", role: "guest" }];
   const visits = { ready: true, islands: scenario === "novisit" ? [] : ISLANDS, players: PLAYERS };
   const home = { ...state };
-  const guides = { ready: true, seen: [...(SEEN[scenario] ?? ["welcome", "precise", "checklist"])] };
+  const guides = { ready: true, seen: [...(SEEN[scenario] ?? ["welcome", "precise", "checklist", "location"])] };
 
   const sendHud = () => readym.emit("Hud", JSON.stringify(state));
   const sendAccount = () => readym.emit("Account", JSON.stringify(account));
@@ -425,6 +436,17 @@ export function pretendGame(readym) {
       case "CreativeGround":
         state.ground = args[0];
         sendHud();
+        break;
+      case "CreativeLocation":
+        // As the server moves the island: the game loads, and a moment later one arrives at the place.
+        setTimeout(() => {
+          Object.assign(state, { location: args[0], building: false, arriving: true });
+          sendHud();
+        }, REFUSED_AFTER_MS);
+        setTimeout(() => {
+          state.arriving = false;
+          sendHud();
+        }, REFUSED_AFTER_MS * 4);
         break;
       case "CreativeFavourite":
         account.favourites = account.favourites.filter((key) => key !== args[0]);

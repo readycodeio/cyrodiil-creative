@@ -9,6 +9,7 @@ import * as guides from "../src/guides.js";
 import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../src/bar.js";
 import { columnsThatFit, rowsInView } from "../src/grid.js";
 import { GROUNDS } from "../src/grounds.js";
+import * as locations from "../src/locations.js";
 import { MOST_FAVOURITES, formatSize, prepare, readableName, search } from "../src/pieces.js";
 import { TEXTS } from "../src/texts.js";
 import * as visits from "../src/visits.js";
@@ -19,6 +20,7 @@ const refusals = readFileSync(new URL("../../src/CyrodiilCreative.Common/Buildin
 const notices = readFileSync(new URL("../../src/CyrodiilCreative.Client/Building/BuildNotice.cs", import.meta.url), "utf8");
 const weathers = readFileSync(new URL("../../src/CyrodiilCreative.Server/Islands/IslandWeathers.cs", import.meta.url), "utf8");
 const grounds = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandGrounds.cs", import.meta.url), "utf8");
+const islandLocations = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandLocations.cs", import.meta.url), "utf8");
 const pieceLists = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceLists.cs", import.meta.url), "utf8");
 const backupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/BackupWire.cs", import.meta.url), "utf8");
 const groupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/GroupWire.cs", import.meta.url), "utf8");
@@ -163,11 +165,57 @@ describe("the page beside the server", () => {
     }
   });
 
+  // By the server's keys, from scratch first and Kvatch second: one the server does not know would be refused at every
+  // move, and one the page does not list could never be picked.
+  it("offers the locations the server knows and no other, each with its words and a picture's address", () => {
+    const keys = [...islandLocations.matchAll(/^\s+new\("([a-z-]+)", /gm)].map((match) => match[1]);
+    expect(keys.length).toBeGreaterThan(5);
+    expect(locations.LOCATIONS.map((each) => each.key)).toEqual(["", ...keys]);
+    expect(locations.LOCATIONS[1].key).toBe("kvatch");
+    expect(Object.keys(TEXTS.locations.places)).toEqual(locations.LOCATIONS.map((each) => each.key));
+    for (const each of locations.LOCATIONS) {
+      const words = TEXTS.locations.places[each.key];
+      for (const part of ["name", "region", "line", "ground", "around"]) expect(words[part]).toBeTruthy();
+      expect(each.picture).toMatch(each.key ? /^[a-z]+(-[a-z]+)*$/ : /^$/);
+    }
+    expect(locations.pictureOf("kvatch", "https://catalog.obmp.readym.io/thumbs/")).toBe(
+      "https://catalog.obmp.readym.io/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp",
+    );
+    expect(locations.pictureOf("", "https://catalog.obmp.readym.io/thumbs/")).toBe("");
+    expect(locations.pictureOf("kvatch", "")).toBe("");
+    // A key the page does not know is from scratch's, as the server reads it
+    expect(locations.findLocation("atlantis").key).toBe("");
+    expect(locations.shortName("")).toBe("From scratch");
+    expect(locations.shortName("bruma")).toBe("Bruma");
+  });
+
   it("offers the weathers the server knows and no other", () => {
     const keys = [...weathers.matchAll(/^\s+\["(\w+)"\] = 0x[0-9A-F]+,$/gm)].map((match) => match[1]);
 
     expect(keys.length).toBeGreaterThan(5);
     expect(TEXTS.islandSettings.weathers.map((each) => each.key)).toEqual(["", ...keys]);
+  });
+});
+
+describe("the island's locations", () => {
+  it("ask before a move only where pieces or people go along", () => {
+    expect(locations.asksFirst(0, 0)).toBe(false);
+    expect(locations.asksFirst(1, 0)).toBe(true);
+    expect(locations.asksFirst(0, 2)).toBe(true);
+  });
+
+  it("move the pick with the arrows in rows of three, and not past an edge", () => {
+    const count = locations.LOCATIONS.length;
+    expect(locations.COLUMNS).toBe(3);
+    expect(locations.stepFrom(0, "ArrowRight", count)).toBe(1);
+    expect(locations.stepFrom(0, "ArrowLeft", count)).toBe(0);
+    expect(locations.stepFrom(2, "ArrowRight", count)).toBe(2);
+    expect(locations.stepFrom(3, "ArrowLeft", count)).toBe(3);
+    expect(locations.stepFrom(1, "ArrowDown", count)).toBe(4);
+    expect(locations.stepFrom(4, "ArrowUp", count)).toBe(1);
+    expect(locations.stepFrom(1, "ArrowUp", count)).toBe(1);
+    expect(locations.stepFrom(count - 1, "ArrowDown", count)).toBe(count - 1);
+    expect(locations.stepFrom(4, "Enter", count)).toBe(4);
   });
 });
 
@@ -421,7 +469,8 @@ describe("the islands to visit, in words", () => {
 describe("the guides' moments", () => {
   // A new owner on their own island as it stands, empty, with nothing else up.
   const HUD = { onIsland: true, rising: false, role: "owner", mayBuild: true, count: 0, menu: false, hidden: false, placings: 3, turns: 1 };
-  const welcome = (change = {}) => guides.welcomeNow({ ready: true, seen: [], hud: HUD, ...change });
+  // Where to build was chosen before: on an island with no pieces that comes first.
+  const welcome = (change = {}) => guides.welcomeNow({ ready: true, seen: ["location"], hud: HUD, ...change });
 
   it("bring the welcome to an owner on their own island who has not seen it, built on or not", () => {
     expect(welcome()).toBe("show");
@@ -429,6 +478,25 @@ describe("the guides' moments", () => {
     expect(welcome({ hud: { ...HUD, count: 1842 } })).toBe("show");
     expect(welcome({ seen: ["welcome"] })).toBe("");
     expect(welcome({ ready: false })).toBe("");
+  });
+
+  it("ask where to build first, on the owner's own island with no pieces that stands from scratch, and never over what was built", () => {
+    const location = (change = {}) => guides.locationNow({ ready: true, seen: [], hud: HUD, ...change });
+
+    expect(location()).toBe("show");
+    expect(guides.welcomeNow({ ready: true, seen: [], hud: HUD })).toBe("wait");
+    expect(location({ seen: ["location"] })).toBe("");
+    expect(location({ ready: false })).toBe("");
+    expect(location({ hud: { ...HUD, count: 1 } })).toBe("");
+    expect(location({ hud: { ...HUD, location: "kvatch" } })).toBe("");
+    // One who built before the choice was is welcomed without it
+    expect(guides.welcomeNow({ ready: true, seen: [], hud: { ...HUD, count: 1 } })).toBe("show");
+    for (const hud of [{ onIsland: false }, { rising: true }, { role: "guest", mayBuild: false }, { menu: true }, { hidden: true }]) {
+      expect(location({ hud: { ...HUD, ...hud } })).toBe("wait");
+    }
+    for (const up of ["catalogueOpen", "preciseOn", "cardUp", "moving"]) expect(location({ [up]: true })).toBe("wait");
+    // The welcome waits too while the island is on its way to the place chosen
+    expect(guides.welcomeNow({ ready: true, seen: ["location"], hud: HUD, moving: true })).toBe("wait");
   });
 
   it("hold the welcome while the island is not there, not theirs, or something else is up", () => {

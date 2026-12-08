@@ -1,27 +1,34 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { NO_ACCESS } from "./access.js";
 import { GROUNDS } from "./grounds.js";
 import IslandAccess from "./IslandAccess.vue";
 import IslandBackups from "./IslandBackups.vue";
 import IslandHere from "./IslandHere.vue";
 import IslandVisit from "./IslandVisit.vue";
+import LocationPicker from "./LocationPicker.vue";
+import { SCRATCH, shortName } from "./locations.js";
 import { TEXTS } from "./texts.js";
 import { NO_VISITS } from "./visits.js";
 import WeatherIcon from "./WeatherIcon.vue";
 
 // The catalogue's Islands tab, one section at a time as the left column picks it. For the island's owner its own
-// settings: the weather it is held in, a key the server knows ("" for the game's own), the ground its slab is laid
+// settings: the location it stands at (LocationPicker.vue, "" for from scratch), the weather it is held in, a key the
+// server knows ("" for the game's own), the ground its slab is laid
 // with (grounds.js, "" for the plain slab), the island's backups
 // (IslandBackups.vue) and who may come (IslandAccess.vue). Away from home, the island one is on (IslandHere.vue). For
 // everyone, the islands to visit (IslandVisit.vue). A section the game has not sent yet says it is on its way. A pick
 // goes to the server, and the island shows it once the server has said so. Each held weather shows the catalog site's
 // picture of it, the Imperial City at noon under that sky, at the site's lasting address for it.
 const props = defineProps({
-  // The section shown: "weather", "ground", "backups", "access", "here" or "visit".
+  // The section shown: "location", "weather", "ground", "backups", "access", "here" or "visit".
   section: { type: String, default: "weather" },
   weather: { type: String, required: true },
   ground: { type: String, default: "" },
+  // The location the island stands at, by the server's key, "" for from scratch, and how many pieces stand on it: a
+  // move carries them along.
+  location: { type: String, default: SCRATCH },
+  pieces: { type: Number, default: 0 },
   // Any address on the catalog site (the catalogue's pictures of pieces come from there), "" for no pictures.
   pictureSite: { type: String, default: "" },
   // The island's backups as the game says them (IslandBackups.vue).
@@ -35,8 +42,22 @@ const props = defineProps({
   query: { type: String, default: "" },
 });
 
-// visit: "ask" for the islands to visit, or "visit" one by its owner's account.
-const emit = defineEmits(["weather", "ground", "backup", "access", "visit"]);
+// visit: "ask" for the islands to visit, or "visit" one by its owner's account. location: the place the owner moves the
+// island to, by its key.
+const emit = defineEmits(["weather", "ground", "location", "backup", "access", "visit"]);
+
+// The place picked in the Location section: where the island stands, until another card is clicked, and again once
+// the island stands somewhere else.
+const pickedLocation = ref(props.location);
+watch(
+  () => props.location,
+  (location) => (pickedLocation.value = location),
+);
+
+const locationNote = computed(() => (props.location === SCRATCH ? TEXTS.locations.scratchNote : TEXTS.locations.note(shortName(props.location))));
+
+// Everyone else on the island, who travels with it: the owner is told who is on it with who may come.
+const others = computed(() => (props.access.peopleReady ? props.access.people.length : 0));
 
 // The game's own first (key ""), then the held ones, each with its picture.
 const WEATHERS = TEXTS.islandSettings.weathers;
@@ -47,9 +68,11 @@ const pictures = computed(() => {
   return Object.fromEntries(WEATHERS.filter((each) => each.key).map((each) => [each.key, `url("${base}${each.key}.webp")`]));
 });
 
-const groundNote = computed(() =>
-  props.ground && TEXTS.islandSettings.grounds[props.ground] ? TEXTS.islandSettings.groundNote(TEXTS.islandSettings.grounds[props.ground]) : TEXTS.islandSettings.plainNote,
-);
+// At a location the land is the island's ground: the one picked here waits for the slab.
+const groundNote = computed(() => {
+  if (props.location !== SCRATCH) return TEXTS.islandSettings.landNote(shortName(props.location));
+  return props.ground && TEXTS.islandSettings.grounds[props.ground] ? TEXTS.islandSettings.groundNote(TEXTS.islandSettings.grounds[props.ground]) : TEXTS.islandSettings.plainNote;
+});
 
 const note = computed(() => {
   const now = WEATHERS.find((each) => each.key === props.weather);
@@ -59,7 +82,20 @@ const note = computed(() => {
 
 <template>
   <section class="island-settings" data-test="island-settings">
-    <div v-if="section === 'weather'" class="setting" data-test="weather-section">
+    <div v-if="section === 'location'" class="setting" data-test="location-section">
+      <h2>{{ TEXTS.locations.title }}</h2>
+      <p class="setting-note" data-test="location-note">{{ locationNote }}</p>
+      <LocationPicker
+        v-model:picked="pickedLocation"
+        :location="location"
+        :site="pictureSite"
+        :pieces="pieces"
+        :others="others"
+        @move="(key) => emit('location', key)"
+      />
+    </div>
+
+    <div v-else-if="section === 'weather'" class="setting" data-test="weather-section">
       <h2>{{ TEXTS.islandSettings.weather }}</h2>
       <p class="setting-note" data-test="weather-note">{{ note }}</p>
       <div class="weathers">

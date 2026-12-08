@@ -6,12 +6,13 @@
   },
 
   "island": {
-    // The area every island stands in. The platform cannot move a player to another area, so a player who joins
-    // somewhere else (inside a house, in a city) has to walk out into this one first.
+    // The area an island from scratch stands in. An island its owner moved to a location (Kvatch, Bruma) stands where
+    // that location is: those are in the mod, not here.
     "area": "L_Tamriel",
 
-    // The middle of the top of every island's slab, in the server's centimetres: over the Abecean Sea south-west of
-    // Anvil, a little above the water. Each island in use stands in a world of its own, so all stand in this place.
+    // The middle of the top of the slab of an island from scratch, in the server's centimetres: over the Abecean Sea
+    // south-west of Anvil, a little above the water. Each island in use stands in a world of its own, so all of them
+    // stand in this place.
     "originX": -294400,
     "originY": 68200,
     "originZ": 250,

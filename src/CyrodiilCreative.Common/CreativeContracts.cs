@@ -19,12 +19,13 @@ public static partial class CreativeContracts
     [ClientToServer]
     public static partial void AskIsland(int pawn);
 
-    // The island the player is on: its id, its frame (IslandFrame says which numbers), the most pieces it may hold, what
-    // this player is on it (an IslandRole by number, as RoleOnIsland says it), and whether they may build on it now. Its
-    // pieces follow. What the game shows of this island already stays until IslandEnd, which takes down what is no
-    // longer on it. Another island, or this one somewhere else, and all of it goes at once.
+    // The island the player is on: its id, its frame (IslandFrame says which numbers), the location it stands at by its
+    // key (IslandLocations), empty for from scratch, the most pieces it may hold, what this player is on it (an
+    // IslandRole by number, as RoleOnIsland says it), and whether they may build on it now. Its pieces follow. What the
+    // game shows of this island already stays until IslandEnd, which takes down what is no longer on it. Another island,
+    // or this one somewhere else, and all of it goes at once.
     [ServerToClient]
-    public static partial void IslandBegin(long island, float[] frame, int mostPieces, int role, bool mayBuild);
+    public static partial void IslandBegin(long island, float[] frame, string location, int mostPieces, int role, bool mayBuild);
 
     // A part of the island's pieces: each one's id, key and stance.
     [ServerToClient]
@@ -54,8 +55,16 @@ public static partial class CreativeContracts
     [ClientToServer]
     public static partial void SetGround(string ground);
 
-    // The island stands in an area the character is not in, and the server cannot move a character to another area:
-    // the player has to walk out into the open world, where the game asks again.
+    // The owner moves the island to another location, by its key, or back to from scratch (empty). Its pieces stay as
+    // they stand from its origin, and where its arrivals stand is the location's own again. Everyone on it goes along:
+    // their games load into the island's world made anew, and get the island with IslandBegin. Refused (BuildRefused,
+    // tag 0) to anyone but the owner on their island (NotYours), for a key the server does not know (Malformed), on the
+    // way to another island (OnTheWay) and too soon after a visit or a move (TooSoon).
+    [ClientToServer]
+    public static partial void SetLocation(string location);
+
+    // The island stands in an area the character is not in, and the platform's move of the player there did not bring
+    // them: the player has to walk out into the open world, where the game asks again.
     [ServerToClient]
     public static partial void IslandOutOfReach();
 
@@ -240,7 +249,7 @@ public static partial class CreativeContracts
     // The islands the player may visit, in the order they are shown: the invitations first, then the islands they build
     // on whose owner is connected or that let them build alone, then those open to anyone. Each as VisitWire writes an IslandCard.
     [ServerToClient]
-    public static partial void IslandList(string[] owners, string[] names, string[] weathers, long[] numbers);
+    public static partial void IslandList(string[] owners, string[] names, string[] weathers, string[] locations, long[] numbers);
 
     // The other players connected, by their number and nickname: whom the owner may invite.
     [ServerToClient]

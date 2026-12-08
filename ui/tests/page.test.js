@@ -4,6 +4,7 @@ import App from "../src/App.vue";
 import { STARTER_BAR } from "../src/bar.js";
 import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
 import { GROUNDS } from "../src/grounds.js";
+import { LOCATIONS } from "../src/locations.js";
 import { TEXTS } from "../src/texts.js";
 import { HUD, createGame } from "./readym.js";
 
@@ -719,14 +720,21 @@ describe("the island's settings", () => {
     // Three tabs side by side: the pieces, the island and the islands to visit
     expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.pieces, TEXTS.tabs.island, TEXTS.tabs.visit]);
     expect(page.findAll(".packs .packs-label").map((each) => each.text())).toEqual([TEXTS.islandSettings.nav]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["weather", "ground", "backups", "access"]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "ground", "backups", "access"]);
     expect(sections().map((each) => each.find(".yours-name").text())).toEqual([
+      TEXTS.locations.title,
       TEXTS.islandSettings.weather,
       TEXTS.islandSettings.ground,
       TEXTS.backups.title,
       TEXTS.access.title,
     ]);
-    expect(sections().map((each) => each.find(".pack-count").text())).toEqual(["Fog", TEXTS.islandSettings.grounds[""], TEXTS.backups.count(1, 3), "By invitation"]);
+    expect(sections().map((each) => each.find(".pack-count").text())).toEqual([
+      TEXTS.locations.places[""].short,
+      "Fog",
+      TEXTS.islandSettings.grounds[""],
+      TEXTS.backups.count(1, 3),
+      "By invitation",
+    ]);
     expect(page.find('[data-test="go-home"]').exists()).toBe(false);
     expect(page.get('[data-section="access"] .access-icon').attributes("data-icon")).toBe("invited");
     expect(page.find('[data-test="pack"]').exists()).toBe(false);
@@ -2580,12 +2588,14 @@ describe("what is heard of the page", () => {
 describe("the guides", () => {
   // A new owner on their own island as it stands, empty, not building.
   const NEW = { ...HUD, building: false, slot: -1, held: "", count: 0, standing: 0, role: "owner", side: 128, menu: false, placings: 0, turns: 0 };
-  const ALL_SEEN = ["checklist", "precise", "welcome"];
+  const ALL_SEEN = ["checklist", "location", "precise", "welcome"];
   const PAGES = TEXTS.guides.welcome.pages().length;
   const PRECISE = { on: true, looking: false, picked: [], primary: "", collides: true, gizmo: "move", along: false, grid: 1, turn: 15, lift: 25 };
   const guide = () => page.find('[data-test="guide"]');
 
-  async function arrive(hud = NEW, seen = []) {
+  // Where to build was chosen before, unless a test says otherwise: on an island with no pieces that comes first
+  // (the island's location, below).
+  async function arrive(hud = NEW, seen = ["location"]) {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await open(hud);
     game.emit("Guides", JSON.stringify({ ready: true, seen }));
@@ -2692,7 +2702,7 @@ describe("the guides", () => {
     expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
 
     // The game's word that was on its way as the card closed does not bring it back
-    game.emit("Guides", JSON.stringify({ ready: true, seen: [] }));
+    game.emit("Guides", JSON.stringify({ ready: true, seen: ["location"] }));
     await wait(5000);
     expect(guide().exists()).toBe(false);
   });
@@ -2756,7 +2766,7 @@ describe("the guides", () => {
     await wait(3000);
     expect(guide().exists()).toBe(false);
 
-    game.emit("Guides", JSON.stringify({ ready: true, seen: [] }));
+    game.emit("Guides", JSON.stringify({ ready: true, seen: ["location"] }));
     for (const state of [{ ...NEW, role: "guest", mayBuild: false, owner: "Valen" }, { ...NEW, rising: true }, { ...NEW, menu: true }]) {
       await hud(state);
       await wait(3000);
@@ -2769,7 +2779,7 @@ describe("the guides", () => {
   });
 
   it("wait while the catalogue or the precise tool is open, and rise a moment after they close", async () => {
-    await arrive(NEW, ["precise"]);
+    await arrive(NEW, ["location", "precise"]);
     game.emit("Catalogue", true);
     await wait(3000);
     expect(guide().exists()).toBe(false);
@@ -2801,7 +2811,7 @@ describe("the guides", () => {
   });
 
   it("count the welcome read from the catalogue's ? before it rose as seen, so it does not rise after", async () => {
-    await arrive(NEW, ["precise"]);
+    await arrive(NEW, ["location", "precise"]);
     game.emit("Catalogue", true);
     await flushPromises();
     await page.get('[data-test="catalogue-guide"]').trigger("click");
@@ -2903,7 +2913,7 @@ describe("the checklist", () => {
   const NEW = { ...HUD, count: 0, standing: 0, role: "owner", side: 128, menu: false, placings: 4, turns: 2 };
   const steps = () => page.findAll('[data-test="checklist-step"]').map((step) => [step.attributes("data-step"), step.classes("done")]);
 
-  async function arrive(hud = NEW, seen = ["welcome"]) {
+  async function arrive(hud = NEW, seen = ["location", "welcome"]) {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await open(hud);
     game.emit("Guides", JSON.stringify({ ready: true, seen }));
@@ -2969,7 +2979,7 @@ describe("the checklist", () => {
   });
 
   it("done in the precise tool, glows once the tool closes", async () => {
-    await arrive(NEW, ["welcome", "precise"]);
+    await arrive(NEW, ["location", "welcome", "precise"]);
     game.emit("Precise", JSON.stringify({ on: true, looking: false, picked: [] }));
     await flushPromises();
     await hud({ ...NEW, count: 1, placings: 5, turns: 3 });
@@ -3009,5 +3019,305 @@ describe("the checklist", () => {
     game.emit("Precise", JSON.stringify({ on: true, looking: false, picked: [] }));
     await flushPromises();
     expect(page.find('[data-test="checklist"]').exists()).toBe(false);
+  });
+});
+
+describe("the island's location", () => {
+  // The owner on their island from scratch, 312 pieces on it.
+  const OWN = { ...HUD, role: "owner", location: "", menu: false };
+  // A new owner on their own island as it stands, empty, not building.
+  const NEW = { ...OWN, building: false, slot: -1, held: "", count: 0, standing: 0, placings: 0, turns: 0 };
+  const PEOPLE = { ready: true, access: "public", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: [] };
+  const cards = () => page.findAll('[data-test="location"]');
+  const picked = () => cards().filter((each) => each.classes("picked")).map((each) => each.attributes("data-location"));
+  const chooser = () => page.find('[data-test="location-chooser"]');
+  const banner = () => page.find('[data-test="place-banner"]');
+  const moves = () => game.readSent("CreativeLocation");
+
+  async function openLocation(hud = OWN, access = PEOPLE) {
+    await open(hud);
+    game.emit("Access", JSON.stringify(access));
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="location"]').trigger("click");
+  }
+
+  async function arrive(hud = NEW, seen = []) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open(hud);
+    game.emit("Guides", JSON.stringify({ ready: true, seen }));
+    await flushPromises();
+  }
+
+  async function wait(ms) {
+    await flushPromises();
+    vi.advanceTimersByTime(ms);
+    await flushPromises();
+  }
+
+  async function press(type, key) {
+    document.body.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+  }
+
+  async function pressAndRelease(key) {
+    await press("keydown", key);
+    await press("keyup", key);
+  }
+
+  it("lists the places with from scratch first and Kvatch second, marks the island's, and shows the one picked with what one finds there", async () => {
+    await openLocation({ ...OWN, location: "kvatch" });
+
+    expect(cards().map((each) => each.attributes("data-location"))).toEqual(LOCATIONS.map((each) => each.key));
+    expect(cards().slice(0, 2).map((each) => each.get(".location-name").text())).toEqual(["Start from scratch", "Kvatch"]);
+    expect(page.get('[data-section="location"] .pack-count').text()).toBe("Kvatch");
+    expect(page.get('[data-test="location-note"]').text()).toBe(TEXTS.locations.note("Kvatch"));
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.location);
+    expect(picked()).toEqual(["kvatch"]);
+    expect(page.findAll('[data-test="location-here"]')).toHaveLength(1);
+    expect(page.get('[data-location="kvatch"] [data-test="location-here"]').text()).toBe(TEXTS.locations.here);
+    expect(page.get('[data-location="kvatch"] .location-picture img').attributes("src")).toBe(
+      "https://catalog.obmp.readym.io/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp",
+    );
+    // From scratch is the page's own drawing: the catalog has no picture of the slab
+    expect(page.get('[data-location=""] .location-picture svg').exists()).toBe(true);
+    // The place the island stands at is not moved to
+    expect(page.get('[data-test="location-is-here"]').text()).toBe(TEXTS.locations.isHere);
+    expect(page.find('[data-test="location-move"]').exists()).toBe(false);
+
+    await page.get('[data-location="bruma"]').trigger("click");
+
+    expect(picked()).toEqual(["bruma"]);
+    expect(page.get('[data-test="location-title"]').text()).toBe("Bruma");
+    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.places.bruma.ground);
+    expect(page.get('[data-test="location-detail"]').text()).toContain(TEXTS.locations.places.bruma.around);
+    expect(page.get('[data-test="location-move"]').text()).toBe(TEXTS.locations.move);
+    expect(moves()).toEqual([]);
+  });
+
+  it("moves an empty island with nobody else on it at once: the window closes and the HUD says where it goes until the game shows it there", async () => {
+    await openLocation({ ...OWN, count: 0 });
+    expect(page.get('[data-test="location-note"]').text()).toBe(TEXTS.locations.scratchNote);
+
+    await page.get('[data-location="kvatch"]').trigger("click");
+    await page.get('[data-test="location-move"]').trigger("click");
+
+    expect(moves()).toEqual([["kvatch"]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+    game.emit("Catalogue", false);
+    await flushPromises();
+    expect(banner().text()).toContain(TEXTS.locations.movingTo);
+    expect(banner().get('[data-test="place-name"]').text()).toBe("Kvatch");
+
+    // The game loaded, and the island stands there
+    game.emit("Hud", JSON.stringify({ ...OWN, count: 0, location: "kvatch" }));
+    await flushPromises();
+    expect(banner().exists()).toBe(false);
+  });
+
+  it("asks before a move that carries pieces or people along, and stays on Stay here", async () => {
+    await openLocation(OWN, { ...PEOPLE, people: [{ id: 4, name: "Martin", role: "guest" }] });
+
+    await page.get('[data-location="lake-rumare"]').trigger("click");
+    await page.get('[data-test="location-move"]').trigger("click");
+
+    const question = page.get('[data-test="location-question"]');
+    expect(question.text()).toContain(TEXTS.locations.question("Lake Rumare"));
+    expect(question.text()).toContain(TEXTS.locations.carries(312));
+    expect(question.text()).toContain(TEXTS.locations.others(1));
+    expect(moves()).toEqual([]);
+
+    await page.get('[data-test="location-stay"]').trigger("click");
+    expect(page.find('[data-test="location-question"]').exists()).toBe(false);
+    expect(moves()).toEqual([]);
+
+    // Another place picked meanwhile is asked about anew
+    await page.get('[data-test="location-move"]').trigger("click");
+    await page.get('[data-location="bruma"]').trigger("click");
+    expect(page.find('[data-test="location-question"]').exists()).toBe(false);
+
+    await page.get('[data-test="location-move"]').trigger("click");
+    expect(page.get('[data-test="location-question"]').text()).toContain(TEXTS.locations.question("Bruma"));
+    await page.get('[data-test="location-confirm"]').trigger("click");
+
+    expect(moves()).toEqual([["bruma"]]);
+  });
+
+  it("asks of a move back to from scratch by its own words, and says nothing of people where there are none", async () => {
+    await openLocation({ ...OWN, location: "kvatch" });
+
+    await page.get('[data-location=""]').trigger("click");
+    await page.get('[data-test="location-move"]').trigger("click");
+
+    const question = page.get('[data-test="location-question"]').text();
+    expect(question).toContain(TEXTS.locations.questionScratch);
+    expect(question).not.toContain("travel");
+  });
+
+  it("says in the Ground section that at a location the land is the island's ground", async () => {
+    await openLocation({ ...OWN, location: "bruma", ground: "sand" });
+    await page.get('[data-section="ground"]').trigger("click");
+
+    expect(page.get('[data-test="ground-note"]').text()).toBe(TEXTS.islandSettings.landNote("Bruma"));
+  });
+
+  it("asks a new owner where to build before the welcome, with from scratch picked, and builds at the place chosen with the arrows and Enter", async () => {
+    await arrive();
+    await wait(999);
+    expect(chooser().exists()).toBe(false);
+    await wait(1);
+
+    expect(chooser().exists()).toBe(true);
+    expect(page.find('[data-test="guide"]').exists()).toBe(false);
+    expect(chooser().text()).toContain(TEXTS.locations.ask);
+    expect(picked()).toEqual([""]);
+    expect(page.find('[data-test="location-here"]').exists()).toBe(false);
+    expect(page.find('[data-test="location-move"]').exists()).toBe(false);
+    expect(game.readSent("CreativeCard")).toEqual([["location", true, false]]);
+
+    await wait(600);
+    await press("keydown", "ArrowRight");
+    expect(picked()).toEqual(["kvatch"]);
+    await press("keydown", "ArrowDown");
+    expect(picked()).toEqual(["weatherleah"]);
+    await press("keydown", "ArrowUp");
+    await press("keydown", "ArrowLeft");
+    await press("keydown", "ArrowLeft");
+    expect(picked()).toEqual([""]);
+    await press("keydown", "ArrowRight");
+
+    // Enter acts as it comes up, so its release does not reach the game
+    await press("keydown", "Enter");
+    expect(chooser().exists()).toBe(true);
+    await press("keyup", "Enter");
+
+    expect(chooser().exists()).toBe(false);
+    expect(moves()).toEqual([["kvatch"]]);
+    expect(game.readSent("CreativeGuide")).toEqual([["location"]]);
+    expect(game.readSent("CreativeCard")).toEqual([["location", true, false], ["location", false, false]]);
+
+    // Nothing rises while the island is on its way: the game is about to load
+    await wait(5000);
+    expect(page.find('[data-test="guide"]').exists()).toBe(false);
+
+    // There, the welcome
+    game.emit("Hud", JSON.stringify({ ...NEW, location: "kvatch" }));
+    game.emit("Guides", JSON.stringify({ ready: true, seen: ["location"] }));
+    await wait(1000);
+    expect(page.get('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+  });
+
+  it("keeps the island from scratch on Esc and on Build here with from scratch picked, moves nothing, and the welcome follows", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+
+    await pressAndRelease("Escape");
+
+    expect(chooser().exists()).toBe(false);
+    expect(moves()).toEqual([]);
+    expect(game.readSent("CreativeGuide")).toEqual([["location"]]);
+    await wait(1000);
+    expect(page.get('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+
+    page.unmount();
+    await arrive();
+    await wait(1000);
+    await wait(600);
+    await page.get('[data-location="bruma"]').trigger("click");
+    await page.get('[data-location=""]').trigger("click");
+    await page.get('[data-test="location-build"]').trigger("click");
+
+    expect(chooser().exists()).toBe(false);
+    expect(moves()).toEqual([]);
+  });
+
+  it("builds at a card clicked and then Build here", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+
+    await page.get('[data-location="niben-bay"]').trigger("click");
+    expect(chooser().exists()).toBe(true);
+    await page.get('[data-test="location-build"]').trigger("click");
+
+    expect(moves()).toEqual([["niben-bay"]]);
+  });
+
+  it("takes a key held as the chooser rose for held until it comes up", async () => {
+    await arrive();
+    await wait(1000);
+    await press("keydown", "Enter");
+    await wait(600);
+    await press("keydown", "Enter");
+    await press("keyup", "Enter");
+    expect(chooser().exists()).toBe(true);
+
+    await pressAndRelease("Enter");
+    expect(chooser().exists()).toBe(false);
+  });
+
+  it("never asks where to build over an island with pieces, one that stands at a place, another's, or once asked", async () => {
+    for (const [hud, seen] of [
+      [{ ...NEW, count: 3 }, ["welcome"]],
+      [{ ...NEW, location: "kvatch" }, ["welcome"]],
+      [{ ...NEW, role: "guest", mayBuild: false, owner: "Valen" }, ["welcome"]],
+      [NEW, ["welcome", "location"]],
+    ]) {
+      await arrive(hud, seen);
+      await wait(5000);
+      expect(chooser().exists()).toBe(false);
+      page.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("names the place over the game as anyone arrives on an island that stands at one, and nothing from scratch", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await open({ ...OWN, building: false, location: "kvatch", arriving: true });
+
+    expect(banner().get('[data-test="place-name"]').text()).toBe("Kvatch");
+    expect(banner().text()).toContain("The Gold Coast");
+    expect(banner().get('[data-test="place-sub"]').text()).toBe(TEXTS.locations.yours);
+
+    // It stays a moment past the arrival's end, and goes
+    game.emit("Hud", JSON.stringify({ ...OWN, building: false, location: "kvatch", arriving: false }));
+    await wait(5999);
+    expect(banner().exists()).toBe(true);
+    await wait(1);
+    expect(banner().exists()).toBe(false);
+
+    // On another's island, by its owner's name
+    game.emit("Hud", JSON.stringify({ ...OWN, building: false, mayBuild: false, role: "guest", owner: "Valen", location: "bruma", arriving: true }));
+    await flushPromises();
+    expect(banner().get('[data-test="place-name"]').text()).toBe("Bruma");
+    expect(banner().get('[data-test="place-sub"]').text()).toBe("Valen's island");
+
+    page.unmount();
+    await open({ ...OWN, building: false, arriving: true });
+    expect(banner().exists()).toBe(false);
+  });
+
+  it("says on an island's card to visit where it stands, with the place's picture where it stands at one", async () => {
+    await open(OWN);
+    await openCatalogue();
+    await page.get('[data-test="tab-visit"]').trigger("click");
+    game.emit(
+      "Islands",
+      JSON.stringify({
+        ready: true,
+        players: [],
+        islands: [
+          { owner: "a1", name: "Valen", weather: "fog", location: "kvatch", pieces: 1420, people: 1, ownerHere: true, invited: false, coBuilder: false },
+          { owner: "b2", name: "Martin", weather: "fog", location: "", pieces: 12, people: 0, ownerHere: false, invited: false, coBuilder: false },
+        ],
+      }),
+    );
+    await flushPromises();
+
+    const visit = page.findAll('[data-test="visit-card"]');
+    expect(visit.map((each) => each.get('[data-test="visit-where"]').text())).toEqual(["Kvatch, 1,420 pieces", "From scratch, 12 pieces"]);
+    expect(visit[0].get(".visit-banner").attributes("style")).toContain("/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp");
+    expect(visit[1].get(".visit-banner").attributes("style")).toContain("/img/weather/fog.webp");
   });
 });

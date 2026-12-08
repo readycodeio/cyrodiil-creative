@@ -27,6 +27,10 @@ internal enum WorldEntry
 [Service]
 internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logger)
 {
+    // Called with a player about to be put in an island's world, before the platform is asked: the platform reloads
+    // the player's game for the world, and what says where that load starts (IslandHost.StartAt) has to be said first.
+    public Action<PlayerId, IslandSession>? Leaving { get; set; }
+
     public WorldEntry Enter(PlayerId player, IslandSession session)
     {
         try
@@ -35,13 +39,14 @@ internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logge
             {
                 if (dimensions.GetPlayerDimension(player) == world)
                     return WorldEntry.AlreadyIn;
-                if (TryMove(player, world))
+                if (TryMove(player, session, world))
                     return WorldEntry.Moved;
             }
 
             world = dimensions.Create(new DimensionOptions { DeleteWhenEmpty = true, Seed = false });
             try
             {
+                Leaving?.Invoke(player, session);
                 dimensions.SetPlayerDimension(player, world);
             }
             catch
@@ -62,10 +67,15 @@ internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logge
         }
     }
 
-    private bool TryMove(PlayerId player, DimensionId world)
+    // The island gets a world anew at its next Enter: it moved to another location, and everyone put in the new world
+    // has their game reloaded by the platform, there, as for a visit. The world they leave goes once it is empty.
+    public void Renew(IslandSession session) => session.World = null;
+
+    private bool TryMove(PlayerId player, IslandSession session, DimensionId world)
     {
         try
         {
+            Leaving?.Invoke(player, session);
             dimensions.SetPlayerDimension(player, world);
             return true;
         }

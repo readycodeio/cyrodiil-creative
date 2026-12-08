@@ -434,6 +434,23 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         Assert.Equal(3, Refusals(Ann).Count);
     }
 
+    // An island at a location has no slab: the land is its ground, and lies lower in places than the spot the island is
+    // measured from. Arrivals may stand there, down to the building room's depth, and still not past the island's edge.
+    [Fact]
+    public void On_an_island_with_no_slab_arrivals_stand_on_the_land_down_to_the_building_rooms_depth()
+    {
+        Island.Location = "kvatch";
+        var downTheHill = new Vector3(2_000f, 0f, -900f);
+
+        _access.SetArrival(Ann, Owner, downTheHill, 0f);
+        Assert.Equal(downTheHill with { Z = -900f + FlightRules.LandingGap }, Island.Arrival?.Position);
+
+        _access.SetArrival(Ann, Owner, new Vector3(0f, 0f, -Shape.Depth - 100f), 0f);
+        _access.SetArrival(Ann, Owner, new Vector3(Shape.HalfSide + 100f, 0f, 0f), 0f);
+        Assert.Equal([nameof(BuildRefusal.ArrivalOutside), nameof(BuildRefusal.ArrivalOutside)], Refusals(Ann));
+        Assert.Equal(-900f + FlightRules.LandingGap, Island.Arrival?.Position.Z);
+    }
+
     [Fact]
     public void A_new_island_is_private_with_no_bars_and_arrivals_over_the_middle_of_the_slab()
     {

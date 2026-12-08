@@ -11,12 +11,16 @@ using CyrodiilCreative.Server.Network;
 using CyrodiilCreative.Server.Visiting;
 using LiteNetLib;
 using Microsoft.Extensions.Logging;
+using OblivionMP.SDK.Common;
 using OblivionMP.SDK.Common.Archetypes;
 using OblivionMP.SDK.Common.Archetypes.Mixins;
+using OblivionMP.SDK.Common.Events;
+using OblivionMP.SDK.Serverside.World;
 using ReadyM.Api.Idents;
 using ReadyM.Relay.Server.Sdk.Players;
 using ReadyM.SDK.Archetypes.Core;
 using ReadyM.SDK.Attributes;
+using ReadyM.SDK.Events;
 using ReadyM.SDK.Server.Entities;
 using ReadyM.SDK.Server.Events;
 
@@ -26,6 +30,9 @@ namespace CyrodiilCreative.Server.Islands;
 // world as they connect, if its access lets them on it (IslandGate). Their game asks for the island each time it has
 // a new pawn (a join, the end of a load): the server sends the island whole, brings the character to it (Arrival),
 // where the island's arrivals stand, and has it fly, since the ground stands in a game only some seconds after a load.
+// Where an island stands is its location's to say (IslandSettings.SiteOf), and its owner's to change (IslandMoves):
+// before a player is put in an island's world, the platform is told that their game's next load starts where the
+// island's arrivals stand (StartAt), so the load ends there and not where the character stood.
 // What a builder asks to change goes to IslandBuilds, whose answers go out from here. The island's weather is its
 // owner's to set, and IslandSkies holds its world's sky in it. Each account's piece lists are AccountLists', read as
 // the player joins and sent with the island, and its saved groups AccountGroups' and the guides it has seen
@@ -45,6 +52,8 @@ internal sealed partial class IslandHost(
     IslandLedger ledger,
     IslandWorlds worlds,
     IslandSkies skies,
+    SpawnPoints spawnPoints,
+    INetworkedEvents networked,
     CreativeConfig config,
     ILogger logger) : IBackupAnswers, IAccountAnswers, IGroupAnswers, IGuideAnswers, IAccessAnswers, IPeopleAnswers, IDirectoryAnswers
 {
@@ -55,11 +64,6 @@ internal sealed partial class IslandHost(
 
     // The connected player of each account: the platform gives an account one.
     private readonly Dictionary<Guid, PlayerId> _ofAccount = [];
-
-    private AreaId _area;
-
-    // Where every island stands: each in a world of its own, so all in the one place.
-    private IslandFrame _frame;
 
     private IslandBuilds? _builds;
 
@@ -104,10 +108,15 @@ internal sealed partial class IslandHost(
 
     private IslandDirectory Listing => _listing ??= new IslandDirectory(ledger.Sessions, ledger.Store.LoadListed, Access.InvitationsTo, Online, this, logger);
 
+    private IslandMoves? _moves;
+
+    // Everyone on an island that moved goes along: the players on it are all connected, so each is a visitor here.
+    private IslandMoves Moves => _moves ??= new IslandMoves(ledger.Sessions, ledger.Store.SaveLocation, ledger.Store.SaveArrival,
+        session => Gate.Travel(session, [.. session.Visitors.Select(each => _visitors.GetValueOrDefault(each)).OfType<Visitor>()]));
+
     private void Start()
     {
-        _area = new AreaId(config.Island.Area);
-        _frame = new IslandFrame(config.Island.Origin, config.Island.Shape);
+        worlds.Leaving = StartAt;
         events.OnPlayerConnected += OnConnected;
         events.OnPlayerDisconnected += OnDisconnected;
         rpc.IslandAsked += OnIslandAsked;
@@ -120,6 +129,7 @@ internal sealed partial class IslandHost(
         rpc.RedoAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.Redo(id, visitor.Account));
         rpc.WeatherAsked += (id, weather) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetWeather(id, visitor.Account, weather));
         rpc.GroundAsked += (id, ground) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetGround(id, visitor.Account, ground));
+        rpc.LocationAsked += (id, location) => Go(id, visitor => Move(visitor, location));
         rpc.FavouriteAsked += OnFavouriteAsked;
         rpc.BackupsAsked += OnBackupsAsked;
         rpc.BackupSaveAsked += (id, slot, note) => Change(id, IslandBuilds.NoTag, visitor => Backups.Save(id, visitor.Account, slot, note));
@@ -339,7 +349,7 @@ internal sealed partial class IslandHost(
                 // The platform has the game reload into the island's world, and it asks again with its new pawn.
                 return;
             case WorldEntry.Refused:
-                // In the world they are in, the player would stand at the one origin with everyone else refused.
+                // In the world they are in, the player would stand where the island does with everyone else refused.
                 logger.LogError("[CyrodiilCreative] {Player} has no world for island #{Island}, kicking.", id, session.Island.Id);
                 players.Kick(id);
                 return;
@@ -383,7 +393,7 @@ internal sealed partial class IslandHost(
     private void Send(PlayerId id, IslandSession session, IslandRole role, bool mayBuild)
     {
         var island = session.Island;
-        rpc.SendIslandBegin(id, island.Id, _frame.Write(), ledger.Desk.MostPieces, (int)role, mayBuild);
+        rpc.SendIslandBegin(id, island.Id, SiteOf(island).Frame.Write(), island.Location, ledger.Desk.MostPieces, (int)role, mayBuild);
         foreach (var part in island.Pieces.Chunk(PieceWire.MostPerMessage))
         {
             PieceBatch.Write(part, out var ids, out var keys, out var numbers);
@@ -395,43 +405,87 @@ internal sealed partial class IslandHost(
         rpc.SendIslandGround(id, island.Id, island.Ground);
     }
 
+    // Where an island stands in the world, by its location.
+    private IslandSite SiteOf(Island island) => config.Island.SiteOf(island.Location);
+
+    // Where arrivals on an island stand, in its own measures, and the way they look (null: as they came): where its
+    // owner set, else where its site says. A spot the island does not take now (the config changed its shape) is
+    // passed over.
+    private static (Vector3 Position, float? Yaw) ArrivalOn(Island island, IslandSite site) =>
+        island.Arrival is { } set && site.Frame.Shape.IsArrivalSpot(set.Position, site.HasSlab) ? (set.Position, set.Yaw) : (site.Arrival, site.Yaw);
+
+    // A player is about to be put in an island's world, and the platform will reload their game for it: the load starts
+    // where the island's arrivals stand, in the island's area, wherever the character stood (the platform's spawn
+    // point, which a load reads in place of the saved place). So a player who was inside a house, or on an island at
+    // another location, comes out of the load on the island. The platform keeps the point with the character: it is set
+    // again at every going. A point that could not be set stops nothing: the character is put on the island after the
+    // load (Arrive).
+    private void StartAt(PlayerId id, IslandSession session)
+    {
+        try
+        {
+            if (!entities.TryLookup(id, out MainCharacter main))
+                return;
+
+            var site = SiteOf(session.Island);
+            var (spot, yaw) = ArrivalOn(session.Island, site);
+            spawnPoints.Set(main, new SpawnPoint(new AreaId(site.Area), site.Frame.ToWorld(spot), yaw ?? main.Rotation));
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "[CyrodiilCreative] Where the game of {Player} starts on island #{Island} could not be set.", id, session.Island.Id);
+        }
+    }
+
+    // The owner moves their island to another location, and everyone on it goes along (IslandMoves). Not on the way to
+    // another island: the game still shows the one it leaves.
+    private BuildRefusal Move(Visitor visitor, string? location)
+    {
+        if (visitor.ChangedIsland)
+            return BuildRefusal.OnTheWay;
+
+        var refusal = Moves.Move(visitor.Id, visitor.Account, location);
+        if (refusal == BuildRefusal.None && ledger.Sessions.TryFind(visitor.Id, out var session))
+            logger.LogInformation("[CyrodiilCreative] Island #{Island} stands at '{Location}'.", session.Island.Id, session.Island.Location);
+
+        return refusal;
+    }
+
     // A look at a character on its way to the island, and what the look asks for. The server moves a character only
-    // within the area it is in.
+    // within the area it is in. One in another area the platform moves (Fetch).
     private void Arrive(Visitor visitor)
     {
         if (visitor.Arrival is not { } arrival)
             return;
 
-        if (!entities.TryLookup(visitor.Id, out MainCharacter main) || !entities.TryGetScope(main, out Area scope))
+        if (!ledger.Sessions.TryFind(visitor.Id, out var session) || !entities.TryLookup(visitor.Id, out MainCharacter main)
+            || !entities.TryGetScope(main, out Area scope))
         {
             // No character in the world yet: the game asks again with its next pawn.
             visitor.Arrival = null;
             return;
         }
 
-        if (scope.FullAreaId.Area != _area)
+        var site = SiteOf(session.Island);
+        var (spot, yaw) = ArrivalOn(session.Island, site);
+        if (scope.FullAreaId.Area != new AreaId(site.Area))
         {
             visitor.Arrival = null;
             if (arrival.IsNew)
-                rpc.SendIslandOutOfReach(visitor.Id);
+                Fetch(visitor, site, spot, yaw);
             return;
         }
 
+        visitor.Fetched = false;
         if (arrival.IsNew)
             SetFlying(visitor, flying: true);
 
-        switch (arrival.Look(_frame.Shape.Contains(_frame.ToLocal(main.Position)), Time.Elapsed))
+        switch (arrival.Look(site.Frame.Shape.Contains(site.Frame.ToLocal(main.Position)), Time.Elapsed))
         {
             case ArrivalStep.Move:
-                // Where the owner set, looking the way they looked, else over the middle of the slab. A spot the
-                // island's shape does not take now (the config changed it) is passed over.
-                var spot = ledger.Sessions.TryFind(visitor.Id, out var session) ? session.Island.Arrival : null;
-                if (spot is { } kept && !_frame.Shape.IsArrivalSpot(kept.Position))
-                    spot = null;
-
-                main.Position = _frame.ToWorld(spot?.Position ?? new Vector3(0f, 0f, config.Island.ArrivalHeight));
-                if (spot is { } set)
-                    main.Rotation = set.Yaw;
+                main.Position = site.Frame.ToWorld(spot);
+                if (yaw is { } look)
+                    main.Rotation = look;
                 break;
             case ArrivalStep.Arrived:
                 visitor.Arrival = null;
@@ -444,14 +498,33 @@ internal sealed partial class IslandHost(
         }
     }
 
-    // Where the player's character stands, in the island's own measures: null where the server cannot see it, or it
-    // stands in another area than the islands'.
+    // The character stands in another area than its island: inside a house the game's own door let it into, or where
+    // its save put it. The platform moves the player to where the island's arrivals stand, with a load of their game
+    // (PlayerTeleportEvent), which then asks for the island again with its new pawn. Asked once: where that did not
+    // bring them, they hear that the island is out of reach, and nothing loads their game over and over.
+    private void Fetch(Visitor visitor, IslandSite site, Vector3 spot, float? yaw)
+    {
+        if (visitor.Fetched || !entities.TryLookup(visitor.Id, out Player player))
+        {
+            rpc.SendIslandOutOfReach(visitor.Id);
+            return;
+        }
+
+        visitor.Fetched = true;
+        networked.Raise(new PlayerTeleportEvent { Player = player, Area = new AreaId(site.Area), Position = site.Frame.ToWorld(spot), Rotation = yaw ?? 0f });
+        logger.LogInformation("[CyrodiilCreative] {Player} stands in another area than its island, and is moved to {Area}.", visitor.Id, site.Area);
+    }
+
+    // Where the player's character stands, in the measures of the island they are on: null where the server cannot see
+    // it, or it stands in another area than the island.
     private Vector3? StandsAt(Visitor visitor)
     {
-        if (!entities.TryLookup(visitor.Id, out MainCharacter main) || !entities.TryGetScope(main, out Area scope) || scope.FullAreaId.Area != _area)
+        if (!ledger.Sessions.TryFind(visitor.Id, out var session) || !entities.TryLookup(visitor.Id, out MainCharacter main)
+            || !entities.TryGetScope(main, out Area scope))
             return null;
 
-        return _frame.ToLocal(main.Position);
+        var site = SiteOf(session.Island);
+        return scope.FullAreaId.Area == new AreaId(site.Area) ? site.Frame.ToLocal(main.Position) : null;
     }
 
     // The nickname of each player whose game has not said it yet, asked of the platform once a second: a game names its
@@ -622,8 +695,8 @@ internal sealed partial class IslandHost(
 
     public void ShowIslands(PlayerId to, IReadOnlyList<IslandCard> cards)
     {
-        VisitWire.Write(cards, out var owners, out var names, out var weathers, out var numbers);
-        rpc.SendIslandList(to, owners, names, weathers, numbers);
+        VisitWire.Write(cards, out var owners, out var names, out var weathers, out var locations, out var numbers);
+        rpc.SendIslandList(to, owners, names, weathers, locations, numbers);
     }
 
     public void ShowPlayers(PlayerId to, long[] players, string[] names) => rpc.SendOnlinePlayers(to, players, names);

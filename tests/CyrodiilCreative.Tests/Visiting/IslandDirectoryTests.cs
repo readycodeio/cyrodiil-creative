@@ -109,6 +109,20 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         Assert.Equal("Valen", cards[0].Name);
     }
 
+    // Where an island stands is on its card: as the store read it, and of an island in use as it stands now.
+    [Fact]
+    public void An_islands_card_says_the_location_it_stands_at()
+    {
+        Guid away = Guid.NewGuid(), moved = Guid.NewGuid();
+        var listed = new List<ListedIsland> { Listed(away) with { Location = "bruma" }, Listed(moved) with { Location = "bruma" } };
+        var inUse = new IslandSession(new Island(1, moved, []) { Access = AccessMode.Public, Location = "kvatch" });
+        inUse.Add(Ann, moved);
+
+        var cards = Compose(listed, inUse: [inUse], online: new HashSet<Guid> { moved });
+
+        Assert.Equal([(Text(moved), "kvatch"), (Text(away), "bruma")], cards.Select(card => (card.Owner, card.Location)));
+    }
+
     [Fact]
     public void Lists_an_open_island_of_an_owner_not_connected_only_with_ten_pieces_at_most_fifty_with_those_with_people_first()
     {

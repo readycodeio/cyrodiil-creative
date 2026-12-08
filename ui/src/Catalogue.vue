@@ -15,6 +15,7 @@ import StarIcon from "./StarIcon.vue";
 import { columnsThatFit, rowsInView } from "./grid.js";
 import { SOUNDS } from "./sounds.js";
 import { searchGroups } from "./groups.js";
+import { shortName } from "./locations.js";
 import { KINDS, MOST_FAVOURITES, SIZES, findPiece, formatSize, search } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 import { NO_VISITS } from "./visits.js";
@@ -26,7 +27,7 @@ import { NO_VISITS } from "./visits.js";
 // group into the hand; a click on a tile's star keeps it in Favourites, or takes it out. Delete with the mouse over a
 // slot of the bar empties it. Offered while building only.
 // Your island (O): for the island's owner its settings, each a section listed in the left column as a pack is, with how
-// it stands, and shown beside it one at a time (IslandSettings.vue): its weather, its ground, its backups and who may come. Away
+// it stands, and shown beside it one at a time (IslandSettings.vue): its location, its weather, its ground, its backups and who may come. Away
 // from home the tab is This island: whose it is and who is on it, and Back to your island stands in the header.
 // Visit: the islands one may go to. On one's own island a "?" in the header shows the welcome again.
 // The window is made anew each time it opens. What its Pieces tab showed (the pack, the words searched, the chips and
@@ -45,6 +46,9 @@ const props = defineProps({
   weather: { type: String, default: "" },
   // The ground the island's slab is laid with, by its key, "" for the plain slab.
   ground: { type: String, default: "" },
+  // The location the island stands at, by its key, "" for from scratch, and how many pieces stand on it.
+  location: { type: String, default: "" },
+  pieces: { type: Number, default: 0 },
   // The account's piece lists by key, the newest and the last first, and whether the server has sent them yet.
   account: { type: Object, default: () => ({ ready: false, favourites: [], recent: [] }) },
   // "pieces", "island" or "visit": the game says which as it opens the window, and a click changes it.
@@ -71,8 +75,11 @@ const props = defineProps({
 // group: what the builder did with a saved group, "take", "rename" or "delete", its id, and a new name. access: what the
 // owner did on the access card, an action and its value (IslandAccess.vue). visit: "ask" for the islands to visit,
 // "visit" one by its owner's account, or "home". guide: the "?" was clicked. keep: what the Pieces tab shows, as the
-// window closes.
-const emit = defineEmits(["pick", "select-slot", "clear-slot", "close", "weather", "ground", "favourite", "backup", "group", "access", "visit", "guide", "keep", "update:tab", "update:section"]);
+// window closes. location: the place the owner moves the island to, by its key.
+const emit = defineEmits([
+  "pick", "select-slot", "clear-slot", "close", "weather", "ground", "location", "favourite", "backup", "group", "access", "visit", "guide", "keep", "update:tab",
+  "update:section",
+]);
 
 // The rows kept ready above and below the view. How far apart tiles and rows are is style.css's to say (--tile-pitch
 // and --row-pitch on the scroller), and is read from there.
@@ -163,11 +170,13 @@ const groupsFound = computed(() => searchGroups(props.groups.groups, query.value
 const groupsShown = computed(() => pack.value === GROUPS && props.groups.ready);
 
 // The sections of the island tab, in the order they are listed: its owner's settings, or away from home the island
-// itself, alone and so with no list. What each one's entry says of it now: the weather by its short name, how many
+// itself, alone and so with no list. What each one's entry says of it now: the place it stands at, the weather by its
+// short name, how many
 // backups are saved and who may come; and on the tabs, who is on the island one visits and how many islands are
 // listed. Nothing of what the game has not sent. A section kept from elsewhere shows as the first one here.
-const OWN_SECTIONS = ["weather", "ground", "backups", "access"];
+const OWN_SECTIONS = ["location", "weather", "ground", "backups", "access"];
 const SECTION_NAMES = {
+  location: TEXTS.locations.title,
   weather: TEXTS.islandSettings.weather,
   ground: TEXTS.islandSettings.ground,
   backups: TEXTS.backups.title,
@@ -182,6 +191,7 @@ const partShown = computed(() => (visitShown.value ? "visit" : sectionShown.valu
 const columnShown = computed(() => tabShown.value === "pieces" || (tabShown.value === "island" && islandSections.value.length > 1));
 const weatherNow = computed(() => TEXTS.islandSettings.weathers.find((each) => each.key === props.weather) ?? TEXTS.islandSettings.weathers[0]);
 const sectionStates = computed(() => ({
+  location: shortName(props.location),
   weather: weatherNow.value.short,
   ground: TEXTS.islandSettings.grounds[props.ground] ?? TEXTS.islandSettings.grounds[""],
   backups: props.backups.ready ? TEXTS.backups.count(props.backups.slots.filter((slot) => slot.saved).length, SLOTS) : "",
@@ -370,6 +380,10 @@ onBeforeUnmount(() => {
             <span class="yours-name">
               <WeatherIcon v-if="each === 'weather'" :weather="weather" />
               <AccessIcon v-else-if="each === 'access'" :access="access.access" />
+              <svg v-else-if="each === 'location'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
+                <circle cx="12" cy="10" r="2.25" />
+              </svg>
               <svg v-else-if="each === 'ground'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 18h18M5 21h14M7 18l1-5 1 5M11.5 18l1-7 1 7M16 18l1-4 1 4" />
               </svg>
@@ -440,6 +454,8 @@ onBeforeUnmount(() => {
         :section="partShown"
         :weather="weather"
         :ground="ground"
+        :location="location"
+        :pieces="pieces"
         :picture-site="catalogue.thumbBase"
         :backups="backups"
         :access="access"
@@ -448,6 +464,7 @@ onBeforeUnmount(() => {
         :query="query"
         @weather="(each) => emit('weather', each)"
         @ground="(each) => emit('ground', each)"
+        @location="(each) => emit('location', each)"
         @backup="(action, slot, note) => emit('backup', action, slot, note)"
         @access="(action, value) => emit('access', action, value)"
         @visit="(action, value) => emit('visit', action, value)"

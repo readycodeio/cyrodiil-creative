@@ -4,7 +4,9 @@
 //   Hud        the tool and the island as JSON: {building, onIsland, mayBuild, role, owner, weather, flying, slot, held,
 //              count, standing, rising, most, grid, axis, scale, lift, locked, fits, moving, hidden}: what the player is on
 //              the island ("owner", "guest" or "coBuilder") and its owner's nickname, the weather the island is held in by
-//              its key, and while it rises after a load how many of its pieces stand
+//              its key, and while it rises after a load how many of its pieces stand. Also the ground its slab is laid
+//              with (ground) and the location it stands at (location), each by its key, "" for the plain slab and for
+//              from scratch
 //   Catalogue  true as the window opens (the page then has the mouse and keys), false as it closes, and the tab it
 //              opens on: "pieces" for Tab, "island" for O and for B where one may not build
 //   Toast      a short line for the builder, by its code (texts.js)
@@ -46,7 +48,9 @@
 // precise tool: PreciseDo, an action by name and what it takes (numbers, or a setting's name and its number) with a
 // comma between them. And a piece's key the page has no picture of, for the game to draw one (CreativePicture), and
 // the weather the owner picked for the island, by its key, "" for the game's own (CreativeWeather), the ground the
-// owner picked for its slab, by its key, "" for the plain slab (CreativeGround), and a piece starred
+// owner picked for its slab, by its key, "" for the plain slab (CreativeGround), the location the owner moves the
+// island to, by its key, "" for from scratch (CreativeLocation: the game of everyone on the island then loads there),
+// and a piece starred
 // or not (CreativeFavourite, its key and true or false), and what the owner did with a backup (CreativeBackup: "save",
 // "clear" or "bring-back", the slot, and the note of a save), and what the builder did with a saved group
 // (CreativeGroup: "save" what the precise tool has picked under a name, "rename" or "delete" a group, or "take" one in
@@ -101,6 +105,7 @@ export function createBridge(readym) {
     reportCursor: (shown) => readym.sendCreativeCursor(shown),
     setWeather: (weather) => readym.sendCreativeWeather(weather),
     setGround: (ground) => readym.sendCreativeGround(ground),
+    setLocation: (location) => readym.sendCreativeLocation(location),
     setFavourite: (key, on) => readym.sendCreativeFavourite(key, on),
     backup: (action, slot, note) => readym.sendCreativeBackup(action, slot, note),
     group: (action, id, name = "") => readym.sendCreativeGroup(action, id, name),

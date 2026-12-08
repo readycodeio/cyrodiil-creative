@@ -254,6 +254,43 @@ public sealed class SharedRulesTests
         Assert.True(catalogue.Keys.Count(key => catalogue.TryFindAsset(key, out var asset) && asset.StartsWith("/Game/Forms/worldobjects/light/")) >= 30);
     }
 
+    // A location's key is kept by every island that stands there. From scratch is the empty key, and the one place with
+    // a slab: every other location is a spot of the game's own world, in an area the platform names.
+    [Fact]
+    public void Every_location_is_a_spot_of_the_games_world_under_a_key_of_its_own_and_only_from_scratch_has_a_slab()
+    {
+        Assert.Equal(IslandLocations.All.Count, IslandLocations.All.Select(location => location.Key).Distinct().Count());
+        Assert.Equal(IslandLocations.All.Count, IslandLocations.All.Select(location => location.Spot).Distinct().Count());
+        Assert.Equal("kvatch", IslandLocations.All[0].Key);
+        Assert.True(IslandLocations.IsKnown(IslandLocations.Scratch));
+        Assert.False(IslandLocations.TryFind(IslandLocations.Scratch, out _));
+        Assert.True(IslandLocations.HasSlab(IslandLocations.Scratch));
+        Assert.True(IslandLocations.HasSlab("atlantis"));
+        Assert.False(IslandLocations.IsKnown("Kvatch"));
+        Assert.False(IslandLocations.IsKnown(null));
+        Assert.True(IslandLocations.TryFind("kvatch", out var kvatch));
+        Assert.False(IslandLocations.HasSlab("kvatch"));
+        Assert.Equal("L_Tamriel", kvatch.Area);
+        foreach (var location in IslandLocations.All)
+        {
+            Assert.Matches("^[a-z]+(-[a-z]+)*$", location.Key);
+            Assert.StartsWith("L_", location.Area);
+            Assert.True(float.IsFinite(location.Spot.X) && float.IsFinite(location.Spot.Y) && float.IsFinite(location.Spot.Z));
+            Assert.InRange(location.Yaw, 0f, 360f);
+        }
+    }
+
+    [Fact]
+    public void Arrivals_on_an_island_with_no_slab_may_stand_under_its_origin_down_to_the_rooms_depth()
+    {
+        var under = new Vector3(0f, 0f, -Shape.Depth);
+
+        Assert.False(Shape.IsArrivalSpot(under));
+        Assert.True(Shape.IsArrivalSpot(under, onSlab: false));
+        Assert.False(Shape.IsArrivalSpot(under with { Z = -Shape.Depth - 1f }, onSlab: false));
+        Assert.False(Shape.IsArrivalSpot(new Vector3(Shape.HalfSide + 1f, 0f, 0f), onSlab: false));
+    }
+
     // A ground is laid by the game's object paths: each names its package's object twice, as /Game/A/B.B.
     [Fact]
     public void Every_ground_names_the_games_textures_and_physical_material_by_their_object_paths()

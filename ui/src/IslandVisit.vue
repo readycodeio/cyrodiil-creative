@@ -1,12 +1,14 @@
 <script setup>
 import { computed, onMounted } from "vue";
 import emptyPicture from "./assets/islands-empty.webp";
+import { pictureOf, shortName } from "./locations.js";
 import { TEXTS } from "./texts.js";
 import { isFull, islandName, searchIslands, whoIsThere } from "./visits.js";
 import WeatherIcon from "./WeatherIcon.vue";
 
-// The islands the player may visit, a section of the Islands tab: a card each, the island's weather as its banner (the
-// catalog site's render of it), whose it is, who is on it, how many pieces stand on it, and Visit. Invitations first,
+// The islands the player may visit, a section of the Islands tab: a card each, with a banner of where one would
+// arrive (the catalog site's still of the place the island stands at, or for an island from scratch its render of the
+// weather the island is held in), whose it is, who is on it, where it stands and how many pieces stand on it, and Visit. Invitations first,
 // then the islands the player builds on, then those open to anyone, as the server orders them. The catalogue's search
 // narrows them by the owner's name. The list is asked for as the section shows, and again on Look again.
 const props = defineProps({
@@ -21,11 +23,17 @@ const emit = defineEmits(["ask", "visit"]);
 
 const shown = computed(() => searchIslands(props.visits.islands, props.query));
 
-const banners = computed(() => {
+const weathers = computed(() => {
   if (!props.pictureSite) return {};
   const base = new URL("/img/weather/", props.pictureSite).href;
   return Object.fromEntries(TEXTS.islandSettings.weathers.filter((each) => each.key).map((each) => [each.key, `url("${base}${each.key}.webp")`]));
 });
+
+// A card's banner: the place, where the island stands at one, else its weather.
+function bannerOf(card) {
+  const place = pictureOf(card.location ?? "", props.pictureSite);
+  return place ? `url("${place}")` : weathers.value[card.weather];
+}
 
 onMounted(() => emit("ask"));
 </script>
@@ -55,7 +63,7 @@ onMounted(() => emit("ask"));
         :data-owner="card.owner"
         data-test="visit-card"
       >
-        <div class="visit-banner" :class="{ pictured: banners[card.weather] }" :style="banners[card.weather] ? { backgroundImage: banners[card.weather] } : null">
+        <div class="visit-banner" :class="{ pictured: bannerOf(card) }" :style="bannerOf(card) ? { backgroundImage: bannerOf(card) } : null">
           <WeatherIcon :weather="card.weather" />
           <span v-if="card.invited" class="visit-tag" data-test="visit-invited">{{ TEXTS.visits.invited }}</span>
           <span v-else-if="card.coBuilder" class="visit-tag" data-test="visit-co-builder">{{ TEXTS.visits.coBuilder }}</span>
@@ -63,7 +71,7 @@ onMounted(() => emit("ask"));
         <div class="visit-body">
           <span class="visit-name" data-test="visit-name">{{ islandName(card.name) }}</span>
           <span class="visit-line" :class="{ here: card.ownerHere }" data-test="visit-who">{{ whoIsThere(card) }}</span>
-          <span class="visit-line">{{ TEXTS.visits.pieces(card.pieces) }}</span>
+          <span class="visit-line" data-test="visit-where">{{ TEXTS.visits.where(shortName(card.location ?? ""), TEXTS.visits.pieces(card.pieces)) }}</span>
           <button
             type="button"
             class="backup-button main visit-go"

@@ -12,7 +12,8 @@ using ReadyM.SDK.Server.Events;
 
 namespace CyrodiilCreative.Server.Islands;
 
-// The sky over each island in use: the weather its owner holds it in, on the area of the island's world, from the
+// The sky over each island in use: the weather its owner holds it in, on the area of the island's world its location
+// is in (IslandSettings.SiteOf), from the
 // moment that area comes into use and as the owner changes it. A game applies the area's weather over its own sky and
 // rolls no other while it holds it. The game's own weather is put nowhere: an area that was held in one keeps it until
 // the island's world is made anew, at the next visit.
@@ -22,13 +23,7 @@ internal sealed partial class IslandSkies(IServerEvents events, IEntities entiti
     // The weather at once, not on its way.
     private const float WholeTransition = 1f;
 
-    private AreaId _area;
-
-    private void Start()
-    {
-        _area = new AreaId(config.Island.Area);
-        events.OnAreaCreated += OnAreaCreated;
-    }
+    private void Start() => events.OnAreaCreated += OnAreaCreated;
 
     private void Stop() => events.OnAreaCreated -= OnAreaCreated;
 
@@ -38,7 +33,7 @@ internal sealed partial class IslandSkies(IServerEvents events, IEntities entiti
         if (session.World is not { } world)
             return;
 
-        var id = new FullAreaId(world, _area);
+        var id = new FullAreaId(world, AreaOf(session.Island));
         foreach (var area in entities.Query<Area>())
         {
             if (area.FullAreaId.Equals(id))
@@ -73,9 +68,11 @@ internal sealed partial class IslandSkies(IServerEvents events, IEntities entiti
 
     private bool TryFindIsland(FullAreaId id, [NotNullWhen(true)] out Island? island)
     {
-        island = id.Area == _area && ledger.Sessions.TryFindIn(id.Dimension, out var session) ? session.Island : null;
+        island = ledger.Sessions.TryFindIn(id.Dimension, out var session) && id.Area == AreaOf(session.Island) ? session.Island : null;
         return island is not null;
     }
+
+    private AreaId AreaOf(Island island) => new(config.Island.SiteOf(island.Location).Area);
 
     private static void Apply(Island island, Area area)
     {

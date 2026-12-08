@@ -1,6 +1,6 @@
 // Going to other islands, as the page shows it. The game says the islands the player may visit as {ready, islands:
-// [{owner, name, weather, pieces, people, ownerHere, invited, coBuilder}], players: [{id, name}]} (VisitsCopy.cs): owner
-// the owner's account, name their nickname, people how many are on the island, the owner too; players everyone else
+// [{owner, name, weather, location, pieces, people, ownerHere, invited, coBuilder}], players: [{id, name}]} (VisitsCopy.cs): owner
+// the owner's account, name their nickname, location where the island stands by its key (locations.js), people how many are on the island, the owner too; players everyone else
 // connected, whom the owner may invite.
 import { TEXTS } from "./texts.js";
 

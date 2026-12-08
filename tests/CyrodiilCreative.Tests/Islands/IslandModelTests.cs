@@ -639,6 +639,57 @@ public sealed class IslandModelTests
         Assert.True(_model.GroundStands);
     }
 
+    // Anywhere but from scratch the game's own land is the island's ground: no slab is stood, nothing is laid on one,
+    // and the ground stands once the game has the landscape under the island's origin.
+    [Fact]
+    public void An_island_at_a_location_has_no_slab_and_its_ground_is_the_games_own_land()
+    {
+        Assert.True(IslandLocations.TryFind("kvatch", out var kvatch));
+        var there = Frame with { Origin = kvatch.Spot };
+
+        _model.Begin(IslandId, there, MostPieces, IslandRole.Owner, mayBuild: true, kvatch.Key);
+        _model.AddArriving(IslandId, [1], [Wall], [At(100f)]);
+        _model.End(IslandId);
+        _model.SetGround(IslandId, "snow");
+
+        Assert.Equal("kvatch", _model.Location);
+        Assert.Empty(_props.StandingAs(IslandShape.SlabAsset));
+        Assert.Empty(_props.Surfaces);
+        Assert.Equal(kvatch.Spot + new Vector3(100f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+        Assert.False(_model.GroundStands);
+
+        _props.Land = kvatch.Spot.Z - 40f;
+        Assert.True(_model.GroundStands);
+
+        // Land further under the island than a flyer's landing looks is none to walk on, and the land is looked for
+        // from a step over the spot down, under what the builder stood over it
+        _props.Land = kvatch.Spot.Z - 40_000f;
+        Assert.False(_model.GroundStands);
+        _props.Land = kvatch.Spot.Z + IslandLocations.ArrivalLift + 1f;
+        Assert.False(_model.GroundStands);
+    }
+
+    [Fact]
+    public void An_island_moved_to_a_location_and_back_is_stood_anew_there_with_its_slab_only_from_scratch()
+    {
+        Arrive((1, Wall, At(100f)));
+        Assert.True(IslandLocations.TryFind("bruma", out var bruma));
+
+        _model.Begin(IslandId, Frame with { Origin = bruma.Spot }, MostPieces, IslandRole.Owner, mayBuild: true, bruma.Key);
+        _model.AddArriving(IslandId, [1], [Wall], [At(100f)]);
+        _model.End(IslandId);
+
+        Assert.Empty(_props.StandingAs(IslandShape.SlabAsset));
+        Assert.Equal(bruma.Spot + new Vector3(100f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+
+        Arrive((1, Wall, At(100f)));
+
+        Assert.Equal(IslandLocations.Scratch, _model.Location);
+        Assert.Single(_props.StandingAs(IslandShape.SlabAsset));
+        Assert.Equal(Frame.Origin + new Vector3(100f, 0f, 0f), Assert.Single(_props.StandingAs(WallAsset)).Position);
+        Assert.True(_model.GroundStands);
+    }
+
     [Fact]
     public void Leaving_takes_everything_down()
     {

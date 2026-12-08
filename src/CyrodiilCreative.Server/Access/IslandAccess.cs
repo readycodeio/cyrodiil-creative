@@ -348,8 +348,9 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
     // measures, null where it could not see the character. The spot is a little over the feet, where a flyer lands
     // (FlightRules.LandingGap), so feet on the slab's top are taken there even as they read a hair under it, and no
     // arrival starts in the floor. Only over the slab (IslandShape.IsArrivalSpot): every arrival is put there and
-    // counts as arrived, so a spot in the slab or over the water would hold everyone there. The yaw is the way the
-    // owner's view looks, the game's to say.
+    // counts as arrived, so a spot in the slab or over the water would hold everyone there. On an island with no slab
+    // (IslandLocations) the land lies lower in places, and the spot may too, down to the building room's depth. The
+    // yaw is the way the owner's view looks, the game's to say.
     public void SetArrival(PlayerId owner, Guid account, Vector3? standsAt, float yaw)
     {
         if (!TryFindOwn(owner, account, out var session))
@@ -362,7 +363,7 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
         }
 
         var overFeet = standsAt + new Vector3(0f, 0f, FlightRules.LandingGap);
-        if (overFeet is not { } at || !shape.IsArrivalSpot(at))
+        if (overFeet is not { } at || !shape.IsArrivalSpot(at, IslandLocations.HasSlab(session.Island.Location)))
         {
             answers.Refused(owner, BuildRefusal.ArrivalOutside);
             return;

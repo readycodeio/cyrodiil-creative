@@ -96,8 +96,8 @@ public enum BuildRefusal
     // The island keeps as many co-builders as it may (VisitWire.MostCoBuilders).
     CoBuildersFull = 29,
 
-    // The player is on their way to another island (a visit, the way home, sent home): the server has them on that
-    // island already, and their game still shows the one they leave, in the same place, until it has loaded. A change
-    // of pieces asked meanwhile would land on the island they go to.
+    // The player is on their way to another island (a visit, the way home, sent home), or with their island to another
+    // location: the server has them there already, and their game still shows the island they leave until it has
+    // loaded. A change of pieces asked meanwhile, in an island's own measures, would land on the island they go to.
     OnTheWay = 30,
 }

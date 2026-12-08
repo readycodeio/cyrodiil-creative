@@ -57,7 +57,7 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   return.", and "Valen lets you build here: press B." once they are back. One who arrives while the owner is away hears
   "Valen is away: you build here once they are back."
 - **Nothing is built on the way.** The server puts a player on the other island at once, and their game shows the one
-  they leave until its load, in the same place: every island stands in one frame. So the game ends building as it asks
+  they leave until its load, and a piece is placed in an island's own measures. So the game ends building as it asks
   for a visit or the way home, and the server refuses every change of pieces, undo, redo and stamp of a player on their
   way to another island, sent home too, until their game asks for it with a new pawn (`OnTheWay`, by
   `Visitor.ChangedIsland`). Arriving never builds.

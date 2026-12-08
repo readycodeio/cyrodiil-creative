@@ -60,6 +60,11 @@ internal sealed class Visitor(PlayerId id, Guid account)
     // The character of that pawn reached the island.
     public bool HasArrived { get; set; }
 
+    // The platform was asked to move the player to the area their island stands in, where the server found their
+    // character in another (IslandHost.Arrive). Until they are seen in that area it is not asked again: a move that
+    // does not bring them would otherwise load their game over and over.
+    public bool Fetched { get; set; }
+
     // Takes the nickname the platform says, cleaned before anything keeps or sends it. False when nothing is left.
     public bool TryName(string? said)
     {

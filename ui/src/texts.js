@@ -149,6 +149,8 @@ export const TEXTS = {
     away: (name) => `${name} is away`,
     awayWith: (name, count) => `${name} is away, ${count} on it`,
     pieces: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"}`,
+    // Where the island stands (a location's name) and how many pieces stand on it, on one line.
+    where: (place, pieces) => `${place}, ${pieces}`,
     invited: "Invited",
     coBuilder: "You build here",
     visit: "Visit",
@@ -176,6 +178,7 @@ export const TEXTS = {
     gamesNote: "The weather comes and goes as anywhere in Cyrodiil. After one held here, it does so again from your next visit.",
     // What the section picked does, in the footer.
     footers: {
+      location: "A move loads the game for everyone on your island. Its pieces, weather, backups and who may come stay as they are.",
       weather: "A weather picked changes your island at once for everyone on it.",
       ground: "A ground picked lays your island's slab at once for everyone on it. A backup keeps it with the pieces.",
       backups: "A backup brought back changes the island's pieces, weather and ground at once for everyone on it, and never who may come.",
@@ -198,6 +201,8 @@ export const TEXTS = {
     ground: "Ground",
     groundNote: (name) => `${name} under everyone on your island, now and at every visit.`,
     plainNote: "The plain slab every island starts on.",
+    // At a location with no slab: the land there is the ground, and the one picked waits for the slab.
+    landNote: (name) => `At ${name} the land is your island's ground. The ground picked here is laid on its slab, when it stands from scratch again.`,
     grounds: {
       "": "Plain",
       grass: "Grass",
@@ -213,6 +218,104 @@ export const TEXTS = {
       lavarock: "Lava rock",
       scorched: "Scorched ground",
     },
+  },
+  // Where an island stands: a section of the Your island tab for its owner, the choice an owner makes as they first
+  // arrive, and the banner over the game as anyone arrives at a place. A location's key is the server's
+  // (IslandLocations.cs), "" for from scratch. Of each: its name, where in Cyrodiil it is, what one finds there, what
+  // the island's ground is and what stands round it.
+  locations: {
+    title: "Location",
+    places: {
+      "": {
+        name: "Start from scratch",
+        short: "From scratch",
+        region: "The Abecean Sea",
+        line: "A flat island of your own over open water. Nothing stands on it but what you build.",
+        ground: "A flat slab, 128 m a side, laid with a ground you pick.",
+        around: "Open sea and sky.",
+      },
+      kvatch: {
+        name: "Kvatch",
+        region: "The Gold Coast",
+        line: "The hilltop before the ruined city's gate: ash, dead trees and a broken wall.",
+        ground: "The burnt hilltop, as it lies.",
+        around: "Kvatch's wall behind you, a gate to Oblivion ahead.",
+      },
+      "anvil-lighthouse": {
+        name: "Anvil Lighthouse",
+        region: "The Gold Coast",
+        line: "A rocky headland at the mouth of Anvil's harbour, with the sea on three sides.",
+        ground: "Rock and dry grass, and water to build over.",
+        around: "The lighthouse, Anvil's walls and its ships.",
+      },
+      "lake-rumare": {
+        name: "Lake Rumare",
+        region: "The Heartlands",
+        line: "The green shore at Weye, across the water from the Imperial City.",
+        ground: "Grass sloping down to the lake.",
+        around: "The Wawnet Inn, the great bridge and the White-Gold Tower.",
+      },
+      weatherleah: {
+        name: "Weatherleah",
+        region: "The Great Forest",
+        line: "A clearing in the old woods south of Chorrol, round a lone farmhouse.",
+        ground: "Forest floor and grass on a gentle slope.",
+        around: "Tall trees on every side.",
+      },
+      bruma: {
+        name: "Bruma",
+        region: "The Jerall Mountains",
+        line: "Snow and pines under the city's east gate, high in the north.",
+        ground: "Snow over rock.",
+        around: "Bruma's wall and stables, and the peaks above them.",
+      },
+      "waters-edge": {
+        name: "Water's Edge",
+        region: "Blackwood",
+        line: "Low, wet land by a pond, with willows and a hamlet's few houses.",
+        ground: "Flat marsh grass and mud.",
+        around: "Thatched cottages, reeds and still water.",
+      },
+      shardrock: {
+        name: "Shardrock",
+        region: "The West Weald",
+        line: "Rolling farmland on the Gold Road, west of Skingrad.",
+        ground: "Grassy hills with rock showing through.",
+        around: "A farmhouse, its field and fences.",
+      },
+      "niben-bay": {
+        name: "Niben Bay",
+        region: "The Heartlands",
+        line: "A small rock island in the bay, with a strange door in a stone head.",
+        ground: "A little rock, and a bay of water to build over.",
+        around: "Wooded shores far off, and the door.",
+      },
+    },
+    facts: { ground: "Ground", around: "Around you" },
+    // In the island's window: where the island stands now, the card's mark of it, and the way to another.
+    note: (name) => `Your island stands at ${name}.`,
+    scratchNote: "Your island stands on a slab of its own, over the sea.",
+    here: "Your island",
+    isHere: "Your island stands here",
+    move: "Move island here",
+    // Before a move that carries pieces or people along: what goes with the island, and the two answers.
+    question: (name) => `Move your island to ${name}?`,
+    questionScratch: "Move your island back to its slab over the sea?",
+    carries: (pieces) =>
+      `Its ${pieces.toLocaleString("en")} ${pieces === 1 ? "piece comes" : "pieces come"} along, each where it stands from the island's middle: on other ground some may hang in the air or stand in a hill.`,
+    back: "Move back, and everything stands as it does now.",
+    others: (count) => `${count === 1 ? "1 other person" : `${count} other people`} on your island ${count === 1 ? "travels" : "travel"} with it.`,
+    confirm: "Move the island",
+    stay: "Stay here",
+    // The chooser over the game, the first time on an island with no pieces.
+    eyebrow: "Your island",
+    ask: "Where will you build?",
+    build: "Build here",
+    later: ["You can move your island later:", { key: "O" }, "then Location."],
+    // Over the game as the island sets out, and as anyone arrives at a place.
+    movingTo: "Moving to",
+    islandOf: (name) => (name ? `${owner(name)}'s island` : "An island"),
+    yours: "Your island",
   },
   // Who may come to the island, a section of the Your island tab for its owner. A mode's key is the server's (AccessWire.cs).
   access: {

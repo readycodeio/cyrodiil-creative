@@ -446,6 +446,7 @@ internal sealed partial class BuildOverlay(
         json.WriteString("owner", model.OwnerName);
         json.WriteString("weather", model.Weather);
         json.WriteString("ground", model.Ground);
+        json.WriteString("location", model.Location);
         json.WriteBoolean("overview", overview.IsOn);
         json.WriteBoolean("flying", flight.IsAloft);
         json.WriteBoolean("arriving", flight.IsArriving);
@@ -862,6 +863,19 @@ internal sealed partial class BuildOverlay(
     {
         if (island.Model.Role == IslandRole.Owner)
             island.SetGround(ground);
+    }
+
+    // The owner picked a location for the island, in the island's window or as they first arrived: a key, empty for
+    // from scratch. The server has everyone on the island load there. Building ends as it is asked, as for a visit:
+    // until the load, the island the game shows stands where it stood.
+    [ReceiveFromCef]
+    private void OnCreativeLocation(BrowserHandle browser, string location)
+    {
+        if (island.Model.Role != IslandRole.Owner || location == island.Model.Location)
+            return;
+
+        tool.End();
+        island.SetLocation(location);
     }
 
     // A piece starred on the page, or not. The page offers no star past the most favourites; were it to, the star is

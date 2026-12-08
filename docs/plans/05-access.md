@@ -46,8 +46,8 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   server holds the line until the guest's game has a new pawn on their own island, and the game holds it until the
   page shows over it, so it is not lost in the load.
 - A player put in another island's world (sent home now, visiting later) arrives where that island's arrivals stand,
-  moved there even where their character stands on the island already (`Arrival(moveFirst)`): every island stands in
-  the same place, so where they stood on the island they left is on this one too.
+  moved there even where their character stands on the island already (`Arrival(moveFirst)`): islands at one location
+  stand in the same place, so where they stood on the island they left is on this one too.
 - Sending home reads the guest's own island before they leave the one they are on (`IslandGate.SendHome`,
   `IslandSessions.Enter`). A read that fails (the store gave up waiting for it, or has not answered an earlier one)
   leaves them on the owner's island and its list, and they are kicked, as one the platform will not put in their

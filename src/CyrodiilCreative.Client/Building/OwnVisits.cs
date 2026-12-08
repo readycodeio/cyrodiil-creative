@@ -72,10 +72,10 @@ internal sealed partial class OwnVisits(RpcHandlers rpc, IslandWorld island, ILo
         return code.Length > 0;
     }
 
-    private void OnIslands(string[]? owners, string[]? names, string[]? weathers, long[]? numbers)
+    private void OnIslands(string[]? owners, string[]? names, string[]? weathers, string[]? locations, long[]? numbers)
     {
-        if (!_copy.TakeIslands(owners, names, weathers, numbers))
-            logger.LogError("[CyrodiilCreative] The server sent {Count} islands to visit whose names, weathers and numbers do not pair up.", owners?.Length ?? 0);
+        if (!_copy.TakeIslands(owners, names, weathers, locations, numbers))
+            logger.LogError("[CyrodiilCreative] The server sent {Count} islands to visit whose names, weathers, locations and numbers do not pair up.", owners?.Length ?? 0);
     }
 
     private void OnPlayers(long[]? players, string[]? names)

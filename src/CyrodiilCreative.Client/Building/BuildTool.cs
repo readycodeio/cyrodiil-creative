@@ -213,8 +213,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         }
     }
 
-    // Building ends, if it is on, as the player asks to visit an island or go home: the game shows the island it leaves,
-    // in the same place as the one it goes to, until its load, and the server builds nothing for them meanwhile
+    // Building ends, if it is on, as the player asks to visit an island or go home, or moves their island to another
+    // location: the game shows the island it leaves until its load, a piece is placed in an island's own measures, so
+    // a click meanwhile would be a piece on the island they go to, and the server builds nothing for them meanwhile
     // (OnTheWay).
     public void End()
     {

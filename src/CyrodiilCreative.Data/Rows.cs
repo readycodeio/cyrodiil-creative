@@ -16,6 +16,10 @@ public sealed class IslandRow
     // The ground its slab is laid with, by its key (IslandGrounds), empty for the plain slab.
     public string Ground { get; set; } = "";
 
+    // The location it stands at, by its key (IslandLocations), empty for from scratch: every island made before
+    // locations were stands so (its migration says so).
+    public string Location { get; set; } = "";
+
     // Who may come onto it, by its key (AccessWire): "private", "invited" or "public".
     public string Access { get; set; } = "private";
 

@@ -31,8 +31,9 @@ internal interface IBuildAnswers
 // builder's undo, and told to everyone on the island as it happens. The tag goes back to the builder alone. Who builds
 // is the island's owner, and a co-builder as the island lets them (IslandSession.MayBuild); each one's undo takes back
 // their own changes alone. Nobody builds while on their way to another island (onTheWay: a visit, the way home, sent
-// home, until their game asks for the island it loaded): every island stands in the same place, so what their game,
-// still on the island they leave, asks would land on the one they go to. What a builder's own hand stood and took away
+// home, the island moved to another location, until their game asks for the island it loaded): a piece is placed in
+// an island's own measures, so what their game, still on the island they leave, asks would land on the one they go
+// to. What a builder's own hand stood and took away
 // is counted for their account (built: the builder, pieces placed, pieces removed), an undo or a redo for neither.
 // Update thread only.
 internal sealed class IslandBuilds(

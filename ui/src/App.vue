@@ -5,8 +5,10 @@ import { NO_SLOT, SLOTS, findSlotFor, loadBar, saveBar, withSlot } from "./bar.j
 import Catalogue from "./Catalogue.vue";
 import { watchGameCursor } from "./cursor.js";
 import GuideCard from "./GuideCard.vue";
-import { CHECKLIST_GLOW_MS, GUIDES, NO_GUIDES, WELCOME_AFTER_MS, checklistBegins, checklistSteps, welcomeNow } from "./guides.js";
+import { CHECKLIST_GLOW_MS, GUIDES, NO_GUIDES, WELCOME_AFTER_MS, checklistBegins, checklistSteps, locationNow, welcomeNow } from "./guides.js";
 import Hud from "./Hud.vue";
+import LocationChooser from "./LocationChooser.vue";
+import { MOVING_MS, SCRATCH } from "./locations.js";
 import Overview from "./Overview.vue";
 import { indexByKey, prepare } from "./pieces.js";
 import Precise from "./Precise.vue";
@@ -29,6 +31,8 @@ const hud = reactive({
   weather: "",
   // The ground the island's slab is laid with, by the server's key, "" for the plain slab.
   ground: "",
+  // The location the island stands at, by the server's key, "" for from scratch.
+  location: SCRATCH,
   flying: false,
   // The view from above is on: the page has the mouse and keys, and the cursor is the tool's aim.
   overview: false,
@@ -128,6 +132,32 @@ function visit(action, value) {
   if (action === "visit" || action === "home") props.bridge.closeCatalogue();
 }
 
+// The location the owner moved the island to, by its key, from the moment they did until the game shows the island
+// there (it loads in between), null otherwise. Nothing else rises meanwhile, and the HUD says where the island goes.
+// A move the server refused is said by its line, and the wait ends by itself.
+const moving = ref(null);
+let movingTimer = 0;
+
+// The owner moves the island: the window closes, and the game of everyone on the island loads at the place. The place
+// the island stands at already moves nothing.
+function moveIsland(location) {
+  if (location === (hud.location ?? SCRATCH)) return;
+  props.bridge.setLocation(location);
+  if (catalogueOpen.value) props.bridge.closeCatalogue();
+  moving.value = location;
+  clearTimeout(movingTimer);
+  movingTimer = setTimeout(() => (moving.value = null), MOVING_MS);
+}
+
+watch(
+  () => hud.location,
+  (location) => {
+    if (moving.value === null || location !== moving.value) return;
+    moving.value = null;
+    clearTimeout(movingTimer);
+  },
+);
+
 // The window's tab, which the game says as it opens it (Tab for the pieces, O for the island) and a click changes,
 // and the island tab's section, kept while the window is closed: it opens on the one it was last on.
 const catalogueTab = ref("pieces");
@@ -201,11 +231,35 @@ function dropCard() {
   props.bridge.card(shown.guide, false, shown.again);
 }
 
+// What else the page shows now, which a card waits for.
+const busy = computed(() => ({
+  catalogueOpen: catalogueOpen.value,
+  preciseOn: Boolean(precise.value.on),
+  cardUp: card.value !== null,
+  moving: moving.value !== null,
+}));
+
+// Where to build, the first thing an owner is asked on an island with no pieces, after a moment of open sky: before
+// the welcome, which then rises where they chose to be. From scratch, or Esc, leaves the island where it stands.
+const locationCard = computed(() => locationNow({ ready: guides.ready, seen: seen.value, hud, ...busy.value }));
+let locationTimer = 0;
+watch(
+  locationCard,
+  (now) => {
+    clearTimeout(locationTimer);
+    if (now === "show") locationTimer = setTimeout(() => locationCard.value === "show" && raiseCard(GUIDES.location, false), WELCOME_AFTER_MS);
+  },
+  { immediate: true },
+);
+
+function chooseLocation(location) {
+  closeCard();
+  moveIsland(location);
+}
+
 // The welcome, after a moment of open sky on the owner's own island as it stands, the first time for the account,
 // whether the island is new or built on.
-const welcome = computed(() =>
-  welcomeNow({ ready: guides.ready, seen: seen.value, hud, catalogueOpen: catalogueOpen.value, preciseOn: Boolean(precise.value.on), cardUp: card.value !== null }),
-);
+const welcome = computed(() => welcomeNow({ ready: guides.ready, seen: seen.value, hud, ...busy.value }));
 let welcomeTimer = 0;
 watch(
   welcome,
@@ -350,6 +404,8 @@ onBeforeUnmount(() => {
   stopHearing?.();
   clearTimeout(toastTimer);
   clearTimeout(welcomeTimer);
+  clearTimeout(locationTimer);
+  clearTimeout(movingTimer);
   clearTimeout(checklistTimer);
 });
 </script>
@@ -367,6 +423,7 @@ onBeforeUnmount(() => {
     :access="access"
     :invitation="invitation"
     :checklist="checklistShown"
+    :moving="moving"
   />
   <Overview
     v-if="hud.overview && hud.building && !precise.on"
@@ -400,6 +457,8 @@ onBeforeUnmount(() => {
     :owner="hud.owner"
     :weather="hud.weather"
     :ground="hud.ground ?? ''"
+    :location="hud.location ?? ''"
+    :pieces="hud.count ?? 0"
     :account="account"
     :backups="backups"
     :groups="groups"
@@ -416,6 +475,7 @@ onBeforeUnmount(() => {
     @close="bridge.closeCatalogue()"
     @weather="(weather) => bridge.setWeather(weather)"
     @ground="(ground) => bridge.setGround(ground)"
+    @location="moveIsland"
     @favourite="(key, on) => bridge.setFavourite(key, on)"
     @backup="backup"
     @group="group"
@@ -424,6 +484,7 @@ onBeforeUnmount(() => {
     @guide="raiseCard(GUIDES.welcome, true)"
   />
   <Transition name="guide">
-    <GuideCard v-if="card" :key="card.guide" :guide="card.guide" :again="card.again" @close="closeCard" />
+    <LocationChooser v-if="card && card.guide === GUIDES.location" key="location" :location="hud.location ?? ''" :site="catalogue.thumbBase" @choose="chooseLocation" />
+    <GuideCard v-else-if="card" :key="card.guide" :guide="card.guide" :again="card.again" @close="closeCard" />
   </Transition>
 </template>

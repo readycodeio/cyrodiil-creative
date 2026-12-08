@@ -9,7 +9,7 @@ namespace CyrodiilCreative.Client;
 [RpcHandlersFor(typeof(CreativeContracts))]
 internal sealed partial class RpcHandlers(ILogger logger)
 {
-    public event Action<long, float[], int, int, bool>? IslandBegan;
+    public event Action<long, float[], string, int, int, bool>? IslandBegan;
 
     public event Action<long, long[], string[], float[]>? IslandPiecesArrived;
 
@@ -47,7 +47,7 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<long, string, int, bool>? RoleArrived;
 
-    public event Action<string[]?, string[]?, string[]?, long[]?>? IslandListArrived;
+    public event Action<string[]?, string[]?, string[]?, string[]?, long[]?>? IslandListArrived;
 
     public event Action<long[]?, string[]?>? OnlinePlayersArrived;
 
@@ -59,8 +59,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<string[]>? GuidesSeenArrived;
 
-    partial void OnIslandBegin(long island, float[] frame, int mostPieces, int role, bool mayBuild) =>
-        Run(nameof(OnIslandBegin), () => IslandBegan?.Invoke(island, frame, mostPieces, role, mayBuild));
+    partial void OnIslandBegin(long island, float[] frame, string location, int mostPieces, int role, bool mayBuild) =>
+        Run(nameof(OnIslandBegin), () => IslandBegan?.Invoke(island, frame, location ?? "", mostPieces, role, mayBuild));
 
     partial void OnIslandPieces(long island, long[] ids, string[] keys, float[] numbers) =>
         Run(nameof(OnIslandPieces), () => IslandPiecesArrived?.Invoke(island, ids, keys, numbers));
@@ -117,8 +117,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
     partial void OnRoleOnIsland(long island, string owner, int role, bool mayBuild) =>
         Run(nameof(OnRoleOnIsland), () => RoleArrived?.Invoke(island, owner ?? "", role, mayBuild));
 
-    partial void OnIslandList(string[] owners, string[] names, string[] weathers, long[] numbers) =>
-        Run(nameof(OnIslandList), () => IslandListArrived?.Invoke(owners, names, weathers, numbers));
+    partial void OnIslandList(string[] owners, string[] names, string[] weathers, string[] locations, long[] numbers) =>
+        Run(nameof(OnIslandList), () => IslandListArrived?.Invoke(owners, names, weathers, locations, numbers));
 
     partial void OnOnlinePlayers(long[] players, string[] names) =>
         Run(nameof(OnOnlinePlayers), () => OnlinePlayersArrived?.Invoke(players, names));

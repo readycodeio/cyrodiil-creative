@@ -6,6 +6,7 @@ import Checklist from "./Checklist.vue";
 import HoldRing from "./HoldRing.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import KeyHints from "./KeyHints.vue";
+import LocationBanner from "./LocationBanner.vue";
 import PieceThumb from "./PieceThumb.vue";
 import { findPiece } from "./pieces.js";
 import { TEXTS } from "./texts.js";
@@ -16,7 +17,9 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 // card how full the island would be with it. By the island card's name, a seal or an open gate while others may come,
 // and before it the island's key, O, which opens the island's window.
 // On another's island the card is named for its owner and the chip says what the player is there. Who comes onto the
-// island is said under the card for a moment, and an invitation at the top of the screen for twenty seconds. A new
+// island is said under the card for a moment, and an invitation at the top of the screen for twenty seconds. As one
+// arrives on an island that stands at a place of the game's world, the place is named over the game for a moment
+// (LocationBanner.vue). A new
 // builder's first steps stand under the card until all are done. In the view from above the crosshair's ring is gone
 // (the mouse's cursor is the aim) and the keys said are that view's. While the right mouse button is held on a piece to
 // take it away, a ring closes round the crosshair. Nothing here takes the mouse.
@@ -39,6 +42,8 @@ const props = defineProps({
   invitation: { type: Object, default: () => ({ name: "", count: 0 }) },
   // A new builder's first steps (Checklist.vue): { steps, finished }, or null for none.
   checklist: { type: Object, default: null },
+  // The location the owner moved the island to, by its key, until the game loads there: null for none.
+  moving: { type: String, default: null },
 });
 
 const own = computed(() => (props.hud.role ?? "owner") === "owner");
@@ -250,6 +255,8 @@ const sideHints = computed(() => {
       <p v-if="came" class="came" data-test="came">{{ came }}</p>
       <Checklist v-if="checklist" :steps="checklist.steps" :finished="checklist.finished" />
     </div>
+
+    <LocationBanner :hud="hud" :moving="moving" />
 
     <div v-if="invitedBy !== null" class="invitation" data-test="invitation">
       <span class="invitation-line">{{ TEXTS.invitation(invitedBy) }}</span>

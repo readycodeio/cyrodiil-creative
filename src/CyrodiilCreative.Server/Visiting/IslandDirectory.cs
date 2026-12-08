@@ -9,10 +9,10 @@ using ReadyM.Api.Idents;
 namespace CyrodiilCreative.Server.Visiting;
 
 // An island that is not private, as the store read it for the list of islands to visit: its owner and the nickname
-// they were last seen with, its access, weather and pieces, who builds on it, whom it bars, and whether its co-builders
-// come and build while its owner is away (Island.CoBuildersAlone).
+// they were last seen with, its access, weather and pieces, who builds on it, whom it bars, whether its co-builders
+// come and build while its owner is away (Island.CoBuildersAlone), and the location it stands at (IslandLocations).
 internal sealed record ListedIsland(long Id, Guid Owner, string OwnerName, AccessMode Access, string Weather, int Pieces, IReadOnlySet<Guid> CoBuilders,
-    IReadOnlySet<Guid> Bars, bool CoBuildersAlone = true);
+    IReadOnlySet<Guid> Bars, bool CoBuildersAlone = true, string Location = IslandLocations.Scratch);
 
 // A connected player, as the list of islands sees them.
 internal readonly record struct OnlinePlayer(PlayerId Player, Guid Account, string Nickname);
@@ -138,7 +138,7 @@ internal sealed class IslandDirectory(
             }
 
             var live = new ListedIsland(island.Id, island.Owner, island.OwnerName, island.Access, island.Weather, island.Count,
-                island.CoBuilders.Keys.ToHashSet(), island.Bars.Keys.ToHashSet(), island.CoBuildersAlone);
+                island.CoBuilders.Keys.ToHashSet(), island.Bars.Keys.ToHashSet(), island.CoBuildersAlone, island.Location);
             islands[island.Owner] = (live, session.Visitors.Count, session.OwnerIsHere);
         }
 
@@ -154,7 +154,8 @@ internal sealed class IslandDirectory(
             var (island, people, here) = islands[owner];
             shown.Add(owner);
             var name = names.TryGetValue(owner, out var now) ? now : island.OwnerName;
-            return new IslandCard(owner.ToString("D", CultureInfo.InvariantCulture), name, island.Weather, island.Pieces, people, here, invited, coBuilder);
+            return new IslandCard(owner.ToString("D", CultureInfo.InvariantCulture), name, island.Weather, island.Pieces, people, here, invited, coBuilder,
+                island.Location);
         }
 
         foreach (var invitation in invitations)

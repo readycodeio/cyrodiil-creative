@@ -21,9 +21,9 @@ internal sealed class VisitsCopy
     public int Version { get; private set; }
 
     // False for lists that do not pair up, which change nothing. The platform hands over an array sent empty as none.
-    public bool TakeIslands(string[]? owners, string[]? names, string[]? weathers, long[]? numbers)
+    public bool TakeIslands(string[]? owners, string[]? names, string[]? weathers, string[]? locations, long[]? numbers)
     {
-        if (!VisitWire.TryRead(owners, names, weathers, numbers, out var cards))
+        if (!VisitWire.TryRead(owners, names, weathers, locations, numbers, out var cards))
             return false;
 
         _islands = cards;
@@ -56,7 +56,7 @@ internal sealed class VisitsCopy
         Version++;
     }
 
-    // For the page: {ready, islands: [{owner, name, weather, pieces, people, ownerHere, invited, coBuilder}],
+    // For the page: {ready, islands: [{owner, name, weather, location, pieces, people, ownerHere, invited, coBuilder}],
     // players: [{id, name}]}.
     public void Write(Utf8JsonWriter json)
     {
@@ -69,6 +69,7 @@ internal sealed class VisitsCopy
             json.WriteString("owner", card.Owner);
             json.WriteString("name", card.Name);
             json.WriteString("weather", card.Weather);
+            json.WriteString("location", card.Location);
             json.WriteNumber("pieces", card.Pieces);
             json.WriteNumber("people", card.People);
             json.WriteBoolean("ownerHere", card.OwnerHere);

@@ -583,6 +583,32 @@ public sealed class IslandStoreTests : IDisposable
         Assert.Equal([IslandGrounds.Plain, "mud"], (await store.LoadBackups(7)).Select(backup => backup.Ground));
     }
 
+    // The file of the build before locations were: its islands stand from scratch, and so does a new one. A location
+    // written since is read back, with the island and in the list of islands to visit, and a key this build does not
+    // know reads as from scratch.
+    [Fact]
+    public async Task An_island_kept_before_locations_were_stands_from_scratch_as_the_file_is_migrated()
+    {
+        var owner = Guid.NewGuid();
+        MigrateTo("20261208132238_IslandGround");
+        Run($"INSERT INTO islands (id, owner, created_at, weather, access, piece_count) VALUES (7, '{owner:D}', '2026-12-01 12:00:00+00:00', '', 'public', 0);");
+
+        using var store = Open();
+
+        Assert.Equal(IslandLocations.Scratch, store.LoadOrCreate(owner).Location);
+        Assert.Equal(IslandLocations.Scratch, store.LoadOrCreate(Guid.NewGuid()).Location);
+        Assert.Equal(IslandLocations.Scratch, Assert.Single(await store.LoadListed(500)).Location);
+
+        store.SaveLocation(7, "kvatch");
+        Assert.Equal("kvatch", store.LoadOrCreate(owner).Location);
+        Assert.Equal("kvatch", Assert.Single(await store.LoadListed(500)).Location);
+
+        store.Flush();
+        Run("UPDATE islands SET location = 'atlantis' WHERE id = 7");
+        Assert.Equal(IslandLocations.Scratch, store.LoadOrCreate(owner).Location);
+        Assert.Equal(IslandLocations.Scratch, Assert.Single(await store.LoadListed(500)).Location);
+    }
+
     // The file of the build before the guides, with an island of two pieces and one of none: the owner who built already
     // was taken to know the mode, and marked as having seen the welcome and the checklist. Since the welcome is a guide
     // to what the mode is, everyone is to see it once: its mark goes again, and the checklist's stays.

@@ -93,6 +93,37 @@ public sealed class IslandGateTests : IDisposable
         Assert.Contains(_log.Errors, line => line.Contains("could not be read, kicking"));
     }
 
+    // The island moved to another location: everyone on it loads into its world made anew, as on a visit, and builds
+    // nothing until their game has asked for the island there. Nobody leaves the island.
+    [Fact]
+    public void Everyone_on_an_island_that_moved_goes_along_into_its_world_made_anew()
+    {
+        var before = _annsIsland.World;
+        _bob.SentHome = ("Valen", HomeReason.SentHome);
+        _bob.Arrival = new Arrival();
+
+        _gate.Travel(_annsIsland, [_ann, _bob]);
+
+        Assert.NotEqual(before, _annsIsland.World);
+        Assert.Equal(_annsIsland.World, _dimensions.GetPlayerDimension(Ann));
+        Assert.Equal(_annsIsland.World, _dimensions.GetPlayerDimension(Bob));
+        Assert.True(IsOnAnnsIsland(Ann) && IsOnAnnsIsland(Bob));
+        Assert.True(_ann.ChangedIsland && _bob.ChangedIsland);
+        Assert.Equal((null, null), (_bob.SentHome, _bob.Arrival));
+        Assert.Empty(_kicked);
+    }
+
+    [Fact]
+    public void One_the_platform_will_not_put_in_the_world_of_an_island_that_moved_is_kicked_and_the_rest_go()
+    {
+        _dimensions.Unknown.Add(Bob);
+
+        _gate.Travel(_annsIsland, [_bob, _ann]);
+
+        Assert.Equal([Bob], _kicked);
+        Assert.Equal(_annsIsland.World, _dimensions.GetPlayerDimension(Ann));
+    }
+
     [Fact]
     public void A_guest_the_platform_will_not_put_in_their_islands_world_is_kicked()
     {

@@ -23,6 +23,19 @@ What is in:
 
 - **An island a player.** A slab of 128 by 128 m, building room 128 m up and 16 m down, 2,000 pieces. Kept in SQLite
   through EF Core, written as each change is made.
+- **Where the island stands.** Its owner picks a location (`IslandLocations` in Common, a key kept with the island):
+  Start from scratch, the slab over the Abecean Sea every island began on, or a place of the game's own world, where
+  the land is the island's ground as it lies, with what the game stands on it, and there is no slab: Kvatch (the
+  hilltop before the ruined city's gate, in Tamriel, and not the city's own small world spaces behind it), Anvil
+  Lighthouse, Lake Rumare, Weatherleah, Bruma, Water's Edge, Shardrock and Niben Bay. Each is a spot the game itself
+  stands a character on, where a door of its lets one out, taken from the asset catalog's places. The first time an
+  owner stands on an island with no pieces, "Where will you build?" is asked over the game, before the welcome, with a
+  card and a picture for each place and from scratch picked. Later the island's window has it under Location: a move
+  of an island with pieces or guests asks first. A move changes nothing of the pieces, which are measured from the
+  island's middle and stand the same way round it on the other ground, nor the weather, the backups or who may come;
+  only "Guests arrive here" is the place's own again. Everyone on the island goes along through a load, and as anyone
+  arrives at a place its name stands over the game for a moment. The Visit tab says where each island stands and
+  shows the place.
 - **Building as in a creative mode.** The player sees their character
   (third person, F5 for the others), starts on foot, and flies with Space twice. Building is on as they arrive on an
   island they may build on. The piece in hand hangs at the crosshair where it would stand. Pieces pass through each
@@ -127,7 +140,7 @@ What is in:
 - **Visiting** ([plan](docs/plans/06-visiting-and-co-builders.md)). The window's Visit tab lists the islands
   the player may go to: those they were invited to, those they build on (while their owner is connected, or at any time
   when the island lets its co-builders build alone), then those open to anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each with
-  its weather's picture, who is on it, its pieces and Visit. A private island is never listed. Visit loads the island,
+  the picture of the place it stands at (its weather's, for an island from scratch), who is on it, where it stands, its pieces and Visit. A private island is never listed. Visit loads the island,
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
   "Valen's island"; O (and B) opens the window at This island, with Back to your island in its header. Eight at most on an island: the
   owner's place is always kept. Under the island card, "Martin came" as someone comes.
@@ -143,9 +156,11 @@ What is in:
   owner turns "Build while you are away" off on the access card (`Island.CoBuildersAlone`, kept with the island, on for
   every island there was before it). Off, a co-builder builds only while the owner is on the island: as the owner
   leaves, their building ends, what they held is let go, and a line says why; another says when they may build again. Visit and Back to your island end building at once, and nothing is
-  built until the other island has loaded: every island stands in the same place.
+  built until the other island has loaded: a piece is placed in an island's own measures, so a click before the load
+  would be a piece on the other island.
 - **First steps** ([plan](docs/plans/07-first-steps.md)). The first time an owner arrives on their own island, after a
-  moment of open sky, black bands slide in, the game darkens, and a guide of four pages says what the island is, how
+  moment of open sky (and, on an island with no pieces, after the choice of where to build, which comes first and is
+  the account's fourth guide, `location`), black bands slide in, the game darkens, and a guide of four pages says what the island is, how
   to build on it (Tab opens the pieces, a click places, the right button held removes), how to get round it (on foot, Space twice
   flies) and what else there is (the island's own window on O, visiting, the precise tool). Then, on an island with no pieces, a
   small checklist under the island card ticks itself off: a piece placed, turned, the Catalogue opened; done, it glows
@@ -266,8 +281,8 @@ again. A key held as the card rose does nothing until it comes up.
 
 | Path | What |
 |---|---|
-| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, and the catalogue of pieces (`Pieces/pieces.tsv`, built in) |
-| `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
+| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, and the catalogue of pieces (`Pieces/pieces.tsv`, built in) |
+| `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
 | `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight |
 | `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
@@ -279,16 +294,28 @@ again. A key held as the card rose does nothing until it comes up.
 ### How an island reaches a game
 
 A piece is named by its catalogue key (the game form's editor id) and stands in the island's own measures: centimetres
-from the middle of the top of its slab. So an island stands the same wherever the server puts it.
+from the island's origin, the middle of the top of its slab, or at a location the location's spot on the land. So an
+island stands the same wherever the server puts it, and moves to another location with no piece changed.
 
 Each island in use stands in a world of its own: a dimension of the platform's (SDK `1.2.0-rp.1ca78aca` brought them)
 over every area, made as the island's first visitor comes and deleted by the platform once nobody is in it
-(`IslandWorlds`). So every island stands in the same place, and nobody meets another island's players or what they
+(`IslandWorlds`). So the islands at one location stand in the same place, and nobody meets another island's players or what they
 did to the game's world. A player is put in their island's world as they connect, before their game joins an area;
 one found outside it later is put in it again, and the platform has their game reload. Such a world is not saved:
 the island is in the mode's own store. It is not seeded either (`DimensionOptions.Seed` off), so the server holds none
 of the game's own actors and things in it: seeded, every island's world took a copy of all of them (2,242 actors the
 one visitor's game then ran, 10,110 other refs, about two seconds of the server's one thread at each first visit).
+
+Where an island stands is its location's to say (`IslandSettings.SiteOf`): the area, the island's frame there, where
+arrivals stand, and whether it has a slab. Before a player is put in an island's world, the server sets the platform's
+spawn point of their character to where the island's arrivals stand (`SpawnPoints.Set`, `IslandHost.StartAt`): the
+platform's reload of the game for the new world reads that point in place of the saved place, so the load ends on the
+island, in its area, wherever the character stood. The server still looks at the character after the load and puts it
+on the island where it is not (`Arrival`), and one it finds in another area (inside a house a door of the game's let
+it into) the platform moves there with a load (`PlayerTeleportEvent`), once. An island its owner moves gets a world
+anew, and everyone on it is put in that one, so the move is a visit's load for each (`IslandGate.Travel`). A game
+stands a slab only for an island from scratch; anywhere else the ground stands once the game finds the landscape under
+the island's origin (`ILocalProps.TryFindGround`), or after twenty seconds in the world where it finds none.
 
 The weather is an area's, and each island's world has its own area, so each island can be held in a weather of its
 own (`IslandSkies`): put on the area as it comes into use and as the owner changes it. A game applies the area's
@@ -325,7 +352,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #location, #moving, #choose, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size
 ```
 
@@ -367,11 +394,11 @@ what it stands as). The catalogue itself refuses a key written twice.
 | Key | What |
 |---|---|
 | `database.path` | The SQLite file. Not absolute: from the server's own folder. Outside the mod's folder, which a deploy replaces |
-| `island.area` | The area every island stands in (`L_Tamriel`). The server cannot move a player to another area |
-| `island.originX`, `originY`, `originZ` | The middle of the top of every island's slab, in centimetres. Shipped: over the Abecean Sea south-west of Anvil |
+| `island.area` | The area an island from scratch stands in (`L_Tamriel`). The other locations are in the mod (`IslandLocations`), each with its area |
+| `island.originX`, `originY`, `originZ` | The middle of the top of the slab of an island from scratch, in centimetres. Shipped: over the Abecean Sea south-west of Anvil |
 | `island.side`, `height`, `depth` | The slab's side, the building room over it and under its top |
 | `island.mostPieces` | The most pieces an island holds |
-| `island.arrivalHeight` | How high over the slab a player's feet arrive: 15 as shipped, a little over it |
+| `island.arrivalHeight` | How high over the slab a player's feet arrive: 15 as shipped, a little over it. At a location with no slab: 1 m over its spot (`IslandLocations.ArrivalLift`) |
 | `noHarm` | Nobody takes harm |
 | `hideFlyers` | A flying player's character is drawn by nobody. Off as shipped: the builder sees their character |
 
@@ -513,6 +540,34 @@ Then what 2026-12-08 added, none of it run in the game:
 - **the ground**: that the slab shows the ground picked, lit as the game's ground is, from
   above and from its sides; how wide a repeat looks (`WA_Tiling` 250, a guess) and how much 128 m of one texture
   repeats from the air; that the footsteps sound of the ground; that a backup brings the ground back.
+
+- **the island's location**, nothing of which has run in the game. It stands on three parts of the platform this mod
+  had not used: the spawn point (`SpawnPoints.Set`, read by the game's load in place of the saved place), the move of
+  a player to another area (`PlayerTeleportEvent`) and the terrain's height (`ILocalProps.TryFindGround`). To see:
+  - a new owner is asked where to build before the welcome, the arrows and Enter pick a place, and Esc or Enter with
+    from scratch picked leaves the island on its slab with no load; the keys of that card do not reach the game;
+  - Build here, and Move the island in the island's window, load the game and end at the place: on the ground a step
+    from the door the spot was taken from, looking away from it, with ARRIVING until the land is found and then on
+    foot; that the load itself ends there (the spawn point) and the character is not seen moved after it; that the
+    place's name stands over the game for some seconds; and the same for a guest who was on the island;
+  - each of the eight places: that the spot is open ground and not inside something the Remaster added, how much
+    of the 128 m room round it is land one can build on (Anvil Lighthouse and Niben Bay are mostly water, Kvatch and
+    Bruma have a city wall in the room), and that the building room's 16 m down is enough on its slopes;
+  - what the game stands at a place in a world the server holds no actors of: the gate to Oblivion at Kvatch, the
+    people of Water's Edge and Weye, animals, whether any of them attack (nobody takes harm with `noHarm`), and the
+    red sky at Kvatch against a weather the owner holds the island in;
+  - a piece aimed at the land stands on it, the grid's lines lie on it, the view from above works over a hillside, a
+    flyer lands on the land and on a piece, and past the room's edge a piece shows that it may not stand;
+  - a player who walks through a door of the game's at a place (an inn, Kvatch's gate, the strange door) is brought
+    back to the island by the platform after the load, once, and is told the island is out of reach only where that
+    failed;
+  - a player whose character was saved inside a house, or in another world space, starts on their island after
+    connecting (the spawn point is set as they connect, before their game's first load);
+  - the island moved back to from scratch stands on its slab with every piece where it was, and "Guests arrive here"
+    is over the middle of the slab again;
+  - the Visit tab shows each island's place and its picture, and the catalog site's pictures of places load in the
+    game's browser as its pictures of pieces do;
+  - the server's log has `Spawn point of ...` at every going, `Island #... stands at '...'` at a move, and no error.
 
 Still open, in the order to check them:
 

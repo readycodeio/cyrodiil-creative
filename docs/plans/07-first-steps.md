@@ -15,6 +15,10 @@ the key hints in a column at the right (F1 hides them). It differs from the plan
   island's pieces. A migration (`WelcomeAnew`) takes every account's mark for it back, the page shows it once to an
   owner whatever their island holds, and one who reads it over an island they built on is marked for the checklist
   too, which stays a new island's.
+- **A fourth guide, `location`** (2026-12-08): where to build, asked of an owner the first time they stand on their
+  island with no pieces on it, before the welcome (`LocationChooser.vue`, `guides.js` `locationNow`). It needs no
+  migration: an account that never saw it and has an island with pieces is never asked, and finds the locations in the
+  island's window.
 - **Messages.** `GuidesSeen(guides)` goes to the game every time it asks for its island, once the server has read them,
   not once a join: the game counts what it was told as unread after every new pawn (`GuidesCopy`), as it does the saved
   groups. `SeenGuide(guide)` as planned. The guides are read as the player joins without the update thread waiting

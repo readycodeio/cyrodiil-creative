@@ -163,7 +163,14 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public void DrawPicture(string asset, float scale, int size, Action<byte[]?> drawn) => throw new NotSupportedException();
 
-    public bool TryFindGround(float x, float y, float fromZ, float depth, out float groundZ) => throw new NotSupportedException();
+    // How high the game's own land lies, wherever it is asked for: none while the game has no landscape there.
+    public float? Land { get; set; }
+
+    public bool TryFindGround(float x, float y, float fromZ, float depth, out float groundZ)
+    {
+        groundZ = Land ?? 0f;
+        return Land is { } land && land <= fromZ && land >= fromZ - depth;
+    }
 
     public bool TryListParts(string asset, out IReadOnlyList<PropPart> parts) => throw new NotSupportedException();
 }

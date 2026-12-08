@@ -20,8 +20,8 @@ internal enum ArrivalStep
 // does not always take the move, and puts it there again when it did not. One look that finds it there is not enough:
 // right after the server wrote the position, or after a load, what the server reads can be a place the game never had.
 // It has arrived once two looks in a row find it on the island. A character that comes from another island's world is
-// put where arrivals stand at the first look whatever it finds: every island stands in the same place, so where it stood
-// on the other island is on this one too.
+// put where arrivals stand at the first look whatever it finds: islands at one location stand in the same place, so
+// where it stood on the other island is on this one too.
 internal sealed class Arrival(bool moveFirst = false)
 {
     public const float LookAgainSeconds = 0.75f;

@@ -16,6 +16,11 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
     // ground is not said to stand before that, with a second to spare.
     private const float GroundSettleSeconds = 6f;
 
+    // An island with no slab stands on the game's own land, which comes with the load. Where the game finds no
+    // landscape under the island's origin (a place whose ground is a mesh of the game's, not its terrain), the land is
+    // taken to stand once the pawn has been in the world this long: nobody is held in the air for good.
+    private const float LandSettleSeconds = 20f;
+
     // The server is asked again this often while the island has not come: an answer can be lost to a failed read.
     private const float AskAgainSeconds = 5f;
 
@@ -127,6 +132,10 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
     // The owner lays the island's slab with a ground, by its key, or makes it plain again (empty).
     public void SetGround(string ground) => rpc.SendSetGround(ground);
 
+    // The owner moves the island to another location, by its key, or back to from scratch (empty): the server has the
+    // game of everyone on it load there.
+    public void SetLocation(string location) => rpc.SendSetLocation(location);
+
     private void OnRemoved(long island, int tag, long[] ids) => Model.OnRemoved(island, tag, ids ?? []);
 
     private void OnBroughtBack(long island)
@@ -163,7 +172,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         }
 
         // Walking waits for the whole island, not the slab alone: a floor not yet risen is air.
-        if (_groundReportedFor != pawn.Number && Model.IsComplete && !Model.IsRising && pawn.HasSettled(GroundSettleSeconds) && Model.GroundStands)
+        if (_groundReportedFor != pawn.Number && Model.IsComplete && !Model.IsRising && pawn.HasSettled(GroundSettleSeconds)
+            && (Model.GroundStands || (!Model.HasSlab && pawn.HasSettled(LandSettleSeconds))))
         {
             _groundReportedFor = pawn.Number;
             rpc.SendReportGround(pawn.Number);
@@ -177,7 +187,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
     }
 
     // A role this build does not know is taken for a guest's, as with RoleOnIsland.
-    private void OnBegan(long island, float[] numbers, int mostPieces, int role, bool mayBuild)
+    private void OnBegan(long island, float[] numbers, string location, int mostPieces, int role, bool mayBuild)
     {
         if (!IslandFrame.TryRead(numbers, out var frame))
         {
@@ -188,7 +198,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
         _arrivalBroken = false;
         var known = VisitWire.TryReadRole(role, out var read) ? read : IslandRole.Guest;
-        Model.Begin(island, frame, mostPieces, known, mayBuild && known != IslandRole.Guest);
+        Model.Begin(island, frame, mostPieces, known, mayBuild && known != IslandRole.Guest, location);
     }
 
     private void OnPiecesArrived(long island, long[] ids, string[] keys, float[] numbers)

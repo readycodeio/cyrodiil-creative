@@ -3,12 +3,14 @@ using System.Numerics;
 using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
+using CyrodiilCreative.Common.Players;
 using OblivionMP.SDK;
 using OblivionMP.SDK.Common.Props;
 
 namespace CyrodiilCreative.Client.Islands;
 
-// The island as this game shows it: the slab, and a mesh of this game's own for every piece (a prop the server placed
+// The island as this game shows it: the slab, where the island has one (from scratch: IslandLocations), and a mesh of
+// this game's own for every piece (a prop the server placed
 // for everyone would stand in every player's world). Which pieces show, and where, is the draft's to say (IslandDraft):
 // what the server holds with the builder's unanswered changes over it. This class stands, moves and takes down the
 // meshes as the draft changes, asks the server what the draft has to ask, and finds the piece a line of the screen is
@@ -62,6 +64,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // The ground the island's slab is laid with, by its key (IslandGrounds): empty for the plain slab.
     public string Ground { get; private set; } = IslandGrounds.Plain;
 
+    // The location the island stands at, by its key (IslandLocations): empty for from scratch, on its slab.
+    public string Location { get; private set; } = IslandLocations.Scratch;
+
     // The server has sent the island whole since the game last asked.
     public bool IsComplete { get; private set; }
 
@@ -93,8 +98,18 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // A piece the builder stood ahead of the server's answer has the server's id from now: the old id, then the new.
     public event Action<long, long>? Renamed;
 
-    // The ground stands in this game, with its collision: a solid mesh has no actor until the game lets it.
-    public bool GroundStands => _slab is { } slab && props.TryLocate(slab, out _, out _);
+    // The island stands on a slab of its own: from scratch alone.
+    public bool HasSlab => IslandLocations.HasSlab(Location);
+
+    // The ground stands in this game, with its collision: the slab, a solid mesh that has no actor until the game lets
+    // it. An island with no slab stands on the game's own land: that is there once the game finds the landscape under
+    // the island's origin, a spot on the ground. It is looked for from where an arrival stands, a step over the spot,
+    // down as far as a flyer's landing looks, and not from higher: the game's line goes on beneath only so many things
+    // that stand on the land, and what the builder stood over the spot would use them up.
+    public bool GroundStands => _slab is { } slab
+        ? props.TryLocate(slab, out _, out _)
+        : Frame is { } frame && !HasSlab
+            && props.TryFindGround(frame.Origin.X, frame.Origin.Y, frame.Origin.Z + IslandLocations.ArrivalLift, FlightRules.LandingReach, out _);
 
     public IReadOnlyCollection<LocalPiece> Pieces => _pieces.Values;
 
@@ -215,21 +230,24 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
             Stand(piece);
     }
 
-    // The server begins to send an island, and says what the player is on it. Another island, or the same one somewhere
-    // else in the world, and nothing of what stood stays.
-    public void Begin(long island, IslandFrame frame, int mostPieces, IslandRole role, bool mayBuild)
+    // The server begins to send an island, and says what the player is on it and the location it stands at. Another
+    // island, or the same one somewhere else in the world, and nothing of what stood stays. Only an island from scratch
+    // has a slab: anywhere else the game's own land is its ground.
+    public void Begin(long island, IslandFrame frame, int mostPieces, IslandRole role, bool mayBuild, string location = IslandLocations.Scratch)
     {
-        if (island != IslandId || frame != Frame)
+        if (island != IslandId || frame != Frame || location != Location)
             Clear();
 
         IslandId = island;
         Frame = frame;
+        Location = location;
         MostPieces = mostPieces;
         Role = role;
         MayBuild = mayBuild;
         IsComplete = false;
         _arriving = [];
-        _slab ??= props.Place(new Prop(IslandShape.SlabAsset, frame.ToWorld(frame.Shape.SlabCenter), Vector3.Zero, frame.Shape.SlabScale), collides: true);
+        if (HasSlab)
+            _slab ??= props.Place(new Prop(IslandShape.SlabAsset, frame.ToWorld(frame.Shape.SlabCenter), Vector3.Zero, frame.Shape.SlabScale), collides: true);
     }
 
     public void AddArriving(long island, long[] ids, string[] keys, PieceSpot[] spots)
@@ -365,6 +383,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         OwnerName = "";
         Weather = "";
         Ground = IslandGrounds.Plain;
+        Location = IslandLocations.Scratch;
         IsComplete = false;
         RiseAnew();
         if (_slab is { } slab)

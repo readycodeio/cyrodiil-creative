@@ -255,22 +255,23 @@ public sealed class ClientPartsTests
     public void The_islands_to_visit_a_game_heard_count_until_it_asks_for_the_island_anew()
     {
         var copy = new VisitsCopy();
-        VisitWire.Write([new IslandCard("a1", "Valen", "fog", 1420, 3, true, true, false)], out var owners, out var names, out var weathers, out var numbers);
+        VisitWire.Write([new IslandCard("a1", "Valen", "fog", 1420, 3, true, true, false, "kvatch")], out var owners, out var names, out var weathers,
+            out var locations, out var numbers);
 
-        Assert.True(copy.TakeIslands(owners, names, weathers, numbers));
+        Assert.True(copy.TakeIslands(owners, names, weathers, locations, numbers));
         Assert.True(copy.TakePlayers([4], ["Martin"]));
-        Assert.Equal("{\"ready\":true,\"islands\":[{\"owner\":\"a1\",\"name\":\"Valen\",\"weather\":\"fog\",\"pieces\":1420,\"people\":3,"
+        Assert.Equal("{\"ready\":true,\"islands\":[{\"owner\":\"a1\",\"name\":\"Valen\",\"weather\":\"fog\",\"location\":\"kvatch\",\"pieces\":1420,\"people\":3,"
             + "\"ownerHere\":true,\"invited\":true,\"coBuilder\":false}],\"players\":[{\"id\":4,\"name\":\"Martin\"}]}", Written(copy));
 
         var version = copy.Version;
-        Assert.False(copy.TakeIslands(owners, names, weathers, [1]));
+        Assert.False(copy.TakeIslands(owners, names, weathers, locations, [1]));
         Assert.False(copy.TakePlayers([4, 5], ["Martin"]));
         Assert.Equal(version, copy.Version);
 
         copy.Forget();
 
         Assert.Equal("{\"ready\":false,\"islands\":[],\"players\":[]}", Written(copy));
-        Assert.True(copy.TakeIslands(null, null, null, null));
+        Assert.True(copy.TakeIslands(null, null, null, null, null));
         Assert.Contains("\"ready\":true,\"islands\":[]", Written(copy));
     }
 

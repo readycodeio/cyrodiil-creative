@@ -83,5 +83,39 @@ public sealed class IslandWorldsTests
         Assert.Single(_logger.Errors);
     }
 
+    // The platform reloads a player's game as it puts them in another world, and where that load starts is said before
+    // it: for each player moved, while they are still in the world they leave, and not for one who is in it already.
+    [Fact]
+    public void Whoever_is_put_in_an_islands_world_is_told_of_before_the_platform_moves_them()
+    {
+        var told = new List<(PlayerId Player, IslandSession Session, DimensionId From)>();
+        _worlds.Leaving = (player, session) => told.Add((player, session, _dimensions.GetPlayerDimension(player)));
+
+        _worlds.Enter(Ann, _seven);
+        _worlds.Enter(Ann, _seven);
+        _worlds.Enter(Bob, _seven);
+
+        Assert.Equal([(Ann, _seven, DimensionId.Main), (Bob, _seven, DimensionId.Main)], told);
+    }
+
+    // An island that moved to another location: its games have to load there, so it gets a world anew, and everyone
+    // put in that one is in it together.
+    [Fact]
+    public void An_island_whose_world_is_renewed_gets_another_one_for_everyone_put_in_it_after()
+    {
+        _worlds.Enter(Ann, _seven);
+        _worlds.Enter(Bob, _seven);
+        var first = _seven.World;
+
+        _worlds.Renew(_seven);
+
+        Assert.Equal(WorldEntry.Moved, _worlds.Enter(Ann, _seven));
+        Assert.Equal(WorldEntry.Moved, _worlds.Enter(Bob, _seven));
+        Assert.NotEqual(first, _seven.World);
+        Assert.Equal(_seven.World, _dimensions.GetPlayerDimension(Ann));
+        Assert.Equal(_seven.World, _dimensions.GetPlayerDimension(Bob));
+        Assert.Equal(2, _dimensions.Created.Count);
+    }
+
     private static IslandSession SessionOf(long islandId) => new(new Island(islandId, Guid.NewGuid(), []));
 }

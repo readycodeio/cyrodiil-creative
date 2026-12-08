@@ -6,7 +6,8 @@ using ReadyM.Api.Idents;
 namespace CyrodiilCreative.Server.Islands;
 
 // Who goes onto which island, for the host (IslandHost): the island a player is to be on if its access lets them on
-// it, else their own; a visit to another's island and the way back; and sending a player home. In this order: the
+// it, else their own; a visit to another's island and the way back; sending a player home; and everyone on an island
+// going with it as it moves to another location. In this order: the
 // island they go to is read before they leave the one they are on, so a read that fails leaves them on it, on its
 // owner's list, where Send home and Bar still reach them; what they are told is set once they are on their way; and a
 // player the store or the platform cannot put on their own island is kicked, since the island they stand on no longer
@@ -117,6 +118,16 @@ internal sealed class IslandGate(IslandSessions sessions, IslandWorlds worlds, F
         }
 
         logger.LogInformation("[CyrodiilCreative] {Player} was sent home from island #{Island} ({Reason}).", visitor.Id, from, reason);
+    }
+
+    // The island moved to another location (IslandMoves): it gets a world anew, and each of these, who are on it, goes
+    // along as on a visit. The platform reloads their games, and at their next pawn they arrive where its arrivals stand
+    // now. Until then they build nothing: their games still show the island where it stood.
+    public void Travel(IslandSession session, IReadOnlyCollection<Visitor> visitors)
+    {
+        worlds.Renew(session);
+        foreach (var visitor in visitors)
+            Go(visitor, session, "moves with");
     }
 
     // On the island now, and into its world: at their next pawn they arrive where its arrivals stand, wherever their
