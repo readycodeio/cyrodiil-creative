@@ -33,8 +33,9 @@ namespace CyrodiilCreative.Server.Islands;
 // Where an island stands is its location's to say (IslandSettings.SiteOf), and its owner's to change (IslandMoves):
 // before a player is put in an island's world, the platform is told that their game's next load starts where the
 // island's arrivals stand (StartAt), so the load ends there and not where the character stood.
-// What a builder asks to change goes to IslandBuilds, whose answers go out from here. The island's weather is its
-// owner's to set, and IslandSkies holds its world's sky in it. Each account's piece lists are AccountLists', read as
+// What a builder asks to change goes to IslandBuilds, whose answers go out from here: the island's pieces, and the
+// references of the game's own world it stands without, which IslandWorlds hides in its world. The island's weather is
+// its owner's to set, and IslandSkies holds its world's sky in it. Each account's piece lists are AccountLists', read as
 // the player joins and sent with the island, and its saved groups AccountGroups' and the guides it has seen
 // AccountGuides', the same way. The island's backups are IslandBackups', read as the island comes into use and sent to
 // its owner with the island. Who may come onto it and build on it, who is invited, who is sent home and where arrivals
@@ -70,7 +71,7 @@ internal sealed partial class IslandHost(
     // A player put on another island's world builds nothing until their game asks for that island with a new pawn: it
     // shows the island they left until its load.
     private IslandBuilds Builds => _builds ??= new IslandBuilds(ledger.Sessions, ledger.Desk, ledger.Store.Save, ledger.Store.SaveWeather, this,
-        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built, ledger.Store.SaveGround);
+        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built, ledger.Store.SaveGround, OnCleared);
 
     private AccountStats? _stats;
 
@@ -130,6 +131,8 @@ internal sealed partial class IslandHost(
         rpc.WeatherAsked += (id, weather) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetWeather(id, visitor.Account, weather));
         rpc.GroundAsked += (id, ground) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetGround(id, visitor.Account, ground));
         rpc.LocationAsked += (id, location) => Go(id, visitor => Move(visitor, location));
+        rpc.ReferenceClearAsked += (id, reference, at) => Change(id, IslandBuilds.NoTag, visitor => Builds.Clear(id, visitor.Account, reference, at));
+        rpc.ReferencesRestoreAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.RestoreAll(id, visitor.Account));
         rpc.FavouriteAsked += OnFavouriteAsked;
         rpc.BackupsAsked += OnBackupsAsked;
         rpc.BackupSaveAsked += (id, slot, note) => Change(id, IslandBuilds.NoTag, visitor => Backups.Save(id, visitor.Account, slot, note));
@@ -403,6 +406,20 @@ internal sealed partial class IslandHost(
         rpc.SendIslandEnd(id, island.Id);
         rpc.SendIslandWeather(id, island.Id, island.Weather);
         rpc.SendIslandGround(id, island.Id, island.Ground);
+        rpc.SendIslandCleared(id, island.Id, island.Cleared.Count);
+    }
+
+    // The island's builders cleared references of the game's world, or brought some back: its world follows
+    // (IslandWorlds.Follow), and everyone on it hears how many it stands without now.
+    private void OnCleared(IslandSession session, IReadOnlyList<ClearEdit> clears)
+    {
+        worlds.Follow(session, clears);
+        var island = session.Island;
+        foreach (var each in session.Visitors)
+            rpc.SendIslandCleared(each, island.Id, island.Cleared.Count);
+
+        logger.LogInformation("[CyrodiilCreative] Island #{Island} stands without {Count} reference(s) of the game's world at '{Location}'.",
+            island.Id, island.Cleared.Count, island.Location);
     }
 
     // Where an island stands in the world, by its location.

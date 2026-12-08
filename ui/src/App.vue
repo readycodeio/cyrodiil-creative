@@ -59,6 +59,12 @@ const hud = reactive({
   // how many such holds began: held on, the button takes one piece after another, each after a hold of its own.
   removing: 0,
   holds: 0,
+  // The surroundings, the game's own things at the island's place: whether the aim is on one the hold would take
+  // (world), whether the hold that runs is on one (clearing), and how many are removed there, of how many at most.
+  world: false,
+  clearing: false,
+  cleared: 0,
+  mostCleared: 0,
   group: "",
   groupPieces: 0,
   hidden: false,
@@ -117,6 +123,13 @@ function takeBackups(state) {
 // What the owner did on the card. Bringing a backup back closes the catalogue, so the island shows as it changes.
 function backup(action, slot, note) {
   props.bridge.backup(action, slot, note);
+  if (action === "bring-back") props.bridge.closeCatalogue();
+}
+
+// The owner brings back everything of the game's own that was removed at the island's place: the catalogue closes, so
+// they see it stand again.
+function surroundings(action) {
+  props.bridge.surroundings(action);
   if (action === "bring-back") props.bridge.closeCatalogue();
 }
 
@@ -441,6 +454,8 @@ onBeforeUnmount(() => {
     :covered="catalogueOpen || card !== null"
     :removing="hud.removing ?? 0"
     :holds="hud.holds ?? 0"
+    :world="hud.world ?? false"
+    :clearing="hud.clearing ?? false"
     @do="(action, numbers) => bridge.overview(action, numbers)"
     @slot="(slot) => bridge.selectSlot(slot)"
     @hints="toggleHints"
@@ -470,6 +485,8 @@ onBeforeUnmount(() => {
     :ground="hud.ground ?? ''"
     :location="hud.location ?? ''"
     :pieces="hud.count ?? 0"
+    :cleared="hud.cleared ?? 0"
+    :most-cleared="hud.mostCleared ?? 0"
     :account="account"
     :backups="backups"
     :groups="groups"
@@ -487,6 +504,7 @@ onBeforeUnmount(() => {
     @weather="(weather) => bridge.setWeather(weather)"
     @ground="(ground) => bridge.setGround(ground)"
     @location="moveIsland"
+    @surroundings="surroundings"
     @favourite="(key, on) => bridge.setFavourite(key, on)"
     @backup="backup"
     @group="group"

@@ -34,4 +34,7 @@ internal static class BuildNotice
 
     // The owner no longer lets the player build on the island. Said with the owner's name.
     public const string NoLongerBuilding = "NoLongerBuilding";
+
+    // The builder cleared a reference of the game's own world, the first time since the game started: how it comes back.
+    public const string WorldCleared = "WorldCleared";
 }

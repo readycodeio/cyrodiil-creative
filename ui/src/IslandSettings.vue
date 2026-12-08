@@ -5,6 +5,7 @@ import { GROUNDS } from "./grounds.js";
 import IslandAccess from "./IslandAccess.vue";
 import IslandBackups from "./IslandBackups.vue";
 import IslandHere from "./IslandHere.vue";
+import IslandSurroundings from "./IslandSurroundings.vue";
 import IslandVisit from "./IslandVisit.vue";
 import LocationPicker from "./LocationPicker.vue";
 import { SCRATCH, shortName } from "./locations.js";
@@ -16,12 +17,13 @@ import WeatherIcon from "./WeatherIcon.vue";
 // settings: the location it stands at (LocationPicker.vue, "" for from scratch), the weather it is held in, a key the
 // server knows ("" for the game's own), the ground its slab is laid
 // with (grounds.js, "" for the plain slab), the island's backups
-// (IslandBackups.vue) and who may come (IslandAccess.vue). Away from home, the island one is on (IslandHere.vue). For
+// (IslandBackups.vue), who may come (IslandAccess.vue) and what of the game's own things at its place is removed
+// (IslandSurroundings.vue). Away from home, the island one is on (IslandHere.vue). For
 // everyone, the islands to visit (IslandVisit.vue). A section the game has not sent yet says it is on its way. A pick
 // goes to the server, and the island shows it once the server has said so. Each held weather shows the catalog site's
 // picture of it, the Imperial City at noon under that sky, at the site's lasting address for it.
 const props = defineProps({
-  // The section shown: "location", "weather", "ground", "backups", "access", "here" or "visit".
+  // The section shown: "location", "weather", "ground", "surroundings", "backups", "access", "here" or "visit".
   section: { type: String, default: "weather" },
   weather: { type: String, required: true },
   ground: { type: String, default: "" },
@@ -29,6 +31,9 @@ const props = defineProps({
   // move carries them along.
   location: { type: String, default: SCRATCH },
   pieces: { type: Number, default: 0 },
+  // How many things of the game's own are removed at the place the island stands at, and how many may be.
+  cleared: { type: Number, default: 0 },
+  mostCleared: { type: Number, default: 0 },
   // Any address on the catalog site (the catalogue's pictures of pieces come from there), "" for no pictures.
   pictureSite: { type: String, default: "" },
   // The island's backups as the game says them (IslandBackups.vue).
@@ -44,8 +49,8 @@ const props = defineProps({
 
 // visit: "ask" for the islands to visit, or "visit" one by its owner's account. location: the place the owner moves the
 // island to, by its key. places: every place shows in the Location section (true) or no longer does, so the window's
-// search box is the places' meanwhile.
-const emit = defineEmits(["weather", "ground", "location", "backup", "access", "visit", "places"]);
+// search box is the places' meanwhile. surroundings: "bring-back" everything removed at the island's place.
+const emit = defineEmits(["weather", "ground", "location", "backup", "access", "visit", "places", "surroundings"]);
 
 // The place picked in the Location section, or its ninth tile: where the island stands, until another card is
 // clicked, and again once the island stands somewhere else.
@@ -140,6 +145,14 @@ const note = computed(() => {
         </template>
       </div>
     </div>
+
+    <IslandSurroundings
+      v-else-if="section === 'surroundings'"
+      :count="cleared"
+      :most="mostCleared"
+      :place="location === SCRATCH ? TEXTS.surroundings.here : TEXTS.surroundings.at(shortName(location))"
+      @bring-back="emit('surroundings', 'bring-back')"
+    />
 
     <template v-else-if="section === 'backups'">
       <IslandBackups

@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, watch } from "vue";
 import HoldRing from "./HoldRing.vue";
+import KeyGlyph from "./KeyGlyph.vue";
+import { TEXTS } from "./texts.js";
 
 // The view from above: the page has the mouse and the keys, and says to the game what the builder does with them
 // (BuildOverlay's OverviewDo). The mouse's cursor is the tool's aim: where it is goes to the game as it moves, a left
@@ -24,6 +26,10 @@ const props = defineProps({
   // many holds began: the ring is drawn anew for each piece the button is held on.
   removing: { type: Number, default: 0 },
   holds: { type: Number, default: 0 },
+  // The surroundings, the game's own things at the island's place: the cursor is on one the hold would take, and the
+  // hold that runs is on one. A word by the cursor says so, as under the crosshair (Hud.vue).
+  world: { type: Boolean, default: false },
+  clearing: { type: Boolean, default: false },
 });
 
 // Where the cursor is, in pixels: the ring of a hold is drawn round it.
@@ -377,6 +383,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="overview" data-test="overview" @mousedown="onMouseDown" @wheel.passive="onWheel" @contextmenu.prevent>
-    <HoldRing v-if="removing > 0" :key="holds" class="at-cursor" :seconds="removing" :style="{ left: `${cursor.x}px`, top: `${cursor.y}px` }" />
+    <HoldRing v-if="removing > 0" :key="holds" class="at-cursor" :class="{ world: clearing }" :seconds="removing" :style="{ left: `${cursor.x}px`, top: `${cursor.y}px` }" />
+    <div v-if="world" class="aimed-world at-cursor" :class="{ clearing }" :style="{ left: `${cursor.x}px`, top: `${cursor.y}px` }" data-test="aimed-world">
+      <span class="aimed-world-name">{{ TEXTS.surroundings.aimed }}</span>
+      <span v-if="!clearing" class="aimed-world-how"><KeyGlyph name="rmb" />{{ TEXTS.surroundings.aimedHow }}</span>
+    </div>
   </div>
 </template>

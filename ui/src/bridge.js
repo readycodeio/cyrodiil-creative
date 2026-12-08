@@ -84,6 +84,13 @@
 //
 // The Hud's flying is the player's own flight; arriving says they are held where they arrived until the island's
 // ground stands in the game.
+//
+// The surroundings are the game's own things at the island's place (a rock, a wall, a ruin), which the same hold of the
+// right button takes away. The Hud says whether the aim is on one the hold would take, or the button is held on one
+// (world: the page says so at the aim, the game outlining none of its own), whether the hold that runs is on one
+// (clearing: its ring has another colour), and how many are removed at the island's place, of how many at most
+// (cleared, mostCleared). To the game: CreativeSurroundings with "bring-back", once the owner held the button that
+// brings all of them back.
 export const BAR_SEPARATOR = "|";
 
 export function createBridge(readym) {
@@ -116,6 +123,7 @@ export function createBridge(readym) {
     setWeather: (weather) => readym.sendCreativeWeather(weather),
     setGround: (ground) => readym.sendCreativeGround(ground),
     setLocation: (location) => readym.sendCreativeLocation(location),
+    surroundings: (action) => readym.sendCreativeSurroundings(action),
     setFavourite: (key, on) => readym.sendCreativeFavourite(key, on),
     backup: (action, slot, note) => readym.sendCreativeBackup(action, slot, note),
     group: (action, id, name = "") => readym.sendCreativeGroup(action, id, name),

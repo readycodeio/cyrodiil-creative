@@ -23,7 +23,9 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 // (LocationBanner.vue). A new
 // builder's first steps stand under the card until all are done. In the view from above the crosshair's ring is gone
 // (the mouse's cursor is the aim) and the keys said are that view's. While the right mouse button is held on a piece to
-// take it away, a ring closes round the crosshair. In the photo mode (Photo.vue has its panel) the island card, the
+// take it away, a ring closes round the crosshair. The same hold takes a thing of the surroundings, the game's own at
+// the island's place: the game outlines none of those, so while the aim is on one a word under the crosshair says so,
+// and its ring has another colour than a piece's. In the photo mode (Photo.vue has its panel) the island card, the
 // chips, the bar and the mode's column are gone, and the keys said at the foot of the screen are the photo mode's: a
 // line for the player and an invitation still show. Nothing here takes the mouse.
 const props = defineProps({
@@ -290,7 +292,11 @@ const photoHints = computed(() => [
 
     <template v-else-if="hud.building">
       <div v-if="!hud.overview" class="reticle" :class="{ unfit: (held || group) && !hud.fits }" />
-      <HoldRing v-if="!hud.overview && hud.removing > 0" :key="hud.holds" class="at-reticle" :seconds="hud.removing" />
+      <HoldRing v-if="!hud.overview && hud.removing > 0" :key="hud.holds" class="at-reticle" :class="{ world: hud.clearing }" :seconds="hud.removing" />
+      <div v-if="!hud.overview && hud.world" class="aimed-world at-reticle" :class="{ clearing: hud.clearing }" data-test="aimed-world">
+        <span class="aimed-world-name">{{ TEXTS.surroundings.aimed }}</span>
+        <span v-if="!hud.clearing" class="aimed-world-how"><KeyGlyph name="rmb" />{{ TEXTS.surroundings.aimedHow }}</span>
+      </div>
 
       <div class="dock">
         <div v-if="toast" class="toast" data-test="toast">{{ toast }}</div>

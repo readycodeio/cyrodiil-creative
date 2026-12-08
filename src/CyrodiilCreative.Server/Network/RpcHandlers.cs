@@ -33,6 +33,10 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<PlayerId, string?>? LocationAsked;
 
+    public event Action<PlayerId, long, float[]?>? ReferenceClearAsked;
+
+    public event Action<PlayerId>? ReferencesRestoreAsked;
+
     public event Action<PlayerId, string?, bool>? FavouriteAsked;
 
     public event Action<PlayerId>? BackupsAsked;
@@ -104,6 +108,11 @@ internal sealed partial class RpcHandlers(ILogger logger)
     partial void OnSetGround(RpcContext context, string ground) => Run(nameof(OnSetGround), () => GroundAsked?.Invoke(context.Sender, ground));
 
     partial void OnSetLocation(RpcContext context, string location) => Run(nameof(OnSetLocation), () => LocationAsked?.Invoke(context.Sender, location));
+
+    partial void OnClearReference(RpcContext context, long reference, float[] at) =>
+        Run(nameof(OnClearReference), () => ReferenceClearAsked?.Invoke(context.Sender, reference, at));
+
+    partial void OnRestoreReferences(RpcContext context) => Run(nameof(OnRestoreReferences), () => ReferencesRestoreAsked?.Invoke(context.Sender));
 
     partial void OnSetFavourite(RpcContext context, string key, bool on) =>
         Run(nameof(OnSetFavourite), () => FavouriteAsked?.Invoke(context.Sender, key, on));

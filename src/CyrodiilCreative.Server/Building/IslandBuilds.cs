@@ -35,6 +35,9 @@ internal interface IBuildAnswers
 // an island's own measures, so what their game, still on the island they leave, asks would land on the one they go
 // to. What a builder's own hand stood and took away
 // is counted for their account (built: the builder, pieces placed, pieces removed), an undo or a redo for neither.
+// A builder also clears references of the game's own world (WorldRefs): a change as any other, written, kept for
+// their undo with the rest, and said to whoever takes them out of the island's world (cleared: the island in use and
+// what was cleared or brought back).
 // Update thread only.
 internal sealed class IslandBuilds(
     IslandSessions sessions,
@@ -44,7 +47,8 @@ internal sealed class IslandBuilds(
     IBuildAnswers answers,
     Func<PlayerId, bool>? onTheWay = null,
     Action<PlayerId, int, int>? built = null,
-    Action<long, string>? saveGround = null)
+    Action<long, string>? saveGround = null,
+    Action<IslandSession, IReadOnlyList<ClearEdit>>? cleared = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
@@ -128,6 +132,30 @@ internal sealed class IslandBuilds(
         answers.GroundSet(session);
     }
 
+    // A builder clears a reference of the game's own world at the location the island stands at. One it stands without
+    // already changes nothing, and nothing is said.
+    public void Clear(PlayerId builder, Guid account, long refId, float[]? at)
+    {
+        if (TryFindOwn(builder, account, NoTag, out var session))
+            Finish(builder, NoTag, session, desk.TryClear(session.Island, refId, at, out var change), change, record: true);
+    }
+
+    // The owner brings back everything cleared at the location the island stands at: one change, which their undo takes
+    // back. A co-builder may not: they bring back what they cleared themselves, by their undo.
+    public void RestoreAll(PlayerId builder, Guid account)
+    {
+        if (!TryFindOwn(builder, account, NoTag, out var session))
+            return;
+
+        if (account != session.Island.Owner)
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.NotYours);
+            return;
+        }
+
+        Finish(builder, NoTag, session, desk.TryRestoreAll(session.Island, out var change), change, record: true);
+    }
+
     public void Undo(PlayerId builder, Guid account) => Replay(builder, account, undo: true);
 
     public void Redo(PlayerId builder, Guid account) => Replay(builder, account, undo: false);
@@ -206,10 +234,12 @@ internal sealed class IslandBuilds(
         var island = session.Island.Id;
 
         // A move to where the pieces stand already changes nothing: the builder's game still hears that its tag is
-        // answered.
-        if (change.Edits.Count == 0)
+        // answered. What was asked with no tag (a reference cleared already) waits for no answer.
+        if (change.IsEmpty)
         {
-            answers.Moved(builder, island, tag, [], []);
+            if (tag != NoTag)
+                answers.Moved(builder, island, tag, [], []);
+
             return;
         }
 
@@ -237,6 +267,9 @@ internal sealed class IslandBuilds(
             if (removed.Length > 0)
                 answers.Removed(visitor, island, theirs, removed);
         }
+
+        if (change.Clears.Count > 0)
+            cleared?.Invoke(session, change.Clears);
     }
 }
 

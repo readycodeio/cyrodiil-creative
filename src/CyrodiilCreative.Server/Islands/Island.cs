@@ -14,11 +14,16 @@ internal readonly record struct IslandBar(Guid Account, string Nickname, DateTim
 internal readonly record struct IslandCoBuilder(Guid Account, string Nickname, DateTimeOffset AddedAt);
 
 // One player's island as the server holds it while anyone is on it: whose it is, every piece standing on it, the
-// weather it is held in, the ground its slab is laid with, the location it stands at, who may come onto it and build
-// on it, and where they arrive. Update thread only.
+// weather it is held in, the ground its slab is laid with, the location it stands at, what of the game's own world it
+// stands without there, who may come onto it and build on it, and where they arrive. Update thread only.
 internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pieces, string weather = IslandWeathers.TheGames)
 {
     private readonly Dictionary<long, StandingPiece> _pieces = pieces.ToDictionary(piece => piece.Id);
+
+    // The references of the game's own world its builders cleared (WorldRefs), by ref id, for each location it stood at
+    // when they did: a reference of one place means nothing at another, and moved back, the island stands without the
+    // same ones again.
+    private readonly Dictionary<string, HashSet<uint>> _cleared = [];
 
     public long Id { get; } = id;
 
@@ -63,4 +68,21 @@ internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pie
     public void Stand(StandingPiece piece) => _pieces[piece.Id] = piece;
 
     public bool Remove(long pieceId) => _pieces.Remove(pieceId);
+
+    // What it stands without at the location it stands at now, by its builders' doing.
+    public IReadOnlyCollection<uint> Cleared => _cleared.TryGetValue(Location, out var refs) ? refs : [];
+
+    public bool IsCleared(uint refId) => _cleared.TryGetValue(Location, out var refs) && refs.Contains(refId);
+
+    // False when it stood without the reference there already.
+    public bool Clear(string location, uint refId)
+    {
+        if (!_cleared.TryGetValue(location, out var refs))
+            _cleared[location] = refs = [];
+
+        return refs.Add(refId);
+    }
+
+    // The reference stands at that location again. False when it was not cleared there.
+    public bool Restore(string location, uint refId) => _cleared.TryGetValue(location, out var refs) && refs.Remove(refId);
 }

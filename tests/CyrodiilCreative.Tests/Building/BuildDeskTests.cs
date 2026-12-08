@@ -278,4 +278,121 @@ public sealed class BuildDeskTests
 
         Assert.False(placed.Placed.Single().Spot.Collides);
     }
+
+
+    // -- the game's own world -------------------------------------------------------------------------------------------
+
+    private const long Rock = 0x000250A2;
+    private const long Ruin = 0x00028F66;
+
+    // Where the builder's game says the line through the screen hit: inside the island's room, or past its edge.
+    private static readonly float[] Inside = [300f, -200f, 50f];
+    private static readonly float[] Outside = [Shape.HalfSide + IslandShape.Overhang + 1f, 0f, 0f];
+
+    [Fact]
+    public void A_reference_cleared_is_one_the_island_stands_without_at_its_location()
+    {
+        _island.Location = "kvatch";
+
+        Assert.Equal(BuildRefusal.None, Desk.TryClear(_island, Rock, Inside, out var change));
+
+        Assert.Equal([new ClearEdit("kvatch", (uint)Rock, Cleared: true)], change.Clears);
+        Assert.Empty(change.Edits);
+        Assert.False(change.IsEmpty);
+        Assert.Equal([(uint)Rock], _island.Cleared);
+    }
+
+    [Fact]
+    public void What_is_no_reference_of_the_games_files_or_was_hit_outside_the_island_is_refused()
+    {
+        Assert.Equal(BuildRefusal.NotOfTheWorld, Desk.TryClear(_island, 0, Inside, out _));
+        Assert.Equal(BuildRefusal.NotOfTheWorld, Desk.TryClear(_island, 0xFF000010, Inside, out _));
+        Assert.Equal(BuildRefusal.NotOfTheWorld, Desk.TryClear(_island, -1, Inside, out _));
+        Assert.Equal(BuildRefusal.OutsideIsland, Desk.TryClear(_island, Rock, Outside, out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryClear(_island, Rock, null, out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryClear(_island, Rock, [1f, 2f], out _));
+        Assert.Equal(BuildRefusal.Malformed, Desk.TryClear(_island, Rock, [1f, float.NaN, 3f], out var change));
+        Assert.True(change.IsEmpty);
+        Assert.Empty(_island.Cleared);
+    }
+
+    // No undo may bring back what the location itself took: the gate at Kvatch is gone for every island there.
+    [Fact]
+    public void A_reference_the_island_stands_without_already_changes_nothing()
+    {
+        _island.Location = "kvatch";
+        Desk.TryClear(_island, Rock, Inside, out _);
+
+        Assert.Equal(BuildRefusal.None, Desk.TryClear(_island, Rock, Inside, out var again));
+        Assert.True(again.IsEmpty);
+        Assert.Equal(BuildRefusal.None, Desk.TryClear(_island, 0x0001E8A3, Inside, out var gate));
+        Assert.True(gate.IsEmpty);
+        Assert.Equal([(uint)Rock], _island.Cleared);
+    }
+
+    [Fact]
+    public void An_island_stands_without_no_more_references_than_it_may_at_one_location()
+    {
+        for (var index = 0; index < WorldRefs.MostCleared; index++)
+            Assert.Equal(BuildRefusal.None, Desk.TryClear(_island, 0x1000 + index, Inside, out _));
+
+        Assert.Equal(BuildRefusal.ClearedFull, Desk.TryClear(_island, Rock, Inside, out var change));
+        Assert.True(change.IsEmpty);
+
+        // The limit is each location's own
+        _island.Location = "kvatch";
+        Assert.Equal(BuildRefusal.None, Desk.TryClear(_island, Rock, Inside, out _));
+    }
+
+    [Fact]
+    public void Taking_a_clearing_back_brings_the_reference_back_and_making_it_again_clears_it()
+    {
+        Desk.TryClear(_island, Rock, Inside, out var cleared);
+
+        Assert.Equal(BuildRefusal.None, Desk.TryReplay(_island, cleared, reversed: true, out var undone));
+        Assert.Equal([new ClearEdit("", (uint)Rock, Cleared: false)], undone.Clears);
+        Assert.Empty(_island.Cleared);
+
+        Assert.Equal(BuildRefusal.None, Desk.TryReplay(_island, undone.Reverse(), reversed: false, out var redone));
+        Assert.Equal([new ClearEdit("", (uint)Rock, Cleared: true)], redone.Clears);
+        Assert.Equal([(uint)Rock], _island.Cleared);
+
+        // Brought back by someone else meanwhile, there is nothing left of it to take back
+        Desk.TryRestoreAll(_island, out _);
+        Assert.Equal(BuildRefusal.NothingToUndo, Desk.TryReplay(_island, cleared, reversed: true, out _));
+    }
+
+    // A reference of one place means nothing at another: what was cleared stays that place's, and the island stands
+    // without it again when it is back there.
+    [Fact]
+    public void A_clearing_is_kept_for_the_location_it_was_made_at_and_is_not_taken_back_from_another()
+    {
+        _island.Location = "kvatch";
+        Desk.TryClear(_island, Rock, Inside, out var cleared);
+
+        _island.Location = "bruma";
+        Assert.Empty(_island.Cleared);
+        Assert.Equal(BuildRefusal.NothingToUndo, Desk.TryReplay(_island, cleared, reversed: true, out _));
+        Assert.Equal(BuildRefusal.NothingToUndo, Desk.TryRestoreAll(_island, out _));
+
+        _island.Location = "kvatch";
+        Assert.Equal([(uint)Rock], _island.Cleared);
+    }
+
+    [Fact]
+    public void Everything_cleared_at_the_location_comes_back_as_one_change_that_can_be_taken_back()
+    {
+        Desk.TryClear(_island, Rock, Inside, out _);
+        Desk.TryClear(_island, Ruin, Inside, out _);
+
+        Assert.Equal(BuildRefusal.None, Desk.TryRestoreAll(_island, out var restored));
+
+        Assert.Equal(2, restored.Clears.Count);
+        Assert.All(restored.Clears, clear => Assert.False(clear.Cleared));
+        Assert.Empty(_island.Cleared);
+        Assert.Equal(BuildRefusal.NothingToUndo, Desk.TryRestoreAll(_island, out _));
+
+        Assert.Equal(BuildRefusal.None, Desk.TryReplay(_island, restored, reversed: true, out _));
+        Assert.Equal([(uint)Rock, (uint)Ruin], _island.Cleared.Order());
+    }
 }

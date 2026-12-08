@@ -73,7 +73,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         _store = new IslandStore(DatabasePath, _log);
         _sessions = new IslandSessions(_store);
         _access = new IslandAccess(_sessions, _store, Shape, this, () => _now);
-        _gate = new IslandGate(_sessions, new IslandWorlds(new FakeDimensions(), _log), _ => "", _kicked.Add, _log);
+        _gate = new IslandGate(_sessions, new IslandWorlds(new FakeDimensions(), new FakeHiddenReferences(), _log), _ => "", _kicked.Add, _log);
         _sessions.Enter(Ann, Owner);
     }
 

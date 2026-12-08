@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Numerics;
+using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Data;
@@ -15,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace CyrodiilCreative.Server.Storage;
 
-// The islands, their backups, bars and co-builders, the accounts' piece lists, saved groups, guides seen and last
+// The islands, their backups, bars and co-builders, what each stands without of the game's world, the accounts' piece lists, saved groups, guides seen and last
 // nicknames on disk, in one SQLite file through EF Core (IslandsDb, whose migrations this applies as it opens the file).
 // Everything goes through one thread of the store's own, in the order it was asked, so a read sees every write asked
 // before it: a write is handed over and the update thread goes on, the read of an island (with its access, bars and
@@ -67,6 +68,7 @@ internal sealed class IslandStore : IDisposable
             // and the guides', which an island's read could wait behind on the store's thread.
             FindIsland(db, "");
             ReadPieces(db, 0);
+            ReadCleared(db, 0);
             ReadBars(db, 0);
             ReadCoBuilders(db, 0);
             ReadNickname(db, "");
@@ -315,11 +317,11 @@ internal sealed class IslandStore : IDisposable
         return row;
     }
 
-    // Writes a change of an island, and its count of pieces with it (islands.piece_count), in one transaction. Does not
-    // wait.
+    // Writes a change of an island: its pieces, with its count of them (islands.piece_count), and the references of the
+    // game's world it cleared or brought back, in one transaction. Does not wait.
     public void Save(long islandId, BuildChange change)
     {
-        if (change.Edits.Count == 0)
+        if (change.IsEmpty)
             return;
 
         _jobs.Add(db =>
@@ -348,10 +350,19 @@ internal sealed class IslandStore : IDisposable
                 }
             }
 
+            db.Cleared.AddRange(change.Clears.Where(clear => clear.Cleared)
+                .Select(clear => new IslandClearedRow { IslandId = islandId, Location = clear.Location, RefId = clear.RefId }));
+
             using var transaction = db.Database.BeginTransaction();
             db.SaveChanges();
             if (added != 0)
                 db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.PieceCount, island => island.PieceCount + added));
+
+            foreach (var place in change.Clears.Where(clear => !clear.Cleared).GroupBy(clear => clear.Location, clear => (long)clear.RefId))
+            {
+                var restored = place.ToList();
+                db.Cleared.Where(row => row.IslandId == islandId && row.Location == place.Key && restored.Contains(row.RefId)).ExecuteDelete();
+            }
 
             transaction.Commit();
         });
@@ -611,10 +622,23 @@ internal sealed class IslandStore : IDisposable
         {
             foreach (var piece in ReadPieces(db, row.Id))
                 island.Stand(piece);
+
+            foreach (var cleared in ReadCleared(db, row.Id))
+                island.Clear(cleared.Location, cleared.RefId);
         }
 
         return island;
     }
+
+    // The references of the game's world an island stands without, at every location it stood at. A row whose id is
+    // none of the game's files is passed over: the platform would refuse to hide it.
+    private static List<(string Location, uint RefId)> ReadCleared(IslandsDb db, long islandId) =>
+        db.Cleared.AsNoTracking()
+            .Where(row => row.IslandId == islandId)
+            .AsEnumerable()
+            .Where(row => WorldRefs.IsOfTheGamesFiles(row.RefId))
+            .Select(row => (row.Location, (uint)row.RefId))
+            .ToList();
 
     // The nickname an account was last seen with, cleaned, empty for one never named.
     private static string ReadNickname(IslandsDb db, string account) =>

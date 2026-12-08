@@ -178,13 +178,14 @@ export const TEXTS = {
     gamesNote: "The weather comes and goes as anywhere in Cyrodiil. After one held here, it does so again from your next visit.",
     // What the section picked does, in the footer.
     footers: {
-      location: "A move loads the game for everyone on your island. Its pieces, weather, backups and who may come stay as they are.",
+      location: "A move loads the game for everyone on your island. Its pieces, weather, backups and who may come stay as they are, and what is removed of a place's surroundings stays that place's.",
       weather: "A weather picked changes your island at once for everyone on it.",
       ground: "A ground picked lays your island's slab at once for everyone on it. A backup keeps it with the pieces.",
       backups: "A backup brought back changes the island's pieces, weather and ground at once for everyone on it, and never who may come.",
+      surroundings: "What is removed is gone at once for everyone on your island, and kept for this place. A backup never changes it.",
       access: "Who may come changes at once, and anyone it sends home is told by whom. Kept with the island: a backup never changes it.",
       visit: "A visit loads the island, and you arrive where its owner set. Your island stays as you left it.",
-      here: "Only the owner changes the island's weather, ground, backups and who may come.",
+      here: "Only the owner changes the island's weather, ground, backups and who may come, and brings its surroundings back.",
     },
     // short: what the weather's entry in the left column says of it now.
     weathers: [
@@ -238,7 +239,7 @@ export const TEXTS = {
       kvatch: {
         line: "The hilltop before the ruined city's gate: ash, dead trees and a broken wall.",
         ground: "The burnt hilltop, as it lies.",
-        around: "Kvatch's wall behind you, a gate to Oblivion ahead.",
+        around: "Kvatch's wall behind you. The gate to Oblivion is gone here.",
       },
       "anvil-lighthouse": {
         line: "A rocky headland at the mouth of Anvil's harbour, with the sea on three sides.",
@@ -397,6 +398,38 @@ export const TEXTS = {
     arrivalSet: "Guests arrive where you stood, looking the way you looked. So do you, coming from elsewhere.",
     arriveHere: "Guests arrive here",
     reset: "Reset",
+  },
+  // The island's surroundings: what the game itself stands at the place, a rock, a wall, a ruin, each of which a
+  // builder takes away with the hold that takes a piece away. Over the game, the word at the aim while it is on such
+  // a thing (the game outlines none of its own). In the Your island tab, a section for the owner: how many are
+  // removed here, of how many at most, and the button, held, that brings all of them back.
+  surroundings: {
+    title: "Surroundings",
+    // What the section's entry in the left column says of it now.
+    none: "Untouched",
+    state: (count) => `${count.toLocaleString("en")} removed`,
+    count: (count, most) => `${count.toLocaleString("en")} of ${most.toLocaleString("en")} removed`,
+    about: (place) => `What the game itself stands ${place}, a rock, a wall, a ruin, can be taken away for everyone on your island.`,
+    here: "here",
+    at: (name) => `at ${name}`,
+    // How, as a row of keys: the hold, then the way back.
+    how: [
+      { keys: ["rmb"], does: "hold on it while building: it goes" },
+      { keys: ["Ctrl", "+", "Z"], does: "brings the last one back" },
+    ],
+    bringBack: "Bring everything back",
+    holdNote: (count) => `Hold to bring back ${count === 1 ? "the one thing" : `all ${count.toLocaleString("en")}`} removed here. Ctrl+Z takes ${count === 1 ? "it" : "them"} away again.`,
+    nothing: "Nothing is removed here.",
+    // What else holds of it, one line each.
+    notes: [
+      "The button takes what it went down on: on a piece, pieces alone, and on the surroundings, those alone.",
+      "Kept for this place. Move your island and the next place is whole; move back, and the same things are gone again.",
+      "A backup holds your pieces, not this. Co-builders remove too, and undo their own.",
+      "Trees, bushes, some rocks and the land itself cannot be removed.",
+    ],
+    // At the aim, over the game.
+    aimed: "Surroundings",
+    aimedHow: "hold to remove",
   },
   // The island's backups, a section of the Your island tab for its owner: three slots, I, II and III.
   backups: {
@@ -742,6 +775,9 @@ export const TEXTS = {
     NotOnline: "They are not connected any more.",
     CoBuildersFull: "As many co-builders as an island keeps (16). Take one off first.",
     OnTheWay: "A moment: you are on your way to another island.",
+    NotOfTheWorld: "That cannot be removed.",
+    ClearedFull: "As much of the surroundings is removed here as an island may (1,000). Bring some back first.",
+    WorldCleared: "Removed from the surroundings. Ctrl+Z brings it back.",
     // As a co-builder: whether one may build now, by the owner's name.
     MayBuildHere: (name) => `${owner(name)} lets you build here: press B.`,
     OwnerLeft: (name) => `${owner(name)} left: building waits until they return.`,

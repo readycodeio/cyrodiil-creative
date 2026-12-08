@@ -100,4 +100,12 @@ public enum BuildRefusal
     // location: the server has them there already, and their game still shows the island they leave until it has
     // loaded. A change of pieces asked meanwhile, in an island's own measures, would land on the island they go to.
     OnTheWay = 30,
+
+    // What was to be cleared is no reference of the game's files (WorldRefs): the ground, a tree, a person, or a thing
+    // a game made as it ran.
+    NotOfTheWorld = 31,
+
+    // The island stands without as many references of the game's world as it may at its location
+    // (WorldRefs.MostCleared).
+    ClearedFull = 32,
 }

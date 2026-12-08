@@ -53,7 +53,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
             id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add((builder, placed, removed)),
-            (_, ground) => _savedGrounds.Add(ground));
+            (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears));
         _sessions.Enter(Ann, Owner);
     }
 
@@ -454,5 +454,123 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.True(Session.Island.TryFind(wall, out var back));
         Assert.Equal(0f, back.Spot.Position.X);
         Assert.All(_answers, answer => Assert.Equal(nameof(IBuildAnswers.Moved), answer.What));
+    }
+
+
+    // -- the game's own world -------------------------------------------------------------------------------------------
+
+    private const long Rock = 0x000250A2;
+    private const long Ruin = 0x00028F66;
+
+    // Where the builder's game says the line through the screen hit, inside the island's room.
+    private static readonly float[] Hit = [300f, -200f, 50f];
+
+    // What whoever hides references in the island's world was told: each clearing and bringing back, in order.
+    private readonly List<ClearEdit> _cleared = [];
+
+    [Fact]
+    public void A_builder_clears_a_reference_of_the_games_world_and_their_undo_and_redo_go_with_their_other_changes()
+    {
+        var wall = PlaceOne();
+        _builds.Clear(Ann, Owner, Rock, Hit);
+
+        Assert.Equal([new ClearEdit("", (uint)Rock, Cleared: true)], _cleared);
+        Assert.Equal([(uint)Rock], Session.Island.Cleared);
+        Assert.Equal([(uint)Rock], _saved[^1].Clears.Select(clear => clear.RefId));
+        // Nothing of pieces is told, and no piece is counted for the builder's account
+        Assert.Empty(_answers);
+        Assert.Equal([(Ann, 1, 0)], _built);
+
+        // The newest change first: the rock comes back, then the wall goes
+        _builds.Undo(Ann, Owner);
+        Assert.Empty(Session.Island.Cleared);
+        Assert.Equal(new ClearEdit("", (uint)Rock, Cleared: false), _cleared[^1]);
+        Assert.True(Session.Island.TryFind(wall, out _));
+        _builds.Undo(Ann, Owner);
+        Assert.False(Session.Island.TryFind(wall, out _));
+
+        _builds.Redo(Ann, Owner);
+        _builds.Redo(Ann, Owner);
+        Assert.True(Session.Island.TryFind(wall, out _));
+        Assert.Equal([(uint)Rock], Session.Island.Cleared);
+        Assert.Equal([true, false, true], _cleared.Select(clear => clear.Cleared));
+    }
+
+    [Fact]
+    public void A_clearing_that_changes_nothing_is_neither_written_nor_told_nor_kept_for_an_undo()
+    {
+        _builds.Clear(Ann, Owner, Rock, Hit);
+        _saved.Clear();
+        _cleared.Clear();
+
+        _builds.Clear(Ann, Owner, Rock, Hit);
+
+        Assert.Empty(_saved);
+        Assert.Empty(_cleared);
+        Assert.Empty(_answers);
+        Assert.Equal(1, Session.HistoryOf(Ann).UndoCount);
+    }
+
+    [Fact]
+    public void A_guest_clears_nothing_and_what_cannot_be_cleared_is_refused_to_the_builder()
+    {
+        var guest = Guid.NewGuid();
+        _sessions.Enter(Bob, guest, Owner);
+
+        _builds.Clear(Bob, guest, Rock, Hit);
+        _builds.Clear(Ann, Owner, 0, Hit);
+        _builds.Clear(Ann, Owner, Rock, [99_999f, 0f, 0f]);
+
+        Assert.Equal([(Bob, nameof(BuildRefusal.NotYours)), (Ann, nameof(BuildRefusal.NotOfTheWorld)), (Ann, nameof(BuildRefusal.OutsideIsland))],
+            _answers.Select(answer => (answer.To, answer.What)));
+        Assert.Empty(Session.Island.Cleared);
+        Assert.Empty(_cleared);
+    }
+
+    [Fact]
+    public void Nobody_clears_anything_on_the_way_to_another_island()
+    {
+        _ann.ChangedIsland = true;
+
+        _builds.Clear(Ann, Owner, Rock, Hit);
+
+        Assert.Equal(nameof(BuildRefusal.OnTheWay), _answers.Single().What);
+        Assert.Empty(Session.Island.Cleared);
+    }
+
+    // A co-builder clears as they build, and their undo brings back what they cleared. Bringing everything back is the
+    // owner's: one change, which the owner's undo takes back, and after which a co-builder's undo of a clearing has
+    // nothing left to bring back.
+    [Fact]
+    public void A_co_builder_clears_and_undoes_their_own_and_only_the_owner_brings_everything_back()
+    {
+        var bobs = LetBobBuild();
+        _builds.Clear(Bob, bobs, Rock, Hit);
+        _builds.Clear(Ann, Owner, Ruin, Hit);
+        Assert.Equal([(uint)Rock, (uint)Ruin], Session.Island.Cleared.Order());
+
+        _builds.RestoreAll(Bob, bobs);
+        Assert.Equal((Bob, nameof(BuildRefusal.NotYours)), (_answers.Single().To, _answers.Single().What));
+        Assert.Equal(2, Session.Island.Cleared.Count);
+
+        _answers.Clear();
+        _cleared.Clear();
+        _builds.RestoreAll(Ann, Owner);
+        Assert.Empty(Session.Island.Cleared);
+        Assert.Equal(2, _cleared.Count);
+        Assert.All(_cleared, clear => Assert.False(clear.Cleared));
+
+        // Bob's rock stands again: his undo finds nothing to take back
+        _builds.Undo(Bob, bobs);
+        Assert.Equal((Bob, nameof(BuildRefusal.NothingToUndo)), (_answers.Single().To, _answers.Single().What));
+
+        // The owner thinks better of it: both are gone again
+        _builds.Undo(Ann, Owner);
+        Assert.Equal([(uint)Rock, (uint)Ruin], Session.Island.Cleared.Order());
+
+        _answers.Clear();
+        _builds.RestoreAll(Ann, Owner);
+        _builds.RestoreAll(Ann, Owner);
+        Assert.Equal(nameof(BuildRefusal.NothingToUndo), _answers.Single().What);
     }
 }

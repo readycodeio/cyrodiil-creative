@@ -412,4 +412,76 @@ public sealed class SharedRulesTests
 
         Assert.Equal(FlightRules.Speed * FlightRules.LongestStepSeconds, step.Length(), precision: 3);
     }
+
+
+    // -- the game's own world -------------------------------------------------------------------------------------------
+
+    // A ref id of the game's files is the same in every game. 0 names nothing, and from FF000000 up a game made the
+    // thing as it ran: neither can be cleared.
+    [Theory]
+    [InlineData(0x0001E8A3L, true)]
+    [InlineData(1L, true)]
+    [InlineData(0xFEFFFFFFL, true)]
+    [InlineData(0L, false)]
+    [InlineData(-5L, false)]
+    [InlineData(0xFF000000L, false)]
+    [InlineData(0xFFF00123L, false)]
+    [InlineData(0x100000000L, false)]
+    public void Only_a_ref_id_of_the_games_files_names_a_reference(long refId, bool expected) =>
+        Assert.Equal(expected, WorldRefs.IsOfTheGamesFiles(refId));
+
+    [Fact]
+    public void The_aim_is_on_a_reference_only_where_the_line_hit_the_games_world_inside_the_islands_room()
+    {
+        var inside = new Vector3(300f, -200f, 50f);
+        var outside = new Vector3(Shape.HalfSide + IslandShape.Overhang + 1f, 0f, 0f);
+
+        Assert.Equal(0x0001E8A3u, WorldRefs.FindAimed(hitWorld: true, 0x0001E8A3, inside, Shape));
+        // The terrain, a tree and a prop the server placed have no ref id
+        Assert.Null(WorldRefs.FindAimed(hitWorld: true, 0, inside, Shape));
+        // A piece, a person or the open air is not the game's world
+        Assert.Null(WorldRefs.FindAimed(hitWorld: false, 0x0001E8A3, inside, Shape));
+        Assert.Null(WorldRefs.FindAimed(hitWorld: true, 0xFF000010, inside, Shape));
+        Assert.Null(WorldRefs.FindAimed(hitWorld: true, 0x0001E8A3, outside, Shape));
+    }
+
+    // What a location stands without is written by hand (without.tsv). Kvatch stands without its gate to Oblivion, whose
+    // map marker follows it, and without what the gate brought: rocks and blades of the planes of Oblivion, the broken
+    // ends of the road's wall beside it, and a stump.
+    [Fact]
+    public void Kvatch_stands_without_its_gate_to_oblivion_and_most_places_without_nothing()
+    {
+        var kvatch = IslandLocations.Without("kvatch");
+
+        Assert.Equal(0x0001E8A3u, kvatch[0]);
+        Assert.Contains(0x0000CEF7u, kvatch);
+        Assert.Contains(0x00064D52u, kvatch);
+        Assert.Contains(0x00064D45u, kvatch);
+        Assert.Equal(43, kvatch.Count);
+        Assert.Equal(kvatch.Count, kvatch.Distinct().Count());
+        Assert.All(kvatch, refId => Assert.True(WorldRefs.IsOfTheGamesFiles(refId)));
+        Assert.True(kvatch.Count < WorldRefs.MostCleared);
+        Assert.Empty(IslandLocations.Without(IslandLocations.Scratch));
+        Assert.Empty(IslandLocations.Without("lake-rumare"));
+        Assert.Empty(IslandLocations.Without("atlantis"));
+        Assert.Empty(IslandLocations.Without(null));
+    }
+
+    [Fact]
+    public void A_line_of_what_a_location_stands_without_that_does_not_read_is_refused()
+    {
+        var read = IslandLocations.ParseWithout("bruma\t0001E8A3\tAGate\nbruma\t00064D52\tARock\nkvatch\t00000007\tPlayerRef\n");
+
+        Assert.Equal([0x0001E8A3u, 0x00064D52u], read["bruma"]);
+        Assert.Equal([7u], read["kvatch"]);
+        // A key that is no location's, an id that is not eight hexadecimal digits, one of no file of the game's, a line
+        // with a part missing, and a reference named twice
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("atlantis\t0001E8A3\tAGate\n"));
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("bruma\t1E8A3\tAGate\n"));
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("bruma\t0001E8AZ\tAGate\n"));
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("bruma\t00000000\tNothing\n"));
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("bruma\tFF000001\tMadeAtRunTime\n"));
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("bruma\t0001E8A3\n"));
+        Assert.Throws<FormatException>(() => IslandLocations.ParseWithout("bruma\t0001E8A3\tAGate\nbruma\t0001E8A3\tAgain\n"));
+    }
 }

@@ -69,6 +69,19 @@ public sealed class IslandCoBuilderRow
     public DateTimeOffset AddedAt { get; set; }
 }
 
+// A reference of the game's own world an island's builders cleared (Common's WorldRefs), at the location the island
+// stood at then: the island stands without it whenever it stands there.
+public sealed class IslandClearedRow
+{
+    public long IslandId { get; set; }
+
+    // The location, by its key (IslandLocations), empty for from scratch.
+    public string Location { get; set; } = "";
+
+    // The reference's ref id in the game's files.
+    public long RefId { get; set; }
+}
+
 // An account the server has seen, from its first connection on: the nickname it last went by (empty until its game has
 // said one), for a name where its player is not connected, and what it did here in all.
 public sealed class AccountRow

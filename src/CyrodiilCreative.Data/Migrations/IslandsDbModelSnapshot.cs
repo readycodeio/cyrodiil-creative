@@ -219,6 +219,25 @@ namespace CyrodiilCreative.Data.Migrations
                     b.ToTable("island_bars", (string)null);
                 });
 
+            modelBuilder.Entity("CyrodiilCreative.Data.IslandClearedRow", b =>
+                {
+                    b.Property<long>("IslandId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("island_id");
+
+                    b.Property<string>("Location")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("location");
+
+                    b.Property<long>("RefId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("ref_id");
+
+                    b.HasKey("IslandId", "Location", "RefId");
+
+                    b.ToTable("island_cleared", (string)null);
+                });
+
             modelBuilder.Entity("CyrodiilCreative.Data.IslandCoBuilderRow", b =>
                 {
                     b.Property<long>("IslandId")
@@ -517,6 +536,15 @@ namespace CyrodiilCreative.Data.Migrations
                 });
 
             modelBuilder.Entity("CyrodiilCreative.Data.IslandBarRow", b =>
+                {
+                    b.HasOne("CyrodiilCreative.Data.IslandRow", null)
+                        .WithMany()
+                        .HasForeignKey("IslandId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CyrodiilCreative.Data.IslandClearedRow", b =>
                 {
                     b.HasOne("CyrodiilCreative.Data.IslandRow", null)
                         .WithMany()

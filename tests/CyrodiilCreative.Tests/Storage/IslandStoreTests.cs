@@ -752,4 +752,53 @@ public sealed class IslandStoreTests : IDisposable
 
         Assert.Equal("Valen", store.Load(owner)?.OwnerName);
     }
+
+
+    // What an island stands without of the game's own world is kept for each location it stood at, written with the
+    // change that cleared it or brought it back.
+    [Fact]
+    public void What_an_island_stands_without_is_kept_by_location_after_the_server_starts_again()
+    {
+        var owner = Guid.NewGuid();
+        const uint Rock = 0x000250A2;
+        const uint Ruin = 0x00028F66;
+        const uint Wall = 0x0002D102;
+        using (var store = Open())
+        {
+            var island = store.LoadOrCreate(owner).Id;
+            store.Save(island, new BuildChange([]) { Clears = [new ClearEdit("kvatch", Rock, true), new ClearEdit("kvatch", Ruin, true), new ClearEdit("", Wall, true)] });
+            // A piece placed and a reference brought back in one change, as an undo may make it
+            store.Save(island, new BuildChange([new PieceEdit(null, Piece(1))]) { Clears = [new ClearEdit("kvatch", Ruin, false)] });
+            store.SaveLocation(island, "kvatch");
+            store.Flush();
+        }
+
+        using var again = Open();
+        var read = again.LoadOrCreate(owner);
+
+        Assert.Empty(_log.Errors);
+        Assert.Equal("kvatch", read.Location);
+        Assert.Equal([Rock], read.Cleared);
+        Assert.Equal(1, read.Count);
+        read.Location = IslandLocations.Scratch;
+        Assert.Equal([Wall], read.Cleared);
+    }
+
+    // The island in memory never asks for it, but a file can be behind: a reference brought back that the file does
+    // not hold as cleared deletes nothing, and stops nothing.
+    [Fact]
+    public void A_reference_brought_back_that_the_file_does_not_hold_as_cleared_does_not_stop_the_store()
+    {
+        var owner = Guid.NewGuid();
+        const uint Rock = 0x000250A2;
+        using var store = Open();
+        var island = store.LoadOrCreate(owner).Id;
+
+        store.Save(island, new BuildChange([]) { Clears = [new ClearEdit("", Rock, false)] });
+        store.Save(island, new BuildChange([]) { Clears = [new ClearEdit("", Rock, true)] });
+        store.Flush();
+
+        Assert.Empty(_log.Errors);
+        Assert.Equal([Rock], store.LoadOrCreate(owner).Cleared);
+    }
 }

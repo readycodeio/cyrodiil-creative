@@ -1,4 +1,7 @@
+using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Server.Building;
 using Microsoft.Extensions.Logging;
+using OblivionMP.SDK.Serverside.References;
 using ReadyM.Api.Idents;
 using ReadyM.SDK.Attributes;
 using ReadyM.SDK.Server.Dimensions;
@@ -24,8 +27,13 @@ internal enum WorldEntry
 // island's first visitor comes, and the platform deletes it once nobody is in it. It is not saved: what an island
 // holds is in the mode's own store. It is not seeded either: seeded, each island's world would hold every actor of
 // the game's world over again, made on the server's one thread as a visitor comes and run by that visitor's game.
+//
+// A world stands without some references of the game's own world (WorldRefs): what the island's location names
+// (IslandLocations.Without) and what its builders cleared there (Island.Cleared). The platform hides them in the
+// world's dimension, for everyone in it, and keeps that list only while the dimension lives: they are hidden as each
+// world is made, before its first player is put in it, and as a builder clears one or brings one back.
 [Service]
-internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logger)
+internal sealed partial class IslandWorlds(IDimensions dimensions, IHiddenReferences hidden, ILogger logger)
 {
     // Called with a player about to be put in an island's world, before the platform is asked: the platform reloads
     // the player's game for the world, and what says where that load starts (IslandHost.StartAt) has to be said first.
@@ -46,6 +54,7 @@ internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logge
             world = dimensions.Create(new DimensionOptions { DeleteWhenEmpty = true, Seed = false });
             try
             {
+                Hide(world, session.Island, WithoutAll(session.Island));
                 Leaving?.Invoke(player, session);
                 dimensions.SetPlayerDimension(player, world);
             }
@@ -70,6 +79,47 @@ internal sealed partial class IslandWorlds(IDimensions dimensions, ILogger logge
     // The island gets a world anew at its next Enter: it moved to another location, and everyone put in the new world
     // has their game reloaded by the platform, there, as for a visit. The world they leave goes once it is empty.
     public void Renew(IslandSession session) => session.World = null;
+
+    // The island's builders cleared references of the game's world, or brought some back: its world follows, at the
+    // location it stands at. An island with no world yet (nobody was put in one, or it is to get one anew) gets them all
+    // as that world is made.
+    public void Follow(IslandSession session, IReadOnlyList<ClearEdit> clears)
+    {
+        if (session.World is { } world && dimensions.Exists(world))
+            Hide(world, session.Island, clears.Where(clear => clear.Location == session.Island.Location));
+    }
+
+    // Everything the island stands without at the location it stands at: what the location names, and what its
+    // builders cleared there.
+    private static IEnumerable<ClearEdit> WithoutAll(Island island) =>
+        IslandLocations.Without(island.Location).Concat(island.Cleared).Select(refId => new ClearEdit(island.Location, refId, Cleared: true));
+
+    // Each reference hidden in the world, or with Cleared false shown in it again. One the platform will not take (a
+    // world past what it hides, an id it refuses) stays as it is: the island still stands, with a thing too many, and
+    // the log says how many that were.
+    private void Hide(DimensionId world, Island island, IEnumerable<ClearEdit> clears)
+    {
+        var refused = 0;
+        Exception? why = null;
+        foreach (var clear in clears)
+        {
+            try
+            {
+                if (clear.Cleared)
+                    hidden.Hide(world, clear.RefId);
+                else
+                    hidden.Show(world, clear.RefId);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentException)
+            {
+                refused++;
+                why = exception;
+            }
+        }
+
+        if (refused > 0)
+            logger.LogError(why, "[CyrodiilCreative] {Count} reference(s) of the game's world could not be hidden or shown in the world of island #{Island}.", refused, island.Id);
+    }
 
     private bool TryMove(PlayerId player, IslandSession session, DimensionId world)
     {

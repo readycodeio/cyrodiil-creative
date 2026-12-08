@@ -720,11 +720,12 @@ describe("the island's settings", () => {
     // Three tabs side by side: the pieces, the island and the islands to visit
     expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.pieces, TEXTS.tabs.island, TEXTS.tabs.visit]);
     expect(page.findAll(".packs .packs-label").map((each) => each.text())).toEqual([TEXTS.islandSettings.nav]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "ground", "backups", "access"]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "ground", "surroundings", "backups", "access"]);
     expect(sections().map((each) => each.find(".yours-name").text())).toEqual([
       TEXTS.locations.title,
       TEXTS.islandSettings.weather,
       TEXTS.islandSettings.ground,
+      TEXTS.surroundings.title,
       TEXTS.backups.title,
       TEXTS.access.title,
     ]);
@@ -732,6 +733,7 @@ describe("the island's settings", () => {
       TEXTS.locations.places[""].short,
       "Fog",
       TEXTS.islandSettings.grounds[""],
+      TEXTS.surroundings.none,
       TEXTS.backups.count(1, 3),
       "By invitation",
     ]);
@@ -3683,5 +3685,114 @@ describe("the photo mode", () => {
     await flushPromises();
 
     expect(page.find('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+  });
+});
+
+describe("the island's surroundings", () => {
+  const KVATCH = { ...HUD, location: "kvatch", cleared: 12, mostCleared: 1000 };
+
+  async function openSurroundings(hud = KVATCH) {
+    await open(hud);
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await page.get('[data-section="surroundings"]').trigger("click");
+  }
+
+  const section = () => page.get('[data-test="surroundings"]');
+  const button = () => page.get('[data-test="surroundings-bring-back"]');
+
+  it("say under the crosshair that the aim is on a thing of the game's own, which no outline can", async () => {
+    await open({ ...HUD, slot: -1, held: "" });
+    expect(page.find('[data-test="aimed-world"]').exists()).toBe(false);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, slot: -1, held: "", world: true }));
+    await flushPromises();
+
+    const label = page.get('[data-test="aimed-world"]');
+    expect(label.classes()).toContain("at-reticle");
+    expect(label.text()).toContain(TEXTS.surroundings.aimed);
+    expect(label.text()).toContain(TEXTS.surroundings.aimedHow);
+    expect(label.get(".mouse").attributes("data-key")).toBe("rmb");
+  });
+
+  it("close the hold's ring in another colour on a thing of the game's own than on a piece", async () => {
+    await open({ ...HUD, slot: -1, held: "", removing: 0.5, holds: 1 });
+    expect(page.get('[data-test="hold-ring"]').classes()).not.toContain("world");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, slot: -1, held: "", removing: 0.5, holds: 2, world: true, clearing: true }));
+    await flushPromises();
+
+    expect(page.get('[data-test="hold-ring"]').classes()).toContain("world");
+    // While the hold runs the word stays and the way to do it goes: it is being done
+    const label = page.get('[data-test="aimed-world"]');
+    expect(label.classes()).toContain("clearing");
+    expect(label.text()).toBe(TEXTS.surroundings.aimed);
+  });
+
+  it("say the same by the cursor in the view from above", async () => {
+    await open({ ...HUD, overview: true, flying: false, slot: -1, held: "", world: true, clearing: true, removing: 0.5, holds: 1 });
+    window.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 320, clientY: 180 }));
+    await flushPromises();
+
+    const label = page.get('[data-test="aimed-world"]');
+    expect(label.classes()).toContain("at-cursor");
+    expect(label.attributes("style")).toContain("left: 320px");
+    expect(page.get('[data-test="hold-ring"]').classes()).toContain("world");
+  });
+
+  it("list how many are removed beside the section's name, and in it of how many, at the place by its name", async () => {
+    await openSurroundings();
+
+    expect(page.get('[data-test="island-surroundings"]').text()).toBe(TEXTS.surroundings.state(12));
+    expect(page.get('[data-test="surroundings-count"]').text()).toBe("12 of 1,000 removed");
+    expect(section().text()).toContain("at Kvatch");
+    expect(page.get('[data-test="surroundings-line"]').text()).toBe(TEXTS.surroundings.holdNote(12));
+    expect(page.get('[data-test="surroundings-how"]').text()).toContain(TEXTS.surroundings.how[0].does);
+    expect(page.get('[data-test="detail"]').text()).toBe(TEXTS.islandSettings.footers.surroundings);
+    expect(button().attributes("disabled")).toBeUndefined();
+
+    // The server's word after another builder removed one more
+    game.emit("Hud", JSON.stringify({ ...KVATCH, cleared: 13 }));
+    await flushPromises();
+    expect(page.get('[data-test="surroundings-count"]').text()).toBe("13 of 1,000 removed");
+  });
+
+  it("bring everything back only once the button was held for the whole time, then close the window", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await openSurroundings();
+
+    await button().trigger("mousedown", { button: 0 });
+    expect(button().classes()).toContain("holding");
+    vi.advanceTimersByTime(1199);
+    await button().trigger("mouseup", { button: 0 });
+    vi.advanceTimersByTime(1000);
+    expect(game.readSent("CreativeSurroundings")).toEqual([]);
+    expect(button().classes()).not.toContain("holding");
+
+    await button().trigger("mousedown", { button: 0 });
+    vi.advanceTimersByTime(1200);
+    await flushPromises();
+
+    expect(game.readSent("CreativeSurroundings")).toEqual([["bring-back"]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+  });
+
+  it("offer nothing to bring back where nothing is removed, from scratch as anywhere", async () => {
+    await openSurroundings({ ...HUD, cleared: 0, mostCleared: 1000 });
+
+    expect(page.get('[data-test="island-surroundings"]').text()).toBe(TEXTS.surroundings.none);
+    expect(page.get('[data-test="surroundings-count"]').text()).toBe("0 of 1,000 removed");
+    expect(section().text()).toContain(TEXTS.surroundings.about(TEXTS.surroundings.here));
+    expect(page.get('[data-test="surroundings-line"]').text()).toBe(TEXTS.surroundings.nothing);
+    expect(button().attributes("disabled")).toBeDefined();
+  });
+
+  it("are no section for one away from home, who removes and undoes over the game alone", async () => {
+    await open({ ...HUD, role: "coBuilder", owner: "Valen", cleared: 12, mostCleared: 1000 });
+    await openCatalogue();
+    await page.get('[data-test="tab-islands"]').trigger("click");
+
+    expect(page.find('[data-section="surroundings"]').exists()).toBe(false);
+    expect(page.find('[data-test="surroundings"]').exists()).toBe(false);
   });
 });

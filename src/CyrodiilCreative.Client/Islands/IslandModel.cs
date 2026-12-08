@@ -67,6 +67,10 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // The location the island stands at, by its key (IslandLocations): empty for from scratch, on its slab.
     public string Location { get; private set; } = IslandLocations.Scratch;
 
+    // How many references of the game's own world the island stands without at its location, by its builders' doing
+    // (WorldRefs), as the server says it.
+    public int Cleared { get; private set; }
+
     // The server has sent the island whole since the game last asked.
     public bool IsComplete { get; private set; }
 
@@ -311,6 +315,13 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         LayGround();
     }
 
+    // How many references of the game's world the server says this island stands without.
+    public void SetCleared(long island, int count)
+    {
+        if (island == IslandId)
+            Cleared = Math.Max(0, count);
+    }
+
     // The slab drawn in the island's ground, or in its own grey. The platform keeps a surface through loads: it is laid
     // as the ground changes alone. A slab is stood anew only after Clear, which makes the ground plain.
     private void LayGround()
@@ -406,6 +417,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         Weather = "";
         Ground = IslandGrounds.Plain;
         Location = IslandLocations.Scratch;
+        Cleared = 0;
         IsComplete = false;
         RiseAnew();
         if (_slab is { } slab)

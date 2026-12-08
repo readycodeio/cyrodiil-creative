@@ -1,3 +1,5 @@
+using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Server.Building;
 using CyrodiilCreative.Server.Islands;
 using CyrodiilCreative.Tests.Fakes;
 using ReadyM.Api.Idents;
@@ -18,7 +20,9 @@ public sealed class IslandWorldsTests
 
     private readonly IslandWorlds _worlds;
 
-    public IslandWorldsTests() => _worlds = new IslandWorlds(_dimensions, _logger);
+    private readonly FakeHiddenReferences _hidden = new();
+
+    public IslandWorldsTests() => _worlds = new IslandWorlds(_dimensions, _hidden, _logger);
 
     [Fact]
     public void An_islands_first_visitor_gets_an_empty_world_over_every_area_that_goes_when_empty_and_is_not_saved()
@@ -118,4 +122,107 @@ public sealed class IslandWorldsTests
     }
 
     private static IslandSession SessionOf(long islandId) => new(new Island(islandId, Guid.NewGuid(), []));
+
+
+    // -- the game's own world -------------------------------------------------------------------------------------------
+
+    private const uint Gate = 0x0001E8A3;
+    private const uint Rock = 0x000250A2;
+    private const uint Ruin = 0x00028F66;
+
+    // The platform keeps what is hidden only while the dimension lives: every world made for an island is made without
+    // what its location names and what its builders cleared there, before anyone is put in it.
+    [Fact]
+    public void A_world_is_made_without_what_the_location_stands_without_and_what_the_builders_cleared_there()
+    {
+        _seven.Island.Location = "kvatch";
+        _seven.Island.Clear("kvatch", Rock);
+        _seven.Island.Clear("bruma", Ruin);
+        var hiddenAsTheyLeft = -1;
+        _worlds.Leaving = (_, session) => hiddenAsTheyLeft = _hidden.Asked.Count;
+
+        _worlds.Enter(Ann, _seven);
+
+        var world = _seven.World!.Value;
+        Assert.True(_hidden.IsHidden(world, Gate));
+        Assert.True(_hidden.IsHidden(world, Rock));
+        Assert.False(_hidden.IsHidden(world, Ruin));
+        Assert.Equal(IslandLocations.Without("kvatch").Count + 1, _hidden.GetHidden(world).Count);
+        Assert.Equal(_hidden.Asked.Count, hiddenAsTheyLeft);
+
+        // The next one onto the island comes into the same world: nothing is hidden twice
+        _worlds.Enter(Bob, _seven);
+        Assert.Equal(hiddenAsTheyLeft, _hidden.Asked.Count);
+    }
+
+    [Fact]
+    public void An_island_from_scratch_with_nothing_cleared_hides_nothing()
+    {
+        _worlds.Enter(Ann, _seven);
+
+        Assert.Empty(_hidden.Asked);
+    }
+
+    [Fact]
+    public void A_reference_cleared_or_brought_back_while_the_world_lives_is_hidden_or_shown_in_it()
+    {
+        _worlds.Enter(Ann, _seven);
+        var world = _seven.World!.Value;
+
+        _worlds.Follow(_seven, [new ClearEdit("", Rock, Cleared: true), new ClearEdit("", Ruin, Cleared: true)]);
+        Assert.Equal([Rock, Ruin], _hidden.GetHidden(world).Order());
+
+        _worlds.Follow(_seven, [new ClearEdit("", Rock, Cleared: false)]);
+        Assert.Equal([Ruin], _hidden.GetHidden(world));
+
+        // What is another location's is not this world's
+        _worlds.Follow(_seven, [new ClearEdit("kvatch", Gate, Cleared: true)]);
+        Assert.Equal([Ruin], _hidden.GetHidden(world));
+    }
+
+    // Moved to another location the island gets a world anew, without what that place stands without and what was
+    // cleared there, and moved back, without the same things as before.
+    [Fact]
+    public void An_island_that_moved_stands_without_what_was_cleared_at_the_place_it_moved_to()
+    {
+        _seven.Island.Clear("", Rock);
+        _worlds.Enter(Ann, _seven);
+        var scratch = _seven.World!.Value;
+        Assert.Equal([Rock], _hidden.GetHidden(scratch));
+
+        _seven.Island.Location = "kvatch";
+        _worlds.Renew(_seven);
+        // Until the island has its world anew a clearing waits for it: it is hidden as that world is made
+        _seven.Island.Clear("kvatch", Ruin);
+        _worlds.Follow(_seven, [new ClearEdit("kvatch", Ruin, Cleared: true)]);
+        _worlds.Enter(Ann, _seven);
+        var kvatch = _seven.World!.Value;
+
+        Assert.NotEqual(scratch, kvatch);
+        Assert.True(_hidden.IsHidden(kvatch, Gate));
+        Assert.True(_hidden.IsHidden(kvatch, Ruin));
+        Assert.False(_hidden.IsHidden(kvatch, Rock));
+
+        _seven.Island.Location = IslandLocations.Scratch;
+        _worlds.Renew(_seven);
+        _worlds.Enter(Ann, _seven);
+        Assert.Equal([Rock], _hidden.GetHidden(_seven.World!.Value));
+    }
+
+    // A reference the platform will not hide costs nobody their island: the player is put in its world, with a thing
+    // too many standing in it, and the log says so once for the world.
+    [Fact]
+    public void A_reference_the_platform_refuses_to_hide_is_said_in_the_log_and_the_player_still_enters()
+    {
+        _hidden.Most = 1;
+        _seven.Island.Clear("", Rock);
+        _seven.Island.Clear("", Ruin);
+        _seven.Island.Clear("", Gate);
+
+        Assert.Equal(WorldEntry.Moved, _worlds.Enter(Ann, _seven));
+
+        Assert.Single(_hidden.GetHidden(_seven.World!.Value));
+        Assert.Single(_logger.Errors);
+        Assert.Empty(_dimensions.Deleted);
+    }
 }

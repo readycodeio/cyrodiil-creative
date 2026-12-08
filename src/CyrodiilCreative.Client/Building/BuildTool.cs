@@ -22,6 +22,14 @@ namespace CyrodiilCreative.Client.Building;
 // With nothing carried, the right mouse button held on a piece for half a second takes it away, and held on, each next
 // piece the aim comes onto after a hold of its own (RemoveHold).
 //
+// The same hold clears a reference of the game's own world (WorldRefs: a rock, a wall, a ruin the game itself stands
+// at the island's location). What a press takes is decided as the button goes down: with the aim on a piece, or on
+// nothing a hold takes, it takes pieces alone, as ever; with the aim on a reference of the game's, it takes those
+// alone, each after a hold of its own. So a sweep over pieces never eats the land behind them. The game outlines no
+// reference of its own world: the page says at the crosshair that the aim is on one, and draws the hold's ring in
+// another colour. Nothing shows ahead of the server's answer either: the reference goes once the server has taken it
+// out of the island's world, and until then it is passed over, so the hold does not ask for it twice.
+//
 // The builder aims with the game's crosshair, in the middle of the screen, or, in the view from above (Overview), with
 // the mouse's cursor, wherever on the screen it is (AimAt): everything the tool does at its aim it does there.
 //
@@ -71,6 +79,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private RemoveHold _hold;
     private Key _holdButton = Key.RIGHT_MOUSE_BUTTON;
     private LocalPropHandle? _removeLit;
+
+    // The same button held to clear references of the game's own world: whether this press takes those (and not
+    // pieces), the hold on the one at the aim, by its ref id, and the ones this press asked the server to clear, which
+    // stand at the aim until the server's answer reaches the game.
+    private bool _takesWorld;
+    private RemoveHold _clearing;
+    private readonly HashSet<uint> _askedToClear = [];
+
+    // The builder was told once, since the game started, how a cleared reference comes back.
+    private bool _toldOfClearing;
 
     // Q or E held: the turning goes on by itself (HeldTurn).
     private HeldTurn _turning;
@@ -557,9 +575,17 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     // The right mouse button is held on a piece, to take it away once it was held long enough, and how many such holds
     // began: the page draws its ring anew for each.
-    public bool IsRemoving => _hold.Target is not null;
+    public bool IsRemoving => _hold.Target is not null || IsClearing;
 
-    public int RemoveHolds => _hold.Begun;
+    public int RemoveHolds => _hold.Begun + _clearing.Begun;
+
+    // The button is held on a reference of the game's own world, to clear it: the page draws that hold's ring in
+    // another colour.
+    public bool IsClearing => _clearing.Target is not null;
+
+    // The empty hand's aim is on a reference of the game's own world that the button, held, would clear: the page says
+    // so at the crosshair, since the game outlines no such thing.
+    public bool AimsAtWorld { get; private set; }
 
     // The right mouse button went down with nothing carried: for as long as it stays down, the piece at the aim goes
     // once the button was held on it for RemoveHold.Seconds, and then the next the aim comes onto, after a hold of its
@@ -573,15 +599,22 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         // The press came as the game's right button. With the mouse's buttons swapped in Windows that is the left one
         // of the machine, which is the one IsKeyDown reads: the hold follows whichever of the two is down now.
         _holdButton = !input.IsKeyDown(Key.RIGHT_MOUSE_BUTTON) && input.IsKeyDown(Key.LEFT_MOUSE_BUTTON) ? Key.LEFT_MOUSE_BUTTON : Key.RIGHT_MOUSE_BUTTON;
+
+        // What the aim is on now decides what the press takes: the game's own world only when it went down on it.
+        FindAimed(out _, out var reference);
+        _takesWorld = reference is not null;
+        _askedToClear.Clear();
         _hold.Begin();
+        _clearing.Begin();
         AdvanceRemoval(now);
     }
 
-    // The right mouse button came up, or was dragged: the piece it was held on stays.
+    // The right mouse button came up, or was dragged: what it was held on stays.
     public void EndRemove()
     {
         LightHeld(null);
         _hold.End();
+        _clearing.End();
     }
 
     // The hold goes on only with the button still down, which is the machine's own word (the page of the view from above
@@ -598,7 +631,13 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
         }
 
-        var aimed = TryFindAimed(out var piece) ? piece : null;
+        FindAimed(out var aimed, out var reference);
+        if (_takesWorld)
+        {
+            AdvanceClearing(now, reference);
+            return;
+        }
+
         var was = _hold.Target;
         var gone = _hold.Advance(now, aimed?.Id);
         if (_hold.Target != was)
@@ -612,6 +651,25 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         if (island.Model.Remove(id))
             Sounded?.Invoke(BuildSound.Remove);
+    }
+
+    // A press that takes the game's own world: the reference at the aim is the one held on, and held on long enough,
+    // the server is asked to clear it. It stands there until the server's answer reaches the game: asked for, it is
+    // passed over, and what the aim is on once it is gone starts a hold of its own.
+    private void AdvanceClearing(float now, AimedReference? reference)
+    {
+        var aimed = reference is { } found && !_askedToClear.Contains(found.RefId) ? reference : null;
+        if (_clearing.Advance(now, aimed?.RefId) is null || aimed is not { } held)
+            return;
+
+        _askedToClear.Add(held.RefId);
+        island.ClearReference(held.RefId, held.At);
+        Sounded?.Invoke(BuildSound.Remove);
+        if (!_toldOfClearing)
+        {
+            _toldOfClearing = true;
+            Noticed?.Invoke(BuildNotice.WorldCleared);
+        }
     }
 
     // The piece the button is held on is outlined for as long as it is, so the builder sees which one goes. An empty
@@ -770,6 +828,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // from above.
     private void Look()
     {
+        AimsAtWorld = false;
         if (!CanAct || island.Model.Frame is not { } frame || !props.TryTraceScreen(_aimX, _aimY, _reach, out var trace))
         {
             ClearView();
@@ -812,7 +871,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         if (_held is not { } key || !island.Catalogue.TryFindAsset(key, out var asset))
         {
             HideGhost();
-            Hover(trace);
+            AimsAtWorld = !Hover(trace) && FindReference(frame, trace) is not null;
             return;
         }
 
@@ -965,6 +1024,24 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         return props.TryTraceScreen(_aimX, _aimY, _reach, out var trace) && island.Model.TryFindAimed(trace, _reach, out piece!);
     }
 
+    // What the aim is on, for the hold that takes things away: a piece of the island, else a reference of the game's own
+    // world inside the island's room (WorldRefs.FindAimed), else neither.
+    private void FindAimed(out LocalPiece? piece, out AimedReference? reference)
+    {
+        piece = null;
+        reference = null;
+        if (island.Model.Frame is not { } frame || !props.TryTraceScreen(_aimX, _aimY, _reach, out var trace) || island.Model.TryFindAimed(trace, _reach, out piece))
+            return;
+
+        reference = FindReference(frame, trace);
+    }
+
+    private static AimedReference? FindReference(IslandFrame frame, ScreenTrace trace)
+    {
+        var at = frame.ToLocal(trace.Location);
+        return WorldRefs.FindAimed(trace.Hit == ScreenHit.World, trace.RefId, at, frame.Shape) is { } refId ? new AimedReference(refId, at) : null;
+    }
+
     private void Take(string key, Vector3 rotation, float scale)
     {
         DropGroup();
@@ -994,15 +1071,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     }
 
     // With an empty hand the game outlines the piece the crosshair is on: the one a press would take away or pick.
-    private void Hover(ScreenTrace trace)
+    // Whether the aim is on a piece.
+    private bool Hover(ScreenTrace trace)
     {
         var aimed = island.Model.TryFindAimed(trace, _reach, out var piece) ? piece : null;
         if (aimed?.Id == _hoveredId)
-            return;
+            return aimed is not null;
 
         Unhover();
         if (aimed is not { Handle: { } handle } || island.Model.Frame is not { } frame)
-            return;
+            return aimed is not null;
 
         _hoveredId = aimed.Id;
         if (island.Catalogue.TryFind(aimed.Key, out var entry) && entry.IsEffect && island.Measures.TryMeasure(aimed.Key, aimed.Spot.Scale, out var flames))
@@ -1016,6 +1094,8 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             props.Highlight(handle, highlighted: true);
             _hovered = handle;
         }
+
+        return true;
     }
 
     private void Unhover()
@@ -1145,6 +1225,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Unhover();
         EndRemove();
         _aimed = null;
+        AimsAtWorld = false;
     }
 
     private void Remove(ref LocalPropHandle? handle)
@@ -1158,4 +1239,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private readonly record struct HeldPiece(string Key, Vector3 Rotation, float Scale);
 
     private readonly record struct MovedPiece(long Id, HeldPiece? HandBefore, int SlotBefore, SurfaceHold SurfaceBefore);
+
+    // A reference of the game's own world at the aim: its ref id, and where the line hit it, in the island's measures.
+    private readonly record struct AimedReference(uint RefId, Vector3 At);
 }

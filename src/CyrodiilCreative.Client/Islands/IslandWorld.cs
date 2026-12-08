@@ -1,3 +1,4 @@
+using System.Numerics;
 using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
@@ -79,6 +80,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandOutOfReach += OnOutOfReach;
         rpc.IslandWeatherArrived += OnWeather;
         rpc.IslandGroundArrived += OnGround;
+        rpc.IslandClearedArrived += OnCleared;
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
         rpc.PiecesRemoved += OnRemoved;
@@ -97,6 +99,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandOutOfReach -= OnOutOfReach;
         rpc.IslandWeatherArrived -= OnWeather;
         rpc.IslandGroundArrived -= OnGround;
+        rpc.IslandClearedArrived -= OnCleared;
         rpc.PiecesPlaced -= OnPlaced;
         rpc.PiecesMoved -= OnMoved;
         rpc.PiecesRemoved -= OnRemoved;
@@ -118,6 +121,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     private void OnGround(long island, string ground) => Model.SetGround(island, ground);
 
+    private void OnCleared(long island, int count) => Model.SetCleared(island, count);
+
     // A role this build does not know is taken for a guest's, who builds nothing.
     private void OnRole(long island, string owner, int role, bool mayBuild)
     {
@@ -131,6 +136,14 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     // The owner lays the island's slab with a ground, by its key, or makes it plain again (empty).
     public void SetGround(string ground) => rpc.SendSetGround(ground);
+
+    // A builder clears a reference of the game's own world (WorldRefs), by its ref id and where the line through their
+    // screen hit it, in the island's own measures. Nothing shows ahead of the server's answer: only the server takes a
+    // reference out of the island's world.
+    public void ClearReference(uint refId, Vector3 at) => rpc.SendClearReference(refId, [at.X, at.Y, at.Z]);
+
+    // The owner brings back everything cleared at the location the island stands at.
+    public void RestoreReferences() => rpc.SendRestoreReferences();
 
     // The owner moves the island to another location, by its key, or back to from scratch (empty): the server has the
     // game of everyone on it load there.

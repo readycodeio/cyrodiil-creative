@@ -63,6 +63,27 @@ public static partial class CreativeContracts
     [ClientToServer]
     public static partial void SetLocation(string location);
 
+    // A builder clears a reference of the game's own world (WorldRefs) at the location the island stands at: by its ref
+    // id, and where the line through their screen hit it, in the island's own measures (three numbers). It is gone from
+    // the island's world for everyone, kept with the island for that location, and the builder's undo brings it back.
+    // The server cannot tell where a reference stands: it takes the game's word for where the line hit, and holds that
+    // to the island's room. Refused (BuildRefused, tag 0) to anyone who may not build there (NotYours), for an id that
+    // is none of the game's files (NotOfTheWorld), for a hit outside the island (OutsideIsland) and past
+    // WorldRefs.MostCleared (ClearedFull). One cleared already changes nothing, and nothing is said.
+    [ClientToServer]
+    public static partial void ClearReference(long reference, float[] at);
+
+    // The owner brings back every reference cleared at the location the island stands at, as one change, which their
+    // undo takes back. Refused (NotYours) to anyone else, and (NothingToUndo) with none cleared there.
+    [ClientToServer]
+    public static partial void RestoreReferences();
+
+    // How many references of the game's world the island stands without at its location, by its builders' doing: sent
+    // after IslandGround, and to everyone on the island whenever it changes. What the location itself stands without
+    // (IslandLocations.Without) is not counted.
+    [ServerToClient]
+    public static partial void IslandCleared(long island, int count);
+
     // The island stands in an area the character is not in, and the platform's move of the player there did not bring
     // them: the player has to walk out into the open world, where the game asks again.
     [ServerToClient]

@@ -44,6 +44,31 @@ What is in:
   only "Guests arrive here" is the place's own again. Everyone on the island goes along through a load, and as anyone
   arrives at a place its name stands over the game for a moment. The Visit tab says where each island stands and
   shows the place.
+- **Kvatch without its gate.** A location may name things of the game's own world it stands without
+  (`IslandLocations.Without`, written by hand in `Islands/without.tsv`): the server takes them out of the world of
+  every island that stands there, as it makes that world (the platform's `IHiddenReferences`). Kvatch stands without
+  its gate to Oblivion and what came with it, 43 references read from the game's plugins: the gate, its map marker,
+  36 rocks and blades of the planes of Oblivion strewn down the road, the four broken ends of the road's wall beside
+  the gate and a stump. Of those rocks the 14 talon rocks are probably drawn by the Remaster as foliage, which a
+  hidden reference does not take: they may stay. Nobody brings any of it back.
+- **The game's own things removed.** At a location the place comes with what the game stands there: rocks, walls,
+  ruins, houses. A builder takes one away with the hold that takes a piece away: the right mouse button held for
+  half a second with the crosshair on it. The game outlines none of its own things, so the page says it: a plate
+  under the crosshair reads "Surroundings, hold to remove" while the aim is on one with an empty hand, and the
+  hold's ring closes in amber where a piece's is red. What a press takes is decided as the button goes down: on a
+  piece, pieces alone, as ever; on a thing of the game's, those alone, each next one after a hold of its own, so a
+  sweep over pieces never eats the land behind them. It is gone for everyone on the island, at every visit, and it
+  is a change like any other: Ctrl+Z brings the last one back and Ctrl+Y takes it again. The Your island tab's
+  Surroundings says how many are removed and brings all of them back with a held button, the owner's alone, as one
+  change the owner's undo takes back. 1,000 at most at one location. Co-builders remove too and undo their own;
+  visitors do not. What is removed is kept for the location (`island_cleared`, a ref id and the location's key):
+  moved elsewhere the island finds that place whole, moved back the same things are gone again. A backup does not
+  hold it. Not removed: trees, bushes and the rocks the Remaster draws as foliage, the land itself, and the people
+  and furniture of a place, which the server holds as entities of its own (the tool takes only what the game's line
+  says is the world, `ScreenHit.World`). The
+  server cannot tell where a thing of the game's stands: it takes the builder's game's word for where the crosshair
+  hit it, and holds that to the island's room, so a game that lies removes something far off, in the world of the
+  island it builds on and in no other.
 - **Building as in a creative mode.** The player sees their character
   (third person, F5 for the others), starts on foot, and flies with Space twice. Building is on as they arrive on an
   island they may build on. The piece in hand hangs at the crosshair where it would stand. Pieces pass through each
@@ -231,7 +256,7 @@ round any axis but the upright one.
 | Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump. The page writes it "2x Space" |
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
-| Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up |
+| Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up. Pressed with the crosshair on a thing of the game's own (a rock, a wall, a ruin of the island's location): that goes instead, its ring amber, and held on, the next such thing, never a piece |
 | Right mouse | Let go of what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
 | Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands |
 | Mouse wheel | The next or the last slot of the bar, round |
@@ -283,7 +308,7 @@ In the view from above the page has the mouse and the keys, and says to the game
 | Mouse | The aim: the piece in hand hangs where the cursor is |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Middle mouse | Clicked: take the like of the piece under the cursor into the hand. Held and dragged: turn and tilt the view |
-| Right mouse | Held 0.5 s on a piece, the mouse still: remove it, and held on, the next under the cursor. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
+| Right mouse | Held 0.5 s on a piece, the mouse still: remove it, and held on, the next under the cursor. On a thing of the game's own: that, as at the crosshair. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
 | Mouse wheel | Nearer, farther |
 | W A S D; Shift | Move the view over the island; faster |
 | Arrows | Turn the view to the left and right, tilt it up and down |
@@ -321,8 +346,8 @@ again. A key held as the card rose does nothing until it comes up.
 
 | Path | What |
 |---|---|
-| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), the catalogue of pieces (`Pieces/pieces.tsv`, built in) and the list of locations (`Islands/locations.tsv`, built in) |
-| `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
+| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), what a thing of the game's own world is to both halves and when the aim is on one (`Building/WorldRefs`), what a location stands without of them (`Islands/without.tsv`, built in), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), the catalogue of pieces (`Pieces/pieces.tsv`, built in) and the list of locations (`Islands/locations.tsv`, built in) |
+| `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the world each island stands in and what of the game's own is hidden in it (`Islands/IslandWorlds`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
 | `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight, the photo mode (`Players/PhotoMode`) |
 | `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel, the photo mode's (`Photo.vue`, `photo.js`) and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
@@ -341,7 +366,12 @@ Each island in use stands in a world of its own: a dimension of the platform's (
 over every area, made as the island's first visitor comes and deleted by the platform once nobody is in it
 (`IslandWorlds`). So the islands at one location stand in the same place, and nobody meets another island's players or what they
 did to the game's world. A player is put in their island's world as they connect, before their game joins an area;
-one found outside it later is put in it again, and the platform has their game reload. Such a world is not saved:
+one found outside it later is put in it again, and the platform has their game reload. Each world is made without
+some references of the game's own (a reference is one placed thing of the game's world, by an id that is the same in
+every game): what the island's location stands without, and what its builders removed there. The platform hides them
+in the world's dimension (`IHiddenReferences`) and keeps that list only while the dimension lives, so `IslandWorlds`
+hides them as it makes each world, before the first player is put in it, and again as a builder removes one or
+brings one back. Such a world is not saved:
 the island is in the mode's own store. It is not seeded either (`DimensionOptions.Seed` off), so the server holds none
 of the game's own actors and things in it: seeded, every island's world took a copy of all of them (2,242 actors the
 one visitor's game then ran, 10,110 other refs, about two seconds of the server's one thread at each first visit).
@@ -364,7 +394,12 @@ stands a slab only for an island from scratch; anywhere else the ground stands o
 the island's origin (`ILocalProps.TryFindGround`), or after twenty seconds in the world where it finds none.
 
 The weather is an area's, and each island's world has its own area, so each island can be held in a weather of its
-own (`IslandSkies`): put on the area as it comes into use and as the owner changes it. A game applies the area's
+own (`IslandSkies`): put on the area as it comes into use and as the owner changes it. The platform keeps it in the
+game's weather override and yields to an override the game sets itself. Kvatch's red sky was one: the gate's own
+script holds a storm of Oblivion there while the gate is enabled and the player within 114 m of it, so an island at
+Kvatch had the red sky whatever weather it was held in. With the gate hidden the script does nothing, the island's
+weather holds, and the game's own is the region's, a thunderstorm always. But the script no longer releases its storm
+either: where it ran once before the gate was hidden, the red sky stays until the next load. A game applies the area's
 weather over its sky and rolls no other while it holds it. The game of the area's master client still says what its
 sky shows whenever that differs, and says the weather before for a moment after a change: a report of another weather
 than the island's is refused. Given back to the game's own, the weather already set stays until the island's world is
@@ -398,7 +433,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #location, #moving, #places, #elsewhere, #choose, #chooseall, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #island, #ground, #location, #moving, #places, #elsewhere, #choose, #chooseall, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
@@ -406,8 +441,9 @@ npm run shots           # pictures of every scenario into ui/test-results/shots,
 
 The code compiles against the six `ReadyM.SDK.*.nupkg` packages in `.sdk/`, one version of them, named by
 `nuget.config`. The client half needs the SDK of oblivion-mod's `rp-framework` branch (`ILocalProps`, `ICamera` with
-the game's views, `ILocalCharacter`, key, mouse button and wheel binds that come before the game). A server must be
-built with the same SDK: `pack.ps1` refuses another. The chat mod's client API comes from nuget.org
+the game's views, `ILocalCharacter`, key, mouse button and wheel binds that come before the game, the ref id of a
+thing of the game's world in a line's answer), and the server half its hidden references (`IHiddenReferences`). A
+server must be built with the same SDK: `pack.ps1` refuses another. The chat mod's client API comes from nuget.org
 (`ReadyM.Oblivion.Chat.Client`). It asks for the released SDK 1.2.0, which NuGet counts as newer than a build of the
 branch, so the client project silences that one warning (NU1605) and uses the SDK of `.sdk/`.
 
@@ -453,6 +489,12 @@ and writes nothing when a key of it would be gone or would stand somewhere else,
 (`/media/` and the bundle's own path of the file) and writes nothing where one does not answer: the site serves a
 bundle's pictures once that bundle is deployed to it, and a still shot anew has a new name, so the tool is run again
 after a new bundle. Which places stand on the first screen is the page's to say (`FIRST` in `ui/src/locations.js`).
+
+What a location stands without of the game's own world is no part of the tool's files: it is written by hand in
+`src/CyrodiilCreative.Common/Islands/without.tsv`, a line a reference (the location's key, the ref id as eight
+hexadecimal digits, and what it is, for whoever reads the file), and built into Common too. A line that does not
+read, a key that is no location's and a reference named twice stop the mod as it starts, and a test says so first. Kvatch's 43 were read from the game's plugins: how is in the notes beside the repository
+(`cyrodiil-creative-notes/remove-game-objects-2026-12-08.md`).
 
 ## Configuration
 
@@ -635,9 +677,8 @@ Then what 2026-12-08 added, none of it run in the game:
     stand in the shallows);
   - Applewatch and Varus Camp, which are on the first screen for their ground, unseen: snow on a mountainside that
     rises 20 m across the room, and dry hills that rise 9 m;
-  - what the game stands at a place in a world the server holds no actors of: the gate to Oblivion at Kvatch, the
-    people of Water's Edge and Weye, animals, whether any of them attack (nobody takes harm with `noHarm`), and the
-    red sky at Kvatch against a weather the owner holds the island in;
+  - what the game stands at a place in a world the server holds no actors of: the people of Water's Edge and Weye,
+    animals, and whether any of them attack (nobody takes harm with `noHarm`);
   - a piece aimed at the land stands on it, the grid's lines lie on it, the view from above works over a hillside, a
     flyer lands on the land and on a piece, and past the room's edge a piece shows that it may not stand;
   - a player who walks through a door of the game's at a place (an inn, Kvatch's gate, the strange door) is brought
@@ -650,6 +691,40 @@ Then what 2026-12-08 added, none of it run in the game:
   - the Visit tab shows each island's place and its picture, and the catalog site's pictures of places, and its map
     of Cyrodiil on the More places tile, load in the game's browser as its pictures of pieces do;
   - the server's log has `Spawn point of ...` at every going, `Island #... stands at '...'` at a move, and no error.
+
+- **the game's own world** (Kvatch without its gate, and the things a builder removes), nothing of which has run in
+  the game. It stands on a part of the platform that has not run there either (`IHiddenReferences`, and the ref id
+  in `ILocalProps.TryTraceScreen`'s answer), whose own manual lists what of it is unseen: above all that a static
+  the game has disabled leaves sight and the way at all, and that the line through the screen names the reference
+  of a static it hits. To see:
+  - at Kvatch: that the gate is gone with its fire, sound and glow, and does not show for a frame after a load;
+    that the rounded rocks and the blades of Oblivion, the four broken wall ends and the stump are gone; whether
+    the 14 talon rocks stay (the asset catalog lists them as foliage of the Remaster's map, which no hidden
+    reference takes); whether any of it still shows from afar (the game draws distant things from meshes of their
+    own); that no map marker of the gate is on the compass or the map;
+  - **Kvatch's sky**: whether it is red at all without the gate, held in a weather and left to the game's own (the
+    gate's script, which sets the storm, returns at once for a disabled gate, and may run a frame before the gate
+    is hidden: then the storm stays, with nothing to release it); and whether the gate's script still spawns a
+    creature in that frame;
+  - with an empty hand at any location, the crosshair on a rock or a wall of the game's: that the plate
+    "Surroundings" shows under it, and not over the terrain, a tree, a piece, a person or the sky; that the right
+    button held half a second takes it, the ring amber, with the sound of a removal, and that it is gone a moment
+    later with nothing left to walk into; that the same press, held on, takes the next thing behind it and never a
+    piece, and that a press begun on a piece never takes the land;
+  - that one thing on the screen is one reference more often than not (a ruin is many: each goes by itself, and
+    nothing shows where one ends);
+  - Ctrl+Z brings the last one back where it stood, with its collision, and Ctrl+Y takes it again, in order with
+    the pieces placed between; a co-builder's undo brings back their own;
+  - the Surroundings section: the count follows, the held button brings everything back and the window closes on
+    the place whole again, and Ctrl+Z takes it all away once more;
+  - after a visit elsewhere and back, a reconnect and a server restart, the same things are gone, and a second
+    player on the island sees it without them from the moment they arrive;
+  - the island moved to another location finds that place whole, and moved back, the same things gone;
+  - in the view from above the plate and the amber ring are at the cursor;
+  - how a game takes it when the thing the builder stands on is removed under them, and how long a game takes over
+    several hundred hidden references as a player arrives;
+  - the server's log has `Island #... stands without ... reference(s) of the game's world at '...'` at each
+    change, and no line saying references could not be hidden.
 
 - **the photo mode**, nothing of which has run in the game, and it stands on a part of the platform that has not
   run there either (`IScreenFilter`, whose own manual lists what of it is unseen). To see:

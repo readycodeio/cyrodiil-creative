@@ -27,7 +27,8 @@ import { NO_VISITS } from "./visits.js";
 // group into the hand; a click on a tile's star keeps it in Favourites, or takes it out. Delete with the mouse over a
 // slot of the bar empties it. Offered while building only.
 // Your island (O): for the island's owner its settings, each a section listed in the left column as a pack is, with how
-// it stands, and shown beside it one at a time (IslandSettings.vue): its location, its weather, its ground, its backups and who may come. Away
+// it stands, and shown beside it one at a time (IslandSettings.vue): its location, its weather, its ground, its
+// surroundings (what of the game's own things there is removed), its backups and who may come. Away
 // from home the tab is This island: whose it is and who is on it, and Back to your island stands in the header.
 // Visit: the islands one may go to. On one's own island a "?" in the header shows the welcome again.
 // The window is made anew each time it opens. What its Pieces tab showed (the pack, the words searched, the chips and
@@ -49,6 +50,9 @@ const props = defineProps({
   // The location the island stands at, by its key, "" for from scratch, and how many pieces stand on it.
   location: { type: String, default: "" },
   pieces: { type: Number, default: 0 },
+  // How many things of the game's own are removed at the place the island stands at, and how many may be.
+  cleared: { type: Number, default: 0 },
+  mostCleared: { type: Number, default: 0 },
   // The account's piece lists by key, the newest and the last first, and whether the server has sent them yet.
   account: { type: Object, default: () => ({ ready: false, favourites: [], recent: [] }) },
   // "pieces", "island" or "visit": the game says which as it opens the window, and a click changes it.
@@ -75,10 +79,11 @@ const props = defineProps({
 // group: what the builder did with a saved group, "take", "rename" or "delete", its id, and a new name. access: what the
 // owner did on the access card, an action and its value (IslandAccess.vue). visit: "ask" for the islands to visit,
 // "visit" one by its owner's account, or "home". guide: the "?" was clicked. keep: what the Pieces tab shows, as the
-// window closes. location: the place the owner moves the island to, by its key.
+// window closes. location: the place the owner moves the island to, by its key. surroundings: "bring-back" everything
+// of the game's own that was removed at the island's place.
 const emit = defineEmits([
   "pick", "select-slot", "clear-slot", "close", "weather", "ground", "location", "favourite", "backup", "group", "access", "visit", "guide", "keep", "update:tab",
-  "update:section",
+  "update:section", "surroundings",
 ]);
 
 // The rows kept ready above and below the view. How far apart tiles and rows are is style.css's to say (--tile-pitch
@@ -171,14 +176,15 @@ const groupsShown = computed(() => pack.value === GROUPS && props.groups.ready);
 
 // The sections of the island tab, in the order they are listed: its owner's settings, or away from home the island
 // itself, alone and so with no list. What each one's entry says of it now: the place it stands at, the weather by its
-// short name, how many
+// short name, how many things of the game's own are removed there, how many
 // backups are saved and who may come; and on the tabs, who is on the island one visits and how many islands are
 // listed. Nothing of what the game has not sent. A section kept from elsewhere shows as the first one here.
-const OWN_SECTIONS = ["location", "weather", "ground", "backups", "access"];
+const OWN_SECTIONS = ["location", "weather", "ground", "surroundings", "backups", "access"];
 const SECTION_NAMES = {
   location: TEXTS.locations.title,
   weather: TEXTS.islandSettings.weather,
   ground: TEXTS.islandSettings.ground,
+  surroundings: TEXTS.surroundings.title,
   backups: TEXTS.backups.title,
   access: TEXTS.access.title,
 };
@@ -202,6 +208,7 @@ const sectionStates = computed(() => ({
   location: shortName(props.location),
   weather: weatherNow.value.short,
   ground: TEXTS.islandSettings.grounds[props.ground] ?? TEXTS.islandSettings.grounds[""],
+  surroundings: props.cleared > 0 ? TEXTS.surroundings.state(props.cleared) : TEXTS.surroundings.none,
   backups: props.backups.ready ? TEXTS.backups.count(props.backups.slots.filter((slot) => slot.saved).length, SLOTS) : "",
   access: props.access.ready ? (TEXTS.access.modes[props.access.access]?.name ?? "") : "",
   here: props.access.peopleReady ? String(props.access.people.length) : "",
@@ -400,6 +407,9 @@ onBeforeUnmount(() => {
               <svg v-else-if="each === 'ground'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 18h18M5 21h14M7 18l1-5 1 5M11.5 18l1-7 1 7M16 18l1-4 1 4" />
               </svg>
+              <svg v-else-if="each === 'surroundings'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 19.5h19M5 19.5l2.5-8 4.5-3.5 5 2 2.5 9.5M12 8l1.5 6 3.5-3.5M7.5 11.5l6 2.5-2 5.5" />
+              </svg>
               <svg v-else class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3.5 3.5 7.5l8.5 4 8.5-4z" />
                 <path d="M3.5 12l8.5 4 8.5-4" />
@@ -469,6 +479,8 @@ onBeforeUnmount(() => {
         :ground="ground"
         :location="location"
         :pieces="pieces"
+        :cleared="cleared"
+        :most-cleared="mostCleared"
         :picture-site="catalogue.thumbBase"
         :backups="backups"
         :access="access"
@@ -478,6 +490,7 @@ onBeforeUnmount(() => {
         @weather="(each) => emit('weather', each)"
         @ground="(each) => emit('ground', each)"
         @location="(each) => emit('location', each)"
+        @surroundings="(action) => emit('surroundings', action)"
         @backup="(action, slot, note) => emit('backup', action, slot, note)"
         @access="(action, value) => emit('access', action, value)"
         @visit="(action, value) => emit('visit', action, value)"

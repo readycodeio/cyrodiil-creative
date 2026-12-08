@@ -18,6 +18,11 @@
         <EmbeddedResource Include="Islands\locations.tsv" LogicalName="locations.tsv" />
     </ItemGroup>
 
+    <!-- The references of the game's own world a location stands without (written by hand: IslandLocations.Without). -->
+    <ItemGroup>
+        <EmbeddedResource Include="Islands\without.tsv" LogicalName="without.tsv" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="CyrodiilCreative.Tests" />
     </ItemGroup>

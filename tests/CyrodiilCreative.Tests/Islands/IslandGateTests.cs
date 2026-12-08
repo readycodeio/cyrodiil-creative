@@ -41,7 +41,7 @@ public sealed class IslandGateTests : IDisposable
     {
         _store = new IslandStore(DatabasePath, _log);
         _sessions = new IslandSessions(_store);
-        var worlds = new IslandWorlds(_dimensions, _log);
+        var worlds = new IslandWorlds(_dimensions, new FakeHiddenReferences(), _log);
         _gate = new IslandGate(_sessions, worlds, account => account == _owner ? "Valen" : "", _kicked.Add, _log);
         _ann = new Visitor(Ann, _owner);
         _annsIsland = _gate.Enter(_ann);

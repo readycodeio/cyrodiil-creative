@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CyrodiilCreative.Data;
 
-// The islands, their backups, bars and co-builders, the accounts (their last nicknames and what each did here in all),
+// The islands, their backups, bars and co-builders, what each stands without of the game's own world, the accounts (their last nicknames and what each did here in all),
 // their piece lists, saved groups and guides seen in one SQLite file, as tables of snake_case names. The schema is the migrations' (Migrations/): a change of
 // a row is a new migration, made with
 //   dotnet ef migrations add <Name> --project src/CyrodiilCreative.Data --output-dir Migrations
@@ -34,6 +34,8 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
 
     public DbSet<AccountGuideRow> Guides => Set<AccountGuideRow>();
 
+    public DbSet<IslandClearedRow> Cleared => Set<IslandClearedRow>();
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<IslandRow>(island =>
@@ -61,6 +63,13 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
             builder.ToTable("island_builders");
             builder.HasKey(row => new { row.IslandId, row.Account });
             builder.HasOne<IslandRow>().WithMany().HasForeignKey(row => row.IslandId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<IslandClearedRow>(cleared =>
+        {
+            cleared.ToTable("island_cleared");
+            cleared.HasKey(row => new { row.IslandId, row.Location, row.RefId });
+            cleared.HasOne<IslandRow>().WithMany().HasForeignKey(row => row.IslandId).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<AccountRow>(account =>

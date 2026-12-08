@@ -3,6 +3,10 @@
 //   #flying     the same in flight, with the flight's keys
 //   #overview   the view from above: the cursor is the aim, and the camera's keys are said
 //   #removing   the right button held on a piece: the ring closes round the crosshair (slowly here, to be looked at)
+//   #worldaim   at Kvatch with an empty hand, the aim on a rock of the game's own: the word under the crosshair says so
+//   #clearing   the same, the right button held on it: its ring closes in another colour (slowly here)
+//   #surroundings  the catalogue open at the island's surroundings: twelve things of the game's removed at Kvatch
+//   #nosurroundings  the same from scratch, with nothing removed
 //   #arriving   a moment after a load: held where one arrived, the island still rising
 //   #catalogue  the catalogue open
 //   #idle       on the island, not building
@@ -55,7 +59,7 @@
 // B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So does the photo mode: F10
 // goes in and out, the arrows up and down go through its rows, and left and right through the looks. So does a move of the island
 // to another location: a moment later one arrives there. So do the backups: a save, an
-// emptying and a bringing back are answered as the server would; the saved groups: a save, a renaming, a deletion
+// emptying and a bringing back are answered as the server would; the surroundings brought back; the saved groups: a save, a renaming, a deletion
 // and a group taken in hand; the access card: a mode, sending home, a bar and its taking back, letting build,
 // inviting, and the arrival; visiting: an island visited, and the way home; and the guides, each seen once closed.
 import { BAR_SEPARATOR } from "../bridge.js";
@@ -85,6 +89,10 @@ const BASE = {
   menu: false,
   placings: 0,
   turns: 0,
+  world: false,
+  clearing: false,
+  cleared: 0,
+  mostCleared: 1000,
 };
 
 // On Valen's island, away from home.
@@ -95,6 +103,10 @@ const SCENARIOS = {
   flying: { flying: true },
   overview: { overview: true },
   removing: { slot: -1, held: "", removing: 6 },
+  worldaim: { slot: -1, held: "", location: "kvatch", world: true, cleared: 12 },
+  clearing: { slot: -1, held: "", location: "kvatch", world: true, clearing: true, removing: 6, cleared: 12 },
+  surroundings: { count: 1420, weather: "clear", location: "kvatch", cleared: 12 },
+  nosurroundings: { count: 86 },
   arriving: { building: false, slot: -1, held: "", arriving: true, count: 1842, standing: 310, rising: true },
   catalogue: {},
   idle: { building: false, slot: -1, held: "" },
@@ -240,6 +252,8 @@ const OPEN_AT = {
   guideagain: ['[data-test="catalogue-guide"]'],
   island: ISLAND("weather"),
   ground: ISLAND("ground"),
+  surroundings: ISLAND("surroundings"),
+  nosurroundings: ISLAND("surroundings"),
   location: [...ISLAND("location"), '[data-location="lake-rumare"]'],
   moving: [...ISLAND("location"), '[data-test="location-more"]', '[data-location="bruma"]', '[data-test="location-move"]'],
   places: [...ISLAND("location"), '[data-test="location-more"]', '[data-region="The Jerall Mountains"]', '[data-location="dragonclawrockmapmarker"]'],
@@ -517,6 +531,11 @@ export function pretendGame(readym) {
           state.arriving = false;
           sendHud();
         }, REFUSED_AFTER_MS * 4);
+        break;
+      case "CreativeSurroundings":
+        // As the server brings everything back: nothing of the game's is removed here any more.
+        state.cleared = 0;
+        sendHud();
         break;
       case "CreativeFavourite":
         account.favourites = account.favourites.filter((key) => key !== args[0]);

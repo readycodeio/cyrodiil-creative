@@ -1,3 +1,4 @@
+using System.Numerics;
 using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
@@ -106,9 +107,55 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         return BuildRefusal.None;
     }
 
+    // A reference of the game's own world cleared at the location the island stands at (WorldRefs), by its ref id and
+    // where the builder's game says the line through their screen hit it, in the island's own measures. The server has
+    // nothing that says where a reference stands, so the game's word for the hit is all it can hold to the island's
+    // room: a game that lies about it clears a reference somewhere else, in the world of the island it builds on and
+    // nowhere else. One the island stands without already, by a builder or by its location (IslandLocations.Without),
+    // changes nothing: the change comes back empty, so no undo could bring back what the location took.
+    public BuildRefusal TryClear(Island island, long refId, float[]? at, out BuildChange change)
+    {
+        change = Nothing;
+        if (!WorldRefs.IsOfTheGamesFiles(refId))
+            return BuildRefusal.NotOfTheWorld;
+        if (at is not { Length: 3 } || !at.All(float.IsFinite))
+            return BuildRefusal.Malformed;
+        if (!shape.Contains(new Vector3(at[0], at[1], at[2])))
+            return BuildRefusal.OutsideIsland;
+
+        var reference = (uint)refId;
+        if (!MayClear(island, reference))
+            return BuildRefusal.None;
+        if (island.Cleared.Count >= WorldRefs.MostCleared)
+            return BuildRefusal.ClearedFull;
+
+        island.Clear(island.Location, reference);
+        change = new BuildChange([]) { Clears = [new ClearEdit(island.Location, reference, Cleared: true)] };
+        return BuildRefusal.None;
+    }
+
+    // Everything cleared at the location the island stands at stands again, as one change.
+    public BuildRefusal TryRestoreAll(Island island, out BuildChange change)
+    {
+        change = Nothing;
+        ClearEdit[] restored = [.. island.Cleared.Select(reference => new ClearEdit(island.Location, reference, Cleared: false))];
+        if (restored.Length == 0)
+            return BuildRefusal.NothingToUndo;
+
+        foreach (var each in restored)
+            island.Restore(each.Location, each.RefId);
+
+        change = new BuildChange([]) { Clears = restored };
+        return BuildRefusal.None;
+    }
+
+    private static bool MayClear(Island island, uint reference) => !island.IsCleared(reference) && !IslandLocations.Without(island.Location).Contains(reference);
+
     // Makes a recorded change again, or with reversed takes it back, as far as the island still allows: a piece someone
     // else removed or moved since is left out, and so is one that would stand over the island's limit. A piece is taken
     // away or moved only where it stands as the change left it: one another builder moved since is theirs to take back.
+    // A reference of the game's world is cleared or brought back only at the location the change was made at: the
+    // island moved since, it is not there to show it, and the change is left as it is for that place.
     // What was done comes back as the change made, with nothing in it when the island allowed none of it.
     public BuildRefusal TryReplay(Island island, BuildChange recorded, bool reversed, out BuildChange change)
     {
@@ -144,8 +191,21 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
             }
         }
 
-        change = new BuildChange(edits);
-        return edits.Count == 0 ? BuildRefusal.NothingToUndo : BuildRefusal.None;
+        var clears = new List<ClearEdit>(wanted.Clears.Count);
+        foreach (var clear in wanted.Clears)
+        {
+            if (clear.Location != island.Location)
+                continue;
+
+            var done = clear.Cleared
+                ? MayClear(island, clear.RefId) && island.Cleared.Count < WorldRefs.MostCleared && island.Clear(clear.Location, clear.RefId)
+                : island.Restore(clear.Location, clear.RefId);
+            if (done)
+                clears.Add(clear);
+        }
+
+        change = new BuildChange(edits) { Clears = clears };
+        return change.IsEmpty ? BuildRefusal.NothingToUndo : BuildRefusal.None;
     }
 
     private static readonly BuildChange Nothing = new([]);

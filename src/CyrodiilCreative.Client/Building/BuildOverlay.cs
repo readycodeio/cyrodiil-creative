@@ -496,6 +496,15 @@ internal sealed partial class BuildOverlay(
         // And how many holds began: the ring starts anew for each piece the button is held on.
         json.WriteNumber("removing", tool.IsRemoving ? RemoveHold.Seconds : 0f);
         json.WriteNumber("holds", tool.RemoveHolds);
+
+        // The game's own world (WorldRefs): whether the empty hand's aim is on a reference of it that the right button,
+        // held, would clear, or the button is held on one now (the game outlines no such thing: the page says it at
+        // the aim), whether the hold that runs is such a one (its ring has another colour), and how many the island
+        // stands without at its location, of how many at most.
+        json.WriteBoolean("world", tool.AimsAtWorld || tool.IsClearing);
+        json.WriteBoolean("clearing", tool.IsClearing);
+        json.WriteNumber("cleared", model.Cleared);
+        json.WriteNumber("mostCleared", WorldRefs.MostCleared);
         json.WriteString("group", tool.Group?.Name ?? string.Empty);
         json.WriteNumber("groupPieces", tool.Group?.Keys.Length ?? 0);
         json.WriteBoolean("hidden", _hidden && (tool.IsOn || photo.IsOn));
@@ -902,6 +911,16 @@ internal sealed partial class BuildOverlay(
 
         tool.End();
         island.SetLocation(location);
+    }
+
+    // The owner brings back everything of the game's own world that was cleared at the island's location ("bring-back"),
+    // from the island's settings, where the page asks only once the button was held long enough. The server refuses
+    // anyone but the owner.
+    [ReceiveFromCef]
+    private void OnCreativeSurroundings(BrowserHandle browser, string action)
+    {
+        if (action == "bring-back" && island.Model.Role == IslandRole.Owner)
+            island.RestoreReferences();
     }
 
     // A piece starred on the page, or not. The page offers no star past the most favourites; were it to, the star is
