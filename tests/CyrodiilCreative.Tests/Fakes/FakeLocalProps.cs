@@ -19,6 +19,9 @@ internal sealed class FakeLocalProps : ILocalProps
     // The outlines drawn, and where each was last moved to.
     public Dictionary<LocalPropHandle, (BoxOutline Box, Vector3? MovedTo)> Boxes { get; } = [];
 
+    // The surfaces props are drawn in, in place of their meshes' own materials.
+    public Dictionary<LocalPropHandle, PropSurface> Surfaces { get; } = [];
+
     public int Moves { get; private set; }
 
     public int Placements { get; private set; }
@@ -79,6 +82,23 @@ internal sealed class FakeLocalProps : ILocalProps
             throw new ArgumentException("Not placed here, or removed already.", nameof(prop));
 
         Collides.Remove(prop);
+        Surfaces.Remove(prop);
+    }
+
+    public void SetSurface(LocalPropHandle prop, PropSurface surface)
+    {
+        if (!Standing.ContainsKey(prop))
+            throw new ArgumentException("Not placed here, or removed already.", nameof(prop));
+
+        Surfaces[prop] = surface;
+    }
+
+    public void ClearSurface(LocalPropHandle prop)
+    {
+        if (!Standing.ContainsKey(prop))
+            throw new ArgumentException("Not placed here, or removed already.", nameof(prop));
+
+        Surfaces.Remove(prop);
     }
 
     public bool TryLocate(LocalPropHandle prop, out Vector3 position, out Vector3 rotation)
