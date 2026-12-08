@@ -85,7 +85,7 @@ opens the precise tool with the whole group picked, for fine nudging.
 "Needs 14, room for 9" and a click places nothing: never half a group. A piece of the group outside the island makes
 the whole group refused the same way.
 
-**Empty.** Its picture (below) and "Pick 2 to 250 pieces in the precise tool (P) and save them as a group."
+**Empty.** Its icon (below) and "Pick 2 to 250 pieces in the precise tool (P) and save them as a group."
 
 ## Rules
 
@@ -111,7 +111,7 @@ the whole group refused the same way.
 
 ## Pictures and sounds
 
-- Picture: "No saved groups yet" (see the [plans' list](README.md)).
+- Picture: none. An empty list shows its icon from the left column, drawn large (`EmptyIcon.vue`).
 - Sound: the game's own stone-placing sound for a stamp, if one fits.
 
 ## Taken from the review, and refused

@@ -31,24 +31,11 @@ is ever open before its owner can close it. The guides come last, when the scree
 - **No new keys outside the page's own windows.** Many keys are the game's (J is its journal). Inside the Catalogue
   and the precise tool the page owns the keyboard and may add keys there.
 - **Sounds are the game's own** (`ISounds.PlayAt` with the game's UI events), or none. No stock sounds.
-- **Icons are line SVGs** drawn in the page, as the weather's are. Pictures come from Recraft in one art direction,
-  "the Imperial Architects' Guild", in two finishes only: sepia ink on parchment for the full-screen guide cards, and
-  antique-gold line etchings on the panels' dark brown (`#181512`) for empty states. The weather tiles keep the
-  catalog site's renders.
+- **Icons and pictures are drawn by the page as line SVGs**, as the weather's are, or they are the game's own art
+  (the catalog site's renders, stills and map). No picture made by an AI: on 2026-12-08 the user had every one taken
+  out, as players write off a mod that shows them as AI slop. An empty list shows its own icon from the left
+  column, drawn large (`EmptyIcon.vue`).
 - **Copy** keeps the mode's plain voice ("pieces", "picked", "let go"); never "snapshot", "instance", "permission".
-
-## Pictures to make in Recraft
-
-Five, made as Cyrodiil Roleplay makes its own (`design/recraft/` there: original and cut-out kept, a page copy in
-webp). Each plan says where its picture goes.
-
-| Picture | Plan | Prompt |
-|---|---|---|
-| Welcome card | [First steps](07-first-steps.md) | Sepia bistre ink and graphite architectural sketch on aged warm parchment with dark vignette edges, a square stone island floating above calm sea and clouds, half-built Ayleid arches and wooden mason's scaffolding rising from its centre, hand-drawn guild journal style, no text, no letters, no frame |
-| Precise card | [First steps](07-first-steps.md) | Sepia ink and graphite drafting study on aged warm parchment, an Imperial master mason's brass calipers, plumb bob and compass beside three carved stone column blocks aligned on ruled perspective guidelines, fine crosshatching, no text, no letters, no frame |
-| No favourites yet | [Favourites and recent](02-favourites-and-recent.md) | Minimalist fine antique-gold ink line engraving isolated on a solid #181512 charcoal-brown background, a carved stone corbel beside a small brass drafting star on a mason's cloth, subtle crosshatching, centred, no text |
-| No saved groups yet | [Saved groups](04-saved-groups.md) | Minimalist fine antique-gold ink line engraving isolated on a solid #181512 charcoal-brown background, an exploded assembly diagram of a medieval stone archway, a lantern and steps coming together along faint dotted lines, no text |
-| No islands to visit | [Visiting and co-builders](06-visiting-and-co-builders.md) | Minimalist fine antique-gold ink line engraving isolated on a solid #181512 charcoal-brown background, three distant floating stone islands above tranquil sea waves under a crescent moon, quiet horizon vignette, no text |
 
 The raw answers of both rounds were kept only in the session's scratchpad; what was taken from them, and what was
 refused with the reason, is in each plan.

@@ -1375,13 +1375,13 @@ describe("going to other islands", () => {
     ]);
   });
 
-  it("says so with its picture when no island is open, and narrows the islands by their owner's name in the tab", async () => {
+  it("says so with its icon when no island is open, and narrows the islands by their owner's name in the tab", async () => {
     await openVisit();
     sendIslands({ islands: [] });
     await flushPromises();
 
     expect(page.get('[data-test="visit-empty"]').text()).toBe(TEXTS.visits.empty);
-    expect(page.get('[data-test="visit-empty"] img').attributes("src")).toContain("islands-empty");
+    expect(page.get('[data-test="visit-empty"] .empty-icon').attributes("data-empty")).toBe("islands");
 
     sendIslands();
     await flushPromises();
@@ -1729,7 +1729,7 @@ describe("the account's own pieces", () => {
     await page.get('[data-test="search"]').setValue("");
     await page.get('[data-test="favourites"]').trigger("click");
     expect(page.get('[data-test="nothing"]').text()).toBe(TEXTS.favouritesEmpty);
-    expect(page.get('[data-test="nothing"] img').exists()).toBe(true);
+    expect(page.get('[data-test="nothing"] .empty-icon').attributes("data-empty")).toBe("favourites");
   });
 
   it("refuse a star past the most favourites with a line over the grid", async () => {
@@ -1843,11 +1843,11 @@ describe("the saved groups", () => {
     expect(page.find('[data-group="4"]').exists()).toBe(false);
   });
 
-  it("say how a group is made when there is none, with its picture", async () => {
+  it("say how a group is made when there is none, with its icon", async () => {
     await openGroups([]);
 
     expect(page.get('[data-test="nothing"]').text()).toBe(TEXTS.groups.empty);
-    expect(page.get('[data-test="nothing"] img').exists()).toBe(true);
+    expect(page.get('[data-test="nothing"] .empty-icon').attributes("data-empty")).toBe("groups");
   });
 
   it("leave their view for every piece when they count as unread again", async () => {

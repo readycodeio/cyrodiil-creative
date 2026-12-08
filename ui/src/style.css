@@ -1208,11 +1208,16 @@ kbd {
   margin: 0 0 1rem;
 }
 
-.empty-picture {
+.empty-icon {
   display: block;
-  width: 16rem;
-  max-width: 60%;
+  width: 4.5rem;
+  height: 4.5rem;
   margin: 0 auto 1.25rem;
+  fill: none;
+  stroke: var(--accent-deep);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .search-all {
@@ -2377,10 +2382,6 @@ kbd {
 
 .visit-nothing {
   margin: 1.5rem 0 0.5rem;
-}
-
-.visit-nothing .empty-picture {
-  width: 14rem;
 }
 
 /* The island one is on, away from home. */

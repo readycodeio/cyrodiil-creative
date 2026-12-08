@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from "vue";
-import emptyPicture from "./assets/saved-groups-empty.webp";
+import EmptyIcon from "./EmptyIcon.vue";
 import { LONGEST_NAME, searchGroups } from "./groups.js";
 import PieceThumb from "./PieceThumb.vue";
 import { findPiece, formatSize } from "./pieces.js";
@@ -62,7 +62,7 @@ function take(group) {
 <template>
   <div class="group-scroller" data-test="saved-groups">
     <div v-if="groups.length === 0" class="nothing" data-test="nothing">
-      <img class="empty-picture" :src="emptyPicture" alt="">
+      <EmptyIcon kind="groups" />
       <p>{{ TEXTS.groups.empty }}</p>
     </div>
     <div v-else-if="shown.length === 0" class="nothing" data-test="nothing">

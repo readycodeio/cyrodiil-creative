@@ -111,7 +111,7 @@ follows with a reload of the player's game.
 owner is online; public islands (those of offline owners only with at least 10 pieces, at most 50 shown, the ones
 with people on them first). Each is a card: "Valen's island", "Valen is here, 3 on it" or "Valen is away", "1,420
 pieces", the island's weather as its banner (the catalog site's render) and **Visit**. A search by name narrows it.
-Empty: its picture (below) and "No islands are open right now. Invite someone to yours from Your island."
+Empty: its icon (below) and "No islands are open right now. Invite someone to yours from Your island."
 
 **Inviting.** On Your island, **Invite** lists online players. The invited player sees a line at the top of their
 screen for 20 seconds, "Valen invites you to their island", and the invitation waits in Visit islands for 5 minutes.
@@ -150,7 +150,8 @@ they held is let go, the precise tool closes) with "Valen left: building waits u
 
 ## Pictures and sounds
 
-- Picture: "No islands to visit" (see the [plans' list](README.md)). Island cards use the weather renders.
+- Picture: none. An empty list shows a slab on the water, drawn large (`EmptyIcon.vue`). Island cards use the
+  weather renders.
 - Sounds: the game's own for an invitation (a soft chime) and for someone arriving, if they fit.
 
 ## Taken from the review, and refused

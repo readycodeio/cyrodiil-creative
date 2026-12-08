@@ -128,8 +128,8 @@ No key outside the page's windows.
 
 ## Pictures and sounds
 
-- Pictures: the welcome card and the precise tool's card (see the [plans' list](README.md)), sepia on parchment as the
-  sibling mode's cards, shown at about 520 px.
+- Pictures: none. The cards' pictures were taken out on 2026-12-07, and the AI-made pictures themselves deleted on
+  2026-12-08.
 - Sound: a soft game sound as the card rises, if one fits.
 
 ## Taken from the review, and refused

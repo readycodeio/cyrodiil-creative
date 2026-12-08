@@ -2,8 +2,8 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import AccessIcon from "./AccessIcon.vue";
 import { NO_ACCESS } from "./access.js";
-import favouritesPicture from "./assets/favourites-empty.webp";
 import { SLOTS } from "./backups.js";
+import EmptyIcon from "./EmptyIcon.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import IslandSettings from "./IslandSettings.vue";
 import WeatherIcon from "./WeatherIcon.vue";
@@ -522,7 +522,7 @@ onBeforeUnmount(() => {
         <div ref="scroller" class="grid-scroller" @scroll.passive="onScroll" @mouseleave="hovered = null">
           <div v-if="found.length === 0 && total > 0" class="nothing" data-test="nothing">
             <template v-if="pack === FAVOURITES && favouritesShown.length === 0">
-              <img class="empty-picture" :src="favouritesPicture" alt="">
+              <EmptyIcon kind="favourites" />
               <p>{{ TEXTS.favouritesEmpty }}</p>
             </template>
             <p v-else-if="pack === RECENT && account.recent.length === 0">{{ TEXTS.recentEmpty }}</p>

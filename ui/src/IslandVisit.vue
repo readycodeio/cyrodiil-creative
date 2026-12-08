@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted } from "vue";
-import emptyPicture from "./assets/islands-empty.webp";
+import EmptyIcon from "./EmptyIcon.vue";
 import { pictureOf, shortName } from "./locations.js";
 import { TEXTS } from "./texts.js";
 import { isFull, islandName, searchIslands, whoIsThere } from "./visits.js";
@@ -50,7 +50,7 @@ onMounted(() => emit("ask"));
 
     <p v-if="!visits.ready" class="setting-note" data-test="visit-unread">{{ TEXTS.visits.unread }}</p>
     <div v-else-if="visits.islands.length === 0" class="nothing visit-nothing" data-test="visit-empty">
-      <img class="empty-picture" :src="emptyPicture" alt="">
+      <EmptyIcon kind="islands" />
       <p>{{ TEXTS.visits.empty }}</p>
     </div>
     <p v-else-if="shown.length === 0" class="setting-note" data-test="visit-nothing">{{ TEXTS.visits.nothingFound }}</p>
