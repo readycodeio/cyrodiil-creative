@@ -3171,3 +3171,242 @@ kbd {
 .place-leave-to {
   opacity: 0;
 }
+
+/* ---- The photo mode ---- */
+
+/* An arrow key: a keycap with the arrow drawn on it. */
+.arrow-key {
+  padding: 0;
+}
+
+.arrow-key svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The mode's panel, at the left and half way down. It is a picture: the game has the mouse. */
+.photo {
+  position: fixed;
+  top: 50%;
+  left: 1.75rem;
+  width: 27rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 0.5rem 0.625rem;
+  border: 0.75rem solid transparent;
+  border-image: var(--frame-small) 16 / 0.75rem;
+  background: var(--hide);
+  background-clip: border-box;
+  box-shadow: var(--shadow);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.photo-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+  text-shadow: 0 1px 2px #000;
+}
+
+.photo-head p {
+  margin: 0.125rem 0 0.625rem;
+  font-family: var(--serif);
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--ink-quiet);
+}
+
+/* A row the arrows go through: its name, what it holds between two marks, and for a setting its value. The row picked
+   is lit as a picked pack of the catalogue is, and its marks say that left and right change it. */
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.25rem;
+  padding: 0 0.625rem 0 0.75rem;
+  border-left: 0.125rem solid transparent;
+  color: var(--ink-quiet);
+}
+
+.photo-row.picked {
+  border-left-color: var(--accent);
+  background: rgba(220, 180, 98, 0.133);
+  color: var(--ink);
+}
+
+/* The aperture while the focus is off. */
+.photo-row.idle {
+  opacity: 0.4;
+}
+
+.photo-label {
+  flex: 0 0 4.75rem;
+  font-family: var(--serif);
+  font-size: 1rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.photo-choice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.photo-look-now {
+  font-family: var(--display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.photo-row.picked .photo-look-now {
+  color: var(--accent-bright);
+}
+
+.photo-mark {
+  flex: none;
+  width: 0.5rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.photo-row.picked .photo-mark {
+  opacity: 1;
+}
+
+.photo-track {
+  flex: 1;
+  height: 0.4375rem;
+  border: 1px solid #000;
+  background: var(--tray);
+}
+
+.photo-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink-dim);
+}
+
+.photo-row.picked .photo-fill {
+  background: var(--accent);
+}
+
+.photo-value {
+  flex: 0 0 3.5rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+
+.photo-row.picked .photo-value {
+  color: var(--accent-bright);
+}
+
+/* The looks, three to a row, in a tray as the pieces' tiles lie in one. */
+.photo-looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.375rem;
+  background: var(--tray);
+}
+
+.photo-look {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--stage-edge);
+}
+
+/* The look over the game: a frame of the accent round its picture. */
+.photo-look.picked {
+  box-shadow: 0 0 0 0.125rem var(--accent-bright);
+}
+
+.photo-look-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.875rem 0.375rem 0.1875rem;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(13, 10, 7, 0) 0%, rgba(13, 10, 7, 0.88) 100%);
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+
+.photo-look.picked .photo-look-name {
+  color: var(--accent-bright);
+}
+
+/* A look's picture (LookPicture.vue): the still, or the drawing under it, through the look's colours, and over it the
+   blur of its focus round the middle, its grain and its dark corners. */
+.look-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: var(--tray);
+}
+
+.look-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.look-scene,
+.look-scene svg,
+.look-scene img,
+.look-blur,
+.look-grain,
+.look-vignette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.look-scene img {
+  object-fit: cover;
+}
+
+.look-blur {
+  backdrop-filter: blur(0.125rem);
+  -webkit-mask-image: radial-gradient(ellipse 34% 44% at 50% 55%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 34% 44% at 50% 55%, transparent 55%, #000 100%);
+}
+
+.look-grain {
+  mix-blend-mode: overlay;
+}
+
+.look-vignette {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.92) 110%);
+}

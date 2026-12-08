@@ -1,8 +1,9 @@
 // Pictures of the page in a browser, with the stand-in game of src/dev behind it: one for each scenario and screen
 // size, into test-results/shots. For looking at by eye after a change of the page.
 //
-//   npm run shots            every scenario at 1920x1080
-//   npm run shots -- all     every scenario at every size
+//   npm run shots                      every scenario at 1920x1080
+//   npm run shots -- all               every scenario at every size
+//   npm run shots -- photo photofocus  the scenarios named alone ("building" for the one with no name)
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -54,10 +55,16 @@ const SCENARIOS = [
   "guideagain",
   "preciseguide",
   "checklist",
+  "photo",
+  "photofocus",
 ];
 const SIZES = process.argv.includes("all")
   ? [[1920, 1080], [1366, 768], [1280, 1024], [2560, 1080], [3440, 1440]]
   : [[1920, 1080]];
+
+// The scenarios named on the command line, or all of them.
+const named = process.argv.slice(2).map((name) => (name === "building" ? "" : name)).filter((name) => SCENARIOS.includes(name));
+const scenarios = named.length > 0 ? named : SCENARIOS;
 
 // Long enough for the catalogue's data and the first pictures to arrive.
 const SETTLE_MS = 2500;
@@ -74,7 +81,7 @@ const browser = await chromium.launch();
 try {
   for (const [width, height] of SIZES) {
     const page = await browser.newPage({ viewport: { width, height } });
-    for (const scenario of SCENARIOS) {
+    for (const scenario of scenarios) {
       await page.goto("about:blank");
       await page.goto(`${address}#${scenario}`);
       await page.waitForTimeout(SETTLE_MS);

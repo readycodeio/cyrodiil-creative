@@ -10,6 +10,8 @@ import Hud from "./Hud.vue";
 import LocationChooser from "./LocationChooser.vue";
 import { MOVING_MS, SCRATCH } from "./locations.js";
 import Overview from "./Overview.vue";
+import Photo from "./Photo.vue";
+import { NO_PHOTO } from "./photo.js";
 import { indexByKey, prepare } from "./pieces.js";
 import Precise from "./Precise.vue";
 import { hearPage } from "./sounds.js";
@@ -185,6 +187,10 @@ function toggleHints() {
 const precise = shallowRef({ on: false });
 const islandPieces = shallowRef([]);
 
+// The photo mode as the game says it, whole anew with every message, and its looks, said once (photo.js).
+const photo = shallowRef(NO_PHOTO);
+const photoLooks = shallowRef([]);
+
 const bar = ref(loadBar());
 const catalogueOpen = ref(false);
 
@@ -237,6 +243,7 @@ const busy = computed(() => ({
   preciseOn: Boolean(precise.value.on),
   cardUp: card.value !== null,
   moving: moving.value !== null,
+  photoOn: Boolean(photo.value.on),
 }));
 
 // Where to build, the first thing an owner is asked on an island with no pieces, after a moment of open sky: before
@@ -307,10 +314,10 @@ watch(
 );
 // On the owner's own island, over the building view: the precise tool has a panel of its own there.
 const checklistOn = computed(() => Boolean(checklist.begun) && hud.onIsland && hud.role === "owner" && !precise.value.on);
-// It glows where it is seen: done under the open catalogue, L, a menu or a card, or in the precise tool, it glows once
-// the HUD shows it again, and goes after.
+// It glows where it is seen: done under the open catalogue, L, a menu or a card, or in the precise tool or the photo
+// mode, it glows once the HUD shows it again, and goes after.
 watch(
-  () => checklist.finished && checklistOn.value && !catalogueOpen.value && !hud.hidden && !hud.menu && card.value === null,
+  () => checklist.finished && checklistOn.value && !catalogueOpen.value && !hud.hidden && !hud.menu && !photo.value.on && card.value === null,
   (seenNow) => {
     if (!seenNow || checklist.glowing) return;
     checklist.glowing = true;
@@ -382,6 +389,8 @@ onMounted(async () => {
   props.bridge.onToggleHints(toggleHints);
   props.bridge.onGuides((state) => Object.assign(guides, state));
   props.bridge.onCardAway(() => (card.value = null));
+  props.bridge.onPhoto((state) => (photo.value = state));
+  props.bridge.onPhotoLooks((looks) => (photoLooks.value = looks));
   watchGameCursor(props.bridge.reportCursor);
   stopHearing = hearPage(document, sound);
   window.addEventListener("keydown", onKeyDown);
@@ -424,7 +433,9 @@ onBeforeUnmount(() => {
     :invitation="invitation"
     :checklist="checklistShown"
     :moving="moving"
+    :photo="photo"
   />
+  <Photo v-if="photo.on && !hud.hidden" :state="photo" :looks="photoLooks" :site="catalogue.thumbBase" />
   <Overview
     v-if="hud.overview && hud.building && !precise.on"
     :covered="catalogueOpen || card !== null"

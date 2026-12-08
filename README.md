@@ -93,6 +93,22 @@ What is in:
   the middle button held and dragged (the right one too), and brought nearer and farther with the wheel. Tab and O
   open the two windows over it, and U or Esc goes back down. From first person the game's view is held in third person meanwhile, so the character is drawn
   whole.
+- **Photo mode** (F10), for a picture of an island, one's own or another's, building or not. A look goes over the
+  game, for this player alone: nothing is sent, and nobody else sees it (the platform's `IScreenFilter`). Twelve
+  looks (`PhotoLooks` in Common): Natural, Vivid, Warm, Cold, Soft, Golden hour, Sepia, Black and white, Noir, Old
+  film, Moonlight and Portrait, which is sharp at 3 m and blurred behind. A panel at the left shows them as
+  pictures, the one over the game framed, and under them four settings the arrows change: the vignette and the
+  grain (left to the game at their first stop, then 10% to 100%), the focus (off, then sharp from 0.5 m to 64 m from
+  the camera) and the aperture (f/1 to f/32). A look comes with its own of each, and Backspace brings those back. The
+  panel is a picture: the game keeps the mouse and its keys, so the player still looks round, walks, flies and
+  changes the view to frame the shot, with the look live behind. Meanwhile the building HUD is gone, and so is what
+  the tool draws in the world (the piece in hand, the grid's lines, an outline); building is not ended. F1 takes the
+  panel and the hints away too, for the shot itself, which is Steam's F12 or Print Screen: the mode saves no
+  picture. As the mode is left (F10 or Esc) the picture is the game's again: a look never stays on while one builds.
+  What was picked is kept until the game is closed, and a load ends the mode. A look's picture on the page is one
+  still of the game's world (Lake Rumare, from the asset catalog site) drawn through the look's own numbers, which
+  the game says to the page as it loads; the page cannot filter the game itself. The time of day is no part of it:
+  the platform has one clock a server.
 - **Changes show at once.** A piece stands in the builder's game ahead of the server's answer, and is taken back if the
   server refuses it.
 - **One window, three tabs, each a click or a key away.** Pieces (Tab, while building), Your island (O, on any island,
@@ -227,14 +243,30 @@ round any axis but the upright one.
 | T | The last piece placed, as it stood |
 | F5 | The game's view: first person, third person, third person further back |
 | F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone |
-| H | The key hints away, and back; the page keeps which for the next start. The hand's keys are under the bar, the mode's (B, Space twice, Tab, P, F5, F1, flight) in a column at the right |
+| F10 | The photo mode, and back (its keys are below). On any island, building or not |
+| H | The key hints away, and back; the page keeps which for the next start. The hand's keys are under the bar, the mode's (B, Space twice, Tab, P, F5, F10, F1, flight) in a column at the right |
 | P | The precise tool, and back. Right after a saved group was stamped: with its pieces picked |
 | U | The view from above at once (its keys are below) |
 
 While building, the mouse's buttons and wheel, F1, F5 and the tool's keys are taken from the game, which otherwise
-attacks and blocks on the buttons, switches the view on the middle one, and opens its menus on Tab and F1. B, Space, H
-and O are heard and still reach the game, which jumps on Space and has no use for the others. Building off, every key
-but those is the game's again.
+attacks and blocks on the buttons, switches the view on the middle one, and opens its menus on Tab and F1. B, Space, H,
+O and F10 are heard and still reach the game, which jumps on Space and has no use for the others. Building off, every
+key but those is the game's again.
+
+In the photo mode the game has the mouse and its own keys, as with building off, but for these, which are taken
+from it. F10 is heard with no modifier held (Alt+F10 and the like are other programs' own):
+
+| Key | What |
+|---|---|
+| Up, Down | The row before, the next: the look, the vignette, the grain, the focus, and the aperture while the focus is on |
+| Left, Right | The look before, the next, round at the ends; a setting a stop down, up, no farther than its ends. Held on a setting: on and on, ten stops a second |
+| Backspace | The look's own vignette, grain and focus again |
+| F5 | The game's next view, as while building |
+| F1 | Everything of the page away, and back. While it is away an arrow or Backspace brings it back and changes nothing |
+| H | The key hints away, and back |
+| F10, Esc | Out: the picture is the game's again |
+| Space twice | Fly, or come down and walk, as ever |
+| B, O, Tab, the mouse's buttons | Nothing, until the mode is left: no window opens over a filtered game, and a click does not swing the character's arm into the picture |
 
 In the view from above the page has the mouse and the keys, and says to the game what the builder does with them:
 
@@ -281,11 +313,11 @@ again. A key held as the card rose does nothing until it comes up.
 
 | Path | What |
 |---|---|
-| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, and the catalogue of pieces (`Pieces/pieces.tsv`, built in) |
+| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), and the catalogue of pieces (`Pieces/pieces.tsv`, built in) |
 | `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
-| `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight |
-| `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
+| `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight, the photo mode (`Players/PhotoMode`) |
+| `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel, the photo mode's (`Photo.vue`, `photo.js`) and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
 | `tools/catalogue/` | Builds the catalogue's two files from the asset catalog's bundle, the fires (`fires.mjs`), the effects (`effects.mjs`), the house kits (`kits.mjs`) and the list of pieces the game's line cannot hit (`nohit.tsv`) |
 | `tools/smoke/` | Starts the packed mod on a real server and reads its log |
 | `tests/` | The C# tests |
@@ -352,8 +384,8 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #location, #moving, #choose, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #idle, #full, #empty for other scenarios
-npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size
+cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #arriving, #catalogue, #island, #ground, #location, #moving, #choose, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
 ### The SDK
@@ -568,6 +600,32 @@ Then what 2026-12-08 added, none of it run in the game:
   - the Visit tab shows each island's place and its picture, and the catalog site's pictures of places load in the
     game's browser as its pictures of pieces do;
   - the server's log has `Spawn point of ...` at every going, `Island #... stands at '...'` at a move, and no error.
+
+- **the photo mode**, nothing of which has run in the game, and it stands on a part of the platform that has not
+  run there either (`IScreenFilter`, whose own manual lists what of it is unseen). To see:
+  - F10 brings the panel and takes the HUD, the piece in hand and the grid's lines away, on one's own island and as
+    a guest on another's, on foot and in flight; F10 or Esc brings all of it back and the game's picture with it,
+    exactly as it was, and Esc opens no menu of the game's on the way;
+  - that F10 reaches the mod at all (a polled bind, as Cyrodiil Roleplay's F10 is) and does nothing of the game's
+    or of Windows's own; that the arrows, Backspace and Esc can be taken from the game (`KeySource.BeforeGame`), and
+    that an arrow held goes on by itself and stops as it comes up;
+  - each look over the game: that Sepia is brown and not grey (the tint after the saturation), that Black and
+    white, Noir and Moonlight read as their pictures on the page do, and how far the page's picture of a look is
+    from the look itself (the page's arithmetic is its own, `photo.js`, and not the game's);
+  - the vignette and the grain from 10% to 100%: that each shows at all, how strong the ends are, and what "Default"
+    leaves (the game's own vignette and grain, which nothing here knows);
+  - the focus: that anything blurs (the game's graphics options may switch its depth of field off), that 3 m is
+    where the character stands in third person, how the stops from 0.5 m to 64 m and f/1 to f/32 feel, and that
+    the look wins over the game's own grading at a place such as Kvatch;
+  - that the panel and the hints are drawn over the filter, unfiltered, and that F1 leaves nothing of the page in
+    a screenshot (Steam's F12, Print Screen) while the look stays;
+  - that the looks' pictures load in the game's browser, that an SVG colour matrix, `mix-blend-mode` and
+    `backdrop-filter` under a mask draw there as in Chrome, and that the panel reads at 3440x1440;
+  - that the mouse's buttons and Tab do nothing in the mode, the wheel and the game's other keys are the game's,
+    and Space twice still flies; that B and O do nothing until it is left;
+  - that a load in the mode (sent home, the island moved) ends it, with the game's picture on arrival, and that
+    going back in shows the look and the settings it was left with;
+  - the sounds of the mode, which are the building's own (on, off, a step, a section, an undo).
 
 Still open, in the order to check them:
 

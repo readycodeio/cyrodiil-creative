@@ -180,7 +180,7 @@ describe("the bar over the game", () => {
     await open();
 
     const side = page.get('[data-test="side-hints"]').text();
-    const hints = [...TEXTS.toolHints, ...TEXTS.viewHints, ...TEXTS.flightHints, TEXTS.hideHints];
+    const hints = [...TEXTS.toolHints, ...TEXTS.viewHints, ...TEXTS.flightHints, TEXTS.photo.enter, TEXTS.hidePage, TEXTS.hideHints];
     for (const does of [TEXTS.stopBuilding, TEXTS.switchToWalk, TEXTS.openIsland, ...hints.map((hint) => hint.does)]) {
       expect(side).toContain(does);
     }
@@ -3319,5 +3319,179 @@ describe("the island's location", () => {
     expect(visit.map((each) => each.get('[data-test="visit-where"]').text())).toEqual(["Kvatch, 1,420 pieces", "From scratch, 12 pieces"]);
     expect(visit[0].get(".visit-banner").attributes("style")).toContain("/img/places/a-gate-to-oblivion-kvatch-oblivion-gate-map-marker.webp");
     expect(visit[1].get(".visit-banner").attributes("style")).toContain("/img/weather/fog.webp");
+  });
+});
+
+describe("the photo mode", () => {
+  // Three of the game's looks, with the numbers it says them by.
+  const LOOKS = [
+    { key: "natural", saturation: 1, contrast: 1, tint: [1, 1, 1], vignette: 0, grain: 0, focus: 0 },
+    { key: "oldfilm", saturation: 0.3, contrast: 1, tint: [1, 1, 1], vignette: 0.7, grain: 0.6, focus: 0 },
+    { key: "portrait", saturation: 1, contrast: 1, tint: [1, 1, 1], vignette: 0.3, grain: 0, focus: 300 },
+  ];
+  const ON = { on: true, row: "look", look: "oldfilm", vignette: 0.7, grain: 0.6, focus: 0, aperture: 2.8, focusAt: 0, apertureAt: 0.3, changed: false };
+  const panel = () => page.find('[data-test="photo"]');
+  const rows = () => Object.fromEntries(panel().findAll('[data-test="photo-row"]').map((row) => [row.attributes("data-row"), row]));
+
+  async function shoot(state = ON, hud = HUD) {
+    await open(hud);
+    game.emit("PhotoLooks", JSON.stringify(LOOKS));
+    game.emit("Photo", JSON.stringify(state));
+    await flushPromises();
+  }
+
+  it("shows its panel in place of the HUD, and its own keys at the foot of the screen", async () => {
+    await open();
+    expect(panel().exists()).toBe(false);
+    expect(page.get('[data-test="side-hints"]').text()).toContain(TEXTS.photo.enter.does);
+
+    game.emit("PhotoLooks", JSON.stringify(LOOKS));
+    game.emit("Photo", JSON.stringify(ON));
+    await flushPromises();
+
+    expect(panel().text()).toContain(TEXTS.photo.title);
+    for (const gone of ["chip", "meter", "bar", "readout", "side-hints"]) expect(page.find(`[data-test="${gone}"]`).exists()).toBe(false);
+    expect(page.find(".reticle").exists()).toBe(false);
+    const hints = page.get('[data-test="hints"]');
+    expect(hints.findAll("kbd.arrow-key").map((key) => key.attributes("data-key"))).toEqual(["up", "down", "left", "right"]);
+    for (const hint of [TEXTS.photo.reset, TEXTS.photo.camera, TEXTS.hidePage, TEXTS.hideHints, TEXTS.photo.leave]) expect(hints.text()).toContain(hint.does);
+    expect(hints.text()).toContain(TEXTS.switchToWalk);
+    expect(hints.text()).not.toContain(TEXTS.hints[0][0].does);
+
+    game.emit("Photo", JSON.stringify({ on: false }));
+    await flushPromises();
+
+    expect(panel().exists()).toBe(false);
+    expect(page.find('[data-test="bar"]').exists()).toBe(true);
+  });
+
+  it("shows every look the game says as a picture with its name, the one over the game marked", async () => {
+    await shoot();
+
+    const looks = panel().findAll('[data-test="photo-look"]');
+    expect(looks.map((look) => look.attributes("data-look"))).toEqual(["natural", "oldfilm", "portrait"]);
+    expect(looks.map((look) => look.get(".photo-look-name").text())).toEqual(["Natural", "Old film", "Portrait"]);
+    expect(looks.filter((look) => look.classes("picked")).map((look) => look.attributes("data-look"))).toEqual(["oldfilm"]);
+    expect(panel().get('[data-test="photo-look-now"]').text()).toBe("Old film");
+    expect(rows().look.classes()).toContain("picked");
+
+    game.emit("Photo", JSON.stringify({ ...ON, look: "portrait" }));
+    await flushPromises();
+
+    expect(panel().get('[data-test="photo-look-now"]').text()).toBe("Portrait");
+    expect(panel().findAll('[data-test="photo-look"].picked').map((look) => look.attributes("data-look"))).toEqual(["portrait"]);
+  });
+
+  it("draws a look's picture through the look's own numbers: its colours, its grain, its corners and its focus", async () => {
+    await shoot();
+
+    const [natural, oldFilm, portrait] = panel().findAll(".look-picture");
+    // The same still for every look, from the catalog site the pieces' pictures come from
+    for (const picture of [natural, oldFilm, portrait]) expect(picture.get("img").attributes("src")).toContain("/img/places/wawnet-inn-wawnet-inn-map-marker.webp");
+    expect(natural.get("feColorMatrix").attributes("values")).toBe("1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0");
+    expect(oldFilm.get("feColorMatrix").attributes("values").split(" ").slice(0, 3).map(Number)).toEqual([0.4488, 0.5006, 0.0505]);
+    expect(oldFilm.get(".look-scene").attributes("style")).toContain("url(#look-colours-oldfilm)");
+    expect(oldFilm.get(".look-grain").attributes("style")).toContain("opacity: 0.6");
+    expect(oldFilm.get(".look-vignette").attributes("style")).toContain("opacity: 0.7");
+    expect(natural.find(".look-grain").exists() || natural.find(".look-vignette").exists() || natural.find(".look-blur").exists()).toBe(false);
+    expect(portrait.find(".look-blur").exists()).toBe(true);
+    expect(oldFilm.find(".look-blur").exists()).toBe(false);
+
+    // A still that does not load leaves the page's own drawing, through the same colours
+    await oldFilm.get("img").trigger("error");
+    expect(oldFilm.find("img").exists()).toBe(false);
+    expect(oldFilm.get(".look-scene svg").exists()).toBe(true);
+  });
+
+  it("says each setting in words with a track as full as it is, lights the row the arrows change and dims the aperture while the focus is off", async () => {
+    await shoot({ ...ON, row: "vignette" });
+
+    const now = rows();
+    expect(Object.keys(now)).toEqual(["look", "vignette", "grain", "focus", "aperture"]);
+    expect(["vignette", "grain", "focus", "aperture"].map((row) => now[row].get(".photo-value").text())).toEqual(["70%", "60%", TEXTS.photo.off, "f/2.8"]);
+    expect(now.vignette.get(".photo-fill").attributes("style")).toContain("width: 70%");
+    expect(now.focus.get(".photo-fill").attributes("style")).toContain("width: 0%");
+    expect(now.vignette.classes()).toContain("picked");
+    expect(now.look.classes()).not.toContain("picked");
+    expect(now.aperture.classes()).toContain("idle");
+
+    game.emit("Photo", JSON.stringify({ ...ON, row: "aperture", vignette: 0, grain: 0, focus: 300, aperture: 1.4, focusAt: 0.4, apertureAt: 0.1, changed: true }));
+    await flushPromises();
+
+    const then = rows();
+    expect(["vignette", "grain", "focus", "aperture"].map((row) => then[row].get(".photo-value").text())).toEqual([TEXTS.photo.gamesOwn, TEXTS.photo.gamesOwn, "3 m", "f/1.4"]);
+    expect(then.aperture.classes()).toContain("picked");
+    expect(then.aperture.classes()).not.toContain("idle");
+    expect(then.aperture.get(".photo-fill").attributes("style")).toContain("width: 10%");
+  });
+
+  it("lets Backspace wait until something differs from the look's own", async () => {
+    await shoot();
+    const reset = () => page.findAll('[data-test="hints"] .hint').find((hint) => hint.text().includes(TEXTS.photo.reset.does));
+    expect(reset().classes()).toContain("dim");
+
+    game.emit("Photo", JSON.stringify({ ...ON, grain: 0.2, changed: true }));
+    await flushPromises();
+
+    expect(reset().classes()).not.toContain("dim");
+  });
+
+  it("goes with everything else of the page on F1, and keeps its panel when H hides the hints", async () => {
+    await shoot();
+
+    game.emit("ToggleHints");
+    await flushPromises();
+    expect(page.find('[data-test="hints"]').exists()).toBe(false);
+    expect(panel().exists()).toBe(true);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, hidden: true }));
+    await flushPromises();
+    expect(panel().exists()).toBe(false);
+    expect(page.find('[data-test="hidden"]').exists()).toBe(true);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, hidden: false }));
+    await flushPromises();
+    expect(panel().exists()).toBe(true);
+  });
+
+  it("is there for a guest on another's island too, and still shows a line for the player", async () => {
+    await shoot(ON, { ...HUD, building: false, mayBuild: false, role: "guest", owner: "Valen", flying: false });
+
+    expect(panel().exists()).toBe(true);
+    expect(page.get('[data-test="hints"]').text()).toContain(TEXTS.switchToFly);
+
+    game.emit("Toast", "NoGroundYet", "");
+    await flushPromises();
+
+    expect(page.get('[data-test="toast"]').text()).toBe(TEXTS.toasts.NoGroundYet);
+  });
+
+  it("says nothing to the game: the game hears the mode's keys itself", async () => {
+    await shoot();
+    const sent = game.readSent("CreativeSound").length;
+
+    for (const key of ["ArrowLeft", "ArrowDown", "Backspace", "F1", "F10", "Escape"]) window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+
+    expect(panel().exists()).toBe(true);
+    expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+    expect(game.readSent("CreativeSound")).toHaveLength(sent);
+  });
+
+  it("keeps the welcome down while it is on", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await shoot(ON, { ...HUD, building: false, slot: -1, held: "", count: 0, standing: 0, role: "owner", menu: false });
+    game.emit("Guides", JSON.stringify({ ready: true, seen: ["location"] }));
+    await flushPromises();
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(page.find('[data-test="guide"]').exists()).toBe(false);
+
+    game.emit("Photo", JSON.stringify({ on: false }));
+    await flushPromises();
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+
+    expect(page.find('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
   });
 });

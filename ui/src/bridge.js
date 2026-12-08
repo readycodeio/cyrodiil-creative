@@ -35,6 +35,14 @@
 //              said them since the game last asked for its island
 //   CardAway   the guide's card the page just raised came over a menu of the game's own, which the page sees a moment
 //              late: it goes, unseen
+//   Photo      the photo mode as JSON: {on}, and while it is on {row, look, vignette, grain, focus, aperture, focusAt,
+//              apertureAt, changed}: the row the arrows change ("look", "vignette", "grain", "focus" or "aperture"),
+//              the look over the game by its key, the vignette and the grain as shares of 1 (0: left to the game), the
+//              focus in centimetres (0: off), the aperture as an f-number, how far along its stops each of those two
+//              is, and whether anything differs from the look's own. The page says nothing back: the game hears the
+//              mode's keys itself
+//   PhotoLooks the photo mode's looks as JSON, once as the page loads: [{key, saturation, contrast, tint: [red, green,
+//              blue], vignette, grain, focus}], the numbers the game's filter is given, for the page's picture of each
 //
 // A Toast comes with a name too, "" for none: the player the line names, as the owner who sent the player home.
 //
@@ -97,6 +105,8 @@ export function createBridge(readym) {
     onInvited: (handler) => readym.on("Invited", handler),
     onGuides: (handler) => readym.on("Guides", (json) => handler(JSON.parse(json))),
     onCardAway: (handler) => readym.on("CardAway", handler),
+    onPhoto: (handler) => readym.on("Photo", (json) => handler(JSON.parse(json))),
+    onPhotoLooks: (handler) => readym.on("PhotoLooks", (json) => handler(JSON.parse(json))),
     askPicture: (key) => readym.sendCreativePicture(key),
     signalReady: () => readym.sendCreativeReady(),
     setBar: (keys) => readym.sendCreativeBar(keys.join(BAR_SEPARATOR)),

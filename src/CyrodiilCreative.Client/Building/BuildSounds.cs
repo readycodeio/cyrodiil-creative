@@ -82,6 +82,7 @@ internal sealed partial class BuildSounds(
     BuildTool tool,
     PreciseTool precise,
     Overview overview,
+    PhotoMode photo,
     IslandWorld island,
     Flight flight,
     PawnWatch pawn)
@@ -141,6 +142,7 @@ internal sealed partial class BuildSounds(
         precise.Sounded += Play;
         precise.Refused += OnRefused;
         overview.Sounded += Play;
+        photo.Sounded += Play;
         island.Refused += OnRefused;
     }
 
@@ -151,6 +153,7 @@ internal sealed partial class BuildSounds(
         precise.Sounded -= Play;
         precise.Refused -= OnRefused;
         overview.Sounded -= Play;
+        photo.Sounded -= Play;
         island.Refused -= OnRefused;
     }
 

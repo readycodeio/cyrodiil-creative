@@ -2,7 +2,8 @@
 import { computed } from "vue";
 
 // One key as the player knows it: a mouse with the button to press lit, or a keycap with the key's name. "+" between
-// two keys held together is drawn as the sign alone, and "2x" before a key pressed twice as the words alone.
+// two keys held together is drawn as the sign alone, and "2x" before a key pressed twice as the words alone. An arrow
+// key ("up", "down", "left", "right") is a keycap with its arrow drawn, which no font has to hold.
 const props = defineProps({
   name: { type: String, required: true },
 });
@@ -12,7 +13,11 @@ const MOUSE = { lmb: "left", rmb: "right", mmb: "wheel", scroll: "scroll" };
 
 const SPOKEN = { lmb: "Left mouse button", rmb: "Right mouse button", mmb: "Middle mouse button", scroll: "Mouse wheel" };
 
+// The arrow keys: the head of each arrow, in a square of twelve.
+const ARROWS = { up: "M2.5 7.5L6 4l3.5 3.5", down: "M2.5 4.5L6 8l3.5-3.5", left: "M7.5 2.5L4 6l3.5 3.5", right: "M4.5 2.5L8 6l-3.5 3.5" };
+
 const lit = computed(() => MOUSE[props.name.toLowerCase()] ?? null);
+const arrow = computed(() => ARROWS[props.name] ?? null);
 </script>
 
 <template>
@@ -27,6 +32,9 @@ const lit = computed(() => MOUSE[props.name.toLowerCase()] ?? null);
     </template>
     <rect v-else class="mouse-wheel" :class="{ lit: lit === 'wheel' }" x="8" y="4.5" width="4" height="6" rx="2" />
   </svg>
+  <kbd v-else-if="arrow" class="arrow-key" role="img" :aria-label="`Arrow ${name}`" :data-key="name">
+    <svg viewBox="0 0 12 12" aria-hidden="true"><path :d="arrow" /></svg>
+  </kbd>
   <span v-else-if="name === '+'" class="key-plus">+</span>
   <span v-else-if="name === '2x'" class="key-times">2x</span>
   <kbd v-else :data-key="name">{{ name }}</kbd>

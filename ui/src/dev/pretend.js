@@ -46,7 +46,11 @@
 //   #guideagain the catalogue open, and the welcome shown again from its "?"
 //   #preciseguide  the precise tool opened the first time: its card over it
 //   #checklist  building on a new island just after the welcome: a piece placed and turned, the catalogue not opened
-// B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So does a move of the island
+//   #photo      the photo mode over one's own island: Sepia picked, the arrows on the looks
+//   #photofocus the photo mode on Valen's island as a guest, in flight: Portrait with darker corners, the arrows on
+//               the focus
+// B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So does the photo mode: F10
+// goes in and out, the arrows up and down go through its rows, and left and right through the looks. So does a move of the island
 // to another location: a moment later one arrives there. So do the backups: a save, an
 // emptying and a bringing back are answered as the server would; the saved groups: a save, a renaming, a deletion
 // and a group taken in hand; the access card: a mode, sending home, a bar and its taking back, letting build,
@@ -129,6 +133,8 @@ const SCENARIOS = {
   guideagain: {},
   preciseguide: {},
   checklist: { count: 0, standing: 0 },
+  photo: {},
+  photofocus: { ...AWAY, building: false, mayBuild: false, flying: true },
 };
 
 // The guides the account has seen, as the server would say them: all of them, but where a scenario shows one.
@@ -194,6 +200,28 @@ const BACKUP_SLOTS = [
   { slot: 2, saved: true, note: "Before the roof", weather: "", age: 40, pieces: 1420, changes: 0 },
   { slot: 3, saved: false, note: "", weather: "", age: 0, pieces: 0, changes: 0 },
 ];
+
+// The photo mode's looks as the game says them (PhotoLooks.cs: a test holds these to its numbers), and the mode as a
+// scenario opens on it.
+export const LOOKS = [
+  { key: "natural", saturation: 1, contrast: 1, tint: [1, 1, 1], vignette: 0, grain: 0, focus: 0 },
+  { key: "vivid", saturation: 1.3, contrast: 1.1, tint: [1, 1, 1], vignette: 0, grain: 0, focus: 0 },
+  { key: "warm", saturation: 1, contrast: 1, tint: [1.1, 1, 0.9], vignette: 0, grain: 0, focus: 0 },
+  { key: "cold", saturation: 1, contrast: 1, tint: [0.9, 1, 1.1], vignette: 0, grain: 0, focus: 0 },
+  { key: "soft", saturation: 0.85, contrast: 0.8, tint: [1, 1, 1], vignette: 0, grain: 0, focus: 0 },
+  { key: "golden", saturation: 1.1, contrast: 1, tint: [1.2, 1, 0.75], vignette: 0.3, grain: 0, focus: 0 },
+  { key: "sepia", saturation: 0, contrast: 1, tint: [1.2, 1, 0.8], vignette: 0.4, grain: 0, focus: 0 },
+  { key: "mono", saturation: 0, contrast: 1.2, tint: [1, 1, 1], vignette: 0, grain: 0, focus: 0 },
+  { key: "noir", saturation: 0, contrast: 1.5, tint: [1, 1, 1], vignette: 0.6, grain: 0.3, focus: 0 },
+  { key: "oldfilm", saturation: 0.3, contrast: 1, tint: [1, 1, 1], vignette: 0.7, grain: 0.6, focus: 0 },
+  { key: "moonlight", saturation: 0.45, contrast: 1.15, tint: [0.6, 0.8, 1.15], vignette: 0.5, grain: 0, focus: 0 },
+  { key: "portrait", saturation: 1, contrast: 1, tint: [1, 1, 1], vignette: 0.3, grain: 0, focus: 300 },
+];
+const PHOTO_ROWS = ["look", "vignette", "grain", "focus", "aperture"];
+const PHOTOS = {
+  photo: { row: "look", look: "sepia", vignette: 0.4, grain: 0, focus: 0, aperture: 2.8, focusAt: 0, apertureAt: 0.3, changed: false },
+  photofocus: { row: "focus", look: "portrait", vignette: 0.5, grain: 0, focus: 300, aperture: 1.4, focusAt: 0.4, apertureAt: 0.1, changed: true },
+};
 
 // The account's piece lists as the server would send them.
 const FAVOURITES = ["ARColumn01", "Brazier02", "CastleInt4way", "KvatchIntStairs01", "StoneWall01", "TreeDogwoodSU", "LandscapeIvy01"];
@@ -277,6 +305,34 @@ export function pretendGame(readym) {
   const sendAccess = () => readym.emit("Access", JSON.stringify(access));
   const sendIslands = () => readym.emit("Islands", JSON.stringify(visits));
   const sendGuides = () => readym.emit("Guides", JSON.stringify(guides));
+
+  // The photo mode as the game would say it: off, or on with the row and the look picked. The settings here are each
+  // look's own: the game's steps through them are not played.
+  let photo = PHOTOS[scenario] ? { on: true, ...PHOTOS[scenario] } : { on: false };
+  // The look's colours go over the stand-in's sky as they would over the game, through the filter the look's own
+  // picture is drawn with (LookPicture.vue).
+  const sendPhoto = () => {
+    document.body.style.setProperty("--preview-look", photo.on ? `url(#look-colours-${photo.look})` : "none");
+    readym.emit("Photo", JSON.stringify(photo));
+  };
+
+  function onPhotoKey(key) {
+    if (key === "F10") {
+      const look = LOOKS[0];
+      photo = photo.on ? { on: false } : { on: true, row: "look", look: look.key, vignette: 0, grain: 0, focus: 0, aperture: 2.8, focusAt: 0, apertureAt: 0.3, changed: false };
+    } else if (!photo.on) {
+      return false;
+    } else if (key === "ArrowUp" || key === "ArrowDown") {
+      const rows = photo.focus > 0 ? PHOTO_ROWS : PHOTO_ROWS.slice(0, -1);
+      photo = { ...photo, row: rows[(rows.indexOf(photo.row) + (key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length] };
+    } else if ((key === "ArrowLeft" || key === "ArrowRight") && photo.row === "look") {
+      const at = LOOKS.findIndex((each) => each.key === photo.look);
+      const look = LOOKS[(at + (key === "ArrowRight" ? 1 : LOOKS.length - 1)) % LOOKS.length];
+      photo = { ...photo, look: look.key, vignette: look.vignette, grain: look.grain, focus: look.focus, focusAt: look.focus > 0 ? 0.4 : 0, changed: false };
+    }
+    sendPhoto();
+    return true;
+  }
 
   // As the server answers a visit and the way home: the game loads into the other island, as a guest there or as its
   // owner again.
@@ -387,6 +443,8 @@ export function pretendGame(readym) {
         sendAccess();
         sendIslands();
         sendGuides();
+        readym.emit("PhotoLooks", JSON.stringify(LOOKS));
+        sendPhoto();
         if (scenario === "broughtback") readym.emit("BroughtBack");
         if (scenario === "checklist") {
           setTimeout(() => {
@@ -483,6 +541,12 @@ export function pretendGame(readym) {
 
   window.addEventListener("keydown", (event) => {
     if (open) return;
+    // In the photo mode the keys are the mode's own.
+    if (!state.overview && onPhotoKey(event.key)) {
+      event.preventDefault();
+      return;
+    }
+    if (photo.on) return;
     if (event.key === "Tab") {
       event.preventDefault();
       if (state.building) setOpen(true);

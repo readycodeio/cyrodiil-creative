@@ -10,6 +10,8 @@ import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../
 import { columnsThatFit, rowsInView } from "../src/grid.js";
 import { GROUNDS } from "../src/grounds.js";
 import * as locations from "../src/locations.js";
+import * as photo from "../src/photo.js";
+import { LOOKS } from "../src/dev/pretend.js";
 import { MOST_FAVOURITES, formatSize, prepare, readableName, search } from "../src/pieces.js";
 import { TEXTS } from "../src/texts.js";
 import * as visits from "../src/visits.js";
@@ -28,6 +30,8 @@ const pieceWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces
 const accessWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/AccessWire.cs", import.meta.url), "utf8");
 const visitWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/VisitWire.cs", import.meta.url), "utf8");
 const guideNames = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/Guides.cs", import.meta.url), "utf8");
+const photoLooks = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/PhotoLooks.cs", import.meta.url), "utf8");
+const photoShot = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/PhotoShot.cs", import.meta.url), "utf8");
 
 function fakeStorage(initial = {}) {
   const kept = new Map(Object.entries(initial));
@@ -194,6 +198,71 @@ describe("the page beside the server", () => {
 
     expect(keys.length).toBeGreaterThan(5);
     expect(TEXTS.islandSettings.weathers.map((each) => each.key)).toEqual(["", ...keys]);
+  });
+});
+
+describe("the photo mode's looks", () => {
+  // The looks as the game's source defines them: a key, and what it sets. Vignette and grain are tenths there.
+  const defined = [...photoLooks.matchAll(/^\s+new\("(\w+)"\)(?: \{ (.*) \})?,$/gm)].map(([, key, parts = ""]) => {
+    const number = (name, otherwise) => Number(new RegExp(`${name} = ([0-9.]+)`).exec(parts)?.[1] ?? otherwise);
+    const tint = /Tint = new Vector3\(([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f\)/.exec(parts);
+    return {
+      key,
+      saturation: number("Saturation", 1),
+      contrast: number("Contrast", 1),
+      tint: tint ? tint.slice(1).map(Number) : [1, 1, 1],
+      vignette: number("Vignette", 0) / 10,
+      grain: number("Grain", 0) / 10,
+      focus: Number(/FocusAt\(([0-9.]+)f\)/.exec(parts)?.[1] ?? 0),
+    };
+  });
+
+  // A look the page has no name for would show its key, and a row it does not know would light nothing.
+  it("have a name each on the page, and the rows the game names", () => {
+    expect(defined.length).toBeGreaterThan(8);
+    expect(Object.keys(TEXTS.photo.looks)).toEqual(defined.map((look) => look.key));
+
+    const rows = /enum PhotoRow\s*\{([^}]*)\}/.exec(photoShot)[1].match(/\w+/g).map((row) => row.toLowerCase());
+    expect(rows).toEqual(["look", ...photo.SETTINGS]);
+    expect(Object.keys(TEXTS.photo.settings)).toEqual(photo.SETTINGS);
+  });
+
+  // The pictures of the page's scenarios show the looks the game has, not ones of the stand-in's own.
+  it("are the stand-in's looks, number for number", () => {
+    expect(LOOKS).toEqual(defined);
+  });
+
+  it("leave a picture as it is with nothing set, and take the colour out of one with no saturation", () => {
+    expect(photo.lookMatrix({})).toBe("1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0");
+
+    const grey = photo.lookMatrix({ saturation: 0 }).split(" ").map(Number);
+    expect(grey.slice(0, 5)).toEqual([0.2126, 0.7152, 0.0722, 0, 0]);
+    expect(grey.slice(5, 10)).toEqual(grey.slice(0, 5));
+    expect(grey.slice(10, 15)).toEqual(grey.slice(0, 5));
+  });
+
+  it("tint a picture after its colour went, and set its contrast round the middle grey", () => {
+    const sepia = photo.lookMatrix({ saturation: 0, tint: [1.2, 1, 0.8] }).split(" ").map(Number);
+    // Red is the grey and a fifth more, blue a fifth less: brown where the picture was grey
+    expect(sepia[0]).toBeCloseTo(0.2126 * 1.2, 3);
+    expect(sepia[10]).toBeCloseTo(0.2126 * 0.8, 3);
+
+    const hard = photo.lookMatrix({ contrast: 1.5 }).split(" ").map(Number);
+    expect([hard[0], hard[4]]).toEqual([1.5, -0.25]);
+    // The middle grey stays where it was
+    expect(hard[0] * 0.5 + hard[4]).toBe(0.5);
+    expect(hard.slice(15)).toEqual([0, 0, 0, 1, 0]);
+  });
+
+  it("say a setting in words: left to the game, a share, metres, an f-number", () => {
+    const state = { vignette: 0.4, grain: 0, focus: 300, aperture: 1.4, focusAt: 0.4, apertureAt: 0.1 };
+
+    expect(photo.SETTINGS.map((key) => photo.settingText(key, state))).toEqual(["40%", TEXTS.photo.gamesOwn, "3 m", "f/1.4"]);
+    expect(photo.SETTINGS.map((key) => photo.settingShare(key, state))).toEqual([0.4, 0, 0.4, 0.1]);
+    expect(photo.settingText("focus", { ...state, focus: 0 })).toBe(TEXTS.photo.off);
+    expect(photo.settingText("focus", { ...state, focus: 75 })).toBe("0.75 m");
+    expect(photo.settingText("vignette", { ...state, vignette: 0.7 })).toBe("70%");
+    expect(photo.settingShare("grain", {})).toBe(0);
   });
 });
 
@@ -494,7 +563,7 @@ describe("the guides' moments", () => {
     for (const hud of [{ onIsland: false }, { rising: true }, { role: "guest", mayBuild: false }, { menu: true }, { hidden: true }]) {
       expect(location({ hud: { ...HUD, ...hud } })).toBe("wait");
     }
-    for (const up of ["catalogueOpen", "preciseOn", "cardUp", "moving"]) expect(location({ [up]: true })).toBe("wait");
+    for (const up of ["catalogueOpen", "preciseOn", "cardUp", "moving", "photoOn"]) expect(location({ [up]: true })).toBe("wait");
     // The welcome waits too while the island is on its way to the place chosen
     expect(guides.welcomeNow({ ready: true, seen: ["location"], hud: HUD, moving: true })).toBe("wait");
   });
@@ -506,6 +575,7 @@ describe("the guides' moments", () => {
     expect(welcome({ catalogueOpen: true })).toBe("wait");
     expect(welcome({ preciseOn: true })).toBe("wait");
     expect(welcome({ cardUp: true })).toBe("wait");
+    expect(welcome({ photoOn: true })).toBe("wait");
     // An island with pieces that is not theirs says nothing of what they built
     expect(welcome({ hud: { ...HUD, role: "guest", mayBuild: false, count: 400 } })).toBe("wait");
   });

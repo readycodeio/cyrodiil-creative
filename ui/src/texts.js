@@ -444,14 +444,51 @@ export const TEXTS = {
   viewHints: [
     { keys: ["U"], does: "view from above" },
     { keys: ["F5"], does: "camera" },
-    { keys: ["F1"], does: "hide UI" },
   ],
+  hidePage: { keys: ["F1"], does: "hide UI" },
   hideHints: { keys: ["H"], does: "hide hints" },
   flightHints: [
     { keys: ["Space"], does: "up" },
     { keys: ["Ctrl"], does: "down" },
     { keys: ["Shift"], does: "faster" },
   ],
+  // The photo mode (F10): its panel, the looks by the game's keys (PhotoLooks.cs), the settings under them, and its
+  // own keys at the foot of the screen, which the HUD says. A vignette or a grain at its first stop is left to the
+  // game, whose own nothing says: "Default".
+  photo: {
+    title: "Photo mode",
+    note: "Only you see the look. It goes as you leave.",
+    look: "Look",
+    looks: {
+      natural: "Natural",
+      vivid: "Vivid",
+      warm: "Warm",
+      cold: "Cold",
+      soft: "Soft",
+      golden: "Golden hour",
+      sepia: "Sepia",
+      mono: "Black and white",
+      noir: "Noir",
+      oldfilm: "Old film",
+      moonlight: "Moonlight",
+      portrait: "Portrait",
+    },
+    settings: { vignette: "Vignette", grain: "Grain", focus: "Focus", aperture: "Aperture" },
+    gamesOwn: "Default",
+    off: "Off",
+    share: (percent) => `${percent}%`,
+    metres: (metres) => `${metres} m`,
+    aperture: (number) => `f/${number}`,
+    // In the column of the mode's keys, and at the foot of the screen while the mode is on.
+    enter: { keys: ["F10"], does: "photo mode" },
+    leave: { keys: ["F10"], does: "leave" },
+    pickHints: [
+      { keys: ["up", "down"], does: "setting" },
+      { keys: ["left", "right"], does: "change" },
+    ],
+    reset: { keys: ["Backspace"], does: "the look's own" },
+    camera: { keys: ["F5"], does: "camera" },
+  },
   // The precise tool: the mouse's cursor in place of the crosshair.
   precise: {
     title: "Precise",

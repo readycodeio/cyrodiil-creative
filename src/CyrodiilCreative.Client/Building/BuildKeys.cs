@@ -49,6 +49,14 @@ namespace CyrodiilCreative.Client.Building;
 //
 // Undo and redo are Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, as in an editor, so that Z or Y hit on the way to a key beside
 // them takes nothing back. Z and Y without Ctrl are left to the game.
+//
+// F10 goes into the photo mode (PhotoMode) and out of it, on any island, building or not: a key neither the game nor
+// the mode had a use for. While it is on, the tool's keys are given back and the mode's own are taken: the arrows (up
+// and down a row of its panel, left and right what the row holds), Backspace (the look as it comes), F1 and F5 as
+// while building, and Esc, which leaves the mode where it would open the game's menu over it. B, O and Tab do nothing
+// until the mode is left, so no window opens over a filtered game, and the mouse's buttons neither: a click by a
+// builder's habit would swing the character's arm into the picture. With the page hidden (F1) an arrow or Backspace
+// brings it back and does nothing else, so nothing changes unseen.
 [Service]
 internal sealed partial class BuildKeys(
     IInput input,
@@ -58,6 +66,7 @@ internal sealed partial class BuildKeys(
     IslandWorld island,
     Flight flight,
     Overview overview,
+    PhotoMode photo,
     BuildSounds sounds,
     CameraViews views,
     GameMenus menus,
@@ -83,6 +92,9 @@ internal sealed partial class BuildKeys(
     // Tab on an island the player may not build on: held while the game has the keys there.
     private IDisposable? _awayTab;
 
+    // The photo mode's keys, held while it is on and the game has the keys.
+    private readonly List<IDisposable> _photoKeys = [];
+
     // How long N is held before the next piece of the row shows where it would stand, in seconds: a tap, an unhurried
     // one too, stands it the way the row goes.
     private const float AimRowAfterSeconds = 0.35f;
@@ -102,6 +114,9 @@ internal sealed partial class BuildKeys(
         Hear(Key.SPACE, OnSpace);
         Hear(Key.H, OnHintsKey);
         Hear(Key.O, OnIslandKey);
+
+        // With no modifier held: Alt+F10 and the like are other programs' own.
+        input.RegisterKeyBind(Key.F10, OnPhotoKey, KeySource.Polled);
     }
 
     private void Hear(Key key, Action action)
@@ -114,8 +129,17 @@ internal sealed partial class BuildKeys(
     {
         GiveBack();
         GiveBackLookKeys();
+        GiveBackPhotoKeys();
         _awayTab?.Dispose();
         _awayTab = null;
+    }
+
+    private void GiveBackPhotoKeys()
+    {
+        foreach (var bind in _photoKeys)
+            bind.Dispose();
+
+        _photoKeys.Clear();
     }
 
     private void GiveBackLookKeys()
@@ -130,11 +154,17 @@ internal sealed partial class BuildKeys(
     [UpdateOrder(5)]
     private void Update()
     {
-        var wanted = tool.IsOn && !precise.IsOn && pawn.InWorld && menus.HasGameKeys;
+        var wanted = tool.IsOn && !precise.IsOn && !photo.IsOn && pawn.InWorld && menus.HasGameKeys;
         if (wanted && _taken.Count == 0)
             Take();
         else if (!wanted && _taken.Count > 0)
             GiveBack();
+
+        var shooting = photo.IsOn && pawn.InWorld && menus.HasGameKeys;
+        if (shooting && _photoKeys.Count == 0)
+            TakePhotoKeys();
+        else if (!shooting && _photoKeys.Count > 0)
+            GiveBackPhotoKeys();
 
         // While the page has the mouse and keys it hears them itself.
         var looking = precise.IsOn && precise.IsLooking && pawn.InWorld && menus.HasGameKeys;
@@ -150,7 +180,7 @@ internal sealed partial class BuildKeys(
             GiveBackLookKeys();
         }
 
-        var away = !wanted && !precise.IsOn && pawn.InWorld && menus.HasGameKeys && island.Model is { Frame: not null, MayBuild: false };
+        var away = !wanted && !precise.IsOn && !photo.IsOn && pawn.InWorld && menus.HasGameKeys && island.Model is { Frame: not null, MayBuild: false };
         if (away && _awayTab is null)
         {
             _awayTab = input.RegisterKeyBind(Key.TAB, overlay.OpenIslands, KeySource.BeforeGame);
@@ -246,6 +276,33 @@ internal sealed partial class BuildKeys(
         Bind(Key.TAB, overlay.OpenCatalogue);
     }
 
+    // The photo mode's keys. Tab and the mouse's buttons are taken to do nothing: the game would open its menu and
+    // swing the character's arm.
+    private void TakePhotoKeys()
+    {
+        void Take(Key key, Action action) => _photoKeys.Add(input.RegisterKeyBind(key, action, KeySource.BeforeGame));
+
+        Take(Key.UP_ARROW, () => ChangePhoto(() => photo.StepRow(-1)));
+        Take(Key.DOWN_ARROW, () => ChangePhoto(() => photo.StepRow(1)));
+        Take(Key.LEFT_ARROW, () => ChangePhoto(() => photo.Change(-1, Time.Elapsed)));
+        Take(Key.RIGHT_ARROW, () => ChangePhoto(() => photo.Change(1, Time.Elapsed)));
+        Take(Key.BACKSPACE, () => ChangePhoto(photo.Reset));
+        Take(Key.F1, overlay.ToggleHidden);
+        Take(Key.F5, OnViewKey);
+        Take(Key.ESCAPE, photo.Leave);
+        foreach (var idle in (Key[])[Key.TAB, Key.LEFT_MOUSE_BUTTON, Key.RIGHT_MOUSE_BUTTON, Key.MIDDLE_MOUSE_BUTTON])
+            Take(idle, static () => { });
+    }
+
+    // A key that changes the picture: with the page hidden (F1) it brings the page back and changes nothing.
+    private void ChangePhoto(Action change)
+    {
+        if (overlay.IsHidden)
+            overlay.ToggleHidden();
+        else
+            change();
+    }
+
     private void GiveBack()
     {
         foreach (var bind in _taken)
@@ -311,7 +368,7 @@ internal sealed partial class BuildKeys(
 
     private void OnToggleBuilding()
     {
-        if (!pawn.InWorld || !menus.HasGameKeys)
+        if (!pawn.InWorld || !menus.HasGameKeys || photo.IsOn)
             return;
 
         if (island.Model is { Frame: not null, MayBuild: false })
@@ -323,8 +380,21 @@ internal sealed partial class BuildKeys(
     // O: the island's window. Not while a page, the chat's line or a menu has the keys: an O typed there is a letter.
     private void OnIslandKey()
     {
-        if (pawn.InWorld && menus.HasGameKeys && island.Model.Frame is not null)
+        if (pawn.InWorld && menus.HasGameKeys && !photo.IsOn && island.Model.Frame is not null)
             overlay.OpenIslands();
+    }
+
+    // F10: the photo mode, and out of it. Not in the precise tool, whose cursor and panel are the page's, nor in the
+    // view from above, where the page has the keys.
+    private void OnPhotoKey()
+    {
+        if (!pawn.InWorld || !menus.HasGameKeys || precise.IsOn)
+            return;
+
+        if (photo.IsOn)
+            photo.Leave();
+        else if (island.Model.Frame is not null)
+            photo.Enter();
     }
 
     // Space twice: flying, or down to walk. Presses heard while a page, the chat's line or a menu has the keys are not

@@ -119,6 +119,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The precise tool has the island for now (PreciseTool): the crosshair stands and takes nothing.
     public bool IsPrecise { get; set; }
 
+    // The photo mode is on (PhotoMode): building waits as it is, and nothing of the tool shows in the picture.
+    public bool IsSetAside { get; set; }
+
     public int Slot { get; private set; } = NoSlot;
 
     public string Held => _held ?? string.Empty;
@@ -691,8 +694,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Take);
     }
 
-    // Building, in the world, on an island of one's own, with nothing else holding the mouse and keys.
-    private bool MayBuild => IsOn && !IsPrecise && pawn.InWorld && island.Model is { Frame: not null, MayBuild: true } && !menus.IsAnyOpen;
+    // Building, in the world, on an island of one's own, with nothing else holding the mouse and keys, and not set
+    // aside for a picture.
+    private bool MayBuild => IsOn && !IsPrecise && !IsSetAside && pawn.InWorld && island.Model is { Frame: not null, MayBuild: true } && !menus.IsAnyOpen;
 
     // Building, and the island stands whole in this game.
     private bool CanAct => MayBuild && !island.Model.IsRising;

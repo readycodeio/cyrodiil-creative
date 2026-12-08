@@ -1,7 +1,8 @@
 namespace CyrodiilCreative.Common.Building;
 
 // A turn key held: the press turns one step, and held on past a short wait the turning goes on by itself at a steady
-// rate until the key comes up. Times are seconds of one clock.
+// rate until the key comes up. Times are seconds of one clock. An arrow held on a setting of the photo mode goes on the
+// same way (PhotoMode).
 public struct HeldTurn
 {
     // How long the key is held before the turning goes on by itself, and how long each further step takes.

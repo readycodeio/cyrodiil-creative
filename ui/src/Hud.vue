@@ -7,6 +7,7 @@ import HoldRing from "./HoldRing.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import KeyHints from "./KeyHints.vue";
 import LocationBanner from "./LocationBanner.vue";
+import { NO_PHOTO } from "./photo.js";
 import PieceThumb from "./PieceThumb.vue";
 import { findPiece } from "./pieces.js";
 import { TEXTS } from "./texts.js";
@@ -22,7 +23,9 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 // (LocationBanner.vue). A new
 // builder's first steps stand under the card until all are done. In the view from above the crosshair's ring is gone
 // (the mouse's cursor is the aim) and the keys said are that view's. While the right mouse button is held on a piece to
-// take it away, a ring closes round the crosshair. Nothing here takes the mouse.
+// take it away, a ring closes round the crosshair. In the photo mode (Photo.vue has its panel) the island card, the
+// chips, the bar and the mode's column are gone, and the keys said at the foot of the screen are the photo mode's: a
+// line for the player and an invitation still show. Nothing here takes the mouse.
 const props = defineProps({
   // The key hints, which H hides and shows again.
   hintsShown: { type: Boolean, default: true },
@@ -44,6 +47,8 @@ const props = defineProps({
   checklist: { type: Object, default: null },
   // The location the owner moved the island to, by its key, until the game loads there: null for none.
   moving: { type: String, default: null },
+  // The photo mode as the game says it (photo.js).
+  photo: { type: Object, default: () => NO_PHOTO },
 });
 
 const own = computed(() => (props.hud.role ?? "owner") === "owner");
@@ -216,20 +221,28 @@ const sideHints = computed(() => {
   const island = { keys: [TEXTS.islandKey], does: own.value ? TEXTS.openIsland : TEXTS.openIslandAway };
   // The windows in the order of their use: the pieces, the island, the precise tool
   groups.push(props.hud.building ? [TEXTS.toolHints[0], island, ...TEXTS.toolHints.slice(1)] : [island]);
-  groups.push(props.hud.building ? [...TEXTS.viewHints, TEXTS.hideHints] : [TEXTS.hideHints]);
+  groups.push(props.hud.building ? [...TEXTS.viewHints, TEXTS.photo.enter, TEXTS.hidePage, TEXTS.hideHints] : [TEXTS.photo.enter, TEXTS.hideHints]);
   return groups;
 });
+
+// The photo mode's keys, at the foot of the screen: the arrows and the way back to the look's own (which waits while
+// nothing was changed), how the picture is framed, and what hides the page and leaves.
+const photoHints = computed(() => [
+  [...TEXTS.photo.pickHints, { ...TEXTS.photo.reset, dim: !props.photo.changed }],
+  [TEXTS.photo.camera, { keys: TEXTS.flightKeys, does: props.hud.flying ? TEXTS.switchToWalk : TEXTS.switchToFly }],
+  [TEXTS.hidePage, TEXTS.hideHints, TEXTS.photo.leave],
+]);
 </script>
 
 <template>
   <div v-if="hud.hidden" class="hud" data-test="hidden" />
   <div v-else class="hud" :class="{ dimmed }">
-    <div v-if="hud.onIsland" class="corner corner-left">
+    <div v-if="hud.onIsland && !photo.on" class="corner corner-left">
       <span class="chip" :class="{ on: hud.building && hud.mayBuild, away: !own }" data-test="chip">{{ chipText }}</span>
       <span class="chip quiet" data-test="moving-chip">{{ hud.flying ? TEXTS.flying : hud.arriving ? TEXTS.arriving : TEXTS.walking }}</span>
     </div>
 
-    <div v-if="hud.onIsland && hud.most > 0" class="corner corner-right">
+    <div v-if="hud.onIsland && hud.most > 0 && !photo.on" class="corner corner-right">
       <div
         class="meter"
         :class="[risingShown ? 'rising' : meterLevel, { risen, 'brought-back': broughtBackShown && !risingShown }]"
@@ -266,7 +279,12 @@ const sideHints = computed(() => {
       </span>
     </div>
 
-    <div v-if="hud.building && precise" class="dock">
+    <div v-if="photo.on" class="dock">
+      <div v-if="toast" class="toast" data-test="toast">{{ toast }}</div>
+      <KeyHints v-if="hintsShown" :groups="photoHints" data-test="hints" />
+    </div>
+
+    <div v-else-if="hud.building && precise" class="dock">
       <div v-if="toast" class="toast" data-test="toast">{{ toast }}</div>
     </div>
 
@@ -305,7 +323,7 @@ const sideHints = computed(() => {
 
     <div v-else-if="toast" class="dock"><div class="toast" data-test="toast">{{ toast }}</div></div>
 
-    <div v-if="hud.onIsland && !precise && hintsShown" class="side-hints">
+    <div v-if="hud.onIsland && !precise && !photo.on && hintsShown" class="side-hints">
       <KeyHints class="column" :groups="sideHints" data-test="side-hints" />
     </div>
   </div>

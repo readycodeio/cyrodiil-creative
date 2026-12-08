@@ -29,8 +29,12 @@ namespace CyrodiilCreative.Client.Building;
 // (B does the same on an island the player may not build on). The page decides when a guide's card rises, and holds
 // the mouse and keys while one is up, as it does for its catalogue.
 //
-// The HUD and the precise tool's state, written every frame, are each written by themselves: one that throws is said
-// in the log once (SayFailed) and left out, and the rest still goes. An exception that left Update would stop every
+// In the photo mode (PhotoMode) the page is a picture again, with the mode's panel in place of the HUD: the keys are
+// heard by the game half (BuildKeys), and the page is sent what the panel shows, and once as it loads the looks there
+// are, with the numbers their pictures are drawn from. No window opens over the mode.
+//
+// The HUD, the precise tool's state and the photo mode's, written every frame, are each written by themselves: one
+// that throws is said in the log once (SayFailed) and left out, and the rest still goes. An exception that left Update would stop every
 // later service of the tick, each frame, and the page with the mouse held would answer nothing.
 [Service]
 internal sealed partial class BuildOverlay(
@@ -38,6 +42,7 @@ internal sealed partial class BuildOverlay(
     BuildTool tool,
     PreciseTool precise,
     Overview overview,
+    PhotoMode photo,
     PiecePictures pictures,
     AccountPieces account,
     OwnBackups backups,
@@ -82,6 +87,9 @@ internal sealed partial class BuildOverlay(
     private bool _catalogueOpen;
     private bool _hidden;
 
+    // Whether the photo mode was on the frame before: the page shows again as the mode comes and as it goes.
+    private bool _photoWasOn;
+
     // A guide's card is up on the page.
     private bool _cardOpen;
 
@@ -99,9 +107,10 @@ internal sealed partial class BuildOverlay(
     // The parts of Update that threw, each said in the log once.
     private readonly HashSet<string> _failed = [];
 
-    // What the page shows of the tool and the island, and of the precise tool.
+    // What the page shows of the tool and the island, of the precise tool, and of the photo mode.
     private readonly PageJson _hud = new();
     private readonly PageJson _precise = new();
+    private readonly PageJson _photo = new();
 
     // The island's pieces changed since the page was last sent them, and when it was.
     private bool _piecesChanged = true;
@@ -186,7 +195,7 @@ internal sealed partial class BuildOverlay(
     // Tab while building: the window at its pieces. A group in hand is let go: the pieces give the hand something else.
     public void OpenCatalogue()
     {
-        if (_catalogueOpen || !_ready || !tool.IsOn || precise.IsOn)
+        if (_catalogueOpen || !_ready || !tool.IsOn || precise.IsOn || photo.IsOn)
             return;
 
         tool.LetGoOfGroup();
@@ -197,7 +206,7 @@ internal sealed partial class BuildOverlay(
     // own tab, its owner's settings or, away from home, who is on it. From there the Visit tab is a click away.
     public void OpenIslands()
     {
-        if (_catalogueOpen || !_ready || precise.IsOn)
+        if (_catalogueOpen || !_ready || precise.IsOn || photo.IsOn)
             return;
 
         Open(IslandTab);
@@ -216,9 +225,11 @@ internal sealed partial class BuildOverlay(
             backups.Ask();
     }
 
-    // F1 while building, as in Minecraft: everything of the page away, for a look at the island alone or a picture of
-    // it, and back.
+    // F1 while building and in the photo mode, as in Minecraft: everything of the page away, for a look at the island
+    // alone or a picture of it, and back.
     public void ToggleHidden() => _hidden = !_hidden;
+
+    public bool IsHidden => _hidden;
 
     // H: the key hints away, or back. The page keeps which, for the next time the game starts too.
     public void ToggleHints()
@@ -295,8 +306,10 @@ internal sealed partial class BuildOverlay(
         }
 
         // The precise tool and the view from above are worked on the page, which then shows whatever F1 hid.
-        if (precise.IsOn || overview.IsOn)
+        if (precise.IsOn || overview.IsOn || photo.IsOn != _photoWasOn)
             _hidden = false;
+
+        _photoWasOn = photo.IsOn;
 
         // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go. One opened
         // for the Islands tab alone was never building.
@@ -380,6 +393,17 @@ internal sealed partial class BuildOverlay(
         catch (Exception exception)
         {
             SayFailed("the precise tool", exception);
+        }
+
+        try
+        {
+            photo.Write(_photo.Begin());
+            if (_photo.TryEnd(out var shot))
+                SendPhoto(_browser, shot);
+        }
+        catch (Exception exception)
+        {
+            SayFailed("the photo mode", exception);
         }
 
         // The island's pieces for the page's list, while the precise tool shows it: again when they change, not more
@@ -474,7 +498,7 @@ internal sealed partial class BuildOverlay(
         json.WriteNumber("holds", tool.RemoveHolds);
         json.WriteString("group", tool.Group?.Name ?? string.Empty);
         json.WriteNumber("groupPieces", tool.Group?.Keys.Length ?? 0);
-        json.WriteBoolean("hidden", _hidden && tool.IsOn);
+        json.WriteBoolean("hidden", _hidden && (tool.IsOn || photo.IsOn));
 
         // For the guides: whether a menu of the game's own or the chat's line is up (a card waits for it), and how many
         // times the builder placed and turned since the game started (the checklist).
@@ -624,6 +648,7 @@ internal sealed partial class BuildOverlay(
         _ready = true;
         _hud.Forget();
         _precise.Forget();
+        _photo.Forget();
         _piecesChanged = true;
         _accountSent = -1;
         _backupsSent = (-1, 0);
@@ -636,6 +661,7 @@ internal sealed partial class BuildOverlay(
         _cardOpen = false;
         ApplyHold();
         SendCatalogue(browser, _catalogueOpen, _tab);
+        SendPhotoLooks(browser, Write(PhotoMode.WriteLooks));
     }
 
     // A tile of the page shows a piece the catalog has no picture of: the game draws one.
@@ -1084,6 +1110,14 @@ internal sealed partial class BuildOverlay(
 
     [SendToCef]
     private partial void SendPrecisePieces(BrowserHandle browser, string json);
+
+    // The photo mode as JSON (PhotoMode.Write): whether it is on, the row picked and what is over the game.
+    [SendToCef]
+    private partial void SendPhoto(BrowserHandle browser, string json);
+
+    // The photo mode's looks as JSON (PhotoMode.WriteLooks), once as the page loads.
+    [SendToCef]
+    private partial void SendPhotoLooks(BrowserHandle browser, string json);
 
     // A piece's picture as the game drew it: a PNG as a data URL.
     [SendToCef]

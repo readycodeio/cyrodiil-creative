@@ -26,11 +26,12 @@ function onOwnIsland(hud) {
 // guides, and on an island with pieces: one who has built finds the locations in the island's window, and is never
 // asked over what they built. An island that stands somewhere already was given its place: nothing is asked either.
 //   moving: the island is on its way to another location, and the game about to load
-export function locationNow({ ready, seen, hud, catalogueOpen = false, preciseOn = false, cardUp = false, moving = false }) {
+//   photoOn: the photo mode is on, whose keys are the game's to hear: no card rises over it
+export function locationNow({ ready, seen, hud, catalogueOpen = false, preciseOn = false, cardUp = false, moving = false, photoOn = false }) {
   if (!ready || seen.includes(GUIDES.location)) return "";
   if (!onOwnIsland(hud)) return "wait";
   if (hud.count !== 0 || (hud.location ?? "") !== "") return "";
-  if (catalogueOpen || preciseOn || cardUp || moving || hud.menu || hud.hidden) return "wait";
+  if (catalogueOpen || preciseOn || cardUp || moving || photoOn || hud.menu || hud.hidden) return "wait";
   return "show";
 }
 
@@ -42,10 +43,11 @@ export function locationNow({ ready, seen, hud, catalogueOpen = false, preciseOn
 //   seen:  the guides the account has seen, ready: whether the game has said them since its last load
 //   hud:   the HUD's state; catalogueOpen, preciseOn, cardUp: what else the page shows now
 //   moving: the island is on its way to another location, and the game about to load
-export function welcomeNow({ ready, seen, hud, catalogueOpen = false, preciseOn = false, cardUp = false, moving = false }) {
+//   photoOn: the photo mode is on
+export function welcomeNow({ ready, seen, hud, catalogueOpen = false, preciseOn = false, cardUp = false, moving = false, photoOn = false }) {
   if (!ready || seen.includes(GUIDES.welcome)) return "";
   if (!onOwnIsland(hud)) return "wait";
-  if (catalogueOpen || preciseOn || cardUp || moving || hud.menu || hud.hidden) return "wait";
+  if (catalogueOpen || preciseOn || cardUp || moving || photoOn || hud.menu || hud.hidden) return "wait";
   if (locationNow({ ready, seen, hud }) !== "") return "wait";
   return "show";
 }

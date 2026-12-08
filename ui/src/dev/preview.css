@@ -1,7 +1,13 @@
 /* A browser has no game behind the page: an evening sky and a slab to read the page against. Loaded by the stand-in
-   for the game alone, so it is in no build. */
-html.preview body {
+   for the game alone, so it is in no build. It is drawn under the page, on a layer of its own, so the stand-in can
+   put the photo mode's look over it as the game would (--preview-look, pretend.js). */
+html.preview body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background:
     linear-gradient(180deg, transparent 58%, #6f6a62 58%, #57534d 100%),
     linear-gradient(180deg, #31476b 0%, #7d8fa8 34%, #e9b98a 56%, #caa06f 58%);
+  filter: var(--preview-look, none);
 }
