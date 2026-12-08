@@ -19,7 +19,7 @@ namespace CyrodiilCreative.Client.Building;
 // The hand may hold a saved group instead of a piece (GroupHand): its bottom centre rests at the crosshair, it turns
 // round the upright line and raises as a piece does, and a press stands all of it as one placing, or none of it. It
 // stays in hand for the next one; a slot, the right mouse button, the catalogue or the end of building let it go.
-// With nothing carried, the right mouse button held on a piece for a second takes it away, and held on, each next
+// With nothing carried, the right mouse button held on a piece for half a second takes it away, and held on, each next
 // piece the aim comes onto after a hold of its own (RemoveHold).
 //
 // The builder aims with the game's crosshair, in the middle of the screen, or, in the view from above (Overview), with

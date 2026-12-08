@@ -8,8 +8,8 @@ namespace CyrodiilCreative.Common.Building;
 // of one clock.
 public struct RemoveHold
 {
-    // How long the button is held on a piece before the piece is taken away.
-    public const float Seconds = 1f;
+    // How long the button is held on a piece before the piece is taken away: long enough that a click takes nothing.
+    public const float Seconds = 0.5f;
 
     private float _since;
 

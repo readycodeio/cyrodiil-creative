@@ -8,17 +8,20 @@ public sealed class RemoveHoldTests
     private const long Wall = 7;
     private const long Chair = 8;
 
+    // How long a hold takes, whatever it is set to.
+    private const float S = RemoveHold.Seconds;
+
     [Fact]
-    public void A_piece_goes_once_the_button_was_held_on_it_for_a_second_and_not_before()
+    public void A_piece_goes_once_the_button_was_held_on_it_for_the_hold_and_not_before()
     {
         var hold = new RemoveHold();
         hold.Begin();
 
         Assert.Null(hold.Advance(10f, Wall));
         Assert.Equal(Wall, hold.Target);
-        Assert.Null(hold.Advance(10.5f, Wall));
-        Assert.Null(hold.Advance(10.99f, Wall));
-        Assert.Equal(Wall, hold.Advance(10f + RemoveHold.Seconds, Wall));
+        Assert.Null(hold.Advance(10f + S / 2f, Wall));
+        Assert.Null(hold.Advance(10f + S - 0.01f, Wall));
+        Assert.Equal(Wall, hold.Advance(10f + S, Wall));
         Assert.Null(hold.Target);
     }
 
@@ -28,24 +31,24 @@ public sealed class RemoveHoldTests
         var hold = new RemoveHold();
         hold.Begin();
         hold.Advance(0f, Wall);
-        Assert.Equal(Wall, hold.Advance(1f, Wall));
+        Assert.Equal(Wall, hold.Advance(S, Wall));
         Assert.Equal(1, hold.Begun);
 
         // The wall is gone: the chair behind it is at the aim, and its ring starts anew
-        Assert.Null(hold.Advance(1.02f, Chair));
+        Assert.Null(hold.Advance(S + 0.02f, Chair));
         Assert.Equal(Chair, hold.Target);
         Assert.Equal(2, hold.Begun);
-        Assert.Null(hold.Advance(1.9f, Chair));
-        Assert.Equal(Chair, hold.Advance(2.02f, Chair));
+        Assert.Null(hold.Advance(2f * S - 0.05f, Chair));
+        Assert.Equal(Chair, hold.Advance(2f * S + 0.03f, Chair));
 
         // Over nothing the button holds on nothing, and the next piece the aim comes onto starts its own
-        Assert.Null(hold.Advance(2.1f, null));
+        Assert.Null(hold.Advance(2f * S + 0.1f, null));
         Assert.Null(hold.Advance(5f, null));
         Assert.Null(hold.Target);
         Assert.True(hold.IsOn);
         Assert.Null(hold.Advance(5.1f, Wall));
-        Assert.Null(hold.Advance(6f, Wall));
-        Assert.Equal(Wall, hold.Advance(6.1f, Wall));
+        Assert.Null(hold.Advance(5.1f + S - 0.05f, Wall));
+        Assert.Equal(Wall, hold.Advance(5.1f + S + 0.01f, Wall));
         Assert.Equal(3, hold.Begun);
     }
 
@@ -55,8 +58,8 @@ public sealed class RemoveHoldTests
         var hold = new RemoveHold();
         hold.Begin();
         hold.Advance(0f, Wall);
-        Assert.Null(hold.Advance(0.9f, Chair));
-        Assert.Null(hold.Advance(1.5f, Chair));
+        Assert.Null(hold.Advance(0.9f * S, Chair));
+        Assert.Null(hold.Advance(1.5f * S, Chair));
         Assert.Equal(Chair, hold.Target);
 
         hold.End();
@@ -88,8 +91,8 @@ public sealed class RemoveHoldTests
         hold.Rename(-4, 99);
 
         Assert.Equal(41, hold.Target);
-        Assert.Null(hold.Advance(0.5f, 41));
-        Assert.Equal(41, hold.Advance(1f, 41));
+        Assert.Null(hold.Advance(S / 2f, 41));
+        Assert.Equal(41, hold.Advance(S, 41));
         Assert.Equal(1, hold.Begun);
     }
 

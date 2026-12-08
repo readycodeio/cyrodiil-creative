@@ -43,7 +43,7 @@ What is in:
 - **Past the island's edge** a piece aimed at the open sea slides out on the height of the island's ground and shows
   that it may not stand there. It does not jump back before the builder's face: only a look that is level or up, at
   the open air, has the piece hang a fixed way ahead, for a floor over nothing.
-- **Pick, remove, undo, redo.** The right mouse button held for a second on the piece at the crosshair takes it
+- **Pick, remove, undo, redo.** The right mouse button held for half a second on the piece at the crosshair takes it
   away, with a ring closing round the crosshair meanwhile, and held on, each next piece the crosshair comes onto after
   a hold of its own. A click of it takes nothing away: it only lets go of what the hand carries. The middle mouse
   button takes the like of the piece at the crosshair into the hand.
@@ -177,7 +177,7 @@ round any axis but the upright one.
 | Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump. The page writes it "2x Space" |
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
-| Right mouse, held 1 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after a second of its own, and so on until the button comes up |
+| Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up |
 | Right mouse | Let go of what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
 | Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands |
 | Mouse wheel | The next or the last slot of the bar, round |
@@ -213,7 +213,7 @@ In the view from above the page has the mouse and the keys, and says to the game
 | Mouse | The aim: the piece in hand hangs where the cursor is |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Middle mouse | Clicked: take the like of the piece under the cursor into the hand. Held and dragged: turn and tilt the view |
-| Right mouse | Held 1 s on a piece, the mouse still: remove it, and held on, the next under the cursor. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
+| Right mouse | Held 0.5 s on a piece, the mouse still: remove it, and held on, the next under the cursor. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
 | Mouse wheel | Nearer, farther |
 | W A S D; Shift | Move the view over the island; faster |
 | Arrows | Turn the view to the left and right, tilt it up and down |
@@ -400,9 +400,9 @@ Then what the round of 2026-12-04 changed after the first session with those con
 - a player arrives standing on the slab and not 4 m over it, with the chip ARRIVING and no key moving them, and walks
   about six seconds later with no fall and no cry (the feet are taken to be 15 to 30 cm over the slab while held); one
   who arrives where the owner set, in the air, still comes down first; Space twice while arriving flies;
-- the right mouse button held a second on a piece removes it (`BuildTool.BeginRemove`, the button's state asked of
+- the right mouse button held half a second on a piece removes it (a second until 2026-12-08) (`BuildTool.BeginRemove`, the button's state asked of
   `IInput.IsKeyDown` every frame, `RemoveHold`), the ring closes in step with it, and a shorter press removes
-  nothing; held on, the piece behind or beside goes after a second of its own with the ring starting anew, and over
+  nothing; held on, the piece behind or beside goes after half a second of its own with the ring starting anew, and over
   the bare slab nothing goes; a click of the button puts a moved piece back and lets a saved group go;
 - Q or E held turns the piece on by itself after a third of a second, ten steps a second, and stops as the key comes
   up, at the crosshair and in the view from above (the key is read from the machine, `HeldTurn`); with Ctrl held a
@@ -485,6 +485,10 @@ of the dev server's file has every owner after the migration, first seen as thei
 adds one to `joins`, and `seconds_at_home`, `seconds_away`, `pieces_placed`, `pieces_removed` and `visits` grow by
 what was done, a minute late at most and whole after a disconnect, the time of a visit as time away; and that the server's log has no line saying they could not be
 written.
+
+Then what 2026-12-08 added, none of it run in the game:
+
+- the right button's hold that removes takes half a second, and the ring closes in that time;
 
 Still open, in the order to check them:
 
