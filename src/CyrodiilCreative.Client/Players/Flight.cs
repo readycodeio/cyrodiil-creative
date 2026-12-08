@@ -258,18 +258,19 @@ internal sealed partial class Flight(
             AskToWalk();
     }
 
-    // How far down the flyer goes to stand on what is under its middle: the island's ground or a piece on it.
+    // How far down the flyer goes to stand on what is under its feet: the island's ground or a piece on it.
     private bool TryFindDescent(out float descent)
     {
         descent = 0f;
         if (players.LocalMainCharacter is not { } me)
             return false;
 
-        var middle = me.Position;
-        if (camera.FindObstacle(middle, middle - new Vector3(0f, 0f, FlightRules.LandingReach)) is not { } ground)
+        var feet = me.Position;
+        var from = feet + new Vector3(0f, 0f, FlightRules.GroundLookHeight);
+        if (camera.FindObstacle(from, feet - new Vector3(0f, 0f, FlightRules.LandingReach)) is not { } ground)
             return false;
 
-        descent = FlightRules.FindDescent(middle.Z, ground.Z);
+        descent = FlightRules.FindDescent(feet.Z, ground.Z);
         return true;
     }
 

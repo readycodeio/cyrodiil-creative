@@ -92,14 +92,14 @@ public sealed class SharedRulesTests
     }
 
     [Theory]
-    [InlineData(5000f, 0f, 4875f)]
-    [InlineData(300f, 0f, 175f)]
-    [InlineData(125f, 0f, 0f)]
-    [InlineData(100f, 0f, 0f)]
-    [InlineData(1200f, 800f, 275f)]
-    public void A_flyer_is_set_down_with_its_feet_a_little_over_the_ground_and_never_raised(float middleZ, float groundZ, float descent)
+    [InlineData(5000f, 0f, 4985f)]
+    [InlineData(300f, 0f, 285f)]
+    [InlineData(15f, 0f, 0f)]
+    [InlineData(10f, 0f, 0f)]
+    [InlineData(1200f, 800f, 385f)]
+    public void A_flyer_is_set_down_with_its_feet_a_little_over_the_ground_and_never_raised(float feetZ, float groundZ, float descent)
     {
-        Assert.Equal(descent, FlightRules.FindDescent(middleZ, groundZ));
+        Assert.Equal(descent, FlightRules.FindDescent(feetZ, groundZ));
     }
 
     [Fact]

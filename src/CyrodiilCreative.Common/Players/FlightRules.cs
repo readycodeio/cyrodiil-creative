@@ -14,19 +14,19 @@ public static class FlightRules
     public const float DoubleTapSeconds = 0.35f;
 
     // A flyer who goes back to walking is first brought down onto what is under it, at this speed: the game deals a
-    // fall as it finds it, with the cry and the stagger of one even where no harm is taken. The game keeps a character
-    // at its middle, half its height over its feet; that is taken to be this high, a little more than any character's
-    // is, and the feet are left this far over what is under them, so the game sets the character down by a drop too
-    // short to count as a fall and never starts it inside the ground. Further down than the reach nothing is looked
-    // for: over the open sea the flyer falls.
+    // fall as it finds it, with the cry and the stagger of one even where no harm is taken. A character's position is
+    // at its feet, and they are left this far over what is under them, so the game sets the character down by a drop
+    // too short to count as a fall and never starts it inside the ground. What is under them is looked for from this
+    // high over the feet, inside the character, so that a floor the feet touch is found and not looked through. Further
+    // down than the reach nothing is looked for: over the open sea the flyer falls.
     public const float DescentSpeed = 2400f;
-    public const float MiddleHeight = 110f;
     public const float LandingGap = 15f;
+    public const float GroundLookHeight = 90f;
     public const float LandingReach = 30_000f;
 
-    // How far down a flyer goes to stand on what is under it: from the height of its middle to the ground's, both in
+    // How far down a flyer goes to stand on what is under it: from the height of its feet to the ground's, both in
     // centimetres. Zero for a flyer that low already.
-    public static float FindDescent(float middleZ, float groundZ) => MathF.Max(0f, middleZ - (groundZ + MiddleHeight + LandingGap));
+    public static float FindDescent(float feetZ, float groundZ) => MathF.Max(0f, feetZ - (groundZ + LandingGap));
 
     // How far a flyer being brought down goes this frame, out of the descent still before it: all of it once that is
     // closer than a frame's way.

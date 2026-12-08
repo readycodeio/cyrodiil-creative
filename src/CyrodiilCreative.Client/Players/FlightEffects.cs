@@ -25,9 +25,6 @@ internal sealed partial class FlightEffects(IPlayers players, IEntities entities
     // How long it plays before the platform stops it: the game's spell effects do not all end by themselves.
     private const float Seconds = 3f;
 
-    // A character's place is its middle: its feet are this far under it.
-    private const float FeetUnderMiddle = 90f;
-
     // Who flies is looked at this often. A take-off seen a moment late is a take-off still.
     private const float EverySeconds = 0.1f;
 
@@ -78,6 +75,6 @@ internal sealed partial class FlightEffects(IPlayers players, IEntities entities
 
         _takeOffs.See(_seen, _took);
         foreach (var player in _took)
-            effects.Play(TakeOff, _places[player] - Vector3.UnitZ * FeetUnderMiddle, Vector3.Zero, 1f, Seconds);
+            effects.Play(TakeOff, _places[player], Vector3.Zero, 1f, Seconds);
     }
 }

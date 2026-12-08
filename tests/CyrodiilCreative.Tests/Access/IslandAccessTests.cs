@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
+using CyrodiilCreative.Common.Players;
 using CyrodiilCreative.Server.Access;
 using CyrodiilCreative.Server.Islands;
 using CyrodiilCreative.Server.Storage;
@@ -380,7 +381,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
     {
         _access.SetArrival(Ann, Owner, new Vector3(320f, -640f, 450f), -90f);
 
-        Assert.Equal(new ArrivalSpot(new Vector3(320f, -640f, 450f), 270f), Island.Arrival);
+        Assert.Equal(new ArrivalSpot(new Vector3(320f, -640f, 450f + FlightRules.LandingGap), 270f), Island.Arrival);
         Assert.True(_shown[Ann].Arrival);
         Assert.Equal(Island.Arrival, _store.LoadOrCreate(Owner).Arrival);
 
@@ -405,7 +406,8 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
     }
 
     // Every arrival is put on the spot and counts as arrived there: one in the slab would stand in stone, one past its
-    // edge over the water. Both are in the building room, which reaches under the slab's top and past its edge.
+    // edge over the water. Both are in the building room, which reaches under the slab's top and past its edge. The
+    // spot is a little over the owner's feet, which may read a hair under the slab's top as they stand on it.
     [Fact]
     public void Arrivals_stand_only_over_the_slab_from_its_top_up_to_the_building_rooms_height()
     {
@@ -422,9 +424,12 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
         var onTheTopAtItsCorner = new Vector3(Shape.HalfSide, -Shape.HalfSide, 0f);
         _access.SetArrival(Ann, Owner, onTheTopAtItsCorner, 0f);
-        Assert.Equal(onTheTopAtItsCorner, Island.Arrival?.Position);
+        Assert.Equal(onTheTopAtItsCorner with { Z = FlightRules.LandingGap }, Island.Arrival?.Position);
 
-        _access.SetArrival(Ann, Owner, new Vector3(0f, 0f, Shape.Height), 0f);
+        _access.SetArrival(Ann, Owner, new Vector3(0f, 0f, -1f), 0f);
+        Assert.Equal(FlightRules.LandingGap - 1f, Island.Arrival?.Position.Z);
+
+        _access.SetArrival(Ann, Owner, new Vector3(0f, 0f, Shape.Height - FlightRules.LandingGap), 0f);
         Assert.Equal(Shape.Height, Island.Arrival?.Position.Z);
         Assert.Equal(3, Refusals(Ann).Count);
     }

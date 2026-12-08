@@ -356,7 +356,7 @@ what it stands as). The catalogue itself refuses a key written twice.
 | `island.originX`, `originY`, `originZ` | The middle of the top of every island's slab, in centimetres. Shipped: over the Abecean Sea south-west of Anvil |
 | `island.side`, `height`, `depth` | The slab's side, the building room over it and under its top |
 | `island.mostPieces` | The most pieces an island holds |
-| `island.arrivalHeight` | How high over the slab a player arrives: 125 as shipped, where a character stands on it |
+| `island.arrivalHeight` | How high over the slab a player's feet arrive: 15 as shipped, a little over it |
 | `noHarm` | Nobody takes harm |
 | `hideFlyers` | A flying player's character is drawn by nobody. Off as shipped: the builder sees their character |
 
@@ -369,8 +369,8 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.84eac9d4`, built by
-oblivion-mod's CI from `rp-framework` at `84eac9d4`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.da65a349`, built by
+oblivion-mod's CI from `rp-framework` at `da65a349`, and the game needs that build's mod as
 well as the server its SDK:
 
 - the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;
@@ -383,7 +383,7 @@ well as the server its SDK:
 - arriving, the player is held where they arrive until the island stands, then walks; after a backup is brought
   back, which puts everyone in flight, they come down once the island has risen again, and not before; Space twice
   flies, twice again comes down, and Ctrl held down onto the ground lands there, each time without the game's cry of a
-  fall (the game's middle of a character is taken to be at most 110 cm over its feet, `FlightRules.MiddleHeight`);
+  fall (a flyer is set down with its feet 15 cm over what is under them, `FlightRules.LandingGap`);
 - Ctrl never crouches the character while building or flying, Ctrl+Z neither, and the Ctrl of an undo does not take
   a flyer down (Ctrl goes down only once held 0.2 s alone, `FlightRules.DownAfterSeconds`);
 - a flyer faces where the camera looks, in third person and to the others, and nobody's character is hidden;
