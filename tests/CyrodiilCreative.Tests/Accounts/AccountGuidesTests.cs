@@ -9,7 +9,7 @@ namespace CyrodiilCreative.Tests.Accounts;
 
 public sealed class AccountGuidesTests : IDisposable, IGuideAnswers
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
     private static readonly Guid Account = Guid.NewGuid();
 

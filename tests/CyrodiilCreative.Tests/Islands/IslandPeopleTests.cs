@@ -9,11 +9,11 @@ namespace CyrodiilCreative.Tests.Islands;
 // Who is on each island, what each one is there and may do, and to the owner who builds with them (IslandPeople).
 public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
-    private static readonly PlayerId Carl = Players.Number(3);
+    private static readonly PlayerId Carl = PlayerIds.Number(3);
 
     private static readonly Guid Owner = Guid.NewGuid();
 

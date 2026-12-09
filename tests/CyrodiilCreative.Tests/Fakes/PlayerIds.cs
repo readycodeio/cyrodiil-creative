@@ -4,7 +4,7 @@ using ReadyM.Api.Serialization;
 
 namespace CyrodiilCreative.Tests.Fakes;
 
-internal static class Players
+internal static class PlayerIds
 {
     // A player id is the platform's to make: read here as it comes over the wire.
     public static PlayerId Number(ushort number)

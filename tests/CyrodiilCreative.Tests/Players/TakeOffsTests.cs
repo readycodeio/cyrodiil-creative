@@ -1,6 +1,6 @@
 using CyrodiilCreative.Common.Players;
 
-namespace CyrodiilCreative.Tests.Common;
+namespace CyrodiilCreative.Tests.Players;
 
 // Who has just taken off, for the effect a flight begins with.
 public sealed class TakeOffsTests

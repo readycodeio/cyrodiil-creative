@@ -11,9 +11,9 @@ namespace CyrodiilCreative.Tests.Islands;
 // store and worlds, with the platform's dimensions and kick stood in for.
 public sealed class IslandGateTests : IDisposable
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private readonly TempFolder _folder = new();
 
@@ -185,7 +185,7 @@ public sealed class IslandGateTests : IDisposable
     // Carl, at home on his own island, in its world.
     private Visitor CarlAtHome()
     {
-        var carl = new Visitor(Players.Number(3), Guid.NewGuid());
+        var carl = new Visitor(PlayerIds.Number(3), Guid.NewGuid());
         _dimensions.SetPlayerDimension(carl.Id, _dimensions.Create(new()));
         var home = _gate.Enter(carl);
         home.World = _dimensions.GetPlayerDimension(carl.Id);
@@ -230,7 +230,7 @@ public sealed class IslandGateTests : IDisposable
     public void A_visit_to_an_island_with_seven_others_on_it_is_refused()
     {
         for (var each = 0; each < VisitWire.MostGuests - 1; each++)
-            Assert.True(_sessions.TryCome(Players.Number((ushort)(10 + each)), Guid.NewGuid(), _owner, out _, out _));
+            Assert.True(_sessions.TryCome(PlayerIds.Number((ushort)(10 + each)), Guid.NewGuid(), _owner, out _, out _));
 
         Assert.Equal(BuildRefusal.IslandCrowded, _gate.Visit(CarlAtHome(), _owner));
     }

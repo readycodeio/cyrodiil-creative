@@ -13,16 +13,16 @@ namespace CyrodiilCreative.Tests.Access;
 
 public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
-    private static readonly PlayerId Carl = Players.Number(3);
+    private static readonly PlayerId Carl = PlayerIds.Number(3);
 
-    private static readonly PlayerId Dan = Players.Number(4);
+    private static readonly PlayerId Dan = PlayerIds.Number(4);
 
     // A second connection of Bob's account, which the platform does not make: a guard's case.
-    private static readonly PlayerId BobAgain = Players.Number(5);
+    private static readonly PlayerId BobAgain = PlayerIds.Number(5);
 
     private static readonly Guid Owner = Guid.NewGuid();
 

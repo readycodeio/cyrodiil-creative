@@ -63,7 +63,7 @@ public sealed class NicknamesTests
     [Fact]
     public void A_visitor_keeps_the_nickname_their_game_says_cleaned_and_none_of_nothing()
     {
-        var visitor = new Visitor(Players.Number(1), Guid.NewGuid());
+        var visitor = new Visitor(PlayerIds.Number(1), Guid.NewGuid());
 
         Assert.False(visitor.TryName("​‮ "));
         Assert.Equal("", visitor.Nickname);

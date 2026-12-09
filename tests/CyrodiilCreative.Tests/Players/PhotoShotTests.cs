@@ -2,7 +2,7 @@ using System.Numerics;
 using CyrodiilCreative.Common.Players;
 using OblivionMP.SDK.Common.ScreenFilters;
 
-namespace CyrodiilCreative.Tests.Common;
+namespace CyrodiilCreative.Tests.Players;
 
 // The photo mode's looks and what the arrows do to a shot: the rules the game half and the page both stand on.
 public sealed class PhotoShotTests

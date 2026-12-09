@@ -11,9 +11,9 @@ namespace CyrodiilCreative.Tests.Islands;
 
 public sealed class IslandSessionsTests : IDisposable
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private readonly TempFolder _folder = new();
 
@@ -163,9 +163,9 @@ public sealed class IslandSessionsTests : IDisposable
         var session = _sessions.Enter(Ann, owner);
         session.Island.Access = AccessMode.Public;
         for (var each = 0; each < VisitWire.MostGuests; each++)
-            Assert.True(_sessions.TryCome(Players.Number((ushort)(10 + each)), Guid.NewGuid(), owner, out _, out _));
+            Assert.True(_sessions.TryCome(PlayerIds.Number((ushort)(10 + each)), Guid.NewGuid(), owner, out _, out _));
 
-        Assert.False(_sessions.TryCome(Players.Number(30), Guid.NewGuid(), owner, out _, out var refused));
+        Assert.False(_sessions.TryCome(PlayerIds.Number(30), Guid.NewGuid(), owner, out _, out var refused));
         Assert.Equal(EntryRefusal.Crowded, refused);
 
         _sessions.Leave(Ann);

@@ -13,9 +13,9 @@ namespace CyrodiilCreative.Tests.Visiting;
 // asked for and shared.
 public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private static readonly Guid Anns = Guid.NewGuid();
 
@@ -70,7 +70,7 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         return read.Task;
     }
 
-    private static IReadOnlyCollection<OnlinePlayer> Online() => [new(Ann, Anns, "Valen"), new(Bob, Bobs, "Martin"), new(Players.Number(3), Guid.NewGuid(), "")];
+    private static IReadOnlyCollection<OnlinePlayer> Online() => [new(Ann, Anns, "Valen"), new(Bob, Bobs, "Martin"), new(PlayerIds.Number(3), Guid.NewGuid(), "")];
 
     private static ListedIsland Listed(Guid owner, AccessMode access = AccessMode.Public, int pieces = 20, string name = "", IReadOnlySet<Guid>? builders = null,
         IReadOnlySet<Guid>? bars = null, bool alone = true) =>
@@ -133,7 +133,7 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         listed.AddRange(Enumerable.Range(0, 60).Select(each => Listed(Guid.NewGuid(), pieces: 100 + each)));
         var crowd = new IslandSession(new Island(1, busy, [], "fog") { Access = AccessMode.Public, OwnerName = "Valen" });
         crowd.Add(Ann, busy);
-        crowd.Add(Players.Number(4), Guid.NewGuid());
+        crowd.Add(PlayerIds.Number(4), Guid.NewGuid());
 
         var cards = Compose(listed, inUse: [crowd], online: new HashSet<Guid> { smallOnline, busy });
 
@@ -193,7 +193,7 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         _reads[0].SetResult([]);
         _directory.Update();
 
-        Assert.Equal([(long)Bob.RawValue, Players.Number(3).RawValue], _players.Single().Players);
+        Assert.Equal([(long)Bob.RawValue, PlayerIds.Number(3).RawValue], _players.Single().Players);
         Assert.Equal(["Martin", ""], _players.Single().Names);
     }
 

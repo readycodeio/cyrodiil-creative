@@ -11,7 +11,7 @@ using OblivionMP.SDK.Common.ScreenFilters;
 using PawnWatch = CyrodiilCreative.Client.PawnWatch;
 using RpcHandlers = CyrodiilCreative.Client.RpcHandlers;
 
-namespace CyrodiilCreative.Tests.Building;
+namespace CyrodiilCreative.Tests.Players;
 
 // The photo mode made as the game makes it, with the platform's filter kept and not drawn: what goes over the game as
 // the mode comes, changes and goes. Its keys are BuildKeys's, and what a filter looks like is the game's to show.

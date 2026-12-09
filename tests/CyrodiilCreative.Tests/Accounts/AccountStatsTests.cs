@@ -9,9 +9,9 @@ namespace CyrodiilCreative.Tests.Accounts;
 // they leave, their time as time at home or away.
 public sealed class AccountStatsTests : IDisposable
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private static readonly Guid Account = Guid.NewGuid();
 

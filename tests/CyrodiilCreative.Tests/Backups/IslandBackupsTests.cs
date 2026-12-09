@@ -15,9 +15,9 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
 {
     private const string Wall = "StoneWall01";
 
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private static readonly Guid Owner = Guid.NewGuid();
 
@@ -318,7 +318,7 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     [Fact]
     public void A_weather_this_build_does_not_know_is_brought_back_and_shown_as_the_games_own()
     {
-        var carl = Players.Number(3);
+        var carl = PlayerIds.Number(3);
         var account = Guid.NewGuid();
         var island = _store.LoadOrCreate(account).Id;
         _store.SaveBackup(island, 1, "", "sandstorm", _now);
@@ -406,7 +406,7 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     [Fact]
     public void The_owner_is_told_the_backups_once_they_are_read_however_soon_they_asked()
     {
-        var carl = Players.Number(3);
+        var carl = PlayerIds.Number(3);
         var account = Guid.NewGuid();
         _sessions.Enter(carl, account);
 
@@ -437,7 +437,7 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     [Fact]
     public void Backups_that_could_not_be_read_are_never_changed_and_the_log_says_so_once()
     {
-        var carl = Players.Number(3);
+        var carl = PlayerIds.Number(3);
         var account = Guid.NewGuid();
         Run("DROP TABLE island_backup_pieces");
         _sessions.Enter(carl, account);

@@ -17,9 +17,9 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
 
     private const string Brazier = "Brazier01";
 
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private static readonly Guid Owner = Guid.NewGuid();
 

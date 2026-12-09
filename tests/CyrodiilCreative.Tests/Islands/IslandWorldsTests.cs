@@ -8,9 +8,9 @@ namespace CyrodiilCreative.Tests.Islands;
 
 public sealed class IslandWorldsTests
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private readonly FakeDimensions _dimensions = new();
 

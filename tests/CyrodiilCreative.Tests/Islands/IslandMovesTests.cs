@@ -13,9 +13,9 @@ namespace CyrodiilCreative.Tests.Islands;
 // stands by its location (IslandSettings.SiteOf).
 public sealed class IslandMovesTests : IDisposable
 {
-    private static readonly PlayerId Ann = Players.Number(1);
+    private static readonly PlayerId Ann = PlayerIds.Number(1);
 
-    private static readonly PlayerId Bob = Players.Number(2);
+    private static readonly PlayerId Bob = PlayerIds.Number(2);
 
     private readonly TempFolder _folder = new();
 
@@ -104,7 +104,7 @@ public sealed class IslandMovesTests : IDisposable
     public void Nobody_but_the_owner_on_their_island_moves_it_and_never_to_a_location_the_server_does_not_know()
     {
         Assert.Equal(BuildRefusal.NotYours, _moves.Move(Bob, _guest, "kvatch"));
-        Assert.Equal(BuildRefusal.NotYours, _moves.Move(Players.Number(9), _owner, "kvatch"));
+        Assert.Equal(BuildRefusal.NotYours, _moves.Move(PlayerIds.Number(9), _owner, "kvatch"));
         Assert.Equal(BuildRefusal.Malformed, _moves.Move(Ann, _owner, "Kvatch"));
         Assert.Equal(BuildRefusal.Malformed, _moves.Move(Ann, _owner, null));
 
