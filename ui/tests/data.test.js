@@ -29,6 +29,7 @@ const groupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces
 const pieceWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceWire.cs", import.meta.url), "utf8");
 const accessWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/AccessWire.cs", import.meta.url), "utf8");
 const visitWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/VisitWire.cs", import.meta.url), "utf8");
+const worldRefs = readFileSync(new URL("../../src/CyrodiilCreative.Common/Building/WorldRefs.cs", import.meta.url), "utf8");
 const guideNames = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/Guides.cs", import.meta.url), "utf8");
 const photoLooks = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/PhotoLooks.cs", import.meta.url), "utf8");
 const photoShot = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/PhotoShot.cs", import.meta.url), "utf8");
@@ -156,6 +157,16 @@ describe("the page beside the server", () => {
     expect(groups.LEAST_PIECES).toBe(Number(/LeastPieces = (\d+);/.exec(groupWire)?.[1]));
     expect(groups.MOST_GROUPS).toBe(Number(/MostGroups = (\d+);/.exec(groupWire)?.[1]));
     expect(groups.LONGEST_NAME).toBe(Number(/LongestName = (\d+);/.exec(groupWire)?.[1]));
+  });
+
+  // A limit written into a line as a number tells the player wrong once the server's changes.
+  it("writes the limits in its lines as the server keeps them", () => {
+    const most = (source, name) => Number(new RegExp(`const int ${name} = ([0-9_]+);`).exec(source)?.[1].replaceAll("_", ""));
+
+    expect(TEXTS.toasts.GroupsFull).toContain(`(${most(groupWire, "MostGroups")})`);
+    expect(TEXTS.toasts.CoBuildersFull).toContain(`(${most(visitWire, "MostCoBuilders")})`);
+    expect(TEXTS.toasts.ClearedFull).toContain(`(${most(worldRefs, "MostCleared").toLocaleString("en")})`);
+    expect(TEXTS.groups.empty).toContain(`Pick ${most(groupWire, "LeastPieces")} to ${most(pieceWire, "MostPerMessage")} pieces`);
   });
 
   // By the server's keys, the game's own first: one the server does not know would be refused at every pick.
