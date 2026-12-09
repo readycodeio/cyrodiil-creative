@@ -53,6 +53,15 @@ describe("the page's words", () => {
   it("give the HUD's labels as words", () => {
     for (const label of ["building", "flying", "walking", "arriving", "visiting", "island", "emptyHand", "moving"]) expect(typeof TEXTS[label]).toBe("string");
   });
+
+  // A rem is 11.4 px at 1366x768, a laptop's screen: a word under 0.875rem reads under 10 px there.
+  it("stand no smaller than 0.875rem", () => {
+    const style = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+    const sizes = [...style.matchAll(/font-size: *([0-9.]+)rem/g)].map((match) => Number(match[1]));
+
+    expect(sizes.length).toBeGreaterThan(50);
+    expect(sizes.filter((size) => size < 0.875)).toEqual([]);
+  });
 });
 
 describe("the catalogue's two files", () => {
