@@ -1633,6 +1633,36 @@ kbd {
   background: linear-gradient(180deg, rgba(220, 180, 98, 0.061) 35%, rgba(40, 30, 20, 0.9) 100%);
 }
 
+/* The weathers are pictures large enough to tell one sky from another: four to a row over the section's width, the
+   game's own first, each as wide as twice its height (the pictures are wider still, and lose a little of each side). */
+.weathers.skies {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.weathers.skies .weather-tile {
+  width: auto;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  font-size: 1.0625rem;
+}
+
+.weathers.skies .weather-tile .weather-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.weathers.skies .weather-tile.pictured {
+  gap: 0.5rem;
+  padding: 0 0.875rem 0.75rem;
+}
+
+.weathers.skies .weather-tile.pictured .weather-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
 /* While the island rises after a load, its meter fills with what stands; a glint along its border as the last piece does. */
 .meter.rising .meter-label > span:first-child {
   color: var(--accent);

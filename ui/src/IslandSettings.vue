@@ -106,22 +106,21 @@ const note = computed(() => {
     <div v-else-if="section === 'weather'" class="setting" data-test="weather-section">
       <h2>{{ TEXTS.islandSettings.weather }}</h2>
       <p class="setting-note" data-test="weather-note">{{ note }}</p>
-      <div class="weathers">
-        <template v-for="each in WEATHERS" :key="each.key">
-          <button
-            type="button"
-            class="weather-tile"
-            :class="{ picked: weather === each.key, pictured: each.key !== '' }"
-            :style="pictures[each.key] ? { backgroundImage: pictures[each.key] } : null"
-            :data-weather="each.key"
-            data-test="weather"
-            @click="emit('weather', each.key)"
-          >
-            <WeatherIcon :weather="each.key" />
-            <span>{{ each.name }}</span>
-          </button>
-          <span v-if="each.key === ''" class="weathers-divider" />
-        </template>
+      <div class="weathers skies">
+        <button
+          v-for="each in WEATHERS"
+          :key="each.key"
+          type="button"
+          class="weather-tile"
+          :class="{ picked: weather === each.key, pictured: each.key !== '' }"
+          :style="pictures[each.key] ? { backgroundImage: pictures[each.key] } : null"
+          :data-weather="each.key"
+          data-test="weather"
+          @click="emit('weather', each.key)"
+        >
+          <WeatherIcon :weather="each.key" />
+          <span>{{ each.name }}</span>
+        </button>
       </div>
     </div>
 
