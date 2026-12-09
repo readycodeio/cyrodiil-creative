@@ -438,7 +438,7 @@ The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
 cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #island, #ground, #location, #moving, #places, #elsewhere, #choose, #chooseall, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
-npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- photo photofocus" for the scenarios named alone
+npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- 1366x768" for the sizes named alone, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
 ### The SDK

@@ -3,6 +3,7 @@
 //
 //   npm run shots                      every scenario at 1920x1080
 //   npm run shots -- all               every scenario at every size
+//   npm run shots -- 1366x768          every scenario at the sizes named alone
 //   npm run shots -- photo photofocus  the scenarios named alone ("building" for the one with no name)
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -65,9 +66,13 @@ const SCENARIOS = [
   "photo",
   "photofocus",
 ];
-const SIZES = process.argv.includes("all")
-  ? [[1920, 1080], [1366, 768], [1280, 1024], [2560, 1080], [3440, 1440]]
-  : [[1920, 1080]];
+const EVERY_SIZE = [[1920, 1080], [1366, 768], [1280, 1024], [2560, 1080], [3440, 1440]];
+const namedSizes = process.argv
+  .slice(2)
+  .map((argument) => /^(\d+)x(\d+)$/.exec(argument))
+  .filter((match) => match !== null)
+  .map((match) => [Number(match[1]), Number(match[2])]);
+const SIZES = process.argv.includes("all") ? EVERY_SIZE : namedSizes.length > 0 ? namedSizes : [[1920, 1080]];
 
 // The scenarios named on the command line, or all of them.
 const named = process.argv.slice(2).map((name) => (name === "building" ? "" : name)).filter((name) => SCENARIOS.includes(name));
