@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
-import { STARTER_BAR } from "../src/bar.js";
+import { SLOTS as BAR_SLOTS, STARTER_BAR } from "../src/bar.js";
 import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
 import { GROUNDS } from "../src/grounds.js";
 import { FIRST, PLACES } from "../src/locations.js";
@@ -2069,6 +2069,29 @@ describe("the catalogue", () => {
     // A right-click empties nothing
     await slots[1].trigger("contextmenu");
     expect(game.readSent("CreativeBar")).toHaveLength(bars.length);
+  });
+
+  it("shows the bar with the pieces alone, and a slot under the mouse as the island's tab opens is emptied by no Delete", async () => {
+    await open();
+    await openCatalogue();
+    expect(page.find(".bar.in-catalogue").exists()).toBe(true);
+    await page.findAll('[data-test="slot"]')[0].trigger("mouseenter");
+    const before = game.readSent("CreativeBar").length;
+
+    await page.get('[data-test="tab-islands"]').trigger("click");
+    await flushPromises();
+    expect(page.find(".bar.in-catalogue").exists()).toBe(false);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", cancelable: true }));
+    await flushPromises();
+    expect(game.readSent("CreativeBar")).toHaveLength(before);
+
+    await page.get('[data-test="tab-visit"]').trigger("click");
+    await flushPromises();
+    expect(page.find(".bar.in-catalogue").exists()).toBe(false);
+
+    await page.get('[data-test="tab-catalogue"]').trigger("click");
+    await flushPromises();
+    expect(page.findAll('[data-test="slot"]')).toHaveLength(BAR_SLOTS);
   });
 
   it("shows the size and the description of the piece under the mouse", async () => {

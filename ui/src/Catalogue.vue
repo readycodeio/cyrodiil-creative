@@ -292,9 +292,15 @@ function focusSearch() {
   searchBox.value?.focus();
 }
 
+// The bar shows with the pieces alone: on the island's tabs it would only take room.
+const barShown = computed(() => piecesOffered.value && !islandShown.value);
+
 // The slot of the bar the mouse is over, null for none: Delete empties it, as it takes a piece off the island. Over a
-// slot the key is not the search box's.
+// slot the key is not the search box's. A bar that goes from under the mouse says no mouseleave.
 const slotUnder = ref(null);
+watch(barShown, (shown) => {
+  if (!shown) slotUnder.value = null;
+});
 
 function onDelete(event) {
   if (event.key !== "Delete" || slotUnder.value === null) return;
@@ -594,7 +600,7 @@ onBeforeUnmount(() => {
         <KeyHints v-else class="plain" :groups="groupsShown ? TEXTS.groupCatalogueHints : TEXTS.catalogueHints" />
       </div>
 
-      <div v-if="piecesOffered" class="bar in-catalogue">
+      <div v-if="barShown" class="bar in-catalogue">
         <button
           v-for="(piece, index) in slots"
           :key="index"
