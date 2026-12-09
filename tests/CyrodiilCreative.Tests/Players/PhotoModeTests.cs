@@ -9,7 +9,7 @@ using CyrodiilCreative.Tests.Fakes;
 using OblivionMP.SDK;
 using OblivionMP.SDK.Common.ScreenFilters;
 using PawnWatch = CyrodiilCreative.Client.PawnWatch;
-using RpcHandlers = CyrodiilCreative.Client.RpcHandlers;
+using RpcHandlers = CyrodiilCreative.Client.Network.RpcHandlers;
 
 namespace CyrodiilCreative.Tests.Players;
 

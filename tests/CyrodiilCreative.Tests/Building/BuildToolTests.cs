@@ -6,7 +6,7 @@ using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Tests.Fakes;
 using PawnWatch = CyrodiilCreative.Client.PawnWatch;
-using RpcHandlers = CyrodiilCreative.Client.RpcHandlers;
+using RpcHandlers = CyrodiilCreative.Client.Network.RpcHandlers;
 
 namespace CyrodiilCreative.Tests.Building;
 

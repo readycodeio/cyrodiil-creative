@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CyrodiilCreative.Client.Islands;
+using CyrodiilCreative.Client.Network;
 using CyrodiilCreative.Common.Pieces;
 using Microsoft.Extensions.Logging;
 using ReadyM.SDK.Attributes;

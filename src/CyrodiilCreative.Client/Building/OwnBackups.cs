@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CyrodiilCreative.Client.Islands;
+using CyrodiilCreative.Client.Network;
 using CyrodiilCreative.Common.Islands;
 using Microsoft.Extensions.Logging;
 using OblivionMP.SDK;

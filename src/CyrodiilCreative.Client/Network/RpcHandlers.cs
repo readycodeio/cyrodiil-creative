@@ -2,7 +2,7 @@ using CyrodiilCreative.Common;
 using Microsoft.Extensions.Logging;
 using ReadyM.SDK.Attributes;
 
-namespace CyrodiilCreative.Client;
+namespace CyrodiilCreative.Client.Network;
 
 // What the server says is raised as events, so the services act on it without needing each other, and send through
 // this class. A handler that throws is logged under the message that brought it, and the frame goes on.
