@@ -31,10 +31,11 @@ is ever open before its owner can close it. The guides come last, when the scree
 - **No new keys outside the page's own windows.** Many keys are the game's (J is its journal). Inside the Catalogue
   and the precise tool the page owns the keyboard and may add keys there.
 - **Sounds are the game's own** (`ISounds.PlayAt` with the game's UI events), or none. No stock sounds.
-- **Icons and pictures are drawn by the page as line SVGs**, as the weather's are, or they are the game's own art
-  (the catalog site's renders, stills and map). No picture made by an AI: on 2026-12-08 the user had every one taken
-  out, as players write off a mod that shows them as AI slop. An empty list shows its own icon from the left
-  column, drawn large (`EmptyIcon.vue`).
+- **Icons are line SVGs** drawn by the page, as the weather's are. A picture is the game's own art (the catalog
+  site's renders, stills and map) or one made with Recraft that looks like the base game's own art: players write
+  off a mod whose pictures look like AI slop. The user judges every made picture before it stays. The first five were
+  taken out on 2026-12-08 for that look. An empty list shows its own icon from the left column, drawn large
+  (`EmptyIcon.vue`).
 - **Copy** keeps the mode's plain voice ("pieces", "picked", "let go"); never "snapshot", "instance", "permission".
 
 The raw answers of both rounds were kept only in the session's scratchpad; what was taken from them, and what was
