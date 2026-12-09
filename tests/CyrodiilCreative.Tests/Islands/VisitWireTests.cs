@@ -1,6 +1,6 @@
 using CyrodiilCreative.Common.Islands;
 
-namespace CyrodiilCreative.Tests.Common;
+namespace CyrodiilCreative.Tests.Islands;
 
 // The list of islands to visit as a message carries it, and the roles of those on an island.
 public sealed class VisitWireTests

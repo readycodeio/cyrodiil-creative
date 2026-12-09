@@ -1,6 +1,6 @@
 using CyrodiilCreative.Common.Pieces;
 
-namespace CyrodiilCreative.Tests.Common;
+namespace CyrodiilCreative.Tests.Pieces;
 
 public sealed class PieceListsTests
 {

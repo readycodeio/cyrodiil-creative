@@ -1,6 +1,6 @@
 using CyrodiilCreative.Common.Islands;
 
-namespace CyrodiilCreative.Tests.Common;
+namespace CyrodiilCreative.Tests.Islands;
 
 public sealed class BackupWireTests
 {

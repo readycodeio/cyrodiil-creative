@@ -2,7 +2,7 @@ using System.Numerics;
 using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Pieces;
 
-namespace CyrodiilCreative.Tests.Common;
+namespace CyrodiilCreative.Tests.Building;
 
 public sealed class GroupStampTests
 {
