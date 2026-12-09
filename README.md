@@ -78,6 +78,9 @@ What is in:
   and then they walk. Space twice in that time makes it a flight of their own.
 - **A grid on the game's own measure.** A tile is 128 game units, what the game's building kits are modelled on, so a
   kit's walls and floors meet without gaps. Five sizes, from two tiles a step down to an eighth of a tile, or off.
+  Round the piece in hand: a see-through gold pad on its ground plan, and with the grid on its tile lines in a circle
+  about 4.6 m round (each as long as the circle is wide there), with a finer step's own thinner lines across the plan
+  and two steps past it. The lines are dark on snow and the plain slab, light on the other grounds.
 - **Turn, size, raise.** Any of three axes, sizes from 0.1x to 10x, a height that can be held while a row is laid.
   Q or E held goes on turning by itself, and with Ctrl a turn is one degree.
 - **Holding to a surface.** J sets how the piece in hand holds to what the aim is on: not at all, standing on it
@@ -271,7 +274,7 @@ round any axis but the upright one.
 | Alt (held) | Keep the piece at the height it has |
 | G | The next grid: a size finer each time (two tiles, whole, half, quarter, eighth of a tile), then off, then round. Held half a second: whole tiles with their lines shown, as a builder starts |
 | [, ] | A grid a size finer, coarser. They stop at the eighth and at two tiles, and bring a grid that is off back at the size it had |
-| L | The grid's lines round the piece in hand, shown or not |
+| L | The grid round the piece in hand, its pad and its lines, shown or not |
 | J | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | T | The last piece placed, as it stood |
@@ -569,6 +572,11 @@ Then what the round of 2026-12-04 changed after the first session with those con
 - the grid's sizes: that [ and ] reach the mod at all (at the crosshair as the platform's `OEM_FOUR` and `OEM_SIX`,
   in the page as the keys "[" and "]"), that a piece stands on two tiles a step and on an eighth, that the lines
   follow the size, and that G held half a second brings whole tiles back;
+- the grid round the piece (`GridPatch`, drawn since 2026-12-09 as a pad and lines in a circle): how the pad (the
+  platform's `PlaceFill`, gold at 0.28) reads on a sunlit ground, in shadow and at night, whether the 1.2 cm lines of a
+  finer step read apart from the 2.2 cm tile lines and do not shimmer, whether light and dark lines by the island's
+  ground hold up on a floor built of wood or stone and in a wall's shadow, and that 54 lines and a pad cost the game
+  nothing noticeable (the lines a size has no use for wait under the island);
 - Tab on an island the player may not build on opens the island's window and not the game's menu;
 - a drag that turns the view from above needs the platform to say the held button on every mouse move (new in the
   platform beside this build: without it the page never saw a button on a move, and no drag turned the view);

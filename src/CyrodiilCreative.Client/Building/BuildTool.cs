@@ -146,12 +146,12 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     public float StepsPerTile => _grid.StepsPerTile;
 
-    // Whether the grid's lines are drawn round the piece in hand (GridLines), where that piece's foot is now, in the
+    // Whether the grid's lines are drawn round the piece in hand (GridLines), that piece's ground plan now, in the
     // island's own measures (null with nothing shown), and whether it stands as a surface has it (J) and not on the
     // grid.
     public bool ShowsGridLines { get; private set; } = true;
 
-    public Vector3? GhostAt { get; private set; }
+    public Footprint? GhostFootprint { get; private set; }
 
     public bool GhostOnSurface { get; private set; }
 
@@ -1117,8 +1117,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private void ShowGhost(string asset, Vector3 position, PieceSpot spot, PieceBox? box)
     {
-        // The foot, not the origin: a mesh's origin is wherever its maker put it (BuildAim stands the box's lowest on the hit)
-        GhostAt = box is { } standing ? spot.Position + Vector3.UnitZ * standing.Min.Z : spot.Position;
+        // The plan at the foot, not the origin: a mesh's origin is wherever its maker put it (BuildAim stands the box's
+        // lowest on the hit)
+        GhostFootprint = Footprint.Of(spot, box);
         if (_ghost is { } ghost && _ghostOf == (asset, spot.Scale))
         {
             props.Move(ghost, position, spot.Rotation);
@@ -1158,7 +1159,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private void HideGhost()
     {
-        GhostAt = null;
+        GhostFootprint = null;
         Remove(ref _ghost);
         Remove(ref _ghostBox);
     }
