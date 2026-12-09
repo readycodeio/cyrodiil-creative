@@ -7,6 +7,9 @@ in the game.
 
 - **Never an em-dash**, anywhere: code, comments, texts, docs, commit messages. Lines end with LF. A test checks both
   (`tests/CyrodiilCreative.Tests/Rules/RepoRulesTests.cs`).
+- **No tuples and no anonymous types** in the C#: a record or a class with a name, beside its use, says what the values
+  are. A `readonly record struct` for a small value, which costs the update thread no more than a tuple did. EF Core's
+  migrations are left as it makes them. A test checks it (`RepoRulesTests`).
 - **Verify before handing back:** `dotnet test tests/CyrodiilCreative.Tests`, `cd ui; npx vitest run`, and after a change
   of the server half or the packaging `./pack.ps1 -PackOnly` then `./tools/smoke/run.ps1 -ServerDir <server>`. After a
   change of the page, `npm run shots` in `ui/` and look at the pictures.

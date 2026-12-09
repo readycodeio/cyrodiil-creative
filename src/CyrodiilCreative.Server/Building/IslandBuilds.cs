@@ -247,7 +247,8 @@ internal sealed class IslandBuilds(
         if (record)
         {
             session.HistoryOf(builder).Record(change);
-            var (stood, taken) = (change.Placed.Count(), change.Removed.Count());
+            var stood = change.Placed.Count();
+            var taken = change.Removed.Count();
             if (stood > 0 || taken > 0)
                 built?.Invoke(builder, stood, taken);
         }

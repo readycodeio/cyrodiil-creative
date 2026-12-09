@@ -33,7 +33,7 @@ internal sealed partial class FlightEffects(IPlayers players, IEntities entities
     private const int SettledAfterLooks = 10;
 
     private readonly TakeOffs<PlayerId> _takeOffs = new(SettledAfterLooks);
-    private readonly List<(PlayerId Player, bool Flying)> _seen = [];
+    private readonly List<Sighting<PlayerId>> _seen = [];
     private readonly List<PlayerId> _took = [];
     private readonly Dictionary<PlayerId, Vector3> _places = [];
     private readonly HashSet<PlayerId> _flyers = [];
@@ -69,7 +69,7 @@ internal sealed partial class FlightEffects(IPlayers players, IEntities entities
         _places.Clear();
         foreach (var character in players.AreaPlayers)
         {
-            _seen.Add((character.PlayerId, _flyers.Contains(character.PlayerId)));
+            _seen.Add(new Sighting<PlayerId>(character.PlayerId, _flyers.Contains(character.PlayerId)));
             _places[character.PlayerId] = character.Position;
         }
 

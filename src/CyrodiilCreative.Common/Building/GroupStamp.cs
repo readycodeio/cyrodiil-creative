@@ -11,7 +11,7 @@ public static class GroupStamp
     // The bottom centre and the size of the box round pieces, each a spot and its mesh's box at its size round its
     // origin, or none where the game cannot measure it: its origin alone counts then. The bottom centre is the middle of
     // the box seen from above, at its lowest point.
-    public static (Vector3 Bottom, Vector3 Size) Measure(IEnumerable<(PieceSpot Spot, PieceBox? Box)> pieces)
+    public static GroupBounds Measure(IEnumerable<MeasuredPiece> pieces)
     {
         var min = new Vector3(float.MaxValue);
         var max = new Vector3(float.MinValue);
@@ -25,10 +25,10 @@ public static class GroupStamp
         }
 
         if (!any)
-            return (Vector3.Zero, Vector3.Zero);
+            return new GroupBounds(Vector3.Zero, Vector3.Zero);
 
         var middle = (min + max) / 2f;
-        return (new Vector3(middle.X, middle.Y, min.Z), max - min);
+        return new GroupBounds(new Vector3(middle.X, middle.Y, min.Z), max - min);
     }
 
     // A piece of the island as it stands in a group with this bottom centre.

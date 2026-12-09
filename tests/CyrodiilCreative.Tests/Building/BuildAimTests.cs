@@ -110,7 +110,8 @@ public sealed class BuildAimTests
         Assert.Equal(300f, turned.Position.Y, 2);
         Assert.Equal(50f, turned.Position.Z);
         Assert.Equal(new Vector3(10f, 80f, 5f), turned.Rotation);
-        Assert.Equal((2f, false), (turned.Scale, turned.Collides));
+        Assert.Equal(2f, turned.Scale);
+        Assert.False(turned.Collides);
     }
 
     [Theory]

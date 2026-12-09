@@ -26,7 +26,7 @@ public sealed class AccountListsTests : IDisposable, IAccountAnswers
     private readonly AccountLists _lists;
 
     // What went to the games: to whom, what, and the keys (or the refusal by name).
-    private readonly List<(PlayerId To, string What, string[] Keys)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
     public AccountListsTests()
     {
@@ -46,11 +46,11 @@ public sealed class AccountListsTests : IDisposable, IAccountAnswers
         _folder.Dispose();
     }
 
-    void IAccountAnswers.Favourites(PlayerId to, string[] keys) => _answers.Add((to, nameof(IAccountAnswers.Favourites), keys));
+    void IAccountAnswers.Favourites(PlayerId to, string[] keys) => _answers.Add(new Answer(to, nameof(IAccountAnswers.Favourites), keys));
 
-    void IAccountAnswers.Recent(PlayerId to, string[] keys) => _answers.Add((to, nameof(IAccountAnswers.Recent), keys));
+    void IAccountAnswers.Recent(PlayerId to, string[] keys) => _answers.Add(new Answer(to, nameof(IAccountAnswers.Recent), keys));
 
-    void IAccountAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add((to, refusal.ToString(), []));
+    void IAccountAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add(new Answer(to, refusal.ToString(), []));
 
     // The player joins, the store answers in its own time, and the next tick takes the answer.
     private void JoinAndRead()
@@ -71,7 +71,9 @@ public sealed class AccountListsTests : IDisposable, IAccountAnswers
         _store.Flush();
         _lists.Update();
 
-        Assert.Equal([(Ann, "Favourites", [Wall]), (Ann, "Recent", [])], _answers.Select(answer => (answer.To, answer.What, answer.Keys)));
+        Assert.Equal([Ann, Ann], _answers.Select(answer => answer.To));
+        Assert.Equal(["Favourites", "Recent"], _answers.Select(answer => answer.What));
+        Assert.Equal([[Wall], []], _answers.Select(answer => answer.Keys));
 
         _answers.Clear();
         _lists.Update();
@@ -88,7 +90,8 @@ public sealed class AccountListsTests : IDisposable, IAccountAnswers
 
         _lists.RefuseFavourite(Ann, BuildRefusal.TooFast);
 
-        Assert.Equal([("TooFast", Array.Empty<string>()), ("Favourites", [Wall])], _answers.Select(answer => (answer.What, answer.Keys)));
+        Assert.Equal(["TooFast", "Favourites"], _answers.Select(answer => answer.What));
+        Assert.Equal([[], [Wall]], _answers.Select(answer => answer.Keys));
     }
 
     // A piece the catalogue dropped since it was listed shows nowhere and could never be taken out.
@@ -177,4 +180,7 @@ public sealed class AccountListsTests : IDisposable, IAccountAnswers
 
         Assert.Empty(_answers);
     }
+
+    // What went to a game: to whom, what, and the keys (or the refusal by name).
+    private readonly record struct Answer(PlayerId To, string What, string[] Keys);
 }

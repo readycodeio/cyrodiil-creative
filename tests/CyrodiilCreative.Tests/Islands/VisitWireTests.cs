@@ -49,6 +49,7 @@ public sealed class VisitWireTests
     [Fact]
     public void An_island_takes_its_owner_and_seven_others()
     {
-        Assert.Equal((8, 7), (VisitWire.MostOnIsland, VisitWire.MostGuests));
+        Assert.Equal(8, VisitWire.MostOnIsland);
+        Assert.Equal(7, VisitWire.MostGuests);
     }
 }

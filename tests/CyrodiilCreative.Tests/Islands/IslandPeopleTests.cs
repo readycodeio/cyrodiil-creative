@@ -34,13 +34,13 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
     private readonly HashSet<Guid> _online = [Owner, Bobs, Carls];
 
     // What went to each game, in order, and what each was told last.
-    private readonly List<(PlayerId To, string What)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
-    private readonly Dictionary<PlayerId, (long[] Players, string[] Names, long[] Roles)> _shown = [];
+    private readonly Dictionary<PlayerId, ShownPeople> _shown = [];
 
-    private readonly Dictionary<PlayerId, (string Owner, IslandRole Role, bool MayBuild)> _roles = [];
+    private readonly Dictionary<PlayerId, ShownRole> _roles = [];
 
-    private readonly Dictionary<PlayerId, (string[] Accounts, string[] Names, long[] Online)> _coBuilders = [];
+    private readonly Dictionary<PlayerId, ShownCoBuilders> _coBuilders = [];
 
     public IslandPeopleTests()
     {
@@ -60,20 +60,20 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
 
     void IPeopleAnswers.ShowPeople(PlayerId to, long island, long[] players, string[] names, long[] roles)
     {
-        _shown[to] = (players, names, roles);
-        _answers.Add((to, "People"));
+        _shown[to] = new ShownPeople(players, names, roles);
+        _answers.Add(new Answer(to, "People"));
     }
 
     void IPeopleAnswers.ShowRole(PlayerId to, long island, string owner, IslandRole role, bool mayBuild)
     {
-        _roles[to] = (owner, role, mayBuild);
-        _answers.Add((to, "Role"));
+        _roles[to] = new ShownRole(owner, role, mayBuild);
+        _answers.Add(new Answer(to, "Role"));
     }
 
     void IPeopleAnswers.ShowCoBuilders(PlayerId to, long island, string[] accounts, string[] names, long[] online)
     {
-        _coBuilders[to] = (accounts, names, online);
-        _answers.Add((to, "CoBuilders"));
+        _coBuilders[to] = new ShownCoBuilders(accounts, names, online);
+        _answers.Add(new Answer(to, "CoBuilders"));
     }
 
     string IPeopleAnswers.NicknameOf(PlayerId player) => _names.GetValueOrDefault(player, "");
@@ -103,9 +103,9 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
         Assert.Equal([(long)Ann.RawValue, Carl.RawValue], _shown[Bob].Players);
         Assert.Equal(["Valen", ""], _shown[Bob].Names);
         Assert.Equal([(long)IslandRole.Owner, (long)IslandRole.Guest], _shown[Bob].Roles);
-        Assert.Equal(("Valen", IslandRole.Owner, true), _roles[Ann]);
-        Assert.Equal(("Valen", IslandRole.CoBuilder, true), _roles[Bob]);
-        Assert.Equal(("Valen", IslandRole.Guest, false), _roles[Carl]);
+        Assert.Equal(new ShownRole("Valen", IslandRole.Owner, true), _roles[Ann]);
+        Assert.Equal(new ShownRole("Valen", IslandRole.CoBuilder, true), _roles[Bob]);
+        Assert.Equal(new ShownRole("Valen", IslandRole.Guest, false), _roles[Carl]);
         Assert.Equal([Bobs.ToString("D")], _coBuilders[Ann].Accounts);
         Assert.Equal(["Martin"], _coBuilders[Ann].Names);
         Assert.Equal([1L], _coBuilders[Ann].Online);
@@ -157,7 +157,7 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
         var island = Session;
         _sessions.Leave(Ann);
         _people.Update();
-        Assert.Equal(("Valen", IslandRole.CoBuilder, false), _roles[Bob]);
+        Assert.Equal(new ShownRole("Valen", IslandRole.CoBuilder, false), _roles[Bob]);
         Assert.False(island.MayBuild(Bobs));
 
         _sessions.Enter(Ann, Owner);
@@ -178,7 +178,7 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
         _sessions.Leave(Ann);
         _people.Update();
 
-        Assert.Equal(("Valen", IslandRole.CoBuilder, true), _roles[Bob]);
+        Assert.Equal(new ShownRole("Valen", IslandRole.CoBuilder, true), _roles[Bob]);
         Assert.True(island.MayBuild(Bobs));
         Assert.Equal(1, Count(Bob, "Role"));
     }
@@ -212,7 +212,19 @@ public sealed class IslandPeopleTests : IDisposable, IPeopleAnswers
 
         Assert.DoesNotContain(_answers, answer => answer.To == Bob);
         _people.Ask(Bob, Bobs);
-        Assert.Equal((string.Empty, IslandRole.Owner, true), _roles[Bob]);
+        Assert.Equal(new ShownRole(string.Empty, IslandRole.Owner, true), _roles[Bob]);
         Assert.Empty(_shown[Bob].Players);
     }
+
+    // What went to a game: to whom, and what.
+    private readonly record struct Answer(PlayerId To, string What);
+
+    // Who else is on the island, as a game was told last: players, their names and their roles.
+    private readonly record struct ShownPeople(long[] Players, string[] Names, long[] Roles);
+
+    // What a player is on the island, as their game was told last: by the owner's name, and whether they may build.
+    private readonly record struct ShownRole(string Owner, IslandRole Role, bool MayBuild);
+
+    // The co-builders, as the owner's game was told last: accounts, names and whether each is connected.
+    private readonly record struct ShownCoBuilders(string[] Accounts, string[] Names, long[] Online);
 }

@@ -428,8 +428,8 @@ internal sealed partial class IslandHost(
     // Where arrivals on an island stand, in its own measures, and the way they look (null: as they came): where its
     // owner set, else where its site says. A spot the island does not take now (the config changed its shape) is
     // passed over.
-    private static (Vector3 Position, float? Yaw) ArrivalOn(Island island, IslandSite site) =>
-        island.Arrival is { } set && site.Frame.Shape.IsArrivalSpot(set.Position, site.HasSlab) ? (set.Position, set.Yaw) : (site.Arrival, site.Yaw);
+    private static ArrivalPlace ArrivalOn(Island island, IslandSite site) =>
+        island.Arrival is { } set && site.Frame.Shape.IsArrivalSpot(set.Position, site.HasSlab) ? new ArrivalPlace(set.Position, set.Yaw) : new ArrivalPlace(site.Arrival, site.Yaw);
 
     // A player is about to be put in an island's world, and the platform will reload their game for it: the load starts
     // where the island's arrivals stand, in the island's area, wherever the character stood (the platform's spawn
@@ -726,12 +726,14 @@ internal sealed partial class IslandHost(
         {
             if ((long)visitor.Id.RawValue == number)
             {
-                (player, account) = (visitor.Id, visitor.Account);
+                player = visitor.Id;
+                account = visitor.Account;
                 return true;
             }
         }
 
-        (player, account) = (default, Guid.Empty);
+        player = default;
+        account = Guid.Empty;
         return false;
     }
 
@@ -770,4 +772,7 @@ internal sealed partial class IslandHost(
         foreach (var each in session.Visitors)
             rpc.SendIslandGround(each, island.Id, island.Ground);
     }
+
+    // Where arrivals on an island stand, in its own measures, and the way they look: null for as they came.
+    private readonly record struct ArrivalPlace(Vector3 Position, float? Yaw);
 }

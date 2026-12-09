@@ -17,11 +17,14 @@ internal enum DraftKind
 // Something to ask of the server now. Keys for a placement, spots for a placement or a move.
 internal readonly record struct DraftAsk(DraftKind Kind, int Tag, long[] Ids, string[] Keys, PieceSpot[] Spots);
 
+// A piece the builder stood that took the server's id: the id it had in the draft, then the server's.
+internal readonly record struct DraftRename(long Was, long Now);
+
 // What a step of the draft did: pieces that took the server's id (the old id, then the new), every id whose piece may
 // show differently from now, and what is to be asked of the server.
 internal sealed class DraftOutcome
 {
-    public List<(long Was, long Now)> Renamed { get; } = [];
+    public List<DraftRename> Renamed { get; } = [];
 
     public HashSet<long> Touched { get; } = [];
 
@@ -115,7 +118,7 @@ internal sealed class IslandDraft
         {
             for (var index = 0; index < own.Ids.Length && index < ids.Length; index++)
             {
-                outcome.Renamed.Add((own.Ids[index], ids[index]));
+                outcome.Renamed.Add(new DraftRename(own.Ids[index], ids[index]));
                 foreach (var change in _unanswered)
                     change.Rename(own.Ids[index], ids[index]);
             }

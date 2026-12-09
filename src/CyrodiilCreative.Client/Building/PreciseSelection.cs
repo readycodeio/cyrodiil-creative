@@ -8,20 +8,23 @@ namespace CyrodiilCreative.Client.Building;
 // picked, up to 250 of them, and the page is written every frame.
 internal sealed class PickMeasure
 {
-    private (int Pick, int Island)? _of;
+    private Versions? _of;
     private Vector3? _size;
 
     // The size of a pick of this many pieces, at these versions of the pick and the island. Null for a pick no group
     // could hold.
     public Vector3? SizeOf(int count, int pick, int island, Func<Vector3> measure)
     {
-        if (_of == (pick, island))
+        if (_of == new Versions(pick, island))
             return _size;
 
-        _of = (pick, island);
+        _of = new Versions(pick, island);
         _size = count is >= GroupWire.LeastPieces and <= GroupWire.MostPieces ? measure() : null;
         return _size;
     }
+
+    // The versions of the pick and of the island a size was measured at.
+    private readonly record struct Versions(int Pick, int Island);
 }
 
 // The pieces picked in the precise tool, in the order they were picked: the last is the one the gizmo's own axes follow.

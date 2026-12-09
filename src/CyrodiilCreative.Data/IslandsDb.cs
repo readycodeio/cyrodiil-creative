@@ -54,21 +54,21 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
         model.Entity<IslandBarRow>(bar =>
         {
             bar.ToTable("island_bars");
-            bar.HasKey(row => new { row.IslandId, row.Account });
+            bar.HasKey(nameof(IslandBarRow.IslandId), nameof(IslandBarRow.Account));
             bar.HasOne<IslandRow>().WithMany().HasForeignKey(row => row.IslandId).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<IslandCoBuilderRow>(builder =>
         {
             builder.ToTable("island_builders");
-            builder.HasKey(row => new { row.IslandId, row.Account });
+            builder.HasKey(nameof(IslandCoBuilderRow.IslandId), nameof(IslandCoBuilderRow.Account));
             builder.HasOne<IslandRow>().WithMany().HasForeignKey(row => row.IslandId).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<IslandClearedRow>(cleared =>
         {
             cleared.ToTable("island_cleared");
-            cleared.HasKey(row => new { row.IslandId, row.Location, row.RefId });
+            cleared.HasKey(nameof(IslandClearedRow.IslandId), nameof(IslandClearedRow.Location), nameof(IslandClearedRow.RefId));
             cleared.HasOne<IslandRow>().WithMany().HasForeignKey(row => row.IslandId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -90,7 +90,7 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
         model.Entity<BackupRow>(backup =>
         {
             backup.ToTable("island_backups");
-            backup.HasKey(row => new { row.IslandId, row.Slot });
+            backup.HasKey(nameof(BackupRow.IslandId), nameof(BackupRow.Slot));
             backup.HasOne<IslandRow>().WithMany().HasForeignKey(row => row.IslandId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -98,26 +98,26 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
         {
             piece.ToTable("island_backup_pieces");
             // A piece keeps its id in a backup: bringing the backup back stands it again as itself.
-            piece.HasKey(row => new { row.IslandId, row.Slot, row.Id });
-            piece.HasOne<BackupRow>().WithMany().HasForeignKey(row => new { row.IslandId, row.Slot }).OnDelete(DeleteBehavior.Cascade);
+            piece.HasKey(nameof(BackupPieceRow.IslandId), nameof(BackupPieceRow.Slot), nameof(BackupPieceRow.Id));
+            piece.HasOne<BackupRow>().WithMany().HasForeignKey(nameof(BackupPieceRow.IslandId), nameof(BackupPieceRow.Slot)).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<FavouriteRow>(favourite =>
         {
             favourite.ToTable("account_favourites");
-            favourite.HasKey(row => new { row.Account, row.Position });
+            favourite.HasKey(nameof(FavouriteRow.Account), nameof(FavouriteRow.Position));
         });
 
         model.Entity<RecentRow>(recent =>
         {
             recent.ToTable("account_recent");
-            recent.HasKey(row => new { row.Account, row.Position });
+            recent.HasKey(nameof(RecentRow.Account), nameof(RecentRow.Position));
         });
 
         model.Entity<AccountGuideRow>(guide =>
         {
             guide.ToTable("account_guides");
-            guide.HasKey(row => new { row.Account, row.Guide });
+            guide.HasKey(nameof(AccountGuideRow.Account), nameof(AccountGuideRow.Guide));
         });
 
         model.Entity<SavedGroupRow>(group =>
@@ -133,7 +133,7 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
         model.Entity<SavedGroupPieceRow>(piece =>
         {
             piece.ToTable("saved_group_pieces");
-            piece.HasKey(row => new { row.GroupId, row.Position });
+            piece.HasKey(nameof(SavedGroupPieceRow.GroupId), nameof(SavedGroupPieceRow.Position));
             piece.HasOne<SavedGroupRow>().WithMany().HasForeignKey(row => row.GroupId).OnDelete(DeleteBehavior.Cascade);
         });
 

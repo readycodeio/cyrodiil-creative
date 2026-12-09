@@ -181,12 +181,17 @@ public sealed class PhotoModeTests
 
         // A part left to the game is said as it is drawn.
         var natural = looks[0];
-        Assert.Equal((1f, 1f), (natural.GetProperty("saturation").GetSingle(), natural.GetProperty("contrast").GetSingle()));
+        Assert.Equal(1f, natural.GetProperty("saturation").GetSingle());
+        Assert.Equal(1f, natural.GetProperty("contrast").GetSingle());
         Assert.Equal([1f, 1f, 1f], natural.GetProperty("tint").EnumerateArray().Select(share => share.GetSingle()));
-        Assert.Equal((0f, 0f, 0f), (natural.GetProperty("vignette").GetSingle(), natural.GetProperty("grain").GetSingle(), natural.GetProperty("focus").GetSingle()));
+        Assert.Equal(0f, natural.GetProperty("vignette").GetSingle());
+        Assert.Equal(0f, natural.GetProperty("grain").GetSingle());
+        Assert.Equal(0f, natural.GetProperty("focus").GetSingle());
 
         var oldFilm = looks.Single(look => look.GetProperty("key").GetString() == "oldfilm");
-        Assert.Equal((0.3f, 0.7f, 0.6f), (oldFilm.GetProperty("saturation").GetSingle(), oldFilm.GetProperty("vignette").GetSingle(), oldFilm.GetProperty("grain").GetSingle()));
+        Assert.Equal(0.3f, oldFilm.GetProperty("saturation").GetSingle());
+        Assert.Equal(0.7f, oldFilm.GetProperty("vignette").GetSingle());
+        Assert.Equal(0.6f, oldFilm.GetProperty("grain").GetSingle());
         Assert.Equal(300f, looks[^1].GetProperty("focus").GetSingle());
     }
 }

@@ -116,17 +116,17 @@ internal sealed class IslandStore : IDisposable
     // wait, as Load's.
     public Island? Load(Guid owner, Func<Island, bool> admits, out bool admitted)
     {
-        var (island, let) = Ask(db =>
+        var read = Ask(db =>
         {
             if (FindIsland(db, Format(owner)) is not { } row)
-                return ((Island?)null, false);
+                return new Admission(null, false);
 
-            var read = ReadIsland(db, row, owner, admits, out var each);
-            return (read, each);
+            var island = ReadIsland(db, row, owner, admits, out var each);
+            return new Admission(island, each);
         });
 
-        admitted = let;
-        return island;
+        admitted = read.Admitted;
+        return read.Island;
     }
 
     // Writes who may come onto an island. Does not wait.
@@ -210,23 +210,21 @@ internal sealed class IslandStore : IDisposable
             .OrderByDescending(island => island.PieceCount)
             .ThenBy(island => island.Id)
             .Take(most)
-            .Select(island => new
-            {
+            .Select(island => new ListedRow(
                 island.Id,
                 island.Owner,
                 island.Access,
                 island.Weather,
                 island.Location,
                 island.CoBuildersAlone,
-                Pieces = island.PieceCount,
-                Name = db.Accounts.Where(account => account.Account == island.Owner).Select(account => account.Nickname).FirstOrDefault(),
-            })
+                island.PieceCount,
+                db.Accounts.Where(account => account.Account == island.Owner).Select(account => account.Nickname).FirstOrDefault()))
             .ToList();
 
         var ids = rows.Select(row => row.Id).ToList();
-        var builders = db.CoBuilders.AsNoTracking().Where(row => ids.Contains(row.IslandId)).Select(row => new { row.IslandId, row.Account }).ToList()
+        var builders = db.CoBuilders.AsNoTracking().Where(row => ids.Contains(row.IslandId)).Select(row => new AccountOfIsland(row.IslandId, row.Account)).ToList()
             .ToLookup(row => row.IslandId, row => row.Account);
-        var bars = db.Bars.AsNoTracking().Where(row => ids.Contains(row.IslandId)).Select(row => new { row.IslandId, row.Account }).ToList()
+        var bars = db.Bars.AsNoTracking().Where(row => ids.Contains(row.IslandId)).Select(row => new AccountOfIsland(row.IslandId, row.Account)).ToList()
             .ToLookup(row => row.IslandId, row => row.Account);
 
         var listed = new List<ListedIsland>(rows.Count);
@@ -261,7 +259,8 @@ internal sealed class IslandStore : IDisposable
         _jobs.Add(db =>
         {
             var row = FindOrAddAccount(db, accountText, seenAt);
-            (row.Nickname, row.LastSeen) = (nickname, seenAt);
+            row.Nickname = nickname;
+            row.LastSeen = seenAt;
             db.SaveChanges();
         });
     }
@@ -632,12 +631,12 @@ internal sealed class IslandStore : IDisposable
 
     // The references of the game's world an island stands without, at every location it stood at. A row whose id is
     // none of the game's files is passed over: the platform would refuse to hide it.
-    private static List<(string Location, uint RefId)> ReadCleared(IslandsDb db, long islandId) =>
+    private static List<ClearedRef> ReadCleared(IslandsDb db, long islandId) =>
         db.Cleared.AsNoTracking()
             .Where(row => row.IslandId == islandId)
             .AsEnumerable()
             .Where(row => WorldRefs.IsOfTheGamesFiles(row.RefId))
-            .Select(row => (row.Location, (uint)row.RefId))
+            .Select(row => new ClearedRef(row.Location, (uint)row.RefId))
             .ToList();
 
     // The nickname an account was last seen with, cleaned, empty for one never named.
@@ -652,14 +651,14 @@ internal sealed class IslandStore : IDisposable
                     where builder.IslandId == islandId
                     join account in db.Accounts.AsNoTracking() on builder.Account equals account.Account into seen
                     from account in seen.DefaultIfEmpty()
-                    select new { builder.Account, builder.Nickname, Seen = account == null ? null : account.Nickname, builder.AddedAt })
+                    select new NamedAccount(builder.Account, builder.Nickname, account == null ? null : account.Nickname, builder.AddedAt))
             .ToList();
 
         var builders = new List<IslandCoBuilder>(rows.Count);
         foreach (var row in rows)
         {
             if (Guid.TryParse(row.Account, out var account))
-                builders.Add(new IslandCoBuilder(account, Nicknames.Clean(string.IsNullOrEmpty(row.Seen) ? row.Nickname : row.Seen), row.AddedAt));
+                builders.Add(new IslandCoBuilder(account, Nicknames.Clean(string.IsNullOrEmpty(row.Seen) ? row.Nickname : row.Seen), row.At));
         }
 
         // As they were let build, the first first.
@@ -694,14 +693,14 @@ internal sealed class IslandStore : IDisposable
                     where bar.IslandId == islandId
                     join account in db.Accounts.AsNoTracking() on bar.Account equals account.Account into seen
                     from account in seen.DefaultIfEmpty()
-                    select new { bar.Account, bar.Nickname, Seen = account == null ? null : account.Nickname, bar.BarredAt })
+                    select new NamedAccount(bar.Account, bar.Nickname, account == null ? null : account.Nickname, bar.BarredAt))
             .ToList();
 
         var bars = new List<IslandBar>(rows.Count);
         foreach (var row in rows)
         {
             if (Guid.TryParse(row.Account, out var account))
-                bars.Add(new IslandBar(account, Nicknames.Clean(string.IsNullOrEmpty(row.Seen) ? row.Nickname : row.Seen), row.BarredAt));
+                bars.Add(new IslandBar(account, Nicknames.Clean(string.IsNullOrEmpty(row.Seen) ? row.Nickname : row.Seen), row.At));
         }
 
         // SQLite cannot order by a DateTimeOffset: here, once read.
@@ -718,8 +717,12 @@ internal sealed class IslandStore : IDisposable
     {
         var spot = piece.Spot;
         row.Key = piece.Key;
-        (row.X, row.Y, row.Z) = (spot.Position.X, spot.Position.Y, spot.Position.Z);
-        (row.Pitch, row.Yaw, row.Roll) = (spot.Rotation.X, spot.Rotation.Y, spot.Rotation.Z);
+        row.X = spot.Position.X;
+        row.Y = spot.Position.Y;
+        row.Z = spot.Position.Z;
+        row.Pitch = spot.Rotation.X;
+        row.Yaw = spot.Rotation.Y;
+        row.Roll = spot.Rotation.Z;
         row.Scale = spot.Scale;
         row.Collides = spot.Collides;
     }
@@ -830,4 +833,21 @@ internal sealed class IslandStore : IDisposable
     }
 
     private static string Format(Guid owner) => owner.ToString("D", CultureInfo.InvariantCulture);
+
+    // An island as Load read it, null for none, and whether the asker is let on it.
+    private readonly record struct Admission(Island? Island, bool Admitted);
+
+    // An island's row as the list of islands to visit reads it, with its owner's nickname from the accounts table, null
+    // for one never named.
+    private sealed record ListedRow(long Id, string Owner, string Access, string Weather, string Location, bool CoBuildersAlone, int Pieces, string? Name);
+
+    // An account on one of an island's lists, by the island's id and the account's GUID's "D" text.
+    private sealed record AccountOfIsland(long IslandId, string Account);
+
+    // A bar or a co-builder as the file holds it: the account, the nickname it had as it was put on the list, the one it
+    // was last seen with (null for one never seen), and when it was put there.
+    private sealed record NamedAccount(string Account, string Nickname, string? Seen, DateTimeOffset At);
+
+    // A reference of the game's world an island stands without, at a location.
+    private readonly record struct ClearedRef(string Location, uint RefId);
 }

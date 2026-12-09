@@ -58,7 +58,7 @@ internal sealed class IslandDirectory(
 
     private Task<IReadOnlyList<ListedIsland>>? _reading;
 
-    private (IReadOnlyList<ListedIsland> Islands, DateTimeOffset At)? _read;
+    private DirectoryRead? _read;
 
     // The game asks: it is answered now from a read still fresh, or once the store has read the islands.
     public void Ask(PlayerId player, Guid account)
@@ -93,7 +93,7 @@ internal sealed class IslandDirectory(
             return;
         }
 
-        _read = (done.Result, _clock());
+        _read = new DirectoryRead(done.Result, _clock());
         foreach (var (player, account) in waiting)
             Answer(player, account, done.Result);
     }
@@ -124,9 +124,9 @@ internal sealed class IslandDirectory(
     public static List<IslandCard> Compose(Guid asker, IReadOnlyList<ListedIsland> listed, IEnumerable<IslandSession> inUse, IReadOnlyList<Invitation> invitations,
         IReadOnlySet<Guid> online, IReadOnlyDictionary<Guid, string> names)
     {
-        var islands = new Dictionary<Guid, (ListedIsland Island, int People, bool OwnerHere)>();
+        var islands = new Dictionary<Guid, LiveIsland>();
         foreach (var island in listed)
-            islands[island.Owner] = (island, 0, false);
+            islands[island.Owner] = new LiveIsland(island, 0, false);
 
         foreach (var session in inUse)
         {
@@ -139,7 +139,7 @@ internal sealed class IslandDirectory(
 
             var live = new ListedIsland(island.Id, island.Owner, island.OwnerName, island.Access, island.Weather, island.Count,
                 island.CoBuilders.Keys.ToHashSet(), island.Bars.Keys.ToHashSet(), island.CoBuildersAlone, island.Location);
-            islands[island.Owner] = (live, session.Visitors.Count, session.OwnerIsHere);
+            islands[island.Owner] = new LiveIsland(live, session.Visitors.Count, session.OwnerIsHere);
         }
 
         islands.Remove(asker);
@@ -189,4 +189,10 @@ internal sealed class IslandDirectory(
 
         return cards;
     }
+
+    // The islands as the store last read them, and when.
+    private readonly record struct DirectoryRead(IReadOnlyList<ListedIsland> Islands, DateTimeOffset At);
+
+    // A listed island as it is now: how many are on it, and whether its owner is.
+    private readonly record struct LiveIsland(ListedIsland Island, int People, bool OwnerHere);
 }

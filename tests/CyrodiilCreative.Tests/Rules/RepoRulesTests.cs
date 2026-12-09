@@ -1,6 +1,11 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 namespace CyrodiilCreative.Tests.Rules;
 
-// The repository's own rules, checked on every file a person writes: lines end with LF, and no em-dash anywhere.
+// The repository's own rules, checked on every file a person writes: lines end with LF, and no em-dash anywhere. And in
+// the C#, no tuple and no anonymous type: a named record or class says what the values are.
 public sealed class RepoRulesTests
 {
     private const string Solution = "CyrodiilCreative.slnx";
@@ -8,6 +13,10 @@ public sealed class RepoRulesTests
     private const char EmDash = (char)0x2014;
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "out", "dist", "node_modules", "test-results", ".git", ".sdk", ".vs", ".idea"];
+
+    // The C# no person writes: EF Core makes the migrations, whose columns are anonymous types by its own API. And the
+    // copies of the repository other checkouts keep under .claude.
+    private static readonly string[] SkippedCode = ["src/CyrodiilCreative.Data/Migrations/", ".claude/"];
 
     private static readonly string[] TextExtensions =
         [".cs", ".csproj", ".props", ".slnx", ".json", ".md", ".js", ".mjs", ".vue", ".css", ".html", ".ps1", ".tsv", ".config", ".editorconfig", ".gitignore", ".gitattributes"];
@@ -61,6 +70,38 @@ public sealed class RepoRulesTests
         var offenders = ListTextFiles(root).Where(file => File.ReadAllText(file).Contains(EmDash)).Select(file => Path.GetRelativePath(root, file)).ToList();
 
         Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void No_code_holds_a_tuple_or_an_anonymous_type()
+    {
+        var root = FindRoot();
+        var options = new CSharpParseOptions(LanguageVersion.Preview);
+        var offenders = new List<string>();
+        foreach (var file in ListTextFiles(root).Where(file => Path.GetExtension(file) == ".cs"))
+        {
+            var path = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (SkippedCode.Any(skipped => path.StartsWith(skipped, StringComparison.Ordinal)))
+                continue;
+
+            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path);
+            foreach (var node in tree.GetRoot().DescendantNodes())
+            {
+                var kind = node switch
+                {
+                    TupleTypeSyntax => "a tuple type",
+                    TupleExpressionSyntax => "a tuple",
+                    AnonymousObjectCreationExpressionSyntax => "an anonymous type",
+                    _ => null,
+                };
+                if (kind is not null)
+                    offenders.Add($"{path}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {kind}, {node.ToString().Split('\n')[0]}");
+            }
+        }
+
+        // Each on a line of its own, whole: a list in Assert.Empty's message is cut short.
+        if (offenders.Count > 0)
+            Assert.Fail($"Name a record or a class in place of each:\n{string.Join('\n', offenders)}");
     }
 
     [Fact]

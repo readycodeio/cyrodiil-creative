@@ -103,7 +103,8 @@ public sealed class RemoveHoldTests
         Assert.Equal(0, turn.Advance(0f));
 
         turn.Press(direction: -1, isFine: true, now: 2f);
-        Assert.Equal((-1, true), (turn.Direction, turn.IsFine));
+        Assert.Equal(-1, turn.Direction);
+        Assert.True(turn.IsFine);
         Assert.Equal(0, turn.Advance(2.1f));
         Assert.Equal(0, turn.Advance(2f + HeldTurn.AfterSeconds - 0.01f));
         Assert.Equal(1, turn.Advance(2f + HeldTurn.AfterSeconds));

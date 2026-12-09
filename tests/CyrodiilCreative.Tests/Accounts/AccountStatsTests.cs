@@ -35,11 +35,10 @@ public sealed class AccountStatsTests : IDisposable
 
     private async Task<AccountRecord> Read(Guid account) => (await _store.LoadStats(account))!;
 
-    // At home, away, placed, removed, visits.
-    private async Task<(long, long, long, long, int)> Numbers(Guid account)
+    private async Task<Tally> Numbers(Guid account)
     {
         var kept = await Read(account);
-        return (kept.SecondsAtHome, kept.SecondsAway, kept.PiecesPlaced, kept.PiecesRemoved, kept.Visits);
+        return new Tally(kept.SecondsAtHome, kept.SecondsAway, kept.PiecesPlaced, kept.PiecesRemoved, kept.Visits);
     }
 
     [Fact]
@@ -48,7 +47,10 @@ public sealed class AccountStatsTests : IDisposable
         _stats.Join(Ann, Account, now: 100f);
 
         var kept = await Read(Account);
-        Assert.Equal((1, 0L, 0L, ""), (kept.Joins, kept.SecondsAtHome, kept.SecondsAway, kept.Nickname));
+        Assert.Equal(1, kept.Joins);
+        Assert.Equal(0L, kept.SecondsAtHome);
+        Assert.Equal(0L, kept.SecondsAway);
+        Assert.Equal("", kept.Nickname);
         Assert.InRange(DateTimeOffset.UtcNow - kept.FirstSeen, TimeSpan.Zero, TimeSpan.FromMinutes(5));
         Assert.Equal(kept.FirstSeen, kept.LastSeen);
     }
@@ -63,21 +65,21 @@ public sealed class AccountStatsTests : IDisposable
 
         // Not yet due: nothing but the connection is written
         _stats.Update(now: 159.9f);
-        Assert.Equal((0L, 0L, 0L, 0L, 0), await Numbers(Account));
+        Assert.Equal(new Tally(0, 0, 0, 0, 0), await Numbers(Account));
 
         _stats.Update(now: 160.5f);
-        Assert.Equal((60L, 0L, 5L, 2L, 1), await Numbers(Account));
+        Assert.Equal(new Tally(60, 0, 5, 2, 1), await Numbers(Account));
 
         // The half second left over counts toward the next writing, and the pieces written are not written again
         _stats.Built(Ann, placed: 1, removed: 0);
         _stats.Leave(Ann, now: 190.5f);
-        Assert.Equal((90L, 0L, 6L, 2L, 1), await Numbers(Account));
+        Assert.Equal(new Tally(90, 0, 6, 2, 1), await Numbers(Account));
 
         // Gone: nothing more is theirs
         _stats.Built(Ann, placed: 9, removed: 9);
         _stats.Stand(Ann, away: true, now: 200f);
         _stats.Update(now: 900f);
-        Assert.Equal((90L, 0L, 6L, 2L, 1), await Numbers(Account));
+        Assert.Equal(new Tally(90, 0, 6, 2, 1), await Numbers(Account));
     }
 
     [Fact]
@@ -93,7 +95,7 @@ public sealed class AccountStatsTests : IDisposable
         _stats.Leave(Ann, now: 130.5f);
 
         // 40.25 s at home, 60.5 s away, 29.75 s at home again
-        Assert.Equal((70L, 60L, 0L, 0L, 0), await Numbers(Account));
+        Assert.Equal(new Tally(70, 60, 0, 0, 0), await Numbers(Account));
     }
 
     [Fact]
@@ -111,8 +113,11 @@ public sealed class AccountStatsTests : IDisposable
         _stats.Join(Ann, Account, now: 500f);
         _stats.Leave(Ann, now: 512f);
 
-        Assert.Equal((42L, 0L, 0L, 0L, 0), await Numbers(Account));
+        Assert.Equal(new Tally(42, 0, 0, 0, 0), await Numbers(Account));
         Assert.Equal(2, (await Read(Account)).Joins);
-        Assert.Equal((4L, 6L, 3L, 1L, 0), await Numbers(other));
+        Assert.Equal(new Tally(4, 6, 3, 1, 0), await Numbers(other));
     }
+
+    // What the store kept of an account: seconds at home and away, pieces placed and removed, visits.
+    private readonly record struct Tally(long SecondsAtHome, long SecondsAway, long PiecesPlaced, long PiecesRemoved, int Visits);
 }

@@ -44,7 +44,9 @@ public sealed class PhotoShotTests
         Assert.Equal(new Vector3(1.2f, 1f, 0.8f), sepia.Tint);
 
         var oldFilm = Of("oldfilm").ToFilter();
-        Assert.Equal((0.3f, 0.7f, 0.6f), (oldFilm.Saturation, oldFilm.Vignette, oldFilm.Grain));
+        Assert.Equal(0.3f, oldFilm.Saturation);
+        Assert.Equal(0.7f, oldFilm.Vignette);
+        Assert.Equal(0.6f, oldFilm.Grain);
 
         Assert.Equal(new ScreenFocus(Distance: 300f, Aperture: 1.4f), Of("portrait").ToFilter().Focus);
         Assert.Equal(new Vector3(0.9f, 1f, 1.1f), Of("cold").ToFilter().Tint);

@@ -272,7 +272,10 @@ public sealed class IslandStoreTests : IDisposable
         using var again = Open();
         var backup = Assert.Single(await again.LoadBackups(island));
 
-        Assert.Equal((2, "Walls finished", "fog", savedAt), (backup.Slot, backup.Note, backup.Weather, backup.SavedAt));
+        Assert.Equal(2, backup.Slot);
+        Assert.Equal("Walls finished", backup.Note);
+        Assert.Equal("fog", backup.Weather);
+        Assert.Equal(savedAt, backup.SavedAt);
         Assert.Equal([wall, wheat], backup.Pieces.OrderBy(piece => piece.Id));
         Assert.Equal([wheat], again.LoadOrCreate(owner).Pieces);
         Assert.Empty(_log.Errors);
@@ -375,7 +378,9 @@ public sealed class IslandStoreTests : IDisposable
         using var store = Open();
         var island = store.LoadOrCreate(owner);
 
-        Assert.Equal((7L, "fog", 1), (island.Id, island.Weather, island.Count));
+        Assert.Equal(7L, island.Id);
+        Assert.Equal("fog", island.Weather);
+        Assert.Equal(1, island.Count);
         Assert.Equal(AccessMode.Private, island.Access);
         Assert.Null(island.Arrival);
         Assert.Empty(island.Bars);
@@ -392,7 +397,8 @@ public sealed class IslandStoreTests : IDisposable
 
         var read = store.Load(owner);
 
-        Assert.Equal((made.Id, AccessMode.Public), (read?.Id, read?.Access));
+        Assert.Equal(made.Id, read?.Id);
+        Assert.Equal(AccessMode.Public, read?.Access);
         Assert.Null(store.Load(never));
         Assert.Null(store.Load(never));
     }
@@ -484,7 +490,8 @@ public sealed class IslandStoreTests : IDisposable
         using var again = Open();
         var builders = again.LoadOrCreate(owner).CoBuilders;
         Assert.Equal(3, builders.Count);
-        Assert.Equal(("Martin Septim", "Jauffre"), (builders[named].Nickname, builders[unnamed].Nickname));
+        Assert.Equal("Martin Septim", builders[named].Nickname);
+        Assert.Equal("Jauffre", builders[unnamed].Nickname);
 
         again.DeleteCoBuilder(again.LoadOrCreate(owner).Id, named);
         Assert.False(again.LoadOrCreate(owner).CoBuilders.ContainsKey(named));
@@ -515,8 +522,10 @@ public sealed class IslandStoreTests : IDisposable
         var listed = await store.LoadListed(500);
 
         Assert.Equal([invited, open], listed.Select(island => island.Owner));
-        Assert.Equal([(AccessMode.Invited, 2, "", ""), (AccessMode.Public, 1, "Valen", "fog")],
-            listed.Select(island => (island.Access, island.Pieces, island.OwnerName, island.Weather)));
+        Assert.Equal([AccessMode.Invited, AccessMode.Public], listed.Select(island => island.Access));
+        Assert.Equal([2, 1], listed.Select(island => island.Pieces));
+        Assert.Equal(["", "Valen"], listed.Select(island => island.OwnerName));
+        Assert.Equal(["", "fog"], listed.Select(island => island.Weather));
         Assert.Equal([builder], listed[0].CoBuilders);
         Assert.Equal([barred], listed[1].Bars);
         Assert.Equal([false, true], listed.Select(island => island.CoBuildersAlone));
@@ -560,7 +569,8 @@ public sealed class IslandStoreTests : IDisposable
         using var store = Open();
         var listed = Assert.Single(await store.LoadListed(500));
 
-        Assert.Equal((owner, 2), (listed.Owner, listed.Pieces));
+        Assert.Equal(owner, listed.Owner);
+        Assert.Equal(2, listed.Pieces);
     }
 
     // The file of the build before co-builders could build alone: every island there was lets them, as a new one does.
@@ -682,7 +692,12 @@ public sealed class IslandStoreTests : IDisposable
         using var store = Open();
         var kept = await store.LoadStats(account);
 
-        Assert.Equal((1800L, 0L, 40L, 5L, 1, 2), (kept!.SecondsAtHome, kept.SecondsAway, kept.PiecesPlaced, kept.PiecesRemoved, kept.Visits, kept.Joins));
+        Assert.Equal(1800L, kept!.SecondsAtHome);
+        Assert.Equal(0L, kept.SecondsAway);
+        Assert.Equal(40L, kept.PiecesPlaced);
+        Assert.Equal(5L, kept.PiecesRemoved);
+        Assert.Equal(1, kept.Visits);
+        Assert.Equal(2, kept.Joins);
     }
 
     [Fact]
@@ -735,17 +750,19 @@ public sealed class IslandStoreTests : IDisposable
         store.SaveAccess(made, AccessMode.Public);
         store.SaveBar(made, new IslandBar(barred, "Griefer", DateTimeOffset.UnixEpoch));
         store.Save(made, Placed(Piece(store.TakeNextPieceId()), Piece(store.TakeNextPieceId())));
-        (AccessMode, int Bars, int Pieces)? asked = null;
+        Asked? asked = null;
 
         var refused = store.Load(owner, island =>
         {
-            asked = (island.Access, island.Bars.Count, island.Count);
+            asked = new Asked(island.Access, island.Bars.Count, island.Count);
             return false;
         }, out var admitted);
 
-        Assert.Equal((AccessMode.Public, 1, 0), asked);
+        Assert.Equal(new Asked(AccessMode.Public, 1, 0), asked);
         Assert.False(admitted);
-        Assert.Equal((made, 0, AccessMode.Public), (refused?.Id, refused?.Count, refused?.Access));
+        Assert.Equal(made, refused?.Id);
+        Assert.Equal(0, refused?.Count);
+        Assert.Equal(AccessMode.Public, refused?.Access);
         Assert.True(refused?.Bars.ContainsKey(barred));
 
         var let = store.Load(owner, _ => true, out admitted);
@@ -816,4 +833,8 @@ public sealed class IslandStoreTests : IDisposable
         Assert.Empty(_log.Errors);
         Assert.Equal([Rock], store.LoadOrCreate(owner).Cleared);
     }
+
+    // What an island read without its pieces held as it was asked whether it lets someone on: its access, its bars and
+    // its pieces.
+    private readonly record struct Asked(AccessMode Access, int Bars, int Pieces);
 }

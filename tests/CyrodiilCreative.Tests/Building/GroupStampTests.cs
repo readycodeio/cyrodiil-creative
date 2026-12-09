@@ -28,7 +28,7 @@ public sealed class GroupStampTests
     {
         PieceSpot At(float x, float z) => new(new Vector3(x, 0f, z), Vector3.Zero, 1f);
 
-        var (bottom, size) = GroupStamp.Measure([(At(0f, 100f), Wall), (At(256f, 150f), Wall)]);
+        var (bottom, size) = GroupStamp.Measure([new MeasuredPiece(At(0f, 100f), Wall), new MeasuredPiece(At(256f, 150f), Wall)]);
 
         Assert.Equal(new Vector3(128f, 0f, 100f), bottom);
         Assert.Equal(new Vector3(384f, 25.6f, 114f), size);
@@ -37,7 +37,7 @@ public sealed class GroupStampTests
     [Fact]
     public void A_piece_the_game_cannot_measure_counts_by_its_origin_alone()
     {
-        var (bottom, size) = GroupStamp.Measure([(new PieceSpot(new Vector3(10f, 20f, 30f), Vector3.Zero, 1f), null), (new PieceSpot(new Vector3(50f, 20f, 70f), Vector3.Zero, 1f), null)]);
+        var (bottom, size) = GroupStamp.Measure([new MeasuredPiece(new PieceSpot(new Vector3(10f, 20f, 30f), Vector3.Zero, 1f), null), new MeasuredPiece(new PieceSpot(new Vector3(50f, 20f, 70f), Vector3.Zero, 1f), null)]);
 
         Assert.Equal(new Vector3(30f, 20f, 30f), bottom);
         Assert.Equal(new Vector3(40f, 0f, 40f), size);
@@ -47,7 +47,7 @@ public sealed class GroupStampTests
     public void A_group_stamped_where_it_was_saved_stands_exactly_as_its_pieces_stood()
     {
         var corner = Corner();
-        var (bottom, _) = GroupStamp.Measure(corner.Select(spot => (spot, (PieceBox?)Wall.Scaled(spot.Scale))));
+        var (bottom, _) = GroupStamp.Measure(corner.Select(spot => new MeasuredPiece(spot, Wall.Scaled(spot.Scale))));
         var saved = corner.Select(spot => GroupStamp.FromBottom(spot, bottom)).ToList();
 
         var stamped = GroupStamp.Stand(saved, bottom, yaw: 0f);
@@ -65,7 +65,7 @@ public sealed class GroupStampTests
     public void A_group_turned_a_quarter_turns_every_piece_round_its_bottom_centre_and_keeps_how_each_is_sized_and_walked()
     {
         var corner = Corner();
-        var (bottom, _) = GroupStamp.Measure(corner.Select(spot => (spot, (PieceBox?)null)));
+        var (bottom, _) = GroupStamp.Measure(corner.Select(spot => new MeasuredPiece(spot, null)));
         var saved = corner.Select(spot => GroupStamp.FromBottom(spot, bottom)).ToList();
         var at = new Vector3(-2_000f, 3_000f, 400f);
 
@@ -81,7 +81,8 @@ public sealed class GroupStampTests
                 AssertNear(new Vector3(-quarter.Y, quarter.X, quarter.Z), AxisOf(stamped[index].Rotation, axis), tolerance: 0.0001f);
             }
 
-            Assert.Equal((from.Scale, from.Collides), (stamped[index].Scale, stamped[index].Collides));
+            Assert.Equal(from.Scale, stamped[index].Scale);
+            Assert.Equal(from.Collides, stamped[index].Collides);
         }
     }
 
@@ -92,7 +93,7 @@ public sealed class GroupStampTests
         var tile = BuildGrid.TileCentimetres;
         var wall = new PieceBox(new Vector3(-tile / 2f, -10f, 0f), new Vector3(tile / 2f, 10f, 100f));
         PieceSpot[] walls = [new(new Vector3(tile * 3f, tile, 0f), Vector3.Zero, 1f), new(new Vector3(tile * 4f, tile, 0f), Vector3.Zero, 1f)];
-        var (bottom, _) = GroupStamp.Measure(walls.Select(spot => (spot, (PieceBox?)wall)));
+        var (bottom, _) = GroupStamp.Measure(walls.Select(spot => new MeasuredPiece(spot, wall)));
         var saved = walls.Select(spot => GroupStamp.FromBottom(spot, bottom)).ToList();
 
         foreach (var yaw in new[] { 0f, 90f, 270f })
@@ -149,7 +150,8 @@ public sealed class GroupStampTests
     public void A_groups_shape_is_six_numbers_and_no_size_below_zero()
     {
         Assert.True(GroupWire.TryReadShape(GroupWire.WriteShape(new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 0f)), out var bottom, out var size));
-        Assert.Equal((new Vector3(1f, 2f, 3f), new Vector3(4f, 5f, 0f)), (bottom, size));
+        Assert.Equal(new Vector3(1f, 2f, 3f), bottom);
+        Assert.Equal(new Vector3(4f, 5f, 0f), size);
         Assert.False(GroupWire.TryReadShape([1f, 2f, 3f, 4f, 5f], out _, out _));
         Assert.False(GroupWire.TryReadShape([1f, 2f, 3f, 4f, -5f, 6f], out _, out _));
         Assert.False(GroupWire.TryReadShape([1f, float.NaN, 3f, 4f, 5f, 6f], out _, out _));

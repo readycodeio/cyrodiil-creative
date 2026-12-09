@@ -55,6 +55,7 @@ public sealed class BackupWireTests
     [InlineData("Two\nlines", false, "Two\nlines")]
     public void A_note_is_trimmed_and_none_longer_than_the_page_takes_or_with_a_line_break_is_taken(string? note, bool taken, string tidy)
     {
-        Assert.Equal((taken, tidy), (BackupWire.TryTidyNote(note, out var tidied), tidied));
+        Assert.Equal(taken, BackupWire.TryTidyNote(note, out var tidied));
+        Assert.Equal(tidy, tidied);
     }
 }

@@ -11,7 +11,7 @@ internal sealed class VisitsCopy
 {
     private IslandCard[] _islands = [];
 
-    private (long Player, string Name)[] _players = [];
+    private Connected[] _players = [];
 
     public bool IsReady { get; private set; }
 
@@ -39,7 +39,7 @@ internal sealed class VisitsCopy
         if (players.Length != names.Length)
             return false;
 
-        _players = [.. players.Zip(names, (player, name) => (player, name ?? ""))];
+        _players = [.. players.Zip(names, (player, name) => new Connected(player, name ?? ""))];
         Version++;
         return true;
     }
@@ -91,6 +91,9 @@ internal sealed class VisitsCopy
         json.WriteEndArray();
         json.WriteEndObject();
     }
+
+    // A player connected, by their number and their name.
+    private readonly record struct Connected(long Player, string Name);
 }
 
 // What a player hears as what they are on an island changes: a co-builder is told when they may build there and when
@@ -99,15 +102,15 @@ internal sealed class RoleWatch
 {
     private long _island;
 
-    private (IslandRole Role, bool MayBuild)? _last;
+    private Standing? _last;
 
     // The BuildNotice to say for what the server says now, null for none.
     public string? Take(long island, IslandRole role, bool mayBuild)
     {
         var before = island == _island ? _last : null;
         _island = island;
-        _last = (role, mayBuild);
-        if (before == (role, mayBuild))
+        _last = new Standing(role, mayBuild);
+        if (before == _last)
             return null;
 
         if (role == IslandRole.CoBuilder)
@@ -120,4 +123,7 @@ internal sealed class RoleWatch
 
         return before is { Role: IslandRole.CoBuilder } && role == IslandRole.Guest ? BuildNotice.NoLongerBuilding : null;
     }
+
+    // What the player is on the island, and whether they may build there.
+    private readonly record struct Standing(IslandRole Role, bool MayBuild);
 }

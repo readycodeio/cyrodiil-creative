@@ -440,7 +440,8 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
             }
         }
 
-        (guest, account) = (default, default);
+        guest = default;
+        account = default;
         answers.Refused(owner, BuildRefusal.NotOnIsland);
         return false;
     }

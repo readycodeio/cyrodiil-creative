@@ -55,16 +55,16 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
     private readonly List<PlayerId> _kicked = [];
 
     // What went to the games, in order.
-    private readonly List<(PlayerId To, string What)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
     // What each owner was shown last of the access.
-    private readonly Dictionary<PlayerId, (string Access, bool Arrival, string[] Barred, string[] Names, bool CoBuildersAlone)> _shown = [];
+    private readonly Dictionary<PlayerId, ShownAccess> _shown = [];
 
     // Who was told they are invited, by whose account and name.
-    private readonly List<(PlayerId To, string Owner, string Name)> _invited = [];
+    private readonly List<Invited> _invited = [];
 
     // Who was sent home, by whose name and why.
-    private readonly List<(PlayerId Guest, string Owner, HomeReason Reason)> _sentHome = [];
+    private readonly List<GuestSentHome> _sentHome = [];
 
     public IslandAccessTests()
     {
@@ -87,14 +87,14 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
     void IAccessAnswers.ShowAccess(PlayerId to, long island, string access, bool arrival, string[] barred, string[] names, bool coBuildersAlone)
     {
-        _shown[to] = (access, arrival, barred, names, coBuildersAlone);
-        _answers.Add((to, "Access"));
+        _shown[to] = new ShownAccess(access, arrival, barred, names, coBuildersAlone);
+        _answers.Add(new Answer(to, "Access"));
     }
 
     void IAccessAnswers.Invited(PlayerId to, string owner, string name)
     {
-        _invited.Add((to, owner, name));
-        _answers.Add((to, "Invited"));
+        _invited.Add(new Invited(to, owner, name));
+        _answers.Add(new Answer(to, "Invited"));
     }
 
     // Every player of the test is connected, by their number.
@@ -104,25 +104,27 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         {
             if ((long)each.RawValue == number)
             {
-                (player, account) = (each, eachAccount);
+                player = each;
+                account = eachAccount;
                 return true;
             }
         }
 
-        (player, account) = (default, Guid.Empty);
+        player = default;
+        account = Guid.Empty;
         return false;
     }
 
     // As the server's host does: to their own island (IslandGate), or kicked.
     void IAccessAnswers.SendHome(PlayerId guest, string owner, HomeReason reason)
     {
-        _sentHome.Add((guest, owner, reason));
+        _sentHome.Add(new GuestSentHome(guest, owner, reason));
         _gate.SendHome(VisitorOf(guest), owner, reason);
     }
 
     string IAccessAnswers.NicknameOf(PlayerId player) => _names.GetValueOrDefault(player, "");
 
-    void IAccessAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add((to, refusal.ToString()));
+    void IAccessAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add(new Answer(to, refusal.ToString()));
 
     private Island Island => _sessions.TryFind(Ann, out var session) ? session.Island : throw new InvalidOperationException("Ann is on no island.");
 
@@ -159,7 +161,8 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         _access.Ask(Ann, Owner);
         _access.Ask(Bob, _accounts[Bob]);
 
-        Assert.Equal((AccessWire.Public, false), (_shown[Ann].Access, _shown[Ann].Arrival));
+        Assert.Equal(AccessWire.Public, _shown[Ann].Access);
+        Assert.False(_shown[Ann].Arrival);
         Assert.DoesNotContain(_answers, answer => answer.To == Bob);
     }
 
@@ -194,7 +197,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
         _access.SetAccess(Ann, Owner, AccessWire.Private);
 
-        Assert.Equal([(Bob, "Valen", HomeReason.MadePrivate), (Carl, "Valen", HomeReason.MadePrivate)], _sentHome.OrderBy(each => each.Guest.RawValue));
+        Assert.Equal([new GuestSentHome(Bob, "Valen", HomeReason.MadePrivate), new GuestSentHome(Carl, "Valen", HomeReason.MadePrivate)], _sentHome.OrderBy(each => each.Guest.RawValue));
         Assert.False(IsOnTheIsland(Bob));
         Assert.False(IsOnTheIsland(Carl));
         Assert.True(IsOnTheIsland(Ann));
@@ -232,7 +235,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
         _access.SetAccess(Ann, Owner, AccessWire.Invited);
 
-        Assert.Equal([(Bob, "Valen", HomeReason.MadeInvited)], _sentHome);
+        Assert.Equal([new GuestSentHome(Bob, "Valen", HomeReason.MadeInvited)], _sentHome);
         Assert.True(IsOnTheIsland(Carl));
     }
 
@@ -249,7 +252,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
         Assert.Equal([nameof(BuildRefusal.NotOnIsland), nameof(BuildRefusal.NotOnIsland)], Refusals(Ann));
         Assert.Equal([nameof(BuildRefusal.NotYours)], Refusals(Bob));
-        Assert.Equal([(Bob, "Valen", HomeReason.SentHome)], _sentHome);
+        Assert.Equal([new GuestSentHome(Bob, "Valen", HomeReason.SentHome)], _sentHome);
         Assert.False(IsOnTheIsland(Bob));
         Assert.True(_sessions.TryEnter(Bob, _accounts[Bob], Owner, out _, out _));
     }
@@ -263,7 +266,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
         _access.Bar(Ann, Owner, Bob.RawValue);
 
-        Assert.Equal([(Bob, "Valen", HomeReason.SentHome)], _sentHome);
+        Assert.Equal([new GuestSentHome(Bob, "Valen", HomeReason.SentHome)], _sentHome);
         Assert.False(IsOnTheIsland(Bob));
         Assert.Equal([Text(_accounts[Bob])], _shown[Ann].Barred);
         Assert.Equal(["Martin"], _shown[Ann].Names);
@@ -473,7 +476,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         _access.Invite(Ann, Owner, Bob.RawValue);
         _access.Invite(Ann, Owner, Carl.RawValue);
 
-        Assert.Equal([(Bob, OwnerText, "Valen"), (Carl, OwnerText, "Valen")], _invited);
+        Assert.Equal([new Invited(Bob, OwnerText, "Valen"), new Invited(Carl, OwnerText, "Valen")], _invited);
         Assert.Equal([Owner], _access.InvitationsTo(_accounts[Bob]).Select(each => each.Owner));
         Assert.False(_sessions.TryEnter(Dan, _accounts[Dan], Owner, out _, out _));
         Come(Bob);
@@ -522,7 +525,7 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
 
         _access.SetAccess(Ann, Owner, AccessWire.Invited);
 
-        Assert.Equal([(Carl, "Valen", HomeReason.MadeInvited)], _sentHome);
+        Assert.Equal([new GuestSentHome(Carl, "Valen", HomeReason.MadeInvited)], _sentHome);
         Assert.True(IsOnTheIsland(Bob));
     }
 
@@ -708,4 +711,16 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
         Assert.Empty(_store.LoadOrCreate(Owner).CoBuilders);
         Assert.False(IsOnTheIsland(Bob));
     }
+
+    // What went to a game: to whom, and what (a refusal by name).
+    private readonly record struct Answer(PlayerId To, string What);
+
+    // The access an owner was shown.
+    private readonly record struct ShownAccess(string Access, bool Arrival, string[] Barred, string[] Names, bool CoBuildersAlone);
+
+    // A player told they are invited, by whose account and name.
+    private readonly record struct Invited(PlayerId To, string Owner, string Name);
+
+    // A guest sent home, by whose name and why.
+    private readonly record struct GuestSentHome(PlayerId Guest, string Owner, HomeReason Reason);
 }

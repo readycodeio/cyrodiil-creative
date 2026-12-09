@@ -240,10 +240,10 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
         }
     }
 
-    private static (long[] Ids, string[] Keys, float[] Numbers) Write(StandingPiece[] pieces)
+    private static Batch Write(StandingPiece[] pieces)
     {
         PieceBatch.Write(pieces, out var ids, out var keys, out var numbers);
-        return (ids, keys, numbers);
+        return new Batch(ids, keys, numbers);
     }
 
     // Each slot as it is, and how bringing it back would change the island as it is now.
@@ -265,4 +265,7 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
     }
 
     private void Refuse(PlayerId player, BuildRefusal refusal) => answers.Refused(player, IslandBuilds.NoTag, refusal);
+
+    // Pieces as a message carries them (PieceBatch): their ids, keys, and spots as numbers.
+    private readonly record struct Batch(long[] Ids, string[] Keys, float[] Numbers);
 }

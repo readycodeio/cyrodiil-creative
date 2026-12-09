@@ -47,11 +47,11 @@ internal sealed class IdleInput : IInput
 // The game's sounds: each event posted, with where, and nothing that plays.
 internal sealed class HeardSounds : ISounds
 {
-    public List<(string Event, Vector3 At)> Played { get; } = [];
+    public List<Sound> Played { get; } = [];
 
     public SoundHandle PlayAt(string eventPath, Vector3 position)
     {
-        Played.Add((eventPath, position));
+        Played.Add(new Sound(eventPath, position));
         return SoundHandle.None;
     }
 
@@ -76,6 +76,9 @@ internal sealed class HeardSounds : ISounds
     public void Stop(SoundFileHandle sound, float fadeSeconds)
     {
     }
+
+    // An event posted, and where.
+    public readonly record struct Sound(string Event, Vector3 At);
 }
 
 internal sealed class ClosedChat : IChat

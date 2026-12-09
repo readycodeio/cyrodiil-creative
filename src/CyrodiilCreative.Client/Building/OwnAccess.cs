@@ -17,7 +17,7 @@ internal sealed partial class OwnAccess(RpcHandlers rpc, IslandWorld island, ICa
 {
     private readonly AccessCopy _copy = new();
 
-    private (string Code, string Owner)? _sentHome;
+    private Toast? _sentHome;
 
     // Counts every change, so the page is sent the access again only when it changed.
     public int Version => _copy.Version;
@@ -70,7 +70,8 @@ internal sealed partial class OwnAccess(RpcHandlers rpc, IslandWorld island, ICa
     // Why the player was sent home and by whom, once: a HomeReason by name, for the page's line.
     public bool TryTakeSentHome(out string code, out string owner)
     {
-        (code, owner) = _sentHome ?? ("", "");
+        code = _sentHome?.Code ?? "";
+        owner = _sentHome?.Name ?? "";
         _sentHome = null;
         return code.Length > 0;
     }
@@ -100,6 +101,6 @@ internal sealed partial class OwnAccess(RpcHandlers rpc, IslandWorld island, ICa
     private void OnSentHome(string owner, string reason)
     {
         var known = Enum.TryParse<HomeReason>(reason, out var parsed) && Enum.IsDefined(parsed) ? parsed : HomeReason.SentHome;
-        _sentHome = (known.ToString(), owner);
+        _sentHome = new Toast(known.ToString(), owner);
     }
 }

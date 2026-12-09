@@ -28,7 +28,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     private readonly IslandBuilds _builds;
 
-    private readonly List<(PlayerId To, string What, int Tag, long[] Ids)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
     private readonly List<BuildChange> _saved = [];
 
@@ -37,10 +37,10 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     private readonly List<string> _savedGrounds = [];
 
     // The pieces each placing used, by the builder who placed them.
-    private readonly List<(PlayerId Builder, string[] Keys)> _used = [];
+    private readonly List<Use> _used = [];
 
     // What was counted for the builders' accounts: who, pieces placed, pieces removed.
-    private readonly List<(PlayerId Builder, int Placed, int Removed)> _built = [];
+    private readonly List<Built> _built = [];
 
     // Ann as the server's host keeps her while she is connected: IslandGate marks her on her way to another island.
     private readonly Visitor _ann = new(Ann, Owner);
@@ -52,7 +52,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var catalogue = new PieceCatalogue([new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01")]);
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
-            id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add((builder, placed, removed)),
+            id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add(new Built(builder, placed, removed)),
             (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears));
         _sessions.Enter(Ann, Owner);
     }
@@ -63,19 +63,19 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _folder.Dispose();
     }
 
-    void IBuildAnswers.Refused(PlayerId builder, int tag, BuildRefusal refusal) => _answers.Add((builder, refusal.ToString(), tag, []));
+    void IBuildAnswers.Refused(PlayerId builder, int tag, BuildRefusal refusal) => _answers.Add(new Answer(builder, refusal.ToString(), tag, []));
 
-    void IBuildAnswers.Placed(PlayerId to, long island, int tag, long[] ids, string[] keys, float[] numbers) => _answers.Add((to, nameof(IBuildAnswers.Placed), tag, ids));
+    void IBuildAnswers.Placed(PlayerId to, long island, int tag, long[] ids, string[] keys, float[] numbers) => _answers.Add(new Answer(to, nameof(IBuildAnswers.Placed), tag, ids));
 
-    void IBuildAnswers.Moved(PlayerId to, long island, int tag, long[] ids, float[] numbers) => _answers.Add((to, nameof(IBuildAnswers.Moved), tag, ids));
+    void IBuildAnswers.Moved(PlayerId to, long island, int tag, long[] ids, float[] numbers) => _answers.Add(new Answer(to, nameof(IBuildAnswers.Moved), tag, ids));
 
-    void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add((to, nameof(IBuildAnswers.Removed), tag, ids));
+    void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add(new Answer(to, nameof(IBuildAnswers.Removed), tag, ids));
 
-    void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add((default, session.Island.Weather, IslandBuilds.NoTag, []));
+    void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add(new Answer(default, session.Island.Weather, IslandBuilds.NoTag, []));
 
-    void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add((default, $"Ground {session.Island.Ground}", IslandBuilds.NoTag, []));
+    void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add(new Answer(default, $"Ground {session.Island.Ground}", IslandBuilds.NoTag, []));
 
-    void IBuildAnswers.Used(PlayerId builder, string[] keys) => _used.Add((builder, keys));
+    void IBuildAnswers.Used(PlayerId builder, string[] keys) => _used.Add(new Use(builder, keys));
 
     private static float[] At(params float[] xs) => PieceWire.Write([.. xs.Select(x => new PieceSpot(new Vector3(x, 0f, 0f), Vector3.Zero, 1f))]);
 
@@ -95,7 +95,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Place(Ann, Owner, tag: 7, [Wall], At(100f));
 
         Assert.Single(_saved);
-        Assert.Equal([(Ann, 7), (Bob, IslandBuilds.NoTag)], _answers.Select(answer => (answer.To, answer.Tag)).OrderBy(answer => answer.To.RawValue));
+        var told = _answers.OrderBy(answer => answer.To.RawValue).ToList();
+        Assert.Equal([Ann, Bob], told.Select(answer => answer.To));
+        Assert.Equal([7, IslandBuilds.NoTag], told.Select(answer => answer.Tag));
         Assert.All(_answers, answer => Assert.Equal(nameof(IBuildAnswers.Placed), answer.What));
     }
 
@@ -106,7 +108,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
         _builds.Move(Ann, Owner, tag: 3, [99], At(0f));
 
-        Assert.Equal((Ann, nameof(BuildRefusal.NoSuchPiece), 3), (_answers.Single().To, _answers.Single().What, _answers.Single().Tag));
+        Assert.Equal(Ann, _answers.Single().To);
+        Assert.Equal(nameof(BuildRefusal.NoSuchPiece), _answers.Single().What);
+        Assert.Equal(3, _answers.Single().Tag);
         Assert.Empty(_saved);
     }
 
@@ -131,7 +135,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Move(Ann, Owner, tag: 9, [id], At(50f));
 
         var answer = _answers.Single();
-        Assert.Equal((Ann, nameof(IBuildAnswers.Moved), 9), (answer.To, answer.What, answer.Tag));
+        Assert.Equal(Ann, answer.To);
+        Assert.Equal(nameof(IBuildAnswers.Moved), answer.What);
+        Assert.Equal(9, answer.Tag);
         Assert.Empty(answer.Ids);
         Assert.Empty(_saved);
     }
@@ -142,12 +148,14 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var id = PlaceOne();
 
         _builds.Undo(Ann, Owner);
-        Assert.Equal((nameof(IBuildAnswers.Removed), IslandBuilds.NoTag), (_answers.Single().What, _answers.Single().Tag));
+        Assert.Equal(nameof(IBuildAnswers.Removed), _answers.Single().What);
+        Assert.Equal(IslandBuilds.NoTag, _answers.Single().Tag);
         Assert.Equal([id], _answers.Single().Ids);
 
         _answers.Clear();
         _builds.Redo(Ann, Owner);
-        Assert.Equal((nameof(IBuildAnswers.Placed), IslandBuilds.NoTag), (_answers.Single().What, _answers.Single().Tag));
+        Assert.Equal(nameof(IBuildAnswers.Placed), _answers.Single().What);
+        Assert.Equal(IslandBuilds.NoTag, _answers.Single().Tag);
         Assert.Equal([id], _answers.Single().Ids);
     }
 
@@ -159,12 +167,12 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Move(Ann, Owner, tag: 2, [id], PieceWire.Write([new PieceSpot(new Vector3(100f, 0f, 0f), Vector3.Zero, 1f)]));
         _builds.Undo(Ann, Owner);
         _builds.Redo(Ann, Owner);
-        Assert.Equal([(Ann, 1, 0)], _built);
+        Assert.Equal([new Built(Ann, 1, 0)], _built);
 
         _builds.Remove(Ann, Owner, tag: 3, [id]);
         _builds.Undo(Ann, Owner);
 
-        Assert.Equal([(Ann, 1, 0), (Ann, 0, 1)], _built);
+        Assert.Equal([new Built(Ann, 1, 0), new Built(Ann, 0, 1)], _built);
     }
 
     // Only a placing of the builder's own uses a piece: what an undo or a redo stands again does not, nor a placing refused.
@@ -176,7 +184,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Redo(Ann, Owner);
         _builds.Place(Ann, Owner, 5, [Wall], At(99_999f));
 
-        Assert.Equal([(Ann, [Wall])], _used.Select(use => (use.Builder, use.Keys)));
+        var use = Assert.Single(_used);
+        Assert.Equal(Ann, use.Builder);
+        Assert.Equal([Wall], use.Keys);
     }
 
     [Fact]
@@ -218,7 +228,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Redo(Ann, Owner);
 
         Assert.Equal([2, 3, 4, IslandBuilds.NoTag, IslandBuilds.NoTag], _answers.Select(answer => answer.Tag));
-        Assert.All(_answers, answer => Assert.Equal((Ann, nameof(BuildRefusal.OnTheWay)), (answer.To, answer.What)));
+        Assert.All(_answers, answer => Assert.Equal(Ann, answer.To));
+        Assert.All(_answers, answer => Assert.Equal(nameof(BuildRefusal.OnTheWay), answer.What));
         Assert.Empty(_saved);
         Assert.Empty(Session.Island.Pieces);
 
@@ -280,7 +291,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     {
         _builds.SetWeather(Ann, Owner, weather);
 
-        Assert.Equal((Ann, nameof(BuildRefusal.Malformed)), (_answers.Single().To, _answers.Single().What));
+        Assert.Equal(Ann, _answers.Single().To);
+        Assert.Equal(nameof(BuildRefusal.Malformed), _answers.Single().What);
         Assert.Empty(_savedWeathers);
     }
 
@@ -317,7 +329,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     {
         _builds.SetGround(Ann, Owner, ground);
 
-        Assert.Equal((Ann, nameof(BuildRefusal.Malformed)), (_answers.Single().To, _answers.Single().What));
+        Assert.Equal(Ann, _answers.Single().To);
+        Assert.Equal(nameof(BuildRefusal.Malformed), _answers.Single().What);
         Assert.Empty(_savedGrounds);
     }
 
@@ -404,8 +417,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Move(Bob, bobs, tag: 5, many, At([.. many.Select(each => (float)each)]));
         _builds.Remove(Ann, Owner, tag: 6, many);
 
-        Assert.Equal([(Bob, nameof(BuildRefusal.TooMany), 4), (Bob, nameof(BuildRefusal.TooMany), 5), (Ann, nameof(BuildRefusal.NoSuchPiece), 6)],
-            _answers.Select(answer => (answer.To, answer.What, answer.Tag)));
+        Assert.Equal([Bob, Bob, Ann], _answers.Select(answer => answer.To));
+        Assert.Equal([nameof(BuildRefusal.TooMany), nameof(BuildRefusal.TooMany), nameof(BuildRefusal.NoSuchPiece)], _answers.Select(answer => answer.What));
+        Assert.Equal([4, 5, 6], _answers.Select(answer => answer.Tag));
     }
 
     // Twenty is the most, not past it: the precise tool of a co-builder picks that many.
@@ -418,8 +432,10 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Move(Bob, bobs, tag: 4, twenty, At([.. twenty.Select((_, each) => each * 100f + 50f)]));
         _builds.Remove(Bob, bobs, tag: 5, twenty);
 
-        var told = _answers.Where(answer => answer.To == Bob).Select(answer => (answer.What, answer.Tag, answer.Ids.Length));
-        Assert.Equal([(nameof(IBuildAnswers.Moved), 4, 20), (nameof(IBuildAnswers.Removed), 5, 20)], told);
+        var told = _answers.Where(answer => answer.To == Bob).ToList();
+        Assert.Equal([nameof(IBuildAnswers.Moved), nameof(IBuildAnswers.Removed)], told.Select(answer => answer.What));
+        Assert.Equal([4, 5], told.Select(answer => answer.Tag));
+        Assert.Equal([20, 20], told.Select(answer => answer.Ids.Length));
         Assert.Empty(Session.Island.Pieces);
     }
 
@@ -444,7 +460,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
         _builds.Undo(Bob, bobs);
 
-        Assert.Equal([(Bob, nameof(BuildRefusal.NothingToUndo))], _answers.Select(answer => (answer.To, answer.What)));
+        var answer = Assert.Single(_answers);
+        Assert.Equal(Bob, answer.To);
+        Assert.Equal(nameof(BuildRefusal.NothingToUndo), answer.What);
         Assert.True(Session.Island.TryFind(wall, out var moved));
         Assert.Equal(300f, moved.Spot.Position.X);
 
@@ -479,7 +497,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal([(uint)Rock], _saved[^1].Clears.Select(clear => clear.RefId));
         // Nothing of pieces is told, and no piece is counted for the builder's account
         Assert.Empty(_answers);
-        Assert.Equal([(Ann, 1, 0)], _built);
+        Assert.Equal([new Built(Ann, 1, 0)], _built);
 
         // The newest change first: the rock comes back, then the wall goes
         _builds.Undo(Ann, Owner);
@@ -521,8 +539,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.Clear(Ann, Owner, 0, Hit);
         _builds.Clear(Ann, Owner, Rock, [99_999f, 0f, 0f]);
 
-        Assert.Equal([(Bob, nameof(BuildRefusal.NotYours)), (Ann, nameof(BuildRefusal.NotOfTheWorld)), (Ann, nameof(BuildRefusal.OutsideIsland))],
-            _answers.Select(answer => (answer.To, answer.What)));
+        Assert.Equal([Bob, Ann, Ann], _answers.Select(answer => answer.To));
+        Assert.Equal([nameof(BuildRefusal.NotYours), nameof(BuildRefusal.NotOfTheWorld), nameof(BuildRefusal.OutsideIsland)], _answers.Select(answer => answer.What));
         Assert.Empty(Session.Island.Cleared);
         Assert.Empty(_cleared);
     }
@@ -550,7 +568,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal([(uint)Rock, (uint)Ruin], Session.Island.Cleared.Order());
 
         _builds.RestoreAll(Bob, bobs);
-        Assert.Equal((Bob, nameof(BuildRefusal.NotYours)), (_answers.Single().To, _answers.Single().What));
+        Assert.Equal(Bob, _answers.Single().To);
+        Assert.Equal(nameof(BuildRefusal.NotYours), _answers.Single().What);
         Assert.Equal(2, Session.Island.Cleared.Count);
 
         _answers.Clear();
@@ -562,7 +581,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
         // Bob's rock stands again: his undo finds nothing to take back
         _builds.Undo(Bob, bobs);
-        Assert.Equal((Bob, nameof(BuildRefusal.NothingToUndo)), (_answers.Single().To, _answers.Single().What));
+        Assert.Equal(Bob, _answers.Single().To);
+        Assert.Equal(nameof(BuildRefusal.NothingToUndo), _answers.Single().What);
 
         // The owner thinks better of it: both are gone again
         _builds.Undo(Ann, Owner);
@@ -573,4 +593,13 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.RestoreAll(Ann, Owner);
         Assert.Equal(nameof(BuildRefusal.NothingToUndo), _answers.Single().What);
     }
+
+    // What went to a game: to whom, what (a refusal by name), under which tag, and the ids of the pieces it named.
+    private readonly record struct Answer(PlayerId To, string What, int Tag, long[] Ids);
+
+    // The pieces a placing used, by the builder who placed them.
+    private readonly record struct Use(PlayerId Builder, string[] Keys);
+
+    // What was counted for a builder's account: pieces placed and pieces removed.
+    private readonly record struct Built(PlayerId Builder, int Placed, int Removed);
 }

@@ -1,4 +1,3 @@
-using CyrodiilCreative.Common.Islands;
 using CyrodiilCreative.Server.Accounts;
 using ReadyM.Api.Idents;
 
@@ -46,7 +45,7 @@ internal sealed class Visitor(PlayerId id, Guid account)
     public bool ChangedIsland { get; set; }
 
     // Why the player was sent home, and by whom: told once their game is home.
-    public (string Owner, HomeReason Reason)? SentHome { get; set; }
+    public Dismissal? SentHome { get; set; }
 
     // The pawn of the player's game the island was last sent for (the game's own count of them), 0 for none yet.
     public int Pawn { get; set; }

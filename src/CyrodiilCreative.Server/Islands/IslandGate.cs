@@ -152,7 +152,7 @@ internal sealed class IslandGate(IslandSessions sessions, IslandWorlds worlds, F
     private static void OnTheWayHome(Visitor visitor, string owner, HomeReason reason)
     {
         visitor.ChangedIsland = true;
-        visitor.SentHome = (owner, reason);
+        visitor.SentHome = new Dismissal(owner, reason);
         visitor.Arrival = null;
     }
 }

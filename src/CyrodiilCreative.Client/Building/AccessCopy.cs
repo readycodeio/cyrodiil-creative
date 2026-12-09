@@ -14,13 +14,13 @@ internal sealed class AccessCopy
     private string _access = AccessWire.Private;
     private bool _arrival;
     private bool _coBuildersAlone = true;
-    private (string Account, string Name)[] _barred = [];
+    private Barred[] _barred = [];
 
     private long _peopleOf;
-    private (long Player, string Name, IslandRole Role)[] _people = [];
+    private Person[] _people = [];
 
     private long _coBuildersOf;
-    private (string Account, string Name, bool Online)[] _coBuilders = [];
+    private CoBuilder[] _coBuilders = [];
 
     // Counts every change, so the page is sent the access again only when it changed.
     public int Version { get; private set; }
@@ -37,7 +37,7 @@ internal sealed class AccessCopy
         _access = AccessWire.TryRead(access, out var mode) ? AccessWire.Write(mode) : AccessWire.Private;
         _arrival = arrival;
         _coBuildersAlone = coBuildersAlone;
-        _barred = [.. barred.Zip(names, (account, name) => (account ?? "", name ?? ""))];
+        _barred = [.. barred.Zip(names, (account, name) => new Barred(account ?? "", name ?? ""))];
         Version++;
         return true;
     }
@@ -52,9 +52,9 @@ internal sealed class AccessCopy
             return false;
 
         _peopleOf = island;
-        _people = new (long, string, IslandRole)[players.Length];
+        _people = new Person[players.Length];
         for (var index = 0; index < players.Length; index++)
-            _people[index] = (players[index], names[index] ?? "", VisitWire.TryReadRole(roles[index], out var role) ? role : IslandRole.Guest);
+            _people[index] = new Person(players[index], names[index] ?? "", VisitWire.TryReadRole(roles[index], out var role) ? role : IslandRole.Guest);
 
         Version++;
         return true;
@@ -69,9 +69,9 @@ internal sealed class AccessCopy
             return false;
 
         _coBuildersOf = island;
-        _coBuilders = new (string, string, bool)[accounts.Length];
+        _coBuilders = new CoBuilder[accounts.Length];
         for (var index = 0; index < accounts.Length; index++)
-            _coBuilders[index] = (accounts[index] ?? "", names[index] ?? "", online[index] != 0);
+            _coBuilders[index] = new CoBuilder(accounts[index] ?? "", names[index] ?? "", online[index] != 0);
 
         Version++;
         return true;
@@ -84,7 +84,9 @@ internal sealed class AccessCopy
         if (_island == 0 && _peopleOf == 0 && _coBuildersOf == 0)
             return;
 
-        (_island, _peopleOf, _coBuildersOf) = (0, 0, 0);
+        _island = 0;
+        _peopleOf = 0;
+        _coBuildersOf = 0;
         Version++;
     }
 
@@ -143,4 +145,13 @@ internal sealed class AccessCopy
         IslandRole.CoBuilder => "coBuilder",
         _ => "guest",
     };
+
+    // An account kept off the island, by the nickname the server knows it by.
+    private readonly record struct Barred(string Account, string Name);
+
+    // Someone on the island: their player, their name and what they are there.
+    private readonly record struct Person(long Player, string Name, IslandRole Role);
+
+    // An account that builds on the island with its owner, and whether it is connected.
+    private readonly record struct CoBuilder(string Account, string Name, bool Online);
 }

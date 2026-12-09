@@ -74,7 +74,9 @@ public sealed class IslandGateTests : IDisposable
         Assert.DoesNotContain(Bob, _annsIsland.Visitors);
         Assert.Equal(home.World, _dimensions.GetPlayerDimension(Bob));
         Assert.NotEqual(_annsIsland.World, home.World);
-        Assert.Equal((_bob.Account, true, ("Valen", HomeReason.SentHome)), (_bob.Island, _bob.ChangedIsland, _bob.SentHome));
+        Assert.Equal(_bob.Account, _bob.Island);
+        Assert.True(_bob.ChangedIsland);
+        Assert.Equal(new Dismissal("Valen", HomeReason.SentHome), _bob.SentHome);
         Assert.Empty(_kicked);
     }
 
@@ -99,7 +101,7 @@ public sealed class IslandGateTests : IDisposable
     public void Everyone_on_an_island_that_moved_goes_along_into_its_world_made_anew()
     {
         var before = _annsIsland.World;
-        _bob.SentHome = ("Valen", HomeReason.SentHome);
+        _bob.SentHome = new Dismissal("Valen", HomeReason.SentHome);
         _bob.Arrival = new Arrival();
 
         _gate.Travel(_annsIsland, [_ann, _bob]);
@@ -109,7 +111,8 @@ public sealed class IslandGateTests : IDisposable
         Assert.Equal(_annsIsland.World, _dimensions.GetPlayerDimension(Bob));
         Assert.True(IsOnAnnsIsland(Ann) && IsOnAnnsIsland(Bob));
         Assert.True(_ann.ChangedIsland && _bob.ChangedIsland);
-        Assert.Equal((null, null), (_bob.SentHome, _bob.Arrival));
+        Assert.Null(_bob.SentHome);
+        Assert.Null(_bob.Arrival);
         Assert.Empty(_kicked);
     }
 
@@ -145,7 +148,9 @@ public sealed class IslandGateTests : IDisposable
 
         Assert.Equal(_bob.Account, home.Island.Owner);
         Assert.False(IsOnAnnsIsland(Bob));
-        Assert.Equal((_bob.Account, true, ("Valen", HomeReason.MadePrivate)), (_bob.Island, _bob.ChangedIsland, _bob.SentHome));
+        Assert.Equal(_bob.Account, _bob.Island);
+        Assert.True(_bob.ChangedIsland);
+        Assert.Equal(new Dismissal("Valen", HomeReason.MadePrivate), _bob.SentHome);
         Assert.Empty(_kicked);
     }
 
@@ -156,7 +161,7 @@ public sealed class IslandGateTests : IDisposable
 
         _gate.Enter(_bob);
 
-        Assert.Equal(("Valen", HomeReason.SentHome), _bob.SentHome);
+        Assert.Equal(new Dismissal("Valen", HomeReason.SentHome), _bob.SentHome);
     }
 
     // One refused before leaving home was never elsewhere: nothing to tell, and nothing to move at their next pawn.
@@ -164,14 +169,16 @@ public sealed class IslandGateTests : IDisposable
     public void A_visitor_refused_while_at_home_stays_there_with_nothing_to_tell()
     {
         _gate.SendHome(_bob, "Valen", HomeReason.SentHome);
-        (_bob.ChangedIsland, _bob.SentHome) = (false, null);
+        _bob.ChangedIsland = false;
+        _bob.SentHome = null;
         _annsIsland.Island.Access = AccessMode.Private;
         _bob.Island = _owner;
 
         var home = _gate.Enter(_bob);
 
         Assert.Equal(_bob.Account, home.Island.Owner);
-        Assert.Equal((_bob.Account, false), (_bob.Island, _bob.ChangedIsland));
+        Assert.Equal(_bob.Account, _bob.Island);
+        Assert.False(_bob.ChangedIsland);
         Assert.Null(_bob.SentHome);
     }
 
@@ -196,7 +203,8 @@ public sealed class IslandGateTests : IDisposable
 
         Assert.True(IsOnAnnsIsland(carl.Id));
         Assert.Equal(_annsIsland.World, _dimensions.GetPlayerDimension(carl.Id));
-        Assert.Equal((_owner, true), (carl.Island, carl.ChangedIsland));
+        Assert.Equal(_owner, carl.Island);
+        Assert.True(carl.ChangedIsland);
         Assert.Null(carl.SentHome);
         Assert.Same(_annsIsland, _gate.Enter(carl));
     }
@@ -214,7 +222,8 @@ public sealed class IslandGateTests : IDisposable
 
         Assert.True(_sessions.TryFind(carl.Id, out var still));
         Assert.Equal(carl.Account, still.Island.Owner);
-        Assert.Equal((carl.Account, false), (carl.Island, carl.ChangedIsland));
+        Assert.Equal(carl.Account, carl.Island);
+        Assert.False(carl.ChangedIsland);
     }
 
     [Fact]
@@ -260,7 +269,8 @@ public sealed class IslandGateTests : IDisposable
         Assert.True(_sessions.TryFind(carl.Id, out var home));
         Assert.Equal(carl.Account, home.Island.Owner);
         Assert.Equal(home.World, _dimensions.GetPlayerDimension(carl.Id));
-        Assert.Equal((carl.Account, true), (carl.Island, carl.ChangedIsland));
+        Assert.Equal(carl.Account, carl.Island);
+        Assert.True(carl.ChangedIsland);
         Assert.Null(carl.SentHome);
         Assert.DoesNotContain(carl.Id, _annsIsland.Visitors);
         Assert.Equal(BuildRefusal.None, _gate.Visit(carl, carl.Account));

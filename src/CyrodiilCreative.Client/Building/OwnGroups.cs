@@ -19,7 +19,7 @@ internal sealed partial class OwnGroups(RpcHandlers rpc, IslandWorld island, Bui
     private readonly GroupsCopy _copy = new();
 
     // Each group's pieces as the server sent them, by its id: keys, and spots round the bottom centre.
-    private readonly Dictionary<long, (string[] Keys, PieceSpot[] Spots)> _pieces = [];
+    private readonly Dictionary<long, GroupPieces> _pieces = [];
 
     private readonly WantedGroup _wanted = new();
 
@@ -111,7 +111,7 @@ internal sealed partial class OwnGroups(RpcHandlers rpc, IslandWorld island, Bui
             return;
         }
 
-        _pieces[group] = (keys, spots);
+        _pieces[group] = new GroupPieces(keys, spots);
         if (_wanted.Came(group, tool.HandChoices))
             Hand(group);
     }
@@ -130,6 +130,9 @@ internal sealed partial class OwnGroups(RpcHandlers rpc, IslandWorld island, Bui
         _pieces.Clear();
         _wanted.Forget();
     }
+
+    // A group's pieces as the server sent them: keys, and spots round the bottom centre.
+    private readonly record struct GroupPieces(string[] Keys, PieceSpot[] Spots);
 }
 
 // The saved group the builder took in hand whose pieces are on their way (OwnGroups), and which of the builder's
@@ -138,9 +141,9 @@ internal sealed partial class OwnGroups(RpcHandlers rpc, IslandWorld island, Bui
 // with the crosshair all come after it and win.
 internal sealed class WantedGroup
 {
-    private (long Group, int Choice)? _wanted;
+    private Wanted? _wanted;
 
-    public void Want(long group, int choice) => _wanted = (group, choice);
+    public void Want(long group, int choice) => _wanted = new Wanted(group, choice);
 
     public void Forget() => _wanted = null;
 
@@ -153,4 +156,7 @@ internal sealed class WantedGroup
         _wanted = null;
         return wanted.Choice == choice;
     }
+
+    // A group by its id, and the builder's choice of the hand it was.
+    private readonly record struct Wanted(long Group, int Choice);
 }

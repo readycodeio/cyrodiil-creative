@@ -102,12 +102,15 @@ internal sealed class AccountStats(IslandStore store)
     private void Write(Held held, float now)
     {
         Count(held, now);
-        var (home, away) = ((long)MathF.Floor(held.AtHome), (long)MathF.Floor(held.Away));
+        var home = (long)MathF.Floor(held.AtHome);
+        var away = (long)MathF.Floor(held.Away);
         var tally = new AccountTally(home, away, held.Placed, held.Removed, held.Visits);
         held.AtHome -= home;
         held.Away -= away;
         held.WrittenAt = now;
-        (held.Placed, held.Removed, held.Visits) = (0, 0, 0);
+        held.Placed = 0;
+        held.Removed = 0;
+        held.Visits = 0;
         if (!tally.IsEmpty)
             store.AddStats(held.Account, tally, DateTimeOffset.UtcNow);
     }

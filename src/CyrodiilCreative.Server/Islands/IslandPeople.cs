@@ -43,7 +43,7 @@ internal sealed class IslandPeople(IslandSessions sessions, IPeopleAnswers answe
 
         public long[] Roles { get; set; } = [];
 
-        public (string Owner, IslandRole Role, bool MayBuild)? Role { get; set; }
+        public RoleTold? Role { get; set; }
 
         public Guid[] CoBuilders { get; set; } = [];
 
@@ -106,8 +106,8 @@ internal sealed class IslandPeople(IslandSessions sessions, IPeopleAnswers answe
             _told.Remove(player);
     }
 
-    private static (string Owner, IslandRole Role, bool MayBuild) RoleOf(IslandSession session, Guid account) =>
-        (session.Island.OwnerName, session.RoleOf(account), session.MayBuild(account));
+    private static RoleTold RoleOf(IslandSession session, Guid account) =>
+        new(session.Island.OwnerName, session.RoleOf(account), session.MayBuild(account));
 
     private void TellRole(PlayerId player, IslandSession session, Told told)
     {
@@ -174,4 +174,7 @@ internal sealed class IslandPeople(IslandSessions sessions, IPeopleAnswers answe
 
         return true;
     }
+
+    // What a player is on an island, by its owner's nickname, and whether they may build there now.
+    private readonly record struct RoleTold(string Owner, IslandRole Role, bool MayBuild);
 }

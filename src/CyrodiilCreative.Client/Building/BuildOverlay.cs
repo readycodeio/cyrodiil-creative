@@ -122,13 +122,13 @@ internal sealed partial class BuildOverlay(
     private int _accountSent = -1;
 
     // The version of the backups the page was last sent, and for which island: -1 for none.
-    private (int Version, long Island) _backupsSent = (-1, 0);
+    private SentCopy _backupsSent = SentCopy.None;
 
     // The version of the saved groups the page was last sent, -1 for none.
     private int _groupsSent = -1;
 
     // The version of the island's access the page was last sent, and for which island: -1 for none.
-    private (int Version, long Island) _accessSent = (-1, 0);
+    private SentCopy _accessSent = SentCopy.None;
 
     // The version of the islands to visit the page was last sent, -1 for none.
     private int _visitsSent = -1;
@@ -340,9 +340,9 @@ internal sealed partial class BuildOverlay(
             SendAccount(_browser, WriteAccount());
         }
 
-        if ((backups.Version, island.Model.IslandId) != _backupsSent)
+        if (new SentCopy(backups.Version, island.Model.IslandId) != _backupsSent)
         {
-            _backupsSent = (backups.Version, island.Model.IslandId);
+            _backupsSent = new SentCopy(backups.Version, island.Model.IslandId);
             SendBackups(_browser, WriteBackups());
         }
 
@@ -352,9 +352,9 @@ internal sealed partial class BuildOverlay(
             SendGroups(_browser, Write(groups.Write));
         }
 
-        if ((access.Version, island.Model.IslandId) != _accessSent)
+        if (new SentCopy(access.Version, island.Model.IslandId) != _accessSent)
         {
-            _accessSent = (access.Version, island.Model.IslandId);
+            _accessSent = new SentCopy(access.Version, island.Model.IslandId);
             SendAccess(_browser, Write(access.Write));
         }
 
@@ -660,9 +660,9 @@ internal sealed partial class BuildOverlay(
         _photo.Forget();
         _piecesChanged = true;
         _accountSent = -1;
-        _backupsSent = (-1, 0);
+        _backupsSent = SentCopy.None;
         _groupsSent = -1;
-        _accessSent = (-1, 0);
+        _accessSent = SentCopy.None;
         _visitsSent = -1;
         _guidesSent = -1;
 
@@ -1147,4 +1147,10 @@ internal sealed partial class BuildOverlay(
     // for none.
     [SendToCef]
     private partial void SendToast(BrowserHandle browser, string code, string name);
+
+    // The version of a copy the page was last sent, and the island it was of.
+    private readonly record struct SentCopy(int Version, long Island)
+    {
+        public static readonly SentCopy None = new(-1, 0);
+    }
 }

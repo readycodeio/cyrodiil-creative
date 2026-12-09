@@ -62,7 +62,9 @@ public sealed class GroupHandTests
         var group = Group("StoneWall01", "StoneWall01");
         _hand.Take(group);
         Show(new Vector3(1_000f, 0f, 0f));
-        var (placed, moved, spots) = (_props.Placements, _props.Moves, _hand.Spots);
+        var placed = _props.Placements;
+        var moved = _props.Moves;
+        var spots = _hand.Spots;
 
         Show(new Vector3(1_000f, 0f, 0f));
         Assert.False(_hand.StandAt(new Vector3(1_000f + GroupHand.StillWithin * 0.9f, 0f, 0f)));

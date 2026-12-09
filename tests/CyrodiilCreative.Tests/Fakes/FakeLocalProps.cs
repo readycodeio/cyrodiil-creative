@@ -17,7 +17,7 @@ internal sealed class FakeLocalProps : ILocalProps
     public Dictionary<LocalPropHandle, PropLight> Lights { get; } = [];
 
     // The outlines drawn, and where each was last moved to.
-    public Dictionary<LocalPropHandle, (BoxOutline Box, Vector3? MovedTo)> Boxes { get; } = [];
+    public Dictionary<LocalPropHandle, Outline> Boxes { get; } = [];
 
     // The surfaces props are drawn in, in place of their meshes' own materials.
     public Dictionary<LocalPropHandle, PropSurface> Surfaces { get; } = [];
@@ -120,7 +120,7 @@ internal sealed class FakeLocalProps : ILocalProps
     public LocalPropHandle PlaceBox(BoxOutline box)
     {
         var handle = new LocalPropHandle(++_lastHandle);
-        Boxes[handle] = (box, null);
+        Boxes[handle] = new Outline(box, null);
         return handle;
     }
 
@@ -173,4 +173,7 @@ internal sealed class FakeLocalProps : ILocalProps
     }
 
     public bool TryListParts(string asset, out IReadOnlyList<PropPart> parts) => throw new NotSupportedException();
+
+    // An outline drawn, and where it was last moved to.
+    public readonly record struct Outline(BoxOutline Box, Vector3? MovedTo);
 }

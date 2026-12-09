@@ -36,11 +36,11 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
     // The store's reads as the directory asks for them: each answered when a test says.
     private readonly List<TaskCompletionSource<IReadOnlyList<ListedIsland>>> _reads = [];
 
-    private readonly List<(PlayerId To, IReadOnlyList<IslandCard> Cards)> _shown = [];
+    private readonly List<ShownIslands> _shown = [];
 
-    private readonly List<(PlayerId To, long[] Players, string[] Names)> _players = [];
+    private readonly List<ShownPlayers> _players = [];
 
-    private readonly List<(PlayerId To, BuildRefusal Refusal)> _refused = [];
+    private readonly List<Refusal> _refused = [];
 
     private readonly IslandDirectory _directory;
 
@@ -57,11 +57,11 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         _folder.Dispose();
     }
 
-    void IDirectoryAnswers.ShowIslands(PlayerId to, IReadOnlyList<IslandCard> cards) => _shown.Add((to, cards));
+    void IDirectoryAnswers.ShowIslands(PlayerId to, IReadOnlyList<IslandCard> cards) => _shown.Add(new ShownIslands(to, cards));
 
-    void IDirectoryAnswers.ShowPlayers(PlayerId to, long[] players, string[] names) => _players.Add((to, players, names));
+    void IDirectoryAnswers.ShowPlayers(PlayerId to, long[] players, string[] names) => _players.Add(new ShownPlayers(to, players, names));
 
-    void IDirectoryAnswers.Refused(PlayerId to, BuildRefusal refusal) => _refused.Add((to, refusal));
+    void IDirectoryAnswers.Refused(PlayerId to, BuildRefusal refusal) => _refused.Add(new Refusal(to, refusal));
 
     private Task<IReadOnlyList<ListedIsland>> Read(int most)
     {
@@ -105,7 +105,8 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
 
         // An island one builds on is listed while its owner is away only when it lets its co-builders build alone
         Assert.Equal([Text(invitedBy), Text(building), Text(alone), Text(open)], cards.Select(card => card.Owner));
-        Assert.Equal([(true, false), (false, true), (false, true), (false, false)], cards.Select(card => (card.Invited, card.CoBuilder)));
+        Assert.Equal([true, false, false, false], cards.Select(card => card.Invited));
+        Assert.Equal([false, true, true, false], cards.Select(card => card.CoBuilder));
         Assert.Equal("Valen", cards[0].Name);
     }
 
@@ -120,7 +121,8 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
 
         var cards = Compose(listed, inUse: [inUse], online: new HashSet<Guid> { moved });
 
-        Assert.Equal([(Text(moved), "kvatch"), (Text(away), "bruma")], cards.Select(card => (card.Owner, card.Location)));
+        Assert.Equal([Text(moved), Text(away)], cards.Select(card => card.Owner));
+        Assert.Equal(["kvatch", "bruma"], cards.Select(card => card.Location));
     }
 
     [Fact]
@@ -153,7 +155,10 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
 
         var cards = Compose([Listed(closed)], inUse: [nowPrivate, nowPublic], online: new HashSet<Guid> { opened });
 
-        Assert.Equal([(Text(opened), "snow", true)], cards.Select(card => (card.Owner, card.Weather, card.OwnerHere)));
+        var card = Assert.Single(cards);
+        Assert.Equal(Text(opened), card.Owner);
+        Assert.Equal("snow", card.Weather);
+        Assert.True(card.OwnerHere);
     }
 
     // One read of the store answers everyone who asks while it is out, and for a few seconds after.
@@ -203,8 +208,17 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         _directory.Update();
         _directory.Ask(Ann, Anns);
 
-        Assert.Equal([(Ann, BuildRefusal.IslandsUnread)], _refused);
+        Assert.Equal([new Refusal(Ann, BuildRefusal.IslandsUnread)], _refused);
         Assert.Equal(2, _reads.Count);
         Assert.Contains(_log.Errors, line => line.Contains("could not be read"));
     }
+
+    // The islands a game was shown.
+    private readonly record struct ShownIslands(PlayerId To, IReadOnlyList<IslandCard> Cards);
+
+    // The players a game was shown, by number and name.
+    private readonly record struct ShownPlayers(PlayerId To, long[] Players, string[] Names);
+
+    // A refusal a game was told.
+    private readonly record struct Refusal(PlayerId To, BuildRefusal Why);
 }

@@ -68,12 +68,12 @@ public readonly record struct PieceBox(Vector3 Min, Vector3 Max)
     }
 
     // The three axes of a mesh turned by the rotation, as the game's rotators turn one.
-    public static (Vector3 X, Vector3 Y, Vector3 Z) AxesOf(Vector3 rotation)
+    public static PieceAxes AxesOf(Vector3 rotation)
     {
         float sp = MathF.Sin(rotation.X / DegreesPerRadian), cp = MathF.Cos(rotation.X / DegreesPerRadian);
         float sy = MathF.Sin(rotation.Y / DegreesPerRadian), cy = MathF.Cos(rotation.Y / DegreesPerRadian);
         float sr = MathF.Sin(rotation.Z / DegreesPerRadian), cr = MathF.Cos(rotation.Z / DegreesPerRadian);
-        return (new Vector3(cp * cy, cp * sy, sp),
+        return new PieceAxes(new Vector3(cp * cy, cp * sy, sp),
             new Vector3(sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp),
             new Vector3(-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp));
     }

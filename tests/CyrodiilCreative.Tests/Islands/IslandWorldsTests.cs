@@ -92,14 +92,14 @@ public sealed class IslandWorldsTests
     [Fact]
     public void Whoever_is_put_in_an_islands_world_is_told_of_before_the_platform_moves_them()
     {
-        var told = new List<(PlayerId Player, IslandSession Session, DimensionId From)>();
-        _worlds.Leaving = (player, session) => told.Add((player, session, _dimensions.GetPlayerDimension(player)));
+        var told = new List<Leaving>();
+        _worlds.Leaving = (player, session) => told.Add(new Leaving(player, session, _dimensions.GetPlayerDimension(player)));
 
         _worlds.Enter(Ann, _seven);
         _worlds.Enter(Ann, _seven);
         _worlds.Enter(Bob, _seven);
 
-        Assert.Equal([(Ann, _seven, DimensionId.Main), (Bob, _seven, DimensionId.Main)], told);
+        Assert.Equal([new Leaving(Ann, _seven, DimensionId.Main), new Leaving(Bob, _seven, DimensionId.Main)], told);
     }
 
     // An island that moved to another location: its games have to load there, so it gets a world anew, and everyone
@@ -225,4 +225,7 @@ public sealed class IslandWorldsTests
         Assert.Single(_logger.Errors);
         Assert.Empty(_dimensions.Deleted);
     }
+
+    // A player told of as they are put in an island's world, and the world they were in then.
+    private readonly record struct Leaving(PlayerId Player, IslandSession Session, DimensionId From);
 }

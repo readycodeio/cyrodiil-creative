@@ -13,7 +13,7 @@ internal sealed class FakeHiddenReferences : IHiddenReferences
     public int Most { get; set; } = IHiddenReferences.MostPerDimension;
 
     // Every Hide and Show asked, in order: the dimension, the reference, and true for a Hide.
-    public List<(DimensionId Dimension, uint RefId, bool Hidden)> Asked { get; } = [];
+    public List<Asking> Asked { get; } = [];
 
     public bool Hide(DimensionId dimension, uint refId)
     {
@@ -26,13 +26,13 @@ internal sealed class FakeHiddenReferences : IHiddenReferences
         if (refs.Count >= Most && !refs.Contains(refId))
             throw new InvalidOperationException($"{dimension} has {Most} hidden already.");
 
-        Asked.Add((dimension, refId, true));
+        Asked.Add(new Asking(dimension, refId, Hidden: true));
         return refs.Add(refId);
     }
 
     public bool Show(DimensionId dimension, uint refId)
     {
-        Asked.Add((dimension, refId, false));
+        Asked.Add(new Asking(dimension, refId, Hidden: false));
         return _hidden.TryGetValue(dimension, out var refs) && refs.Remove(refId);
     }
 
@@ -41,4 +41,7 @@ internal sealed class FakeHiddenReferences : IHiddenReferences
     public bool IsHidden(DimensionId dimension, uint refId) => _hidden.TryGetValue(dimension, out var refs) && refs.Contains(refId);
 
     public IReadOnlyCollection<uint> GetHidden(DimensionId dimension) => _hidden.TryGetValue(dimension, out var refs) ? refs : [];
+
+    // A Hide or a Show asked: the dimension, the reference, and true for a Hide.
+    public readonly record struct Asking(DimensionId Dimension, uint RefId, bool Hidden);
 }

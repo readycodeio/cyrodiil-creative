@@ -20,7 +20,7 @@ internal sealed partial class OwnVisits(RpcHandlers rpc, IslandWorld island, ILo
     // The nickname of the owner who invited the player, until the page has shown it.
     private string? _invitedBy;
 
-    private (string Code, string Name)? _notice;
+    private Toast? _notice;
 
     // Counts every change, so the page is sent the islands again only when they changed.
     public int Version => _copy.Version;
@@ -67,7 +67,8 @@ internal sealed partial class OwnVisits(RpcHandlers rpc, IslandWorld island, ILo
     // What the player hears of building as a co-builder, once: a BuildNotice and the owner's name.
     public bool TryTakeNotice(out string code, out string owner)
     {
-        (code, owner) = _notice ?? ("", "");
+        code = _notice?.Code ?? "";
+        owner = _notice?.Name ?? "";
         _notice = null;
         return code.Length > 0;
     }
@@ -89,6 +90,6 @@ internal sealed partial class OwnVisits(RpcHandlers rpc, IslandWorld island, ILo
     private void OnRole(long islandId, string owner, IslandRole role, bool mayBuild)
     {
         if (_roles.Take(islandId, role, mayBuild) is { } code)
-            _notice = (code, owner);
+            _notice = new Toast(code, owner);
     }
 }

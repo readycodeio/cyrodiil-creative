@@ -22,7 +22,7 @@ public sealed class AccountGuidesTests : IDisposable, IGuideAnswers
     private readonly AccountGuides _guides;
 
     // What went to the games: to whom, and the guides seen.
-    private readonly List<(PlayerId To, string[] Guides)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
     public AccountGuidesTests()
     {
@@ -36,7 +36,7 @@ public sealed class AccountGuidesTests : IDisposable, IGuideAnswers
         _folder.Dispose();
     }
 
-    void IGuideAnswers.ShowGuides(PlayerId to, string[] guides) => _answers.Add((to, guides));
+    void IGuideAnswers.ShowGuides(PlayerId to, string[] guides) => _answers.Add(new Answer(to, guides));
 
     // Another hand empties the store's table of guides seen, between two of the store's jobs.
     private void ForgetEveryGuide()
@@ -70,7 +70,9 @@ public sealed class AccountGuidesTests : IDisposable, IGuideAnswers
         _guides.Update();
         _guides.Update();
 
-        Assert.Equal([(Ann, [Guides.Welcome])], _answers.Select(answer => (answer.To, answer.Guides)));
+        var answer = Assert.Single(_answers);
+        Assert.Equal(Ann, answer.To);
+        Assert.Equal([Guides.Welcome], answer.Guides);
 
         _guides.Ask(Ann);
 
@@ -167,4 +169,7 @@ public sealed class AccountGuidesTests : IDisposable, IGuideAnswers
         Assert.False(Guides.IsKnown(""));
         Assert.False(Guides.IsKnown(null));
     }
+
+    // What went to a game: to whom, and the guides seen.
+    private readonly record struct Answer(PlayerId To, string[] Guides);
 }

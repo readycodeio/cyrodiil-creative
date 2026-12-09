@@ -36,10 +36,10 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     private DateTimeOffset _now = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
 
     // What went to the games, in order: to whom, what, and the ids of the pieces it named.
-    private readonly List<(PlayerId To, string What, long[] Ids)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
     // The backups each player was shown last.
-    private readonly Dictionary<PlayerId, (int Saved, int Pieces, BackupSlot[] Slots)> _shown = [];
+    private readonly Dictionary<PlayerId, ShownBackups> _shown = [];
 
     public IslandBackupsTests()
     {
@@ -60,17 +60,17 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
 
     private string DatabasePath => Path.Combine(_folder.Path, "islands.sqlite");
 
-    void IBuildAnswers.Refused(PlayerId builder, int tag, BuildRefusal refusal) => _answers.Add((builder, refusal.ToString(), []));
+    void IBuildAnswers.Refused(PlayerId builder, int tag, BuildRefusal refusal) => _answers.Add(new Answer(builder, refusal.ToString(), []));
 
-    void IBuildAnswers.Placed(PlayerId to, long island, int tag, long[] ids, string[] keys, float[] numbers) => _answers.Add((to, "Placed", ids));
+    void IBuildAnswers.Placed(PlayerId to, long island, int tag, long[] ids, string[] keys, float[] numbers) => _answers.Add(new Answer(to, "Placed", ids));
 
-    void IBuildAnswers.Moved(PlayerId to, long island, int tag, long[] ids, float[] numbers) => _answers.Add((to, "Moved", ids));
+    void IBuildAnswers.Moved(PlayerId to, long island, int tag, long[] ids, float[] numbers) => _answers.Add(new Answer(to, "Moved", ids));
 
-    void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add((to, "Removed", ids));
+    void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add(new Answer(to, "Removed", ids));
 
-    void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add((default, $"Weather {session.Island.Weather}", []));
+    void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add(new Answer(default, $"Weather {session.Island.Weather}", []));
 
-    void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add((default, $"Ground {session.Island.Ground}", []));
+    void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add(new Answer(default, $"Ground {session.Island.Ground}", []));
 
     void IBuildAnswers.Used(PlayerId builder, string[] keys)
     {
@@ -79,13 +79,13 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     void IBackupAnswers.ShowBackups(PlayerId to, long island, int saved, int pieces, string[] notes, string[] weathers, long[] numbers)
     {
         Assert.True(BackupWire.TryRead(notes, weathers, numbers, out var slots));
-        _shown[to] = (saved, pieces, slots);
-        _answers.Add((to, "Backups", []));
+        _shown[to] = new ShownBackups(saved, pieces, slots);
+        _answers.Add(new Answer(to, "Backups", []));
     }
 
-    void IBackupAnswers.PutInFlight(PlayerId visitor) => _answers.Add((visitor, "Flight", []));
+    void IBackupAnswers.PutInFlight(PlayerId visitor) => _answers.Add(new Answer(visitor, "Flight", []));
 
-    void IBackupAnswers.BroughtBack(PlayerId to, long island) => _answers.Add((to, "BroughtBack", []));
+    void IBackupAnswers.BroughtBack(PlayerId to, long island) => _answers.Add(new Answer(to, "BroughtBack", []));
 
     // On the owner's island, as the owner's account unless another is named, with its backups read.
     private void Enter(PlayerId player, Guid? account = null)
@@ -120,12 +120,16 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
 
         _backups.Save(Ann, Owner, 1, "  Walls finished ");
 
-        Assert.Equal((1, 2), (_shown[Ann].Saved, _shown[Ann].Pieces));
+        Assert.Equal(1, _shown[Ann].Saved);
+        Assert.Equal(2, _shown[Ann].Pieces);
         Assert.Equal(new BackupSlot(1, true, "Walls finished", "thunderstorm", 0, 2, 0), Shown(1));
         Assert.Equal([false, false], new[] { Shown(2).Saved, Shown(3).Saved });
         _store.Flush();
         var onDisk = Assert.Single(await _store.LoadBackups(Island.Id));
-        Assert.Equal((1, "Walls finished", "thunderstorm", _now), (onDisk.Slot, onDisk.Note, onDisk.Weather, onDisk.SavedAt));
+        Assert.Equal(1, onDisk.Slot);
+        Assert.Equal("Walls finished", onDisk.Note);
+        Assert.Equal("thunderstorm", onDisk.Weather);
+        Assert.Equal(_now, onDisk.SavedAt);
         Assert.Equal(PiecesNow(), onDisk.Pieces.OrderBy(piece => piece.Id));
     }
 
@@ -290,7 +294,8 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
         _backups.Save(Ann, Owner, 1, "");
         var barred = new IslandBar(Guid.NewGuid(), "Griefer", _now);
         var spot = new ArrivalSpot(new Vector3(100f, 200f, 300f), 90f);
-        (Island.Access, Island.Arrival) = (AccessMode.Invited, spot);
+        Island.Access = AccessMode.Invited;
+        Island.Arrival = spot;
         Island.Bars[barred.Account] = barred;
         _store.SaveAccess(Island.Id, AccessMode.Invited);
         _store.SaveArrival(Island.Id, spot);
@@ -299,11 +304,13 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
 
         _backups.BringBack(Ann, Owner, 1);
 
-        Assert.Equal((AccessMode.Invited, spot), (Island.Access, Island.Arrival));
+        Assert.Equal(AccessMode.Invited, Island.Access);
+        Assert.Equal(spot, Island.Arrival);
         Assert.Equal([barred], Island.Bars.Values);
         _store.Flush();
         var read = _store.LoadOrCreate(Owner);
-        Assert.Equal((AccessMode.Invited, spot), (read.Access, read.Arrival));
+        Assert.Equal(AccessMode.Invited, read.Access);
+        Assert.Equal(spot, read.Arrival);
         Assert.Equal([barred], read.Bars.Values);
     }
 
@@ -391,7 +398,8 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
         _backups.Ask(Ann, Owner);
 
         // The first stands again, the second moves back, the two new ones go
-        Assert.Equal((0, 4), (_shown[Ann].Saved, _shown[Ann].Pieces));
+        Assert.Equal(0, _shown[Ann].Saved);
+        Assert.Equal(4, _shown[Ann].Pieces);
         Assert.Equal(new BackupSlot(1, true, "", "", 7_200, 3, 4), Shown(1));
     }
 
@@ -450,4 +458,10 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
         command.CommandText = sql;
         command.ExecuteNonQuery();
     }
+
+    // What went to a game: to whom, what, and the ids of the pieces it named.
+    private readonly record struct Answer(PlayerId To, string What, long[] Ids);
+
+    // The backups a player was shown: the slot a save was answered for, the island's pieces, and the slots.
+    private readonly record struct ShownBackups(int Saved, int Pieces, BackupSlot[] Slots);
 }

@@ -25,7 +25,9 @@ public static class BuildRow
         var forward = new Vector3(MathF.Cos(yaw), MathF.Sin(yaw), 0f);
         var right = new Vector3(-MathF.Sin(yaw), MathF.Cos(yaw), 0f);
         var size = box.Size;
-        var (along, length) = size.X >= size.Y ? (forward, size.X) : (right, size.Y);
+        var longer = size.X >= size.Y;
+        var along = longer ? forward : right;
+        var length = longer ? size.X : size.Y;
         if (!(length > 0f))
             return Vector3.Zero;
 
@@ -46,12 +48,14 @@ public static class BuildRow
         if (!(view.LengthSquared() > 0f))
             return Vector3.Zero;
 
-        var (x, y, z) = PieceBox.AxesOf(last.Rotation);
+        var axes = PieceBox.AxesOf(last.Rotation);
         var size = box.Size;
         var step = Vector3.Zero;
         var nearest = 0f;
-        foreach (var (axis, length) in ((Vector3, float)[])[(x, size.X), (y, size.Y), (z, size.Z)])
+        for (var index = 0; index < 3; index++)
         {
+            var axis = index switch { 0 => axes.X, 1 => axes.Y, _ => axes.Z };
+            var length = size[index];
             var toward = Vector3.Dot(axis, view);
             if (!(length > 0f) || MathF.Abs(toward) <= nearest)
                 continue;

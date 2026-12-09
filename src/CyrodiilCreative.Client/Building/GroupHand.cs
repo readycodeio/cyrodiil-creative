@@ -27,20 +27,20 @@ internal sealed class GroupHand(ILocalProps props, PieceCatalogue catalogue)
     public const float StillWithin = 0.5f;
 
     // Each piece that shows, by its place in the group, and its mesh.
-    private readonly List<(int Index, LocalPropHandle Handle)> _ghosts = [];
+    private readonly List<Ghost> _ghosts = [];
 
     // Where each piece stands on the island with the group where it stands now, written over as it moves.
     private PieceSpot[] _spots = [];
 
     // Where the group stands now: its bottom centre on the island and its turn. Null until it was stood somewhere.
-    private (Vector3 At, float Yaw)? _standing;
+    private Stance? _standing;
 
     private LocalPropHandle? _box;
-    private (Vector3 Half, bool Fits) _boxOf;
-    private (Vector3 Center, float Yaw) _boxAt;
+    private OutlineBox _boxOf;
+    private Stance _boxAt;
 
     // Where the meshes last showed: the bottom centre in the world and the turn. Null while they show nowhere.
-    private (Vector3 At, float Yaw)? _shownAt;
+    private Stance? _shownAt;
 
     public HeldGroup? Group { get; private set; }
 
@@ -87,7 +87,7 @@ internal sealed class GroupHand(ILocalProps props, PieceCatalogue catalogue)
             return false;
 
         GroupStamp.Stand(group.Spots, at, Yaw, _spots);
-        _standing = (at, Yaw);
+        _standing = new Stance(at, Yaw);
         return true;
     }
 
@@ -100,13 +100,13 @@ internal sealed class GroupHand(ILocalProps props, PieceCatalogue catalogue)
         var world = frame.ToWorld(standing.At);
         if (_shownAt is null)
             Stand(frame, group);
-        else if (_shownAt != (world, standing.Yaw))
+        else if (_shownAt != new Stance(world, standing.Yaw))
         {
             foreach (var (index, handle) in _ghosts)
                 props.Move(handle, frame.ToWorld(_spots[index].Position), _spots[index].Rotation);
         }
 
-        _shownAt = (world, standing.Yaw);
+        _shownAt = new Stance(world, standing.Yaw);
         ShowBox(world, group.Size, standing.Yaw, fits);
     }
 
@@ -132,7 +132,7 @@ internal sealed class GroupHand(ILocalProps props, PieceCatalogue catalogue)
                 continue;
 
             var spot = _spots[index];
-            _ghosts.Add((index, props.Place(new Prop(entry.Asset, frame.ToWorld(spot.Position), spot.Rotation, spot.Scale), collides: false)));
+            _ghosts.Add(new Ghost(index, props.Place(new Prop(entry.Asset, frame.ToWorld(spot.Position), spot.Rotation, spot.Scale), collides: false)));
         }
     }
 
@@ -141,13 +141,13 @@ internal sealed class GroupHand(ILocalProps props, PieceCatalogue catalogue)
     private void ShowBox(Vector3 world, Vector3 size, float yaw, bool fits)
     {
         var center = world + new Vector3(0f, 0f, size.Z / 2f);
-        (Vector3 Half, bool Fits) shown = (Vector3.Max(size / 2f, Vector3.One), fits);
+        var shown = new OutlineBox(Vector3.Max(size / 2f, Vector3.One), fits);
         if (_box is { } box && shown == _boxOf)
         {
-            if (_boxAt != (center, yaw))
+            if (_boxAt != new Stance(center, yaw))
                 props.Move(box, center, new Vector3(0f, yaw, 0f));
 
-            _boxAt = (center, yaw);
+            _boxAt = new Stance(center, yaw);
             return;
         }
 
@@ -157,9 +157,15 @@ internal sealed class GroupHand(ILocalProps props, PieceCatalogue catalogue)
         var colour = fits ? OutlineColour.Fits : OutlineColour.Unfit;
         _box = props.PlaceBox(new BoxOutline(center, shown.Half, yaw, colour.Red, colour.Green, colour.Blue, Aim.OutlineThickness));
         _boxOf = shown;
-        _boxAt = (center, yaw);
+        _boxAt = new Stance(center, yaw);
     }
 
     // A fire, or a light form of the game's, which lights what is round it.
     private static bool IsLit(PieceEntry entry) => entry.IsFlame || entry.Asset.Contains("/worldobjects/light/", StringComparison.OrdinalIgnoreCase);
+
+    // A piece of the group that shows, by its place in the group, and its mesh.
+    private readonly record struct Ghost(int Index, LocalPropHandle Handle);
+
+    // A point and a turn round the upright line through it, in degrees.
+    private readonly record struct Stance(Vector3 At, float Yaw);
 }

@@ -67,9 +67,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private BuildRefusal _unfit;
 
     private LocalPropHandle? _ghost;
-    private (string Asset, float Scale) _ghostOf;
+    private GhostMesh _ghostOf;
     private LocalPropHandle? _ghostBox;
-    private (Vector3 Half, bool Fits) _ghostBoxOf;
+    private OutlineBox _ghostBoxOf;
     private LocalPropHandle? _hovered;
     private LocalPropHandle? _hoverBox;
     private long? _hoveredId;
@@ -108,9 +108,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // nearest the way they look.
     private bool _aimingRow;
     private LocalPropHandle? _rowGhost;
-    private (string Asset, float Scale) _rowGhostOf;
+    private GhostMesh _rowGhostOf;
     private LocalPropHandle? _rowBox;
-    private (Vector3 Half, bool Fits) _rowBoxOf;
+    private OutlineBox _rowBoxOf;
 
     // Whether the row's next piece may stand where it shows, null while none shows.
     private bool? _rowFits;
@@ -127,7 +127,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private long _builtOn;
 
     // The arrival building last came on by itself for: the pawn's number (PawnWatch.Number) and the island's id.
-    private (int Pawn, long Island) _cameOnFor;
+    private PawnOnIsland _cameOnFor;
 
     // The pawn's number as the last frame saw it.
     private int _pawnNumber;
@@ -200,7 +200,8 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(reach))
             return;
 
-        (_aimX, _aimY) = (Math.Clamp(x, 0f, 1f), Math.Clamp(y, 0f, 1f));
+        _aimX = Math.Clamp(x, 0f, 1f);
+        _aimY = Math.Clamp(y, 0f, 1f);
         _reach = MathF.Max(reach, Aim.Reach);
         _fromAbove = true;
     }
@@ -208,7 +209,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The game's own view again: the builder aims with the crosshair.
     public void AimWithCrosshair()
     {
-        (_aimX, _aimY, _reach) = (Aim.ScreenMiddle, Aim.ScreenMiddle, Aim.Reach);
+        _aimX = Aim.ScreenMiddle;
+        _aimY = Aim.ScreenMiddle;
+        _reach = Aim.Reach;
         _fromAbove = false;
     }
 
@@ -240,7 +243,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // (OnTheWay).
     public void End()
     {
-        _cameOnFor = (_pawnNumber, island.Model.IslandId);
+        _cameOnFor = new PawnOnIsland(_pawnNumber, island.Model.IslandId);
         if (IsOn)
             Switch();
     }
@@ -802,10 +805,10 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             }
         }
 
-        if (IsOn || !inWorld || island.Model is not { Frame: not null, MayBuild: true, IsComplete: true } model || (pawnNumber, model.IslandId) == _cameOnFor)
+        if (IsOn || !inWorld || island.Model is not { Frame: not null, MayBuild: true, IsComplete: true } model || new PawnOnIsland(pawnNumber, model.IslandId) == _cameOnFor)
             return;
 
-        _cameOnFor = (pawnNumber, model.IslandId);
+        _cameOnFor = new PawnOnIsland(pawnNumber, model.IslandId);
         Switch();
     }
 
@@ -1120,7 +1123,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         // The plan at the foot, not the origin: a mesh's origin is wherever its maker put it (BuildAim stands the box's
         // lowest on the hit)
         GhostFootprint = Footprint.Of(spot, box);
-        if (_ghost is { } ghost && _ghostOf == (asset, spot.Scale))
+        if (_ghost is { } ghost && _ghostOf == new GhostMesh(asset, spot.Scale))
         {
             props.Move(ghost, position, spot.Rotation);
         }
@@ -1128,7 +1131,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         {
             Remove(ref _ghost);
             _ghost = props.Place(new Prop(asset, position, spot.Rotation, spot.Scale), collides: false);
-            _ghostOf = (asset, spot.Scale);
+            _ghostOf = new GhostMesh(asset, spot.Scale);
         }
 
         // The outline tells by its colour whether the piece may stand here. It is a box turned by the yaw alone, so a
@@ -1140,7 +1143,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         }
 
         var center = position + PreciseMove.TurnRound(bounds.Center, Vector3.Zero, spot.Rotation.Y);
-        (Vector3 Half, bool Fits) shown = (Vector3.Max(bounds.Size / 2f, Vector3.One), Fits);
+        var shown = new OutlineBox(Vector3.Max(bounds.Size / 2f, Vector3.One), Fits);
 
         // The outline follows the piece by a move. The game makes one anew only for another size or colour: the aim
         // shifts by a hair every frame (the height is the crosshair's own), and a box made each frame costs the game an
@@ -1176,7 +1179,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         }
 
         var position = frame.ToWorld(next.Position);
-        if (_rowGhost is { } ghost && _rowGhostOf == (asset, next.Scale))
+        if (_rowGhost is { } ghost && _rowGhostOf == new GhostMesh(asset, next.Scale))
         {
             props.Move(ghost, position, next.Rotation);
         }
@@ -1184,7 +1187,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         {
             Remove(ref _rowGhost);
             _rowGhost = props.Place(new Prop(asset, position, next.Rotation, next.Scale), collides: false);
-            _rowGhostOf = (asset, next.Scale);
+            _rowGhostOf = new GhostMesh(asset, next.Scale);
         }
 
         var fits = Judge(frame, next, added: 1) == BuildRefusal.None;
@@ -1197,7 +1200,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         }
 
         var center = position + PreciseMove.TurnRound(bounds.Center, Vector3.Zero, next.Rotation.Y);
-        (Vector3 Half, bool Fits) shown = (Vector3.Max(bounds.Size / 2f, Vector3.One), fits);
+        var shown = new OutlineBox(Vector3.Max(bounds.Size / 2f, Vector3.One), fits);
         if (_rowBox is { } outline && shown == _rowBoxOf)
         {
             props.Move(outline, center, new Vector3(0f, next.Rotation.Y, 0f));
@@ -1243,4 +1246,10 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     // A reference of the game's own world at the aim: its ref id, and where the line hit it, in the island's measures.
     private readonly record struct AimedReference(uint RefId, Vector3 At);
+
+    // The mesh a ghost was made of, and at what size: it is made anew only for another.
+    private readonly record struct GhostMesh(string Asset, float Scale);
+
+    // A pawn of this game (PawnWatch.Number) on an island, by the island's id.
+    private readonly record struct PawnOnIsland(int Pawn, long Island);
 }

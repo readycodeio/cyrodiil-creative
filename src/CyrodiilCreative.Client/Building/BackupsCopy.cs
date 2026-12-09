@@ -23,7 +23,11 @@ internal sealed class BackupsCopy
     // What the server said: saved is the slot it answers a save of, pieces how many the island holds now.
     public void Take(long island, int saved, int pieces, BackupSlot[] slots, long now)
     {
-        (_island, _saved, _pieces, _slots, _arrivedAt) = (island, saved, pieces, slots, now);
+        _island = island;
+        _saved = saved;
+        _pieces = pieces;
+        _slots = slots;
+        _arrivedAt = now;
         Version++;
     }
 

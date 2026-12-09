@@ -27,7 +27,7 @@ internal sealed partial class PiecePictures(ILocalProps props, IslandWorld islan
     private readonly Queue<string> _waiting = new();
 
     // The picture being drawn, which the next waits for: its piece, the pawn it was begun for and when.
-    private (string Key, int Pawn, float Since)? _drawing;
+    private Drawing? _drawing;
 
     // A picture is there: the piece's key, and the picture.
     public event Action<string, string>? Drawn;
@@ -58,7 +58,7 @@ internal sealed partial class PiecePictures(ILocalProps props, IslandWorld islan
             return;
         }
 
-        var begun = (Key: key, Pawn: pawn.Number, Since: Time.Elapsed);
+        var begun = new Drawing(key, pawn.Number, Time.Elapsed);
         _drawing = begun;
         props.DrawPicture(asset, 1f, Size, png =>
         {
@@ -91,4 +91,7 @@ internal sealed partial class PiecePictures(ILocalProps props, IslandWorld islan
         _failed.Add(key);
         logger.LogWarning("[CyrodiilCreative] No picture of the piece {Piece}: {Why}.", key, why);
     }
+
+    // A picture being drawn: its piece, the pawn it was begun for and when.
+    private readonly record struct Drawing(string Key, int Pawn, float Since);
 }

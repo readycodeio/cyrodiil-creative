@@ -50,7 +50,7 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
     private DateTimeOffset _now = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
 
     // What went to the games, in order: to whom, what (a list, pieces, a refusal by name), and what it held.
-    private readonly List<(PlayerId To, string What, GroupHeader[] Groups, GroupPiece[] Pieces)> _answers = [];
+    private readonly List<Answer> _answers = [];
 
     public AccountGroupsTests()
     {
@@ -70,13 +70,13 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
 
     private string DatabasePath => Path.Combine(_folder.Path, "islands.sqlite");
 
-    void IGroupAnswers.ShowGroups(PlayerId to, IReadOnlyList<GroupHeader> groups) => _answers.Add((to, "Groups", [.. groups], []));
+    void IGroupAnswers.ShowGroups(PlayerId to, IReadOnlyList<GroupHeader> groups) => _answers.Add(new Answer(to, "Groups", [.. groups], []));
 
-    void IGroupAnswers.GroupPieces(PlayerId to, long group, IReadOnlyList<GroupPiece> pieces) => _answers.Add((to, $"Pieces {group}", [], [.. pieces]));
+    void IGroupAnswers.GroupPieces(PlayerId to, long group, IReadOnlyList<GroupPiece> pieces) => _answers.Add(new Answer(to, $"Pieces {group}", [], [.. pieces]));
 
-    void IGroupAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add((to, refusal.ToString(), [], []));
+    void IGroupAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add(new Answer(to, refusal.ToString(), [], []));
 
-    void IBuildAnswers.Refused(PlayerId builder, int tag, BuildRefusal refusal) => _answers.Add((builder, refusal.ToString(), [], []));
+    void IBuildAnswers.Refused(PlayerId builder, int tag, BuildRefusal refusal) => _answers.Add(new Answer(builder, refusal.ToString(), [], []));
 
     void IBuildAnswers.Placed(PlayerId to, long island, int tag, long[] ids, string[] keys, float[] numbers) => _placed.Add(ids);
 
@@ -84,7 +84,7 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
     {
     }
 
-    void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add((to, $"Removed {ids.Length}", [], []));
+    void IBuildAnswers.Removed(PlayerId to, long island, int tag, long[] ids) => _answers.Add(new Answer(to, $"Removed {ids.Length}", [], []));
 
     void IBuildAnswers.WeatherSet(IslandSession session)
     {
@@ -98,11 +98,11 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
     {
     }
 
-    void IAccountAnswers.Favourites(PlayerId to, string[] keys) => _answers.Add((to, "Favourites", [], []));
+    void IAccountAnswers.Favourites(PlayerId to, string[] keys) => _answers.Add(new Answer(to, "Favourites", [], []));
 
-    void IAccountAnswers.Recent(PlayerId to, string[] keys) => _answers.Add((to, "Recent", [], []));
+    void IAccountAnswers.Recent(PlayerId to, string[] keys) => _answers.Add(new Answer(to, "Recent", [], []));
 
-    void IAccountAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add((to, refusal.ToString(), [], []));
+    void IAccountAnswers.Refused(PlayerId to, BuildRefusal refusal) => _answers.Add(new Answer(to, refusal.ToString(), [], []));
 
     // The ids of each placing told, in order.
     private readonly List<long[]> _placed = [];
@@ -162,7 +162,10 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
         _groups.Save(Ann, "  Gatehouse bay ", ids, Shape, cover: "brazier01");
 
         var group = Assert.Single(Shown(Ann));
-        Assert.Equal(("Gatehouse bay", Brazier, 2, new Vector3(620f, 400f, 550f)), (group.Name, group.Cover, group.Pieces, group.Size));
+        Assert.Equal("Gatehouse bay", group.Name);
+        Assert.Equal(Brazier, group.Cover);
+        Assert.Equal(2, group.Pieces);
+        Assert.Equal(new Vector3(620f, 400f, 550f), group.Size);
         _store.Flush();
         Assert.Equal([group], await _store.LoadGroups(Owner));
         Assert.Equal([new GroupPiece(Wall, At(0f, yaw: 90f, scale: 2.5f)), new GroupPiece(Brazier, At(200f, collides: false))], await _store.LoadGroupPieces(Owner, group.Id));
@@ -285,7 +288,8 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
         _groups.Save(Ann, "First", ids, Shape, "");
         _now += AccountGroups.SaveWait;
         _groups.Save(Ann, "Second", ids, Shape, "");
-        var (second, first) = (Shown(Ann)[0], Shown(Ann)[1]);
+        var second = Shown(Ann)[0];
+        var first = Shown(Ann)[1];
 
         _groups.Rename(Ann, first.Id, " Gatehouse bay ");
         _groups.Delete(Ann, second.Id);
@@ -413,7 +417,7 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
     ];
 
     // The corner saved as a group, and its pieces as the game holds them: asked of the server, and read off the wire.
-    private (string[] Keys, PieceSpot[] Spots) SaveCorner(PieceSpot[] corner)
+    private GroupPieces SaveCorner(PieceSpot[] corner)
     {
         JoinAndRead();
         _groups.Save(Ann, "Corner", Place(corner), Shape, "");
@@ -425,12 +429,12 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
         var pieces = _answers.Last(answer => answer.What == $"Pieces {group}").Pieces;
         Assert.True(PieceWire.TryRead(PieceWire.Write([.. pieces.Select(piece => piece.Spot)]), pieces.Length, out var spots));
         _answers.Clear();
-        return ([.. pieces.Select(piece => piece.Key)], spots);
+        return new GroupPieces([.. pieces.Select(piece => piece.Key)], spots);
     }
 
     // The group stamped as the game stamps it (BuildTool): every piece where GroupStamp stands it, with the bottom centre
     // at a point and the group turned, sent as one placing. The ids the server gave, none when it refused.
-    private long[] Stamp((string[] Keys, PieceSpot[] Spots) group, Vector3 at, float yaw)
+    private long[] Stamp(GroupPieces group, Vector3 at, float yaw)
     {
         var placings = _placed.Count;
         _builds.Place(Ann, Owner, tag: 7, group.Keys, PieceWire.Write(GroupStamp.Stand(group.Spots, at, yaw)));
@@ -534,4 +538,10 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
         command.CommandText = sql;
         command.ExecuteNonQuery();
     }
+
+    // What went to a game: to whom, what (a list, pieces, a refusal by name), and what it held.
+    private readonly record struct Answer(PlayerId To, string What, GroupHeader[] Groups, GroupPiece[] Pieces);
+
+    // A saved group's pieces as the game holds them: keys, and spots round the bottom centre.
+    private readonly record struct GroupPieces(string[] Keys, PieceSpot[] Spots);
 }

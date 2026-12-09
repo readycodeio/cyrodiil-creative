@@ -133,11 +133,13 @@ public sealed class BuildToolTests
 
         Assert.Equal([BuildNotice.GroupEmpty], heard);
         Assert.Null(_tool.Group);
-        Assert.Equal((0, Wall), (_tool.Slot, _tool.Held));
+        Assert.Equal(0, _tool.Slot);
+        Assert.Equal(Wall, _tool.Held);
 
         _tool.TakeGroup(Group(9, Wall, Wall));
         Assert.Equal(9, _tool.Group?.Id);
-        Assert.Equal((BuildTool.NoSlot, ""), (_tool.Slot, _tool.Held));
+        Assert.Equal(BuildTool.NoSlot, _tool.Slot);
+        Assert.Equal("", _tool.Held);
         Assert.Single(heard);
     }
 

@@ -122,7 +122,9 @@ public sealed class IslandSessionsTests : IDisposable
         Assert.True(session.MayBuild(owner));
         Assert.True(session.MayBuild(bobs));
         Assert.False(session.MayBuild(Guid.NewGuid()));
-        Assert.Equal((IslandRole.Owner, IslandRole.CoBuilder, IslandRole.Guest), (session.RoleOf(owner), session.RoleOf(bobs), session.RoleOf(Guid.NewGuid())));
+        Assert.Equal(IslandRole.Owner, session.RoleOf(owner));
+        Assert.Equal(IslandRole.CoBuilder, session.RoleOf(bobs));
+        Assert.Equal(IslandRole.Guest, session.RoleOf(Guid.NewGuid()));
 
         _sessions.Leave(Ann);
 
@@ -230,7 +232,8 @@ public sealed class IslandSessionsTests : IDisposable
         Assert.False(_sessions.TryEnter(Bob, Guid.NewGuid(), never, out _, out var refused));
         Assert.False(_sessions.TryCome(Bob, Guid.NewGuid(), never, out _, out var why));
 
-        Assert.Equal((HomeReason.MadePrivate, EntryRefusal.NoIsland), (refused, why));
+        Assert.Equal(HomeReason.MadePrivate, refused);
+        Assert.Equal(EntryRefusal.NoIsland, why);
         Assert.Equal(0, _sessions.InUse);
         Assert.Null(_store.Load(never));
     }
@@ -247,7 +250,8 @@ public sealed class IslandSessionsTests : IDisposable
 
         Assert.False(_sessions.TryEnter(Bob, barred, owner, out _, out var whyBarred));
         Assert.False(_sessions.TryEnter(Bob, Guid.NewGuid(), owner, out _, out var whyInvited));
-        Assert.Equal((HomeReason.SentHome, HomeReason.MadeInvited), (whyBarred, whyInvited));
+        Assert.Equal(HomeReason.SentHome, whyBarred);
+        Assert.Equal(HomeReason.MadeInvited, whyInvited);
 
         _store.SaveBar(session.Island.Id, session.Island.Bars[barred]);
         _store.SaveAccess(session.Island.Id, AccessMode.Invited);
@@ -255,7 +259,8 @@ public sealed class IslandSessionsTests : IDisposable
 
         Assert.False(_sessions.TryEnter(Bob, barred, owner, out _, out whyBarred));
         Assert.False(_sessions.TryEnter(Bob, Guid.NewGuid(), owner, out _, out whyInvited));
-        Assert.Equal((HomeReason.SentHome, HomeReason.MadeInvited), (whyBarred, whyInvited));
+        Assert.Equal(HomeReason.SentHome, whyBarred);
+        Assert.Equal(HomeReason.MadeInvited, whyInvited);
         Assert.Equal(0, _sessions.InUse);
     }
 

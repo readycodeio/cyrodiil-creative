@@ -13,7 +13,7 @@ public sealed class TakeOffs<TPlayer>(int settledAfter)
     private readonly List<TPlayer> _gone = [];
 
     // The players in view now and whether each flies: who took off since the last time, into took.
-    public void See(IReadOnlyList<(TPlayer Player, bool Flying)> seen, List<TPlayer> took)
+    public void See(IReadOnlyList<Sighting<TPlayer>> seen, List<TPlayer> took)
     {
         took.Clear();
         foreach (var (player, flying) in seen)

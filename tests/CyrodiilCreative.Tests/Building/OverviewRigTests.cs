@@ -115,7 +115,8 @@ public sealed class OverviewRigTests
         Assert.False(menus.IsGameMenuOpen);
 
         // The pieces opened over it
-        (menus.IsPageHolding, menus.IsPageBuilding) = (true, false);
+        menus.IsPageHolding = true;
+        menus.IsPageBuilding = false;
         Assert.True(menus.IsAnyOpen);
         Assert.False(menus.HasGameKeys);
 

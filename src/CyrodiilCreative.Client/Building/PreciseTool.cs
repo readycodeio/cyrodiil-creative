@@ -70,7 +70,7 @@ internal sealed partial class PreciseTool(
 
     // What of the picked pieces was last shown, and whether the island changed since: the outlines are worked out anew
     // only when one of the two did.
-    private (int Version, bool Dragging)? _shown;
+    private ShownPick? _shown;
     private bool _islandChanged = true;
 
     // Counts the changes of the island, and the size of what is picked as measured after the last of them.
@@ -83,7 +83,7 @@ internal sealed partial class PreciseTool(
 
     private readonly Dictionary<long, LocalPropHandle> _lit = [];
 
-    private readonly Dictionary<long, (LocalPropHandle Box, PieceSpot Spot)> _marked = [];
+    private readonly Dictionary<long, Mark> _marked = [];
 
     private Drag? _drag;
     private bool _lookHeld;
@@ -538,7 +538,7 @@ internal sealed partial class PreciseTool(
 
     // The bottom centre and size of the box round what is picked, as the game measures the pieces' meshes
     // (GroupStamp.Measure): what a saved group of them holds.
-    public (Vector3 Bottom, Vector3 Size) MeasurePicked() => GroupStamp.Measure(PickedPieces().Select(piece => (piece.Spot, Measure(piece))));
+    public GroupBounds MeasurePicked() => GroupStamp.Measure(PickedPieces().Select(piece => new MeasuredPiece(piece.Spot, Measure(piece))));
 
     // The size of that box for the save card, measured again only after the pick or the island changed (PickMeasure).
     // Null for a pick no group could hold.
@@ -573,7 +573,7 @@ internal sealed partial class PreciseTool(
         if (_islandChanged)
             _picked.Keep(id => island.Model.TryFind(id, out _));
 
-        var showing = (_picked.Version, _drag is not null);
+        var showing = new ShownPick(_picked.Version, _drag is not null);
         if (_islandChanged || showing != _shown)
         {
             _islandChanged = false;
@@ -633,7 +633,7 @@ internal sealed partial class PreciseTool(
                 if (_marked.ContainsKey(id) || _drag is not null || Measure(piece) is not { } flames)
                     continue;
 
-                _marked[id] = (props.PlaceBox(new BoxOutline(frame.ToWorld(piece.Spot.Position) + flames.Center, flames.Size / 2f, 0f,
+                _marked[id] = new Mark(props.PlaceBox(new BoxOutline(frame.ToWorld(piece.Spot.Position) + flames.Center, flames.Size / 2f, 0f,
                     MarkColour.Red, MarkColour.Green, MarkColour.Blue, Aim.OutlineThickness)), piece.Spot);
             }
             else if (!_lit.ContainsKey(id))
@@ -750,7 +750,7 @@ internal sealed partial class PreciseTool(
     }
 
     // The colour of the box that marks a picked fire.
-    private static readonly (byte Red, byte Green, byte Blue) MarkColour = (235, 225, 190);
+    private static readonly OutlineColour MarkColour = new(235, 225, 190);
 
     // A drag on the gizmo: the pieces by id and key, where each stood when it began, the middle they move from or turn
     // round, and how the handle grabbed showed on the screen then.
@@ -767,6 +767,12 @@ internal sealed partial class PreciseTool(
         Vector2 Grabbed,
         float Aspect,
         float Clockwise);
+
+    // What of the picked pieces was shown: the pick's version, and whether a drag was on.
+    private readonly record struct ShownPick(int Version, bool Dragging);
+
+    // The box that marks a picked fire, and the spot the fire stood at as it was made.
+    private readonly record struct Mark(LocalPropHandle Box, PieceSpot Spot);
 }
 
 // What the gizmo does: arrows that move along an axis, or a ring that turns round the upright one.

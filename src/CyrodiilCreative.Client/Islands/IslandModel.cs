@@ -341,7 +341,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         if (island != IslandId || Frame is null)
             return false;
 
-        (OwnerName, Role, MayBuild) = (owner, role, mayBuild);
+        OwnerName = owner;
+        Role = role;
+        MayBuild = mayBuild;
         return true;
     }
 
