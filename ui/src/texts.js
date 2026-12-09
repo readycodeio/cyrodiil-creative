@@ -201,7 +201,7 @@ export const TEXTS = {
     // The ground the island's slab is laid with: the section, what it says of the one picked, and each ground's name.
     ground: "Ground",
     groundNote: (name) => `${name} under everyone on your island, now and at every visit.`,
-    plainNote: "The plain slab every island starts on.",
+    plainNote: "The plain slab, with no ground laid on it, under everyone on your island.",
     // At a location with no slab: the land there is the ground, and the one picked waits for the slab.
     landNote: (name) => `At ${name} the land is your island's ground. The ground picked here is laid on its slab, when it stands from scratch again.`,
     grounds: {

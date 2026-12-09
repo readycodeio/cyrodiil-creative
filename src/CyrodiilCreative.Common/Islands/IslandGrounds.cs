@@ -16,6 +16,10 @@ public static class IslandGrounds
 {
     public const string Plain = "";
 
+    // The ground a new island is made with, so that one starts on grass. An island made before keeps the ground it has,
+    // the plain slab too.
+    public const string NewIsland = "grass";
+
     // M_Layered_Base with its one layer projected by world position (UseWorldAlign), whose two textures a ground's take
     // the place of.
     public const string Parent = "/Game/Art/Environment/Architecture/anvil/Lighthouse/MIC_anvil_white_wood.MIC_anvil_white_wood";

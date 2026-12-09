@@ -204,6 +204,21 @@ public sealed class IslandStoreTests : IDisposable
         Assert.Equal("fog", again.LoadOrCreate(owner).Weather);
     }
 
+    [Fact]
+    public void A_new_island_stands_on_grass_until_its_owner_lays_another_ground()
+    {
+        var owner = Guid.NewGuid();
+        using var store = Open();
+
+        var made = store.LoadOrCreate(owner);
+        Assert.Equal(IslandGrounds.NewIsland, made.Ground);
+        Assert.True(IslandGrounds.TryFind(made.Ground, out var ground));
+        Assert.Equal("grass", ground.Key);
+
+        store.SaveGround(made.Id, IslandGrounds.Plain);
+        Assert.Equal(IslandGrounds.Plain, store.LoadOrCreate(owner).Ground);
+    }
+
     // The builds before EF Core counted their schema in user_version: their files are not carried over.
     [Fact]
     public void A_file_made_before_the_migrations_is_refused()

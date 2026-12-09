@@ -298,7 +298,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     [Fact]
     public void The_owner_lays_the_islands_slab_with_a_ground_and_makes_it_plain_again()
     {
-        Assert.Equal(IslandGrounds.Plain, Session.Island.Ground);
+        Assert.Equal(IslandGrounds.NewIsland, Session.Island.Ground);
 
         _builds.SetGround(Ann, Owner, "snow");
         _builds.SetGround(Ann, Owner, "snow");

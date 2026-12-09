@@ -89,16 +89,16 @@ internal sealed class IslandStore : IDisposable
     // The next id for a saved group: above every id a group was ever written under. Update thread only.
     public long TakeNextGroupId() => ++_highestGroupId;
 
-    // The owner's island with its pieces, who may come onto it and where they arrive, made now if the owner has none.
-    // Waits for the store. A key of access this build does not know reads as private, and one of a location as from
-    // scratch.
+    // The owner's island with its pieces, who may come onto it and where they arrive, made now if the owner has none, on
+    // the new island's ground. Waits for the store. A key of access this build does not know reads as private, and one
+    // of a location as from scratch.
     public Island LoadOrCreate(Guid owner) => Ask(db =>
     {
         var ownerText = Format(owner);
         var row = FindIsland(db, ownerText);
         if (row is null)
         {
-            row = new IslandRow { Owner = ownerText, CreatedAt = DateTimeOffset.UtcNow };
+            row = new IslandRow { Owner = ownerText, CreatedAt = DateTimeOffset.UtcNow, Ground = IslandGrounds.NewIsland };
             db.Islands.Add(row);
             db.SaveChanges();
         }

@@ -158,7 +158,8 @@ What is in:
   it on the one `World` entity of the server (`GameTime`, advanced by `WorldClock`), where the weather is an area's.
 - **The island's ground.** In Ground the owner lays the island's slab with one of twelve grounds of Cyrodiil's
   (grass, lawn, forest floor, dry grass, snow, sand, dirt, mud, cobblestone, ash, lava rock, scorched ground) or
-  keeps it plain, for everyone on it, kept with the island and with its backups (`IslandGrounds` in Common). Each
+  keeps it plain, for everyone on it, kept with the island and with its backups (`IslandGrounds` in Common). A new
+  island starts on grass (`IslandGrounds.NewIsland`); one made before keeps its ground, the plain slab too. Each
   ground is the game's own textures of it, laid by the one parent material of the game's that tiles a texture by
   where it stands in the world (`MIC_anvil_white_wood`, `WA_Tiling`), with the game's physical material of that
   ground for the footsteps. The page shows each ground as the average colour of its texture. The server, the store,
