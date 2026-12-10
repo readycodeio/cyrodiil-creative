@@ -1,6 +1,8 @@
-// The catalogue's pieces as the page shows and searches them. A piece of the data file is {k: key, p: pack, c: category,
-// d: description, w: keywords, s: [x, y, z] size in cm, t: thumbnail file, m: its name where the key does not read as
-// one, r: the kind of record where it is no plain static, u: how many times the game's own world places it}.
+// The catalogue's pieces as the page shows and searches them. A piece of the data file is {k: key, m: its name, p: its
+// set, o: the part of its set it is of (a town, a region, a kit) where it is of one, c: category, d: description, w:
+// keywords, s: [x, y, z] size in cm, t: thumbnail file, r: the kind of record where it is no plain static, u: how
+// many times the game's own world places it, g: its kind where it is no structure}. The name, the set, the part and
+// the kind are made by tools/catalogue (names.mjs, packs.mjs, kinds.mjs): the page shows them as they come.
 const CM_PER_METRE = 100;
 
 // As many favourites as the server keeps for an account (PieceLists.cs).
@@ -12,9 +14,13 @@ export function findPiece(catalogue, key) {
   return catalogue.index.get(key.toLowerCase()) ?? { k: key, name: key, t: "", unknown: true };
 }
 
+// The game's own slips of the shift key in an editor id, which the split below would take for the end of a code:
+// "ArenaINteriorWall01" read as "Arena I Nterior Wall 01".
+const SLIPS = [[/INterior/g, "Interior"]];
+
 // "StoneWallBend01LR" reads as "Stone Wall Bend 01 LR": a space where the case or the kind of character changes.
 export function readableName(key) {
-  return key
+  return SLIPS.reduce((name, [slip, meant]) => name.replace(slip, meant), key)
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
     .replace(/([A-Za-z])(\d)/g, "$1 $2")
@@ -23,15 +29,20 @@ export function readableName(key) {
     .trim();
 }
 
-// Nothing for a piece with no size, such as a flame.
-export function formatSize(size) {
+// Nothing for a piece with no size, such as a flame. tight: set close, for a tile's narrow line ("12.4×30.8×11.0 m").
+export function formatSize(size, { tight = false } = {}) {
   if (size.every((cm) => cm === 0)) return "";
-  return size.map((cm) => (cm / CM_PER_METRE).toFixed(cm < 95 ? 2 : 1)).join(" x ") + " m";
+  return size.map((cm) => (cm / CM_PER_METRE).toFixed(cm < 95 ? 2 : 1)).join(tight ? "×" : " x ") + " m";
 }
 
-// What a piece is, by the kind of the game's record it comes from. Most are plain statics: walls, floors, rocks.
-const KIND_OF_RECORD = { FURN: "furniture", CONT: "containers", DOOR: "doors", LIGH: "lights", FIRE: "lights", FLOR: "plants", TREE: "plants", FX: "effects" };
-export const KINDS = ["structures", "furniture", "containers", "doors", "lights", "plants", "effects"];
+// What a piece is, in the order of the chips: the catalogue's file says each piece's kind (tools/catalogue/kinds.mjs),
+// and leaves the commonest unsaid.
+export const KINDS = ["structures", "doors", "furniture", "containers", "lights", "decoration", "traps", "plants", "rocks", "effects"];
+const PLAIN_KIND = "structures";
+
+// The orders the pieces are shown in: the catalogue's own (set after set, and in a set folder after folder), the pieces
+// the game's own world places most first, by name, and the smallest first.
+export const SORTS = ["set", "used", "name", "small"];
 
 // How big a piece is, by its longest side in centimetres: each size up to its limit.
 export const SIZES = [
@@ -42,7 +53,7 @@ export const SIZES = [
 ];
 
 export function kindOf(piece) {
-  return KIND_OF_RECORD[piece.r] ?? "structures";
+  return piece.g ?? PLAIN_KIND;
 }
 
 // "" for a piece whose size the catalogue does not know: a flame, an effect, or a part of a house kit.
@@ -51,27 +62,75 @@ export function sizeOf(piece) {
   return longest > 0 ? SIZES.find((size) => longest <= size.upTo).id : "";
 }
 
-// Each piece with what search reads of it, lowered once.
-export function prepare(pieces) {
-  return pieces.map((piece) => ({
-    ...piece,
-    kind: kindOf(piece),
-    size: sizeOf(piece),
-    name: piece.m ?? readableName(piece.k),
-    text: `${piece.k} ${piece.m ?? readableName(piece.k)} ${piece.d} ${piece.w} ${piece.c}`.toLowerCase(),
-  }));
+// A piece's name with the part of its set it is of, where it is of one: "Rock 01, West Weald". For where a name
+// stands alone (the hand's line, the plate at the crosshair, a list), since the rocks of two regions share a name.
+export function nameWithPart(piece) {
+  return piece.o ? `${piece.name}, ${piece.o}` : piece.name;
 }
 
-// The pieces of a pack ("" for every pack) that hold every word of the query, of a kind and a size ("" for any), in the
-// catalogue's order, or with the pieces the game's own world places most first.
-export function search(prepared, pack, query, { kind = "", size = "", mostUsedFirst = false } = {}) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = prepared.filter(
-    (piece) =>
-      (!pack || piece.p === pack) && (!kind || piece.kind === kind) && (!size || piece.size === size) && words.every((word) => piece.text.includes(word)),
-  );
-  // A stable sort: pieces placed as often keep the catalogue's order.
-  return mostUsedFirst ? found.sort((one, other) => (other.u ?? 0) - (one.u ?? 0)) : found;
+// Each piece with what search reads of it, lowered once: its key and the key split into words, so that the editor's
+// own codes still find it ("rf", "ICBasement", "crtyrd"), its name, its set and its part, and what the catalog says
+// of it. from: where the piece is from, in words, its part or else its set.
+export function prepare(pieces, packs = []) {
+  const setNames = new Map(packs.map((pack) => [pack.id, pack.name]));
+  return pieces.map((piece) => {
+    const name = piece.m ?? readableName(piece.k);
+    const set = setNames.get(piece.p) ?? "";
+    return {
+      ...piece,
+      kind: kindOf(piece),
+      size: sizeOf(piece),
+      name,
+      from: piece.o ?? set,
+      text: `${piece.k} ${readableName(piece.k)} ${name} ${set} ${piece.o ?? ""} ${piece.d} ${piece.w} ${piece.c}`.toLowerCase(),
+    };
+  });
+}
+
+// Whether a piece is of a set ("" for every set) and holds every word.
+const matches = (piece, pack, words) => (!pack || piece.p === pack) && words.every((word) => piece.text.includes(word));
+const wordsOf = (query) => query.toLowerCase().split(/\s+/).filter(Boolean);
+
+// A piece's longest side, for the order by size: one of no known size comes last.
+const longest = (piece) => Math.max(...piece.s) || Infinity;
+
+const ORDERS = {
+  used: (one, other) => (other.u ?? 0) - (one.u ?? 0),
+  name: (one, other) => one.name.localeCompare(other.name, "en", { numeric: true }),
+  small: (one, other) => longest(one) - longest(other),
+};
+
+// The pieces of a set ("" for every set) that hold every word of the query, of a kind and a size ("" for any), in the
+// catalogue's order or in another of SORTS.
+export function search(prepared, pack, query, { kind = "", size = "", sort = "set" } = {}) {
+  const words = wordsOf(query);
+  const found = prepared.filter((piece) => matches(piece, pack, words) && (!kind || piece.kind === kind) && (!size || piece.size === size));
+  // A stable sort: pieces that are alike in it keep the catalogue's order.
+  return ORDERS[sort] ? found.sort(ORDERS[sort]) : found;
+}
+
+// How many pieces each chip would show, of a set and a query: by kind for the size picked, and by size for the kind
+// picked ("" for any), so a chip that would show nothing can say so before it is clicked.
+export function countChips(prepared, pack, query, { kind = "", size = "" } = {}) {
+  const words = wordsOf(query);
+  const kinds = {};
+  const sizes = {};
+  let anyKind = 0;
+  let anySize = 0;
+  for (const piece of prepared) {
+    if (!matches(piece, pack, words)) continue;
+    if (!size || piece.size === size) {
+      kinds[piece.kind] = (kinds[piece.kind] ?? 0) + 1;
+      anyKind += 1;
+    }
+
+    if (!kind || piece.kind === kind) {
+      sizes[piece.size] = (sizes[piece.size] ?? 0) + 1;
+      anySize += 1;
+    }
+  }
+
+  return { kinds, sizes, anyKind, anySize };
 }
 
 export function indexByKey(prepared) {

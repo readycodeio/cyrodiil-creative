@@ -8,14 +8,8 @@ public readonly record struct GridChoice(int Size, bool IsOff)
 
     public float StepsPerTile => IsOff ? BuildGrid.NoGrid : BuildGrid.Sizes[Size];
 
-    // The next choice of them all: a size finer each time, none after the finest, and from none round to the coarsest.
-    public GridChoice Next()
-    {
-        if (IsOff)
-            return new GridChoice(0, IsOff: false);
-
-        return Size + 1 < BuildGrid.Sizes.Length ? this with { Size = Size + 1 } : this with { IsOff = true };
-    }
+    // The grid on, or off: off is no grid, and on again is the size it had.
+    public GridChoice Toggle() => this with { IsOff = !IsOff };
 
     // A size finer (above 0) or coarser (below it), no farther than the finest and the coarsest. From none, the grid
     // comes back at the size it had.

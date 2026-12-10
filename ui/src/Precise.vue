@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { GRID_SIZES } from "./buildGrid.js";
 import { LONGEST_NAME, MOST_PIECES, defaultName, whyNotSave } from "./groups.js";
 import KeyHints from "./KeyHints.vue";
-import { findPiece, formatSize } from "./pieces.js";
+import { findPiece, formatSize, nameWithPart } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
 // The precise tool: the page has the mouse and the keys, and says to the game what the builder does with them. A click
@@ -11,8 +12,6 @@ import { TEXTS } from "./texts.js";
 // picked is saved as a group from a card beside the panel (Save as group, Ctrl+G), under a name. A "?" in the panel's
 // header shows the tool's guide again.
 const props = defineProps({
-  // The key hints, which H hides and shows again.
-  hintsShown: { type: Boolean, default: true },
   // {on, looking, most, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
   //  shape: {c, x, y, z, ring} in shares of the screen, or absent, size: [x, y, z] of what is picked in cm}: most, how
   //  many pieces may be picked at once, fewer for a co-builder, who has no Pick all
@@ -25,16 +24,14 @@ const props = defineProps({
 });
 
 // An action for the game, by name, and its numbers; a name to save what is picked under, as a group; and the "?" clicked.
-const emit = defineEmits(["do", "save-group", "guide", "hints"]);
+const emit = defineEmits(["do", "save-group", "guide"]);
 
 // The parts of the gizmo, by the number the game knows each by.
 const HANDLES = { x: 0, y: 1, z: 2, ring: 3 };
 const TURN_STEPS = [90, 45, 15, 5, 1];
 const LIFT_STEPS = [100, 50, 25, 10, 5, 1];
-const GRID_STEPS = [0.5, 1, 2, 4, 8, 0];
-
-// The grid's sizes alone, from the coarsest to the finest, for the brackets.
-const GRID_SIZES = GRID_STEPS.filter((step) => step > 0);
+// The grid's sizes from the coarsest to the finest, which the brackets go through, and then none.
+const GRID_STEPS = [...GRID_SIZES, 0];
 
 // How far the mouse goes with its button down before a click becomes a box, in pixels.
 const BOX_AFTER_PX = 6;
@@ -92,7 +89,7 @@ function saveGroup() {
   closeSave();
 }
 
-const nameOf = (key) => findPiece(props.catalogue, key).name;
+const nameOf = (key) => nameWithPart(findPiece(props.catalogue, key));
 
 const rows = computed(() => {
   const words = listQuery.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -229,8 +226,6 @@ const KEYS = {
   r: () => emit("do", "set", ["along", props.state.along ? "0" : "1"]),
   " ": () => act("floor"),
   k: () => act("collide"),
-  // The key hints away or back: the game hears H itself only while it has the keys.
-  h: () => emit("hints"),
   delete: () => act("delete"),
   backspace: () => act("delete"),
 };
@@ -262,7 +257,7 @@ function onBlur() {
 }
 
 // The keys that switch something: held down, such a key would switch it back and forth as it repeats.
-const SWITCHES = new Set(["tab", "p", "g", "t", "r", "k", "h", " "]);
+const SWITCHES = new Set(["tab", "p", "g", "t", "r", "k", " "]);
 
 function onKeyDown(event) {
   if (props.state.looking) return;
@@ -312,7 +307,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="state.looking" class="precise looking" data-test="precise-looking">
-    <KeyHints v-if="hintsShown" class="precise-hints" :groups="TEXTS.precise.lookHints" />
+    <KeyHints class="precise-hints" :groups="TEXTS.precise.lookHints" />
   </div>
 
   <div v-else class="precise" data-test="precise" @contextmenu.prevent>
@@ -473,6 +468,6 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <KeyHints v-if="hintsShown" class="precise-hints" :groups="pickedCount > 0 ? TEXTS.precise.pickedHints : TEXTS.precise.hints" data-test="precise-hints" />
+    <KeyHints class="precise-hints" :groups="pickedCount > 0 ? TEXTS.precise.pickedHints : TEXTS.precise.hints" data-test="precise-hints" />
   </div>
 </template>

@@ -5,16 +5,19 @@ import { NO_SLOT, SLOTS, findSlotFor, loadBar, saveBar, withSlot } from "./bar.j
 import Catalogue from "./Catalogue.vue";
 import { watchGameCursor } from "./cursor.js";
 import GuideCard from "./GuideCard.vue";
+import { aimedName, differsLine } from "./hand.js";
 import { CHECKLIST_GLOW_MS, GUIDES, NO_GUIDES, WELCOME_AFTER_MS, checklistBegins, checklistSteps, locationNow, welcomeNow } from "./guides.js";
 import Hud from "./Hud.vue";
+import IslandPanel from "./IslandPanel.vue";
 import LocationChooser from "./LocationChooser.vue";
 import { MOVING_MS, SCRATCH } from "./locations.js";
 import Overview from "./Overview.vue";
+import { HELD_FROM_BEFORE_MS, PANEL_SIDE, takesWords } from "./panel.js";
 import Photo from "./Photo.vue";
 import { NO_PHOTO } from "./photo.js";
 import { indexByKey, prepare } from "./pieces.js";
 import Precise from "./Precise.vue";
-import { hearPage } from "./sounds.js";
+import { SOUNDS, hearPage } from "./sounds.js";
 import { TEXTS } from "./texts.js";
 import { NO_VISITS } from "./visits.js";
 
@@ -47,12 +50,17 @@ const hud = reactive({
   grid: 1,
   // Whether the grid's lines are drawn in the world round the piece in hand.
   gridLines: true,
+  // G is held past a moment: the grid's sizes show over the bar, and the wheel goes through them.
+  gridPicker: false,
   axis: "Yaw",
   // How the piece in hand holds to the surface the aim is on: "Off", "StandOn" or "BackTo".
   surface: "Off",
   scale: 1,
   lift: 0,
   locked: false,
+  // The piece in hand leans, and the piece of the island the aim is on, by its key, "" for none.
+  tipped: false,
+  aimed: "",
   fits: true,
   moving: false,
   // The right mouse button is held on a piece to take it away: how long the hold takes, in seconds, 0 for none. And
@@ -120,14 +128,15 @@ function takeBackups(state) {
   });
 }
 
-// What the owner did on the card. Bringing a backup back closes the catalogue, so the island shows as it changes.
+// What the owner did on the card. Bringing a backup back closes the panel: the island rises anew over the whole
+// screen, and its card says so.
 function backup(action, slot, note) {
   props.bridge.backup(action, slot, note);
   if (action === "bring-back") props.bridge.closeCatalogue();
 }
 
-// The owner brings back everything of the game's own that was removed at the island's place: the catalogue closes, so
-// they see it stand again.
+// The owner brings back everything of the game's own that was removed at the island's place: the panel closes, so
+// they see all of the place stand again.
 function surroundings(action) {
   props.bridge.surroundings(action);
   if (action === "bring-back") props.bridge.closeCatalogue();
@@ -141,7 +150,7 @@ const access = reactive({ ...NO_ACCESS });
 const visits = reactive({ ...NO_VISITS });
 const invitation = ref({ name: "", count: 0 });
 
-// A visit and the way home close the catalogue: the game loads into the other island.
+// A visit and the way home close the panel: the game loads into the other island.
 function visit(action, value) {
   props.bridge.visit(action, value);
   if (action === "visit" || action === "home") props.bridge.closeCatalogue();
@@ -153,7 +162,7 @@ function visit(action, value) {
 const moving = ref(null);
 let movingTimer = 0;
 
-// The owner moves the island: the window closes, and the game of everyone on the island loads at the place. The place
+// The owner moves the island: the panel closes, and the game of everyone on the island loads at the place. The place
 // the island stands at already moves nothing.
 function moveIsland(location) {
   if (location === (hud.location ?? SCRATCH)) return;
@@ -173,27 +182,69 @@ watch(
   },
 );
 
-// The window's tab, which the game says as it opens it (Tab for the pieces, O for the island) and a click changes,
-// and the island tab's section, kept while the window is closed: it opens on the one it was last on.
+// The page's two surfaces that take the mouse and keys, one at a time. The game says which as it opens one (Tab for
+// the pieces, O for the island), and the page goes from one to the other itself: "pieces" is the Pieces window
+// (Catalogue.vue), "island" and "visit" the two tabs of the island's panel (IslandPanel.vue). The panel's open section
+// is kept while it is closed, "" for none, as every row is the first time: the rows then say how the island stands.
+const catalogueOpen = ref(false);
 const catalogueTab = ref("pieces");
-const islandSection = ref("weather");
+const islandSection = ref("");
 
-// What the window's Pieces tab showed as it last closed (the pack, the words searched, the chips, how far the grid was
+// The Pieces window is there for one who builds now. Asked for without that, the island's panel shows.
+const piecesOffered = computed(() => Boolean(hud.mayBuild && hud.building));
+const surface = computed(() => {
+  if (!catalogueOpen.value) return "";
+  return catalogueTab.value === "pieces" && piecesOffered.value ? "pieces" : "panel";
+});
+const piecesOpen = computed(() => surface.value === "pieces");
+const panelOpen = computed(() => surface.value === "panel");
+const panelTab = computed({
+  get: () => (catalogueTab.value === "visit" ? "visit" : "island"),
+  set: (tab) => (catalogueTab.value = tab),
+});
+
+// The panel shows the places an island can stand at, wide over the game: the HUD goes under it, as under the pieces.
+const panelWide = ref(false);
+const panel = ref(null);
+
+// What the Pieces window showed as it last closed (the pack, the words searched, the chips, how far the grid was
 // scrolled), null before the first time: the window is made anew at each opening, and opens as it was left.
 const piecesKept = shallowRef(null);
 
+// The keys heard down since a surface opened and not up yet: the game's browser says a held key down again and again,
+// never as a repeat, and a key acts once a press. And the keys held from before the game opened the surface: one
+// first heard down in the surface's first moment (panel.js) that was not heard to come up since.
+const keysDown = new Set();
+const keysReleased = new Set();
+const heldFromBefore = new Set();
+let keysArmed = false;
+let armTimer = 0;
+
 function openCatalogue(open, tab) {
   if (open && tab) catalogueTab.value = tab;
+  if (open !== catalogueOpen.value) {
+    keysDown.clear();
+    keysReleased.clear();
+    heldFromBefore.clear();
+    keysArmed = false;
+    clearTimeout(armTimer);
+    if (open) armTimer = setTimeout(() => (keysArmed = true), HELD_FROM_BEFORE_MS);
+  }
+
+  if (!open) panelWide.value = false;
   catalogueOpen.value = open;
 }
 
-// The key hints, which H hides and shows again, as this machine last left them.
-const HINTS_HIDDEN = "creative.hintsHidden";
-const hintsShown = ref(localStorage.getItem(HINTS_HIDDEN) !== "1");
+// The card of all keys, which H brings up and puts away: down as the page starts. The precise tool and the photo mode
+// show their own keys, so H does nothing there, and the card goes as either comes on. The page once kept whether its
+// hints were hidden on this machine: that word is cleared.
+const keysOpen = ref(false);
+localStorage.removeItem("creative.hintsHidden");
 
-function toggleHints() {
-  hintsShown.value = !hintsShown.value;
-  localStorage.setItem(HINTS_HIDDEN, hintsShown.value ? "0" : "1");
+function toggleKeys() {
+  if (precise.value.on || photo.value.on) return;
+  keysOpen.value = !keysOpen.value;
+  sound(keysOpen.value ? SOUNDS.chipOn : SOUNDS.chipOff);
 }
 
 // The precise tool as the game says it, whole anew with every message, and the island's pieces for its list.
@@ -204,8 +255,12 @@ const islandPieces = shallowRef([]);
 const photo = shallowRef(NO_PHOTO);
 const photoLooks = shallowRef([]);
 
+watch(
+  () => Boolean(precise.value.on) || Boolean(photo.value.on),
+  (own) => own && (keysOpen.value = false),
+);
+
 const bar = ref(loadBar());
-const catalogueOpen = ref(false);
 
 // The guides the account has seen as the game says them (guides.js), and those seen here since the page loaded: a guide
 // is only ever seen, so the game's word on its way as a card closed does not show the card again.
@@ -313,7 +368,7 @@ watch(
   },
   { immediate: true },
 );
-watch(catalogueOpen, (open) => {
+watch(piecesOpen, (open) => {
   if (open && checklist.begun && hud.role === "owner") checklist.catalogue = true;
 });
 const checklistDone = computed(() => (checklist.begun ? checklistSteps(checklist.begun, hud, checklist.catalogue) : []));
@@ -377,12 +432,64 @@ function clearSlot(slot) {
   setBar(withSlot(bar.value, slot, ""));
 }
 
+// The keys of the open surface. Each acts once a press, however often the game's browser says it down.
+// Esc closes the top layer: what the panel has open first (a question, the places), then the surface, never the game.
+// Tab is the pieces' key: it closes their window, and from the island's panel it goes to them, or closes the panel
+// where there are none to go to (not building, a guest: there Tab opened it).
+// O is the island's key: it closes the panel it opened. Not from a text field, where it is a letter, and not the
+// press that opened the panel, still held: the game heard that one, and the page hears it said down again.
+let pressedAgain = false;
+
+function onKeyDownFirst(event) {
+  pressedAgain = false;
+  if (!catalogueOpen.value) return;
+  const key = event.key.toLowerCase();
+  pressedAgain = keysDown.has(key) || event.repeat;
+  keysDown.add(key);
+  if (!keysArmed && !pressedAgain && !keysReleased.has(key)) heldFromBefore.add(key);
+}
+
 function onKeyDown(event) {
   if (!catalogueOpen.value) return;
-  if (event.key === "Escape" || event.key === "Tab") {
+  const key = event.key.toLowerCase();
+  if (key === "escape") {
     event.preventDefault();
+    if (pressedAgain) return;
+    if (panelOpen.value && panel.value?.back()) return;
+    props.bridge.closeCatalogue();
+  } else if (key === "tab") {
+    event.preventDefault();
+    if (pressedAgain) return;
+    if (panelOpen.value && piecesOffered.value) showPieces();
+    else props.bridge.closeCatalogue();
+  } else if (key === "o" && panelOpen.value && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    if (takesWords(document.activeElement)) return;
+    event.preventDefault();
+    if (pressedAgain || heldFromBefore.has(key)) return;
     props.bridge.closeCatalogue();
   }
+}
+
+function onKeyUp(event) {
+  const key = event.key.toLowerCase();
+  keysDown.delete(key);
+  heldFromBefore.delete(key);
+  if (catalogueOpen.value) keysReleased.add(key);
+}
+
+// The game took the keyboard from the page (a load, another program in front): a key that was down comes up unheard.
+function onBlur() {
+  keysDown.clear();
+}
+
+// From the island's panel to the Pieces window and back, by the page itself: the game has the surface open already.
+function showPieces() {
+  panelWide.value = false;
+  catalogueTab.value = "pieces";
+}
+
+function showIsland() {
+  catalogueTab.value = "island";
 }
 
 onMounted(async () => {
@@ -399,14 +506,18 @@ onMounted(async () => {
   props.bridge.onIslands((state) => Object.assign(visits, state));
   props.bridge.onInvited((name) => (invitation.value = { name: name ?? "", count: invitation.value.count + 1 }));
   props.bridge.onPicture((key, picture) => pictures.set(key, picture));
-  props.bridge.onToggleHints(toggleHints);
+  props.bridge.onToggleKeys(toggleKeys);
   props.bridge.onGuides((state) => Object.assign(guides, state));
   props.bridge.onCardAway(() => (card.value = null));
   props.bridge.onPhoto((state) => (photo.value = state));
   props.bridge.onPhotoLooks((looks) => (photoLooks.value = looks));
   watchGameCursor(props.bridge.reportCursor);
   stopHearing = hearPage(document, sound);
+  // The first listener hears every key as it goes down the page, before whatever takes it (a note's box, the places).
+  window.addEventListener("keydown", onKeyDownFirst, true);
   window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("blur", onBlur);
   props.bridge.signalReady();
   props.bridge.setBar(bar.value);
 
@@ -414,7 +525,7 @@ onMounted(async () => {
   // where a page's errors are read.
   try {
     const data = (await import("./data/catalogue.json")).default;
-    const pieces = prepare(data.pieces);
+    const pieces = prepare(data.pieces, data.packs);
     catalogue.value = { pieces, packs: data.packs, thumbBase: data.thumbBase, index: indexByKey(pieces) };
   } catch (error) {
     console.error("The catalogue did not load.", error);
@@ -422,8 +533,12 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onKeyDownFirst, true);
   window.removeEventListener("keydown", onKeyDown);
+  window.removeEventListener("keyup", onKeyUp, true);
+  window.removeEventListener("blur", onBlur);
   stopHearing?.();
+  clearTimeout(armTimer);
   clearTimeout(toastTimer);
   clearTimeout(welcomeTimer);
   clearTimeout(locationTimer);
@@ -438,9 +553,10 @@ onBeforeUnmount(() => {
     :bar="bar"
     :catalogue="catalogue"
     :toast="toast"
-    :dimmed="catalogueOpen"
+    :dimmed="piecesOpen || panelWide"
+    :panel="panelOpen ? PANEL_SIDE : ''"
     :precise="precise.on"
-    :hints-shown="hintsShown"
+    :keys-open="keysOpen && card === null"
     :brought-back="broughtBack"
     :access="access"
     :invitation="invitation"
@@ -456,13 +572,14 @@ onBeforeUnmount(() => {
     :holds="hud.holds ?? 0"
     :world="hud.world ?? false"
     :clearing="hud.clearing ?? false"
+    :differs="differsLine(hud)"
+    :aimed="aimedName(catalogue, hud)"
     @do="(action, numbers) => bridge.overview(action, numbers)"
     @slot="(slot) => bridge.selectSlot(slot)"
-    @hints="toggleHints"
+    @keys="toggleKeys"
   />
   <Precise
     v-if="precise.on"
-    :hints-shown="hintsShown"
     :state="precise"
     :pieces="islandPieces"
     :catalogue="catalogue"
@@ -470,44 +587,55 @@ onBeforeUnmount(() => {
     @do="(action, numbers) => bridge.precise(action, numbers)"
     @save-group="(name) => bridge.group('save', 0, name)"
     @guide="raiseCard(GUIDES.precise, true)"
-    @hints="toggleHints"
   />
   <Catalogue
-    v-if="catalogueOpen"
+    v-if="piecesOpen"
     :catalogue="catalogue"
     :bar="bar"
     :picked-slot="hud.slot"
-    :may-build="hud.mayBuild"
-    :building="hud.building"
+    :away="hud.role !== 'owner'"
+    :account="account"
+    :groups="groups"
+    :toast="toast"
+    :kept="piecesKept"
+    @keep="(state) => (piecesKept = state)"
+    @pick="pick"
+    @select-slot="(slot) => bridge.selectSlot(slot)"
+    @clear-slot="clearSlot"
+    @close="bridge.closeCatalogue()"
+    @favourite="(key, on) => bridge.setFavourite(key, on)"
+    @group="group"
+    @island="showIsland"
+    @guide="raiseCard(GUIDES.welcome, true)"
+  />
+  <IslandPanel
+    v-if="panelOpen"
+    ref="panel"
     :role="hud.role"
     :owner="hud.owner"
+    :may-build="hud.mayBuild"
+    :pieces-offered="piecesOffered"
     :weather="hud.weather"
     :ground="hud.ground ?? ''"
     :location="hud.location ?? ''"
     :pieces="hud.count ?? 0"
     :cleared="hud.cleared ?? 0"
     :most-cleared="hud.mostCleared ?? 0"
-    :account="account"
+    :picture-site="catalogue.thumbBase"
     :backups="backups"
-    :groups="groups"
     :access="access"
     :visits="visits"
     :toast="toast"
-    :kept="piecesKept"
-    v-model:tab="catalogueTab"
+    v-model:tab="panelTab"
     v-model:section="islandSection"
-    @keep="(state) => (piecesKept = state)"
-    @pick="pick"
-    @select-slot="(slot) => bridge.selectSlot(slot)"
-    @clear-slot="clearSlot"
+    @update:wide="(shown) => (panelWide = shown)"
     @close="bridge.closeCatalogue()"
+    @pieces="showPieces"
     @weather="(weather) => bridge.setWeather(weather)"
     @ground="(ground) => bridge.setGround(ground)"
     @location="moveIsland"
     @surroundings="surroundings"
-    @favourite="(key, on) => bridge.setFavourite(key, on)"
     @backup="backup"
-    @group="group"
     @access="(action, value) => bridge.access(action, value)"
     @visit="visit"
     @guide="raiseCard(GUIDES.welcome, true)"

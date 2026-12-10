@@ -6,7 +6,7 @@ import PieceThumb from "./PieceThumb.vue";
 import { findPiece, formatSize } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
-// The account's saved groups, in the catalogue's Catalogue tab under YOURS: a card each, with the picture of its
+// The account's saved groups, in the Pieces window under YOURS: a card each, with the picture of its
 // largest piece, its name, its size and how many pieces it holds. A click takes the group in hand. Over a card, Rename
 // and Delete, each asked in the card: a new name typed, or a question before the group goes.
 const props = defineProps({

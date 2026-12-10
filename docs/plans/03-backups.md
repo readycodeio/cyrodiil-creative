@@ -4,6 +4,9 @@
 
 Built on 2026-12-02, run in no game. It differs from the plan below in these ways:
 
+- Since 2026-12-10 the backups are a section in the island's panel (`IslandPanel.vue`), which O opens docked beside
+  the game, and no longer in a tab of the window: what is said below of the Islands tab holds of that panel. The
+  README says how the panel and the Pieces window stand now.
 - The store's tables are as planned, its third migration (`IslandBackups`), but `island_backups` keeps no
   `piece_count`: the count the owner is shown is of the pieces read. A save copies the island's rows with one
   `INSERT ... SELECT` in a transaction, after every change asked before it, so the copy is the island as the server
@@ -32,19 +35,21 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   behind.
 - A backup's weather this build does not know is taken for the game's own (`IslandBackup`), both on the slot and when
   it is brought back: the owner could not pick such a key either.
-- A refusal that comes while the catalogue is open shows over its content (`Catalogue.vue`), whatever it refuses: the
-  HUD, with its line, is hidden under the catalogue.
+- A refusal that comes while the island's panel is open shows at its foot (`IslandPanel.vue`), and one that comes
+  while the Pieces window is open over its content (`Catalogue.vue`), whatever it refuses: the HUD's dock, with its
+  line, is away under both.
 - After every new pawn (a load, a reconnect) the game's copy of the backups counts as unread until the server has sent
   them again with the island (`BackupsCopy`, on `IslandWorld.AskedAnew`), so the card never shows the slots of another
   connection.
 - After a bringing back the game counts the island as rising again (`IslandModel.RiseAgain`), so building waits and
-  the island card says RAISING ISLAND while it takes long, and "Island brought back" until 4 s after the last piece
+  the island card says RAISING ISLAND while it takes long, and "Island restored" until 4 s after the last piece
   stands. Walking waits too, in the game (H refuses while the island rises); the server's own rule, which lets a pawn
   walk once its game said the ground stands, is not set back.
 - The x asks in the slot before it empties it ("Empty this slot? "Walls finished" (940 pieces) is gone for good."):
   the plan gave it no question, and an emptied slot cannot be had back.
 - Save over's question holds the note, filled with the island now as for a new save, so it is one step.
-- The line under Bring back begins "Hold to bring back.": a click alone does nothing.
+- The button is named Restore since 2026-12-10 (the plan's Bring back), and the line under it begins "Hold to
+  restore.": a click alone does nothing.
 - Sound: a save the server made plays the game's own `ui_itm_pickup_book_down` (a book put down, which Cyrodiil
   Roleplay plays in the game) at the camera. Bringing back plays none: no stone sound of the game's is known to fit.
 - No picture, as planned.

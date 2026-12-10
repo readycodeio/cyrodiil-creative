@@ -5,11 +5,13 @@
 import { TEXTS } from "./texts.js";
 
 // As the server holds them (VisitWire.cs): the owner and seven others on an island, as many co-builders, as many pieces
-// picked by a co-builder in the precise tool, and how long an invitation's line stays.
+// picked by a co-builder in the precise tool, how long an invitation's line stays, and for how many minutes an
+// invitation waits for the one invited.
 export const MOST_ON_ISLAND = 8;
 export const MOST_CO_BUILDERS = 16;
 export const MOST_PICKED_BY_CO_BUILDER = 20;
 export const INVITATION_LINE_SECONDS = 20;
+export const INVITATION_MINUTES = 5;
 
 export const NO_VISITS = { ready: false, islands: [], players: [] };
 

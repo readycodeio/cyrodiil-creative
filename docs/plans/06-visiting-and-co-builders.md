@@ -4,6 +4,9 @@
 
 Built on 2026-12-02, run in no game, and never with two players. It differs from the plan below in these ways:
 
+- Since 2026-12-10 the islands to visit, and away from home the way home and who is on the island, are in the island's
+  panel (`IslandPanel.vue`), which O opens docked beside the game, and no longer in a tab of the window: what is said
+  below of the Islands tab holds of that panel. The README says how the panel and the Pieces window stand now.
 - **The Islands tab.** At home its left column lists Your island (Weather, Backups, Access) and Other islands (Visit
   islands). Away from home it has **Back to your island** at its top, then "Valen's island" with one section, On this
   island (who is on it, each one's role, and for a co-builder whether they build now), then Visit islands. A player who
@@ -14,7 +17,8 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   where the player is: B, or Tab while building, or B then Tab.
 - **Visit islands** lists as planned. A card has the weather's render as its banner, "Valen is here, 3 on it" or "Valen
   is away", the pieces, a tag (Invited, or You build here) and Visit, or Full with seven others on it. The catalogue's
-  search box narrows the cards by the owner's name while the section shows, and Look again asks anew. The store reads
+  search box narrows the cards by the owner's name while the section shows, and Refresh (the plan's Look again) asks
+  anew. The store reads
   every island that is not private, the most pieces first and at most 500, with its owner's last nickname, co-builders
   and bars (`IslandStore.LoadListed`), without the update thread waiting; one read answers everyone who asks within five
   seconds, and the islands in use lie over it as they are now (`IslandDirectory`). A private island, one that bars the

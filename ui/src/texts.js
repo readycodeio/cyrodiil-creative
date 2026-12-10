@@ -1,86 +1,161 @@
 // Every word the page shows, in one place.
 export const TEXTS = {
-  building: "Building",
+  // The one chip at the top left, there only for a state that is not the usual one (building or not, on foot, on
+  // one's own island): in flight, held where one arrived until the island's ground stands in the game, and on
+  // another's island, as a guest or as one who builds there. The precise tool and the view from above say their own
+  // titles there.
   flying: "Flying",
-  walking: "Walking",
-  // Held where one arrived until the island's ground stands in the game: a moment after a load.
   arriving: "Arriving",
   visiting: "Visiting",
   coBuilding: "Co-builder",
-  island: "Island",
-  // The line over the game for an invited player, for twenty seconds, and the key that opens the window where the
-  // Visit tab is.
+  // The island card's name on one's own island: another's is named for its owner (visits.islandOf).
+  island: "Your island",
+  // The line over the game for an invited player, for twenty seconds, and the key that opens the island's panel,
+  // where the islands to visit are.
   invitation: (name) => `${owner(name)} invites you to their island`,
-  invitationHow: "then the Visit tab",
-  // The island's own key, O: its window at the island's tab.
+  invitationHow: "then Visit",
+  // The island's own key, O: its panel, opened and closed.
   islandKey: "O",
-  openIsland: "island",
-  // The same key away from home, where the window's header has the way back.
-  openIslandAway: "island, way home",
   // Under the island card for a moment, as someone comes onto the island.
   came: (name) => `${name || "A player"} came`,
   rising: "Raising island",
-  // The island card's word, once, after a backup was brought back.
-  broughtBack: "Island brought back",
+  // The island card's word, once, after a backup was restored.
+  broughtBack: "Island restored",
   emptyHand: "Empty hand",
   moving: "Moving",
   // A saved group in hand, over the bar, and why it may not stand where it hangs when the island has no room for it.
   groupInHand: (name, pieces) => `${name}, ${pieces.toLocaleString("en")} pieces`,
   needsRoom: (needs, room) => `Needs ${needs.toLocaleString("en")}, room for ${Math.max(0, room).toLocaleString("en")}`,
   gridOff: "Grid off",
-  // After the grid's step, when its lines round the piece in hand are switched off (L).
-  gridLinesHidden: ", lines hidden",
-  grid: { 0.5: "Grid: two tiles", 1: "Grid: whole tile", 2: "Grid: half tile", 4: "Grid: quarter tile", 8: "Grid: eighth tile" },
-  axis: { Yaw: "Turn: around", Pitch: "Turn: tip forward", Roll: "Turn: tip sideways" },
-  // How the piece in hand holds to the surface the aim is on (J), said only while it does.
-  surface: { StandOn: "Surface: stands on it", BackTo: "Surface: back to it" },
-  size: (scale) => `Size ${scale}x`,
-  lift: (cm) => `${cm > 0 ? "Raised" : "Lowered"} ${Math.abs(cm)} cm`,
-  heightHeld: "Height held",
-  cannotStand: "Cannot stand here",
-  startBuilding: "build",
-  stopBuilding: "stop building",
+  // The grid's sizes side by side over the bar, while G is held: each by the length of its step and its word, then
+  // how to pick one, said between the wheel's glyph and the key's. With the grid off the plate's title is gridOff.
+  gridPicker: {
+    title: "Grid",
+    metres: (metres) => `${metres.toLocaleString("en")} m`,
+    sizes: { 0.5: "two tiles", 1: "tile", 2: "half", 4: "quarter", 8: "eighth" },
+    how: "scroll, release",
+  },
+  cannotStand: "Can't place here",
+  // The settings of what the hand holds, under its name and over the bar: a chip for each, with the key or keys that
+  // change it, its name and its value. One that differs from plain is lit. Size is always there for a piece, so a new
+  // builder learns it exists; Tilt comes only while the piece leans or Q and E turn it round another line than the
+  // upright one (R). The grid's chip is never lit: every size is as usual as another.
+  chips: {
+    grid: { keys: ["G"], name: "Grid", off: "off", linesHidden: ", lines hidden" },
+    // How the piece snaps to the surface the aim is on (J), by the game's names for it (SurfaceHold): standing on
+    // it, or with its back to it. Not "back to surface", which reads as going back.
+    snap: { keys: ["J"], name: "Snap", values: { Off: "off", StandOn: "on its base", BackTo: "on its back" } },
+    // Over where the piece rests, in centimetres, and said so while Alt keeps the piece at the height it has.
+    height: {
+      keys: ["F", "V"],
+      name: "Height",
+      value: (cm) => (cm === 0 ? "0" : `${cm > 0 ? "+" : "-"}${Math.abs(cm)} cm`),
+      kept: (value) => `${value}, kept`,
+    },
+    size: { keys: ["X", "C"], name: "Size", value: (scale) => `${scale}x` },
+    // The line Q and E turn the piece round now, where it is not the upright one. Back at the upright one with the
+    // piece still leaning, the chip says that alone.
+    tilt: { keys: ["R"], name: "Tilt", values: { Pitch: "forward", Roll: "sideways" }, tilted: "Tilted" },
+  },
+  // Just above the crosshair, on a small plate with no keys: what differs from plain of the piece in hand, its
+  // height, its size and its tilt, with a dot between them. Nothing while nothing differs.
+  differs: {
+    tilted: "tilted",
+    tilts: { Pitch: "tilt forward", Roll: "tilt sideways" },
+    join: (values) => values.join(" · "),
+  },
+  // What the keys do, each as KeyGlyph draws its keys (lmb, rmb and mmb are the mouse's buttons, scroll its wheel
+  // turned, "+" stands between keys held together, "2x" before a key pressed twice, "to" between the first and the
+  // last of a run), a word for how where a press is not enough ("hold"), and what it does.
+  //
+  // Under the bar, the few a builder uses every minute, in a row that never changes its place, and H for the rest.
+  // With a saved group in hand and with a piece being moved the same row says what the buttons do then. Beside the
+  // bar: Tab at its left, and at its right the row's key for a few seconds after a piece is placed, and the flight's
+  // keys while flying. Under the crosshair, with the aim on a piece that stands: what the buttons do to it. At the
+  // end of the chips, while anything of the piece differs: R held, which sets all of it plain again. Not building,
+  // one short row: for an owner the way into building and the island's panel, for a guest the panel, where the
+  // way home is, and the photo mode.
+  acts: {
+    place: { keys: ["lmb"], does: "Place" },
+    remove: { keys: ["rmb"], how: "hold", does: "Remove" },
+    rotate: { keys: ["Q", "E"], does: "Rotate" },
+    undo: { keys: ["Ctrl", "+", "Z"], does: "Undo" },
+    allKeys: { keys: ["H"], does: "All keys" },
+    pieces: { keys: ["Tab"], does: "Pieces" },
+    placeGroup: { keys: ["lmb"], does: "Place all" },
+    letGo: { keys: ["rmb"], does: "Let go" },
+    pickPlaced: { keys: ["P"], does: "Pick what was placed" },
+    putDown: { keys: ["lmb"], does: "Put down" },
+    putBack: { keys: ["rmb"], does: "Put back" },
+    backDown: { keys: ["U"], does: "Back down" },
+    nextInRow: { keys: ["N"], does: "Next in row" },
+    copy: { keys: ["mmb"], does: "Copy" },
+    move: { keys: ["M"], does: "Move" },
+    reset: { keys: ["R"], how: "hold", does: "Reset piece" },
+    build: { keys: ["B"], does: "Build" },
+    island: { keys: ["O"], does: "Island" },
+    islandAway: { keys: ["O"], does: "Island, go home" },
+    photo: { keys: ["F10"], does: "Photo mode" },
+  },
+  // The card of all keys (H), at the right of the screen while the game goes on under it: every key that does
+  // something now, grouped by what one is doing (keys.js puts the rows together for building at the crosshair, the
+  // view from above, an island one is not building on, and a guest). A row is a hint with a note after it.
+  keyCard: {
+    title: "All keys",
+    close: { keys: ["H"], does: "Close" },
+    titles: { placing: "Placing", piece: "The piece in hand", grid: "Grid and snap", views: "Views and tools", view: "The view", windows: "Windows" },
+    rows: {
+      place: { keys: ["lmb"], does: "Place" },
+      remove: { keys: ["rmb"], does: "Remove", note: "hold" },
+      letGo: { keys: ["rmb"], does: "Let go", note: "a piece you move, or a group" },
+      copy: { keys: ["mmb"], does: "Copy", note: "the piece you look at" },
+      move: { keys: ["M"], does: "Move", note: "the piece you look at" },
+      nextInRow: { keys: ["N"], does: "Next in row", note: "hold to aim it" },
+      slots: { keys: ["1", "to", "9"], does: "Slot", note: "or the wheel. 0: empty hand" },
+      undo: { keys: ["Ctrl", "+", "Z"], does: "Undo", note: "Ctrl+Y redoes" },
+      rotate: { keys: ["Q", "E"], does: "Rotate", note: "with Ctrl, by 1°" },
+      tilt: { keys: ["R"], does: "Tilt axis", note: "hold to reset the piece" },
+      size: { keys: ["X", "C"], does: "Size" },
+      height: { keys: ["F", "V"], does: "Height" },
+      keepHeight: { keys: ["Alt"], does: "Keep height", note: "while held" },
+      grid: { keys: ["G"], does: "Grid on, off", note: "hold to pick a size" },
+      gridStep: { keys: ["[", "]"], does: "Grid finer, coarser" },
+      gridLines: { keys: ["L"], does: "Grid lines" },
+      snap: { keys: ["J"], does: "Snap to surface" },
+      fly: { keys: ["2x", "Space"], does: "Fly, walk" },
+      flight: { keys: ["Space", "Ctrl", "Shift"], does: "Up, down, faster", note: "in flight" },
+      precise: { keys: ["P"], does: "Precise tool" },
+      above: { keys: ["U"], does: "View from above" },
+      changeView: { keys: ["F5"], does: "Change view" },
+      photo: { keys: ["F10"], does: "Photo mode" },
+      hide: { keys: ["F1"], does: "Hide UI" },
+      stop: { keys: ["B"], does: "Stop building" },
+      build: { keys: ["B"], does: "Build" },
+      pieces: { keys: ["Tab"], does: "Pieces" },
+      island: { keys: ["O"], does: "Your island" },
+      islandAway: { keys: ["O"], does: "Island, go home" },
+      islandGuest: { keys: ["O"], does: "Island, go home", note: "or B, or Tab" },
+      // In the view from above the mouse's cursor is the aim, and the wheel and the drags are the camera's.
+      removeAbove: { keys: ["rmb"], does: "Remove", note: "hold, with the mouse still" },
+      copyAbove: { keys: ["mmb"], does: "Copy", note: "click the piece" },
+      moveAbove: { keys: ["M"], does: "Move", note: "the piece under the cursor" },
+      nextAbove: { keys: ["N"], does: "Next in row" },
+      slotsAbove: { keys: ["1", "to", "9"], does: "Slot", note: "0: empty hand" },
+      moveView: { keys: ["W", "A", "S", "D"], does: "Move the view", note: "faster with Shift" },
+      turnView: { keys: ["Arrows"], does: "Turn and tilt the view" },
+      dragView: { keys: ["mmb"], does: "Turn the view", note: "drag" },
+      zoom: { keys: ["scroll"], does: "Nearer, farther" },
+      backDown: { keys: ["U"], does: "Back down", note: "or Esc" },
+    },
+  },
+  // Space twice, in the photo mode's own hints: flying, or back on foot.
   switchToWalk: "walk",
   switchToFly: "fly",
-  // The view from above (U): its name on the chip, the hand's keys under the bar, which are the crosshair's but for
-  // the wheel, and the camera's own in the column at the right.
-  overview: {
-    title: "Overview",
-    leave: "back down",
-    hints: [
-      [
-        { keys: ["lmb"], does: "place" },
-        { keys: ["rmb"], does: "hold: remove" },
-        { keys: ["mmb"], does: "copy" },
-        { keys: ["M"], does: "move" },
-      ],
-      [
-        { keys: ["Q", "E"], does: "turn (Ctrl: by 1°)" },
-        { keys: ["R"], does: "axis" },
-        { keys: ["X", "C"], does: "size" },
-        { keys: ["F", "V"], does: "raise" },
-        { keys: ["Alt"], does: "hold height" },
-      ],
-      [
-        { keys: ["N"], does: "next in row" },
-        { keys: ["T"], does: "last" },
-        { keys: ["G"], does: "grid (hold: default)" },
-        { keys: ["[", "]"], does: "grid finer, coarser" },
-        { keys: ["L"], does: "grid lines" },
-        { keys: ["J"], does: "hold to surface" },
-        { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
-      ],
-    ],
-    cameraHints: [
-      { keys: ["W", "A", "S", "D"], does: "move the view" },
-      { keys: ["Shift"], does: "faster" },
-      { keys: ["Arrows"], does: "turn and tilt the view" },
-      { keys: ["mmb"], does: "drag: turn the view" },
-      { keys: ["scroll"], does: "nearer, farther" },
-    ],
-  },
-  // The window's three tabs: the pieces, the island one is on (one's own, or another's), and the islands to visit.
-  // And the account's own lists over the packs.
+  // The view from above (U): its name on the chip at the top left.
+  overview: { title: "Overview" },
+  // The two surfaces and their names: the Pieces window (Tab), and the island's panel (O) with its two tabs, the
+  // island one owns and the islands to visit. Away from home the panel has no tabs, and the Pieces window's way to it
+  // says "This island". And the account's own lists over the packs.
   tabs: { pieces: "Pieces", island: "Your island", here: "This island", visit: "Visit" },
   yours: "Yours",
   favourites: "Favourites",
@@ -113,12 +188,28 @@ export const TEXTS = {
   searchAll: (count) => `Search all ${count.toLocaleString("en")} pieces`,
   favouritesFull: (most) => `Favourites are full (${most}). Take one away to make room.`,
   searchPlaceholder: "Search: wall, stairs, ayleid, candle...",
+  // The Pieces window's left column says where a piece is from: the label over its sets, and the entry for all of
+  // them. A set's own name comes with the catalogue's file (tools/catalogue/packs.mjs).
+  sets: "Sets",
   everyPack: "Everything",
+  // The chips say what a piece is, by the catalogue's kinds (pieces.js), and how big. No kind shares a word with a set.
   anyKind: "Any kind",
-  kinds: { structures: "Structures", furniture: "Furniture", containers: "Containers", doors: "Doors", lights: "Lights", plants: "Plants", effects: "Effects" },
+  kinds: {
+    structures: "Structures",
+    doors: "Doors",
+    furniture: "Furniture",
+    containers: "Containers",
+    lights: "Lights",
+    decoration: "Decoration",
+    traps: "Traps and switches",
+    plants: "Plants",
+    rocks: "Rocks and rubble",
+    effects: "Effects",
+  },
   anySize: "Any size",
   sizes: { small: "Under 0.5 m", medium: "Up to 2 m", large: "2 to 5 m", huge: "Over 5 m" },
-  mostUsedFirst: "Most used in the game first",
+  // The order the pieces come in, beside the chips: one of these at a time (SORTS in pieces.js).
+  sort: { label: "Sort", options: { set: "By set", used: "Most used in the game", name: "By name", small: "Smallest first" } },
   everyKit: "Every kit",
   nothingFound: "Nothing matches. Try fewer words.",
   pieces: (count) => `${count.toLocaleString("en")} pieces`,
@@ -131,16 +222,15 @@ export const TEXTS = {
     ],
   ],
   close: "Close",
-  // Going to other islands, in the Visit tab: the islands one may visit, and the way home in the window's header while away.
+  // Going to other islands, in the panel's Visit tab: the islands one may visit. Away from home they stand under who
+  // is on the island, with a title of their own, and the way home is the panel's first button.
   visits: {
-    nav: "Other islands",
     title: "Visit islands",
-    note: "Islands you were invited to first, then those you build on, then those open to anyone.",
     count: (count) => `${count} ${count === 1 ? "island" : "islands"}`,
     unread: "The islands are still on their way from the server.",
     empty: "No islands are open right now. Invite someone to yours from Your island, under Access.",
     nothingFound: "No island's owner goes by that name.",
-    searchPlaceholder: "Search islands by their owner's name...",
+    searchPlaceholder: "Search by owner's name...",
     islandOf: (name) => `${owner(name)}'s island`,
     someIsland: "An island",
     theOwner: "The owner",
@@ -155,39 +245,28 @@ export const TEXTS = {
     coBuilder: "You build here",
     visit: "Visit",
     full: "Full",
-    refresh: "Look again",
-    home: "Back to your island",
+    refresh: "Refresh",
+    home: "Go home",
   },
   // The island one is on, away from home: whose it is, who else is on it and what one may do there.
   here: {
-    note: { guest: "You look around here." },
+    guest: "You are a guest here.",
     building: (name) => `${owner(name)} lets you build here (B).`,
     waiting: (name) => `${owner(name)} is away: building waits until they return.`,
-    people: "On this island",
+    // Over who is on it: whose island it is, as the island card says it.
+    people: (name) => (name ? `On ${owner(name)}'s island` : "On this island"),
     nobody: "Nobody else is here.",
     roles: { owner: "Owner", coBuilder: "Co-builder", guest: "" },
   },
-  // The island's own settings in the Your island tab, for its owner: its sections in the left column, as the packs are
-  // in the Pieces tab, and the one picked beside them. A weather's key is the server's (IslandWeathers.cs), and so is a
-  // ground's (IslandGrounds.cs).
+  // The island's own sections in its panel, for its owner: a row each with how it stands now, one open at a time, and
+  // under an open one's row one line that says what it changes. A weather's key is the server's (IslandWeathers.cs),
+  // and so is a ground's (IslandGrounds.cs).
   islandSettings: {
-    nav: "Settings",
-    packs: "Packs",
     weather: "Weather",
-    heldNote: (name) => `${name} over your island for everyone on it, now and at every visit.`,
-    gamesNote: "The weather comes and goes as anywhere in Cyrodiil. After one held here, it does so again from your next visit.",
-    // What the section picked does, in the footer.
-    footers: {
-      location: "A move loads the game for everyone on your island. Its pieces, weather, backups and who may come stay as they are, and what is removed of a place's surroundings stays that place's.",
-      weather: "A weather picked changes your island at once for everyone on it.",
-      ground: "A ground picked lays your island's slab at once for everyone on it. A backup keeps it with the pieces.",
-      backups: "A backup brought back changes the island's pieces, weather and ground at once for everyone on it, and never who may come.",
-      surroundings: "What is removed is gone at once for everyone on your island, and kept for this place. A backup never changes it.",
-      access: "Who may come changes at once, and anyone it sends home is told by whom. Kept with the island: a backup never changes it.",
-      visit: "A visit loads the island, and you arrive where its owner set. Your island stays as you left it.",
-      here: "Only the owner changes the island's weather, ground, backups and who may come, and brings its surroundings back.",
-    },
-    // short: what the weather's entry in the left column says of it now.
+    weatherLine: "Changes the sky over your island for everyone on it.",
+    // Under the name of the first tile: given back to the game's own, the weather held stays until the next visit.
+    gamesOwnFrom: "from your next visit",
+    // short: what the weather's row says of it now.
     weathers: [
       { key: "", name: "The game's own", short: "Changing" },
       { key: "clear", name: "Clear", short: "Clear" },
@@ -198,12 +277,11 @@ export const TEXTS = {
       { key: "thunderstorm", name: "Thunderstorm", short: "Storm" },
       { key: "snow", name: "Snow", short: "Snow" },
     ],
-    // The ground the island's slab is laid with: the section, what it says of the one picked, and each ground's name.
+    // The ground the island's slab is laid with: the section, its line, and each ground's name.
     ground: "Ground",
-    groundNote: (name) => `${name} under everyone on your island, now and at every visit.`,
-    plainNote: "The plain slab, with no ground laid on it, under everyone on your island.",
-    // At a location with no slab: the land there is the ground, and the one picked waits for the slab.
-    landNote: (name) => `At ${name} the land is your island's ground. The ground picked here is laid on its slab, when it stands from scratch again.`,
+    groundLine: "Changes what covers your island's slab for everyone on the island.",
+    // At a location with no slab the land there is the ground, and a pick shows nothing until the slab is back.
+    landLine: (name) => `${name} has its own land. A ground you pick here shows when your island is back on its slab.`,
     grounds: {
       "": "Plain",
       grass: "Grass",
@@ -220,7 +298,7 @@ export const TEXTS = {
       scorched: "Scorched ground",
     },
   },
-  // Where an island stands: a section of the Your island tab for its owner, the choice an owner makes as they first
+  // Where an island stands: a section of the island's panel for its owner, the choice an owner makes as they first
   // arrive, and the banner over the game as anyone arrives at a place. A location's key is the server's
   // (IslandLocations.cs), "" for from scratch. A place's name, region and kind are the list's (locations.js), and so
   // is the asset catalog's sentence about it. Here are from scratch's words, and for the places of the first screen
@@ -322,9 +400,10 @@ export const TEXTS = {
       anyKind: "Every kind",
       nothing: "No place like that. Try other words, or another region.",
     },
-    // In the island's window: where the island stands now, the card's mark of it, and the way to another.
-    note: (name) => `Your island stands at ${name}.`,
-    scratchNote: "Your island stands on a slab of its own, over the sea.",
+    // In the island's panel: the section's line, and the button that opens the places in a wide view, where the
+    // pictures are large enough to choose by. There: the card's mark of where the island stands, and the way to another.
+    line: "Move your island and everything on it to another place in Cyrodiil.",
+    change: "Change location",
     here: "Your island",
     isHere: "Your island stands here",
     move: "Move island here",
@@ -332,9 +411,11 @@ export const TEXTS = {
     question: (name) => `Move your island to ${name}?`,
     questionScratch: "Move your island back to its slab over the sea?",
     carries: (pieces) =>
-      `Its ${pieces.toLocaleString("en")} ${pieces === 1 ? "piece comes" : "pieces come"} along, each where it stands from the island's middle: on other ground some may hang in the air or stand in a hill.`,
-    back: "Move back, and everything stands as it does now.",
+      `Your ${pieces.toLocaleString("en")} ${pieces === 1 ? "piece moves" : "pieces move"} with it and ${pieces === 1 ? "keeps its place" : "keep their places"}. On other ground ${pieces === 1 ? "it" : "some"} may hang in the air or sit inside a hill.`,
+    back: "Move back and everything stands as it does now.",
     others: (count) => `${count === 1 ? "1 other person" : `${count} other people`} on your island ${count === 1 ? "travels" : "travel"} with it.`,
+    // The server puts the arrival point back with every move: said where the owner had set one.
+    arrivalResets: "Your arrival point goes back to the middle of the island.",
     confirm: "Move the island",
     stay: "Stay here",
     // The chooser over the game, the first time on an island with no pieces.
@@ -347,7 +428,8 @@ export const TEXTS = {
     islandOf: (name) => (name ? `${owner(name)}'s island` : "An island"),
     yours: "Your island",
   },
-  // Who may come to the island, a section of the Your island tab for its owner. A mode's key is the server's (AccessWire.cs).
+  // Who may come to the island, a section of the island's panel for its owner. A mode's key is the server's
+  // (AccessWire.cs). The line under the three modes says what the one picked lets in.
   access: {
     title: "Access",
     unread: "Who may come is still on its way from the server.",
@@ -372,78 +454,67 @@ export const TEXTS = {
     bar: "Ban",
     barQuestion: (name) => `Ban ${name} from your island? They go home and cannot come back until you unban them.`,
     barsFull: (most) => `${most} banned, as many as an island keeps: unban someone first.`,
-    barred: (count) => `Banned (${count})`,
+    barred: (count, most) => `Banned (${count} of ${most})`,
     unbar: "Unban",
     // Who builds on the island: a toggle in their row, and the list of them.
     coBuilder: "Co-builder",
     coBuilderNote: "Builds here with their own undo, also while you are away unless you turn that off. Never the weather, backups or access.",
-    // Whether co-builders come and build while the owner is away: on for a new island.
-    aloneTitle: "Co-builders",
-    alone: "Build while you are away",
-    aloneOn: "Your co-builders may come and build also while you are away.",
-    aloneOff: "Your co-builders build only while you are on the island.",
-    coBuilders: (count) => `Co-builders (${count})`,
+    // Whether co-builders come and build while the owner is away, a switch that says On or Off: on for a new island.
+    alone: "Co-builders build while you are away",
+    on: "On",
+    off: "Off",
+    coBuilders: (count, most) => `Co-builders (${count} of ${most})`,
     coBuildersFull: (most) => `${most} co-builders, as many as an island keeps: take one off first.`,
     offline: "not connected",
     takeOff: "Take off",
-    // Inviting a connected player onto the island.
+    // Inviting a connected player onto the island: a button a player, which then says for how long the invitation
+    // waits for them (VisitWire.InvitationSeconds).
     invite: "Invite",
-    invited: "Invited",
-    inviteNote: "Asks them onto your island while you are here, for five minutes. They find it in the Visit tab.",
-    invitePrivate: "Private lets nobody come: pick By invitation or Public to invite anyone.",
+    invited: (minutes) => `Invited, ${minutes} min`,
+    invitePrivate: "Your island is private. Pick By invitation or Public to invite someone.",
     nobodyOnline: "Nobody else is connected.",
     playersUnread: "Who is connected is still on its way from the server.",
-    arrival: "Arrival",
-    arrivalMiddle: "Guests arrive over the middle of the island.",
-    arrivalSet: "Guests arrive where you stood, looking the way you looked. So do you, coming from elsewhere.",
-    arriveHere: "Guests arrive here",
+    // Where everyone who comes from elsewhere arrives: the page knows whether the owner set it, not where.
+    arrival: "Arrival point",
+    arrivalMiddle: "The middle of the island",
+    arrivalSet: "Where you set it",
+    arriveHere: "Set arrival point here",
     reset: "Reset",
   },
   // The island's surroundings: what the game itself stands at the place, a rock, a wall, a ruin, each of which a
   // builder takes away with the hold that takes a piece away. Over the game, the word at the aim while it is on such
-  // a thing (the game outlines none of its own). In the Your island tab, a section for the owner: how many are
-  // removed here, of how many at most, and the button, held, that brings all of them back.
+  // a thing (the game outlines none of its own). In the island's panel, a section for the owner: its line, how it is
+  // done, how many are removed here, of how many at most, and the button, held, that restores all of them.
   surroundings: {
     title: "Surroundings",
-    // What the section's entry in the left column says of it now.
+    // What the section's row says of it now.
     none: "Untouched",
     state: (count) => `${count.toLocaleString("en")} removed`,
     count: (count, most) => `${count.toLocaleString("en")} of ${most.toLocaleString("en")} removed`,
-    about: (place) => `What the game itself stands ${place}, a rock, a wall, a ruin, can be taken away for everyone on your island.`,
-    here: "here",
-    at: (name) => `at ${name}`,
-    // How, as a row of keys: the hold, then the way back.
+    line: "Remove the place's rocks, walls and ruins for everyone on your island.",
+    // How, as a row of keys: the hold over the game, then the way back.
     how: [
-      { keys: ["rmb"], does: "hold on it while building: it goes" },
-      { keys: ["Ctrl", "+", "Z"], does: "brings the last one back" },
+      { keys: ["rmb"], how: "hold", does: "Remove, while building" },
+      { keys: ["Ctrl", "+", "Z"], does: "Undo" },
     ],
-    bringBack: "Bring everything back",
-    holdNote: (count) => `Hold to bring back ${count === 1 ? "the one thing" : `all ${count.toLocaleString("en")}`} removed here. Ctrl+Z takes ${count === 1 ? "it" : "them"} away again.`,
-    nothing: "Nothing is removed here.",
-    // What else holds of it, one line each.
-    notes: [
-      "The button takes what it went down on: on a piece, pieces alone, and on the surroundings, those alone.",
-      "Kept for this place. Move your island and the next place is whole; move back, and the same things are gone again.",
-      "A backup holds your pieces, not this. Co-builders remove too, and undo their own.",
-      "Trees, bushes, some rocks and the land itself cannot be removed.",
-    ],
-    // At the aim, over the game.
+    bringBack: "Hold to restore all",
+    // At the aim, over the game, before the hold that removes it (acts.remove).
     aimed: "Surroundings",
-    aimedHow: "hold to remove",
   },
-  // The island's backups, a section of the Your island tab for its owner: three slots, I, II and III.
+  // The island's backups, a section of the island's panel for its owner: three slots, I, II and III.
   backups: {
     title: "Backups",
     unread: "The island's backups are still on their way from the server.",
     count: (saved, slots) => `${saved} of ${slots} saved`,
-    about: "Save the island before a risky change, and bring it back if it goes wrong. Only what differs changes.",
+    line: "Save your island's pieces, weather and ground, and restore them later.",
     nothing: "Nothing saved here",
     saveHere: "Save here",
     save: "Save",
     keep: "Keep",
     saveOver: "Save over",
-    bringBack: "Bring back",
-    holdNote: "Hold to bring back. Changes the island for everyone on it and clears everyone's undo.",
+    // Held until its rim fills. What a restore costs beside the pieces it changes, said once under the slots.
+    bringBack: "Hold to restore",
+    undoNote: "Restoring clears everyone's undo.",
     placeFirst: "Place a piece first",
     empty: "Empty this slot",
     emptyButton: "Empty",
@@ -467,52 +538,15 @@ export const TEXTS = {
     yesterday: "Yesterday",
     daysAgo: (count) => `${count} days ago`,
   },
-  // What the keys do while building, in groups: the mouse, the piece in hand, the tool, the catalogue. A key is named
-  // as KeyGlyph draws it: lmb, rmb and mmb are the mouse's buttons, scroll its wheel turned, and "2x" says the key after
-  // it is pressed twice.
-  hints: [
-    [
-      { keys: ["lmb"], does: "place" },
-      { keys: ["rmb"], does: "hold: remove" },
-      { keys: ["mmb"], does: "copy" },
-      { keys: ["scroll"], does: "slot" },
-      { keys: ["M"], does: "move" },
-    ],
-    [
-      { keys: ["Q", "E"], does: "turn (Ctrl: by 1°)" },
-      { keys: ["R"], does: "axis" },
-      { keys: ["X", "C"], does: "size" },
-      { keys: ["F", "V"], does: "raise" },
-      { keys: ["Alt"], does: "hold height" },
-    ],
-    [
-      { keys: ["N"], does: "next in row (hold: aim)" },
-      { keys: ["T"], does: "last" },
-      { keys: ["G"], does: "grid (hold: default)" },
-      { keys: ["[", "]"], does: "grid finer, coarser" },
-      { keys: ["L"], does: "grid lines" },
-      { keys: ["J"], does: "hold to surface" },
-      { keys: ["Ctrl", "+", "Z", "Y"], does: "undo, redo" },
-    ],
-  ],
   // Space twice: flying, or back on foot.
   flightKeys: ["2x", "Space"],
-  // The keys of the whole mode, at the right of the screen, in groups: the mode and flight, the windows and tools
-  // while building (the island's key is put with them), then what one sees.
-  toolHints: [
-    { keys: ["Tab"], does: "pieces" },
-    { keys: ["P"], does: "precise" },
-  ],
-  viewHints: [
-    { keys: ["U"], does: "view from above" },
-    { keys: ["F5"], does: "camera" },
-  ],
+  // F1, in the photo mode's own hints.
   hidePage: { keys: ["F1"], does: "hide UI" },
-  hideHints: { keys: ["H"], does: "hide hints" },
+  // The flight's own keys, beside the bar while flying, and in the row of one who flies and does not build.
   flightHints: [
-    { keys: ["Space"], does: "up" },
-    { keys: ["Ctrl"], does: "down" },
-    { keys: ["Shift"], does: "faster" },
+    { keys: ["Space"], does: "Up" },
+    { keys: ["Ctrl"], does: "Down" },
+    { keys: ["Shift"], does: "Faster" },
   ],
   // The photo mode (F10): its panel, the looks by the game's keys (PhotoLooks.cs), the settings under them, and its
   // own keys at the foot of the screen, which the HUD says. A vignette or a grain at its first stop is left to the
@@ -541,15 +575,14 @@ export const TEXTS = {
     share: (percent) => `${percent}%`,
     metres: (metres) => `${metres} m`,
     aperture: (number) => `f/${number}`,
-    // In the column of the mode's keys, and at the foot of the screen while the mode is on.
-    enter: { keys: ["F10"], does: "photo mode" },
+    // At the foot of the screen while the mode is on.
     leave: { keys: ["F10"], does: "leave" },
     pickHints: [
       { keys: ["up", "down"], does: "setting" },
       { keys: ["left", "right"], does: "change" },
     ],
-    reset: { keys: ["Backspace"], does: "the look's own" },
-    camera: { keys: ["F5"], does: "camera" },
+    reset: { keys: ["Backspace"], does: "reset" },
+    camera: { keys: ["F5"], does: "change view" },
   },
   // The precise tool: the mouse's cursor in place of the crosshair.
   precise: {
@@ -559,13 +592,13 @@ export const TEXTS = {
     manyPicked: (count) => `${count} pieces picked`,
     gizmo: "Gizmo",
     move: "Move",
-    turn: "Turn",
+    turn: "Rotate",
     axes: "Axes",
     world: "World",
     piece: "The piece's own",
     grid: "Grid",
     gridSteps: { 0.5: "Two tiles", 1: "Whole", 2: "Half", 4: "Quarter", 8: "Eighth", 0: "Off" },
-    turnStep: "Turn by",
+    turnStep: "Rotate by",
     liftStep: "Raise by, cm",
     duplicate: "Duplicate",
     toFloor: "To the floor",
@@ -605,7 +638,7 @@ export const TEXTS = {
       [
         { keys: ["W", "A", "S", "D"], does: "move" },
         { keys: ["F", "V"], does: "raise" },
-        { keys: ["Q", "E"], does: "turn" },
+        { keys: ["Q", "E"], does: "rotate" },
         { keys: ["X", "C"], does: "size" },
       ],
       [
@@ -657,7 +690,7 @@ export const TEXTS = {
           title: "Building",
           steps: [
             ["Press ", { key: "Tab" }, " to see your pieces, and click one to pick it up."],
-            ["Look where you want it and click ", { key: "lmb" }, " to put it down. ", { key: "Q" }, { key: "E" }, " turn it round."],
+            ["Look where you want it and click ", { key: "lmb" }, " to put it down. ", { key: "Q" }, { key: "E" }, " rotate it."],
             ["Changed your mind? Look at a piece and hold ", { key: "rmb" }, " to take it away, or press ", { key: "Ctrl" }, { key: "+" }, { key: "Z" }, " to undo."],
           ],
         },
@@ -674,7 +707,7 @@ export const TEXTS = {
           steps: [
             ["Press ", { key: "O" }, " to change your island's weather, save a copy of it, or choose who may visit."],
             ["Invite friends to build with you, or go and see what others have built."],
-            ["The keys are always shown on the screen while you play. ", { key: "H" }, " hides them."],
+            ["The keys you use most are at the bottom of the screen. ", { key: "H" }, " shows all of them."],
           ],
         },
       ],
@@ -699,44 +732,11 @@ export const TEXTS = {
       title: "First steps",
       steps: {
         place: { text: "Place a piece", keys: ["lmb"] },
-        turn: { text: "Turn it", keys: ["Q", "E"] },
+        turn: { text: "Rotate it", keys: ["Q", "E"] },
         catalogue: { text: "Browse the pieces", keys: ["Tab"] },
       },
     },
   },
-  // With a saved group in hand: it turns round the upright line alone, keeps its pieces' sizes and has no row.
-  groupHints: [
-    [
-      { keys: ["lmb"], does: "place all of it" },
-      { keys: ["rmb"], does: "let go" },
-      { keys: ["P"], does: "pick what was placed" },
-    ],
-    [
-      { keys: ["Q", "E"], does: "turn" },
-      { keys: ["F", "V"], does: "raise" },
-      { keys: ["Alt"], does: "hold height" },
-      { keys: ["G"], does: "grid" },
-    ],
-    [
-      { keys: ["X", "C"], does: "size", dim: true },
-      { keys: ["R"], does: "axis", dim: true },
-      { keys: ["N"], does: "next in row", dim: true },
-    ],
-  ],
-  // With a piece of the island in hand: where it goes, or back where it stood.
-  movingHints: [
-    [
-      { keys: ["lmb"], does: "put down here" },
-      { keys: ["rmb"], does: "put back" },
-    ],
-    [
-      { keys: ["Q", "E"], does: "turn" },
-      { keys: ["R"], does: "axis" },
-      { keys: ["F", "V"], does: "raise" },
-      { keys: ["Alt"], does: "hold height" },
-      { keys: ["G"], does: "grid" },
-    ],
-  ],
   toasts: {
     NotYours: "You may not change that here.",
     UnknownPiece: "The server does not know this piece.",
@@ -776,8 +776,8 @@ export const TEXTS = {
     CoBuildersFull: "As many co-builders as an island keeps (16). Take one off first.",
     OnTheWay: "A moment: you are on your way to another island.",
     NotOfTheWorld: "That cannot be removed.",
-    ClearedFull: "As much of the surroundings is removed here as an island may (1,000). Bring some back first.",
-    WorldCleared: "Removed from the surroundings. Ctrl+Z brings it back.",
+    ClearedFull: "As much of the surroundings is removed here as an island may (1,000). Restore some first.",
+    WorldCleared: "Removed from the surroundings. Ctrl+Z restores it.",
     // As a co-builder: whether one may build now, by the owner's name.
     MayBuildHere: (name) => `${owner(name)} lets you build here: press B.`,
     OwnerLeft: (name) => `${owner(name)} left: building waits until they return.`,

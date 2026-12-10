@@ -17,7 +17,8 @@ namespace CyrodiilCreative.Client.Building;
 
 // The mode's page, over the whole screen. While the player builds it is a picture the mouse passes through: the dot at
 // the crosshair, the bar of nine pieces, how full the island is and what the keys do. The page holds the mouse and keys
-// while its catalogue is open (Tab), and in the precise tool (PreciseTool) except while the builder looks round: there
+// while its Pieces window (Tab) or the island's panel (O) is open, and in the precise tool (PreciseTool) except while
+// the builder looks round: there
 // it draws the gizmo and the panel, and says every click, drag and key as one message, PreciseDo, an action and its
 // numbers. The page keeps the bar's pieces and says them when it loads, and is sent the account's piece lists
 // (AccountPieces), its saved groups (OwnGroups), the island's backups (OwnBackups) and its access (OwnAccess), and the
@@ -26,9 +27,12 @@ namespace CyrodiilCreative.Client.Building;
 // In the view from above (Overview) the page holds the mouse and keys as well, and says each thing the builder does
 // with them as one message, OverviewDo: the tool then acts where the cursor is.
 //
-// The window has three tabs: Tab opens it at its pieces, and O at the island's own tab, on any island, building or not
-// (B does the same on an island the player may not build on). The page decides when a guide's card rises, and holds
-// the mouse and keys while one is up, as it does for its catalogue.
+// The page has two surfaces of its own, one open at a time, and the game says which as it opens one: Tab the Pieces
+// window, and O the island's panel, on any island, building or not (B does the same on an island the player may not
+// build on). The panel is docked at an edge of the screen and leaves the game in sight beside it, but the page holds
+// the mouse and keys for it as for the window: the tool does nothing under either. The page goes from one to the
+// other by itself, and closes either (CreativeCloseCatalogue): Tab or Esc the window, O or Esc the panel. The page
+// decides when a guide's card rises, and holds the mouse and keys while one is up, as it does for its surfaces.
 //
 // In the photo mode (PhotoMode) the page is a picture again, with the mode's panel in place of the HUD: the keys are
 // heard by the game half (BuildKeys), and the page is sent what the panel shows, and once as it loads the looks there
@@ -64,7 +68,7 @@ internal sealed partial class BuildOverlay(
     private const int Layer = 5;
     private const char BarSeparator = '|';
 
-    // The window's tabs the game opens it on, by the names the page knows them by.
+    // The page's two surfaces, by the names the page knows them by: the Pieces window and the island's panel.
     private const string PiecesTab = "pieces";
     private const string IslandTab = "island";
 
@@ -94,14 +98,14 @@ internal sealed partial class BuildOverlay(
     // A guide's card is up on the page.
     private bool _cardOpen;
 
-    // The window was opened while not building (O on foot, or B on an island the player may not build on): it stays
-    // open without building.
+    // The island's panel was opened while not building (O on foot, or B on an island the player may not build on): it
+    // stays open without building.
     private bool _islandsOnly;
 
-    // The tab the window was last opened on, which a page loaded anew is told again.
+    // The surface last opened, which a page loaded anew is told again.
     private string _tab = PiecesTab;
 
-    // The page has the mouse and keys: its catalogue or a guide's card is open, the precise tool is on and the builder
+    // The page has the mouse and keys: one of its surfaces or a guide's card is open, the precise tool is on and the builder
     // is not looking round, or the view from above is on.
     private bool _holding;
 
@@ -193,7 +197,7 @@ internal sealed partial class BuildOverlay(
             SendBroughtBack(_browser);
     }
 
-    // Tab while building: the window at its pieces. A group in hand is let go: the pieces give the hand something else.
+    // Tab while building: the Pieces window. A group in hand is let go: the pieces give the hand something else.
     public void OpenCatalogue()
     {
         if (_catalogueOpen || !_ready || !tool.IsOn || precise.IsOn || photo.IsOn)
@@ -203,8 +207,8 @@ internal sealed partial class BuildOverlay(
         Open(PiecesTab);
     }
 
-    // O, on any island, building or not, and B on an island the player may not build on: the window at the island's
-    // own tab, its owner's settings or, away from home, who is on it. From there the Visit tab is a click away.
+    // O, on any island, building or not, and B on an island the player may not build on: the island's panel, its
+    // owner's sections or, away from home, the way home and who is on the island, with the islands to visit in both.
     public void OpenIslands()
     {
         if (_catalogueOpen || !_ready || precise.IsOn || photo.IsOn)
@@ -232,11 +236,14 @@ internal sealed partial class BuildOverlay(
 
     public bool IsHidden => _hidden;
 
-    // H: the key hints away, or back. The page keeps which, for the next time the game starts too.
-    public void ToggleHints()
+    // One of the page's two surfaces is open: the page has the keys, and hears the island's key itself (BuildKeys).
+    public bool IsWindowOpen => _catalogueOpen;
+
+    // H: the card of all keys, up or away. The page knows which, and which keys are true of what the player does now.
+    public void ToggleKeys()
     {
         if (_ready && pawn.InWorld)
-            SendToggleHints(_browser);
+            SendToggleKeys(_browser);
     }
 
     public void CloseCatalogue()
@@ -252,8 +259,8 @@ internal sealed partial class BuildOverlay(
             SendCatalogue(_browser, false, _tab);
     }
 
-    // The page takes the mouse and keys, or gives them back to the game, as its catalogue, a guide's card, the precise
-    // tool and the view from above say. For a window of its own nothing of the tool acts under it; for the view from
+    // The page takes the mouse and keys, or gives them back to the game, as its two surfaces, a guide's card, the precise
+    // tool and the view from above say. For a surface of its own nothing of the tool acts under it; for the view from
     // above the tool acts, through the page.
     private void ApplyHold()
     {
@@ -312,8 +319,8 @@ internal sealed partial class BuildOverlay(
 
         _photoWasOn = photo.IsOn;
 
-        // Building ended with the catalogue open (B is heard under it too): the page lets the mouse and keys go. One opened
-        // for the Islands tab alone was never building.
+        // Building ended with a surface open (B is heard under it too): the page lets the mouse and keys go. The
+        // island's panel opened while not building was never building.
         if (!tool.IsOn && !_islandsOnly)
             CloseCatalogue();
 
@@ -483,6 +490,7 @@ internal sealed partial class BuildOverlay(
         json.WriteNumber("most", model.MostPieces);
         json.WriteNumber("grid", tool.StepsPerTile);
         json.WriteBoolean("gridLines", tool.ShowsGridLines);
+        json.WriteBoolean("gridPicker", tool.IsPickingGrid);
         json.WriteString("axis", AxisNames[(int)tool.Axis]);
 
         // How the piece holds to the surface the aim is on: "Off", "StandOn" or "BackTo".
@@ -490,6 +498,11 @@ internal sealed partial class BuildOverlay(
         json.WriteNumber("scale", MathF.Round(tool.Scale, 2));
         json.WriteNumber("lift", MathF.Round(tool.Lift));
         json.WriteBoolean("locked", tool.IsHeightLocked);
+
+        // Whether the piece in hand leans (the page lights its Tilt chip), and the piece of the island the aim is on,
+        // by its key, empty for none: the page names it under the crosshair with what the buttons do to it.
+        json.WriteBoolean("tipped", tool.IsTipped);
+        json.WriteString("aimed", tool.AimedKey);
         json.WriteBoolean("fits", tool.Fits);
         json.WriteBoolean("moving", tool.IsMoving);
 
@@ -513,6 +526,7 @@ internal sealed partial class BuildOverlay(
         // For the guides: whether a menu of the game's own or the chat's line is up (a card waits for it), and how many
         // times the builder placed and turned since the game started (the checklist).
         json.WriteBoolean("menu", menus.IsGameMenuOpen);
+        json.WriteBoolean("gameMenu", menus.IsOwnMenuOpen);
         json.WriteNumber("placings", model.Placings);
         json.WriteNumber("turns", tool.Turns + precise.Turns);
         json.WriteEndObject();
@@ -798,7 +812,11 @@ internal sealed partial class BuildOverlay(
                 overview.Orbit(Number(0), Number(1));
                 break;
             case "zoom":
-                overview.Zoom(Whole(0));
+                // The wheel, which is the view's but while the grid's sizes show (G held): then it goes through them.
+                if (tool.IsPickingGrid)
+                    tool.StepGrid(Whole(0));
+                else
+                    overview.Zoom(Whole(0));
                 break;
             case "place":
                 tool.Place();
@@ -834,22 +852,16 @@ internal sealed partial class BuildOverlay(
                 tool.Raise(Whole(0));
                 break;
             case "grid":
-                tool.NextGrid();
+                tool.PressGridKey(Time.Elapsed);
                 break;
             case "grid-size":
                 tool.StepGrid(Whole(0));
-                break;
-            case "grid-default":
-                tool.DefaultGrid();
                 break;
             case "grid-lines":
                 tool.ToggleGridLines();
                 break;
             case "surface":
                 tool.NextSurface();
-                break;
-            case "last":
-                tool.HoldLast();
                 break;
             case "row":
                 tool.PlaceNext();
@@ -885,7 +897,7 @@ internal sealed partial class BuildOverlay(
     [ReceiveFromCef]
     private void OnCreativeSlot(BrowserHandle browser, int slot) => tool.SelectSlot(slot);
 
-    // The owner picked a weather for the island in the catalogue's island settings: a key, empty for the game's own.
+    // The owner picked a weather for the island in the island's panel: a key, empty for the game's own.
     [ReceiveFromCef]
     private void OnCreativeWeather(BrowserHandle browser, string weather)
     {
@@ -893,7 +905,7 @@ internal sealed partial class BuildOverlay(
             island.SetWeather(weather);
     }
 
-    // The owner picked a ground for the island's slab in the catalogue's island settings: a key, empty for the plain slab.
+    // The owner picked a ground for the island's slab in the island's panel: a key, empty for the plain slab.
     [ReceiveFromCef]
     private void OnCreativeGround(BrowserHandle browser, string ground)
     {
@@ -901,7 +913,7 @@ internal sealed partial class BuildOverlay(
             island.SetGround(ground);
     }
 
-    // The owner picked a location for the island, in the island's window or as they first arrived: a key, empty for
+    // The owner picked a location for the island, in the island's panel or as they first arrived: a key, empty for
     // from scratch. The server has everyone on the island load there. Building ends as it is asked, as for a visit:
     // until the load, the island the game shows stands where it stood.
     [ReceiveFromCef]
@@ -1076,7 +1088,7 @@ internal sealed partial class BuildOverlay(
     [ReceiveFromCef]
     private void OnCreativeSound(BrowserHandle browser, string name) => sounds.Play(name);
 
-    // Tab, Esc or a pick on the page.
+    // Tab, O, Esc or a pick on the page.
     [ReceiveFromCef]
     private void OnCreativeCloseCatalogue(BrowserHandle browser) => CloseCatalogue();
 
@@ -1087,7 +1099,7 @@ internal sealed partial class BuildOverlay(
     [SendToCef]
     private partial void SendHud(BrowserHandle browser, string json);
 
-    // The window opens or closes, and the tab it opens on: "pieces" or "island".
+    // A surface of the page opens or closes, and which opens: "pieces" for the window, "island" for the panel.
     [SendToCef]
     private partial void SendCatalogue(BrowserHandle browser, bool open, string tab);
 
@@ -1109,8 +1121,9 @@ internal sealed partial class BuildOverlay(
     [SendToCef]
     private partial void SendAccess(BrowserHandle browser, string json);
 
+    // H was pressed while the game has the keys: the page's card of all keys comes up, or goes.
     [SendToCef]
-    private partial void SendToggleHints(BrowserHandle browser);
+    private partial void SendToggleKeys(BrowserHandle browser);
 
     // The islands the player may visit and the players they may invite, as JSON (VisitsCopy.Write).
     [SendToCef]

@@ -1,68 +1,99 @@
 // A stand-in for the game behind the page in a browser. The scenario is the address's hash:
-//   (none)      building on foot, a wall in hand
-//   #flying     the same in flight, with the flight's keys
-//   #overview   the view from above: the cursor is the aim, and the camera's keys are said
+//   (none)      building on foot, a wall in hand: the default view
+//   #changed    a lamp post with a long name in hand, raised, at half its size and tipped forward on a finer grid, the
+//               aim on one that stands: three chips lit, the values above the crosshair and the piece named under it
+//   #moved      a piece of the island being moved, snapped with its back to a surface
+//   #placed     a moment after a piece was placed: the row's key beside the bar
+//   #crowded    all of it at once, to see that nothing overlaps: the chips lit, the aim on a piece, in flight, just
+//               placed, G held and a line for the builder
+//   #keys       the default view with the card of all keys up (H)
+//   #overviewkeys  the view from above with the card of all keys up
+//   #guestkeys  on Valen's island as a guest, with the card of all keys up
+//   #flying     the same in flight, with the flight's keys beside the bar
+//   #overview   the view from above: the cursor is the aim
 //   #removing   the right button held on a piece: the ring closes round the crosshair (slowly here, to be looked at)
 //   #worldaim   at Kvatch with an empty hand, the aim on a rock of the game's own: the word under the crosshair says so
 //   #clearing   the same, the right button held on it: its ring closes in another colour (slowly here)
-//   #surroundings  the catalogue open at the island's surroundings: twelve things of the game's removed at Kvatch
+//   #surroundings  the island's panel open at its surroundings: twelve things of the game's removed at Kvatch
 //   #nosurroundings  the same from scratch, with nothing removed
 //   #arriving   a moment after a load: held where one arrived, the island still rising
-//   #catalogue  the catalogue open
+//   #catalogue  the Pieces window open
+//   #setkind    the same at a set and a kind: the castles' doors, each with its town
+//   #searching  the same with words searched under Everything
+//   #flatchips  the same at the Wilderness, whose chips of kinds it has none of lie flat
+//   #nothing    the same with words that find nothing in a set, and the way to every piece
+//   #sorted     the same at every piece of furniture, the smallest first
+//   #handpart   building with a rock of the Jerall Mountains in hand and the aim on one of the West Weald: each says
+//               its part after its name
 //   #idle       on the island, not building
 //   #full       an island nearly full, a piece that may not stand, and a line for the builder
+//   #gridpicker building with G held: the grid's sizes over the bar, half tiles lit
+//   #gridpickeroff  the same with the grid off, no size lit, and a line for the builder over it
 //   #empty      building with an empty hand
 //   #precise    the precise tool, two pieces picked and the gizmo over them
 //   #turning    the precise tool with the ring that turns
-//   #island     the catalogue open at the island's weather, held in clear weather
-//   #ground     the catalogue open at the island's ground, laid with snow
-//   #location   the catalogue open at where the island stands: at Kvatch, with another place picked
-//   #moving     the same, the question before a move that carries the island's pieces and two others along
+//   #island     the island's panel as O opens it the first time: every section a row with how it stands, none open
+//   #weather    the panel open at the island's weather, held in clear weather
+//   #ground     the panel open at the island's ground, laid with snow
+//   #location   the panel open at where the island stands: at Kvatch, with the way to another place
+//   #locations  the panel wide over the game, the places an island can stand at: at Kvatch, with another place picked
+//   #moving     the same, the question before a move that carries the island's pieces and three others along and
+//               puts the arrival point back
 //   #places     the same, "More places" opened: every place, narrowed to the Jerall Mountains, one of them picked
-//   #elsewhere  the catalogue open at where the island stands, at a place behind "More places": its tile is marked
+//   #elsewhere  the wide panel for an island that stands at a place behind "More places": its tile is marked
+//   #beside     the panel open on a new island with the HUD's own parts round it: the island card over it, the first
+//               steps and who came beside it, an invitation in the middle of what is left of the screen, and the card
+//               of all keys asked for and not shown
 //   #choose     a new owner on an island with no pieces: where to build is asked first, over the game
 //   #chooseall  the same, "More places" opened: every place there is, over the game
 //   #arrived    a moment after a load onto Valen's island at Kvatch: the place is named over the game
 //   #rising     the island still rising after a load
-//   #favourites the catalogue open at the account's Favourites, one of them just taken away
-//   #recent     the catalogue open at Recently used
-//   #nofavourites  the catalogue open at Favourites, of which the account has none yet
-//   #backups    the catalogue open at the island's backups, two of its three saved
+//   #favourites the Pieces window open at the account's Favourites, one of them just taken away
+//   #recent     the Pieces window open at Recently used
+//   #nofavourites  the Pieces window open at Favourites, of which the account has none yet
+//   #backups    the panel open at the island's backups, two of its three saved
 //   #saving     the same, a note being typed for a save in the empty slot
 //   #replacing  the same, the question before a save over
 //   #broughtback  building, a moment after a backup was brought back: the island card says so
-//   #refused    the catalogue open at the backups, and a refusal over it (a save too soon after the last)
-//   #groups     the catalogue open at the account's Saved groups
-//   #nogroups   the catalogue open at Saved groups, of which the account has none yet
+//   #refused    the panel open at the backups, and a refusal at its foot (a save too soon after the last)
+//   #groups     the Pieces window open at the account's Saved groups
+//   #nogroups   the Pieces window open at Saved groups, of which the account has none yet
 //   #stamping   building with a saved group in hand
 //   #stampfull  a saved group in hand that the island has no room for
 //   #savegroup  the precise tool, fourteen pieces picked and the card that saves them as a group open
-//   #access     the catalogue open at who may come to the island: public, three others on it, two barred, and
-//               arrivals where the owner stood
+//   #access     the panel open at who may come to the island: public, three others on it, two banned, and
+//               arrivals where the owner set them
 //   #makeprivate  the same, the question before making it private
 //   #senthome   on the island, a moment after its owner was sent home from another's: the line says by whom, and the
 //               island card has the gate of an island of their own that is public
-//   #visit      the catalogue open at Visit islands: an invitation, an island one builds on, and islands open to anyone
+//   #visit      the panel open at its Visit tab: an invitation, an island one builds on, and islands open to anyone
 //   #novisit    the same, with no island open
-//   #invite     the catalogue open at who may come, its co-builders listed and the players one may invite
+//   #invite     the panel open at who may come, its co-builders listed and the players one may invite, one of them
+//               just invited
 //   #invited    on one's own island, not building, a moment after an invitation: its line at the top of the screen
 //   #visitor    on Valen's island as a guest, a moment after another player came
-//   #here       the catalogue open on Valen's island, for a co-builder while Valen is away
+//   #away       the panel open on Valen's island, as a guest: the way home first, who is there, the islands to visit
+//   #awaybuilding  the same for a co-builder who builds there now: the way to the pieces at the panel's foot
 //   #cobuilder  on Valen's island as a co-builder, a moment after coming: the line says one may build
 //   #welcome    a new owner on their island, empty and standing: the welcome rises after a moment
-//   #guideagain the catalogue open, and the welcome shown again from its "?"
+//   #guideagain the Pieces window open, and the welcome shown again from its "?"
 //   #preciseguide  the precise tool opened the first time: its card over it
 //   #checklist  building on a new island just after the welcome: a piece placed and turned, the catalogue not opened
+//   #cominghome building, as the game loads one's own island: the rise held at nought, nothing in hand to show
+//   #longname   on the island of an owner with a long name, as a guest: the card keeps its count whole
+//   #gamemenu   building, with a menu of the game's own open: the HUD is away
 //   #photo      the photo mode over one's own island: Sepia picked, the arrows on the looks
 //   #photofocus the photo mode on Valen's island as a guest, in flight: Portrait with darker corners, the arrows on
 //               the focus
-// B, Tab, O, U and the keys 1 to 9 work as in the game, so the page can be tried by hand. So does the photo mode: F10
+// B, Tab, O, U, H and the keys 1 to 9 work as in the game, so the page can be tried by hand. So does G at the crosshair:
+// tapped, the grid goes off and on, and held, its sizes show and the wheel goes through them. So does the photo mode: F10
 // goes in and out, the arrows up and down go through its rows, and left and right through the looks. So does a move of the island
 // to another location: a moment later one arrives there. So do the backups: a save, an
 // emptying and a bringing back are answered as the server would; the surroundings brought back; the saved groups: a save, a renaming, a deletion
 // and a group taken in hand; the access card: a mode, sending home, a bar and its taking back, letting build,
 // inviting, and the arrival; visiting: an island visited, and the way home; and the guides, each seen once closed.
 import { BAR_SEPARATOR } from "../bridge.js";
+import { GRID_SIZES } from "../buildGrid.js";
 
 const BASE = {
   building: true,
@@ -85,6 +116,8 @@ const BASE = {
   scale: 1,
   lift: 0,
   locked: false,
+  tipped: false,
+  aimed: "",
   fits: true,
   menu: false,
   placings: 0,
@@ -95,57 +128,85 @@ const BASE = {
   mostCleared: 1000,
 };
 
+// A piece whose name is among the longest a builder meets on the bar.
+const LONG_NAMED = "IronOutdoorLampPostYellow256";
+
+// What a builder changed of the piece in hand, with the aim on one that stands: three chips lit.
+const CHANGED = { slot: -1, held: LONG_NAMED, grid: 4, lift: 91, scale: 0.5, axis: "Pitch", tipped: true, aimed: LONG_NAMED };
+
 // On Valen's island, away from home.
 const AWAY = { owner: "Valen", count: 1420, weather: "fog", role: "guest" };
 
 const SCENARIOS = {
   "": {},
+  changed: CHANGED,
+  moved: { slot: -1, held: "CastleInt4way", moving: true, surface: "BackTo" },
+  placed: {},
+  crowded: { ...CHANGED, flying: true, gridPicker: true },
+  keys: {},
+  overviewkeys: { overview: true },
+  guestkeys: { ...AWAY, building: false, mayBuild: false, slot: -1, held: "" },
   flying: { flying: true },
   overview: { overview: true },
   removing: { slot: -1, held: "", removing: 6 },
   worldaim: { slot: -1, held: "", location: "kvatch", world: true, cleared: 12 },
   clearing: { slot: -1, held: "", location: "kvatch", world: true, clearing: true, removing: 6, cleared: 12 },
-  surroundings: { count: 1420, weather: "clear", location: "kvatch", cleared: 12 },
-  nosurroundings: { count: 86 },
+  surroundings: { count: 1420, weather: "clear", ground: "grass", location: "kvatch", cleared: 12 },
+  nosurroundings: { count: 86, ground: "grass" },
   arriving: { building: false, slot: -1, held: "", arriving: true, count: 1842, standing: 310, rising: true },
   catalogue: {},
+  setkind: {},
+  searching: {},
+  flatchips: {},
+  nothing: {},
+  sorted: {},
+  handpart: { slot: -1, held: "JMRock01", aimed: "RockWestWeald01" },
   idle: { building: false, slot: -1, held: "" },
   full: { count: 1988, fits: false, scale: 2.5, lift: 46, locked: true, grid: 0, axis: "Pitch" },
+  gridpicker: { gridPicker: true, grid: 2 },
+  gridpickeroff: { gridPicker: true, grid: 0 },
   empty: { slot: -1, held: "" },
   precise: {},
   turning: {},
-  island: { weather: "clear" },
+  island: { count: 1420, weather: "clear", ground: "grass", location: "kvatch", cleared: 12 },
+  weather: { weather: "clear", ground: "grass" },
   ground: { weather: "clear", ground: "snow" },
-  location: { count: 1420, weather: "clear", location: "kvatch" },
-  moving: { count: 1420, weather: "clear", location: "kvatch" },
-  places: { count: 1420, weather: "clear", location: "kvatch" },
-  elsewhere: { count: 1420, weather: "clear", location: "fortsutchmapmarker" },
+  location: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
+  locations: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
+  moving: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
+  places: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
+  elsewhere: { count: 1420, weather: "clear", ground: "grass", location: "fortsutchmapmarker" },
+  beside: { count: 0, standing: 0, weather: "", ground: "grass" },
   choose: { building: false, slot: -1, held: "", count: 0, standing: 0 },
   chooseall: { building: false, slot: -1, held: "", count: 0, standing: 0 },
   arrived: { ...AWAY, location: "kvatch", building: false, mayBuild: false, slot: -1, held: "", arriving: true, standing: 1420 },
   rising: { building: false, slot: -1, held: "", count: 1842, standing: 1140, rising: true },
+  cominghome: { flying: false, arriving: true, fits: false, count: 394, standing: 0, rising: true },
+  longname: { ...AWAY, owner: "ReadyM_JakuJ_the_Builder", count: 394, building: false, mayBuild: false, slot: -1, held: "" },
+  gamemenu: { menu: true, gameMenu: true },
   favourites: {},
   recent: {},
   nofavourites: {},
-  backups: { count: 1420 },
-  saving: { count: 1420 },
-  replacing: { count: 1420 },
+  backups: { count: 1420, weather: "clear", ground: "grass" },
+  saving: { count: 1420, weather: "clear", ground: "grass" },
+  replacing: { count: 1420, weather: "clear", ground: "grass" },
   broughtback: { count: 940, weather: "clear" },
-  refused: { count: 1420 },
+  refused: { count: 1420, weather: "clear", ground: "grass" },
   groups: {},
   nogroups: {},
   stamping: { slot: -1, held: "", group: "Gatehouse bay", groupPieces: 14 },
   stampfull: { slot: -1, held: "", group: "Gatehouse bay", groupPieces: 14, count: 1995, fits: false },
   savegroup: {},
-  access: { count: 1420, weather: "clear" },
-  makeprivate: { count: 1420, weather: "clear" },
+  access: { count: 1420, weather: "clear", ground: "grass" },
+  makeprivate: { count: 1420, weather: "clear", ground: "grass" },
   senthome: { building: false, slot: -1, held: "", count: 86 },
-  visit: { count: 86 },
-  novisit: { count: 86 },
-  invite: { count: 1420, weather: "clear" },
+  visit: { count: 86, ground: "grass" },
+  novisit: { count: 86, ground: "grass" },
+  invite: { count: 1420, weather: "clear", ground: "grass" },
   invited: { building: false, slot: -1, held: "", count: 86 },
   visitor: { ...AWAY, building: false, mayBuild: false, role: "guest" },
-  here: { ...AWAY, building: false, mayBuild: false, role: "coBuilder" },
+  away: { ...AWAY, location: "kvatch", building: false, mayBuild: false, slot: -1, held: "" },
+  awaybuilding: { ...AWAY, location: "kvatch", role: "coBuilder" },
   cobuilder: { ...AWAY, role: "coBuilder", building: false, slot: -1, held: "" },
   welcome: { building: false, slot: -1, held: "", count: 0, standing: 0 },
   guideagain: {},
@@ -156,7 +217,7 @@ const SCENARIOS = {
 };
 
 // The guides the account has seen, as the server would say them: all of them, but where a scenario shows one.
-const SEEN = { welcome: ["location"], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], choose: [], chooseall: [] };
+const SEEN = { welcome: ["location"], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], beside: ["welcome", "location"], choose: [], chooseall: [] };
 
 // Who may come to the island as the server would tell its owner: public, three others on it, the last not named yet,
 // one of them a co-builder, and another co-builder not connected.
@@ -241,38 +302,80 @@ const PHOTOS = {
   photofocus: { row: "focus", look: "portrait", vignette: 0.5, grain: 0, focus: 300, aperture: 1.4, focusAt: 0.4, apertureAt: 0.1, changed: true },
 };
 
+// A scenario's steps, one after another, each once what it acts on is in the page and may be used: the catalogue's
+// data comes a moment after the window, and a chip lies flat until then.
+const STEP_MS = 100;
+const STEP_TRIES = 40;
+async function play(steps) {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, STEP_MS));
+  for (const step of steps) {
+    const selector = typeof step === "string" ? step : '[data-test="search"]';
+    let element = null;
+    for (let tries = 0; tries < STEP_TRIES; tries += 1) {
+      await wait();
+      element = document.querySelector(selector);
+      if (element && !element.disabled) break;
+    }
+
+    if (!element) continue;
+    if (typeof step === "string") {
+      element.click();
+    } else {
+      element.value = step.search;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+}
+
 // The account's piece lists as the server would send them.
 const FAVOURITES = ["ARColumn01", "Brazier02", "CastleInt4way", "KvatchIntStairs01", "StoneWall01", "TreeDogwoodSU", "LandscapeIvy01"];
 const RECENT = ["StoneWall01", "fire.campfire", "Brazier02", "ARColumn01"];
 
-// What a scenario clicks once the catalogue is open: the tab, the list or the island's section it shows, and then
-// anything after.
-const ISLAND = (section) => (section === "visit" ? ['[data-test="tab-visit"]'] : ['[data-test="tab-islands"]', `[data-section="${section}"]`]);
-const OPEN_AT = {
+// What a scenario does once the Pieces window is open (Tab), a step after another: a click on what a selector finds
+// (the list it shows, a set, a chip), or words typed into the search box ({ search }).
+const SET_OF = (id) => `.pack-list [data-test="pack"]:nth-child(${["", "fort", "ayleid", "castle", "imperial", "towns", "kits", "upper", "middle", "lower", "sacred", "caves", "prison", "oblivion", "isles", "ships", "wild", "general"].indexOf(id) + 1})`;
+const PIECES_AT = {
+  catalogue: [],
+  setkind: [SET_OF("castle"), '[data-kind="doors"]'],
+  searching: [{ search: "courtyard" }],
+  flatchips: [SET_OF("wild")],
+  nothing: [SET_OF("ships"), { search: "chandelier" }],
+  sorted: ['[data-kind="furniture"]', '[data-sort="small"]'],
   guideagain: ['[data-test="catalogue-guide"]'],
-  island: ISLAND("weather"),
-  ground: ISLAND("ground"),
-  surroundings: ISLAND("surroundings"),
-  nosurroundings: ISLAND("surroundings"),
-  location: [...ISLAND("location"), '[data-location="lake-rumare"]'],
-  moving: [...ISLAND("location"), '[data-test="location-more"]', '[data-location="bruma"]', '[data-test="location-move"]'],
-  places: [...ISLAND("location"), '[data-test="location-more"]', '[data-region="The Jerall Mountains"]', '[data-location="dragonclawrockmapmarker"]'],
-  elsewhere: ISLAND("location"),
   favourites: ['[data-test="favourites"]', '[data-test="tile"]:nth-child(2) [data-test="star"]'],
   recent: ['[data-test="recent"]'],
   nofavourites: ['[data-test="favourites"]'],
-  backups: ISLAND("backups"),
-  saving: [...ISLAND("backups"), '[data-slot="3"] [data-test="backup-save"]'],
-  replacing: [...ISLAND("backups"), '[data-slot="1"] [data-test="backup-save-over"]'],
-  refused: ISLAND("backups"),
   groups: ['[data-test="groups"]'],
   nogroups: ['[data-test="groups"]'],
-  access: [...ISLAND("access"), '[data-test="access-barred"]'],
-  makeprivate: [...ISLAND("access"), '[data-access="private"]'],
-  visit: ISLAND("visit"),
-  novisit: ISLAND("visit"),
-  invite: [...ISLAND("access"), '[data-test="access-co-builders"]'],
-  here: ['[data-test="tab-islands"]'],
+};
+
+// What a scenario clicks once the island's panel is open (O): the section it opens or the Visit tab, and then anything
+// after. The places open wide from the Location section.
+const SECTION = (section) => [`[data-section="${section}"]`];
+const PLACES = [...SECTION("location"), '[data-test="location-change"]'];
+const PANEL_AT = {
+  island: [],
+  weather: SECTION("weather"),
+  ground: SECTION("ground"),
+  surroundings: SECTION("surroundings"),
+  nosurroundings: SECTION("surroundings"),
+  location: SECTION("location"),
+  locations: [...PLACES, '[data-location="lake-rumare"]'],
+  moving: [...PLACES, '[data-test="location-more"]', '[data-location="bruma"]', '[data-test="location-move"]'],
+  places: [...PLACES, '[data-test="location-more"]', '[data-region="The Jerall Mountains"]', '[data-location="dragonclawrockmapmarker"]'],
+  elsewhere: PLACES,
+  beside: SECTION("weather"),
+  backups: SECTION("backups"),
+  saving: [...SECTION("backups"), '[data-slot="3"] [data-test="backup-save"]'],
+  replacing: [...SECTION("backups"), '[data-slot="1"] [data-test="backup-save-over"]'],
+  refused: SECTION("backups"),
+  access: [...SECTION("access"), '[data-test="access-barred"]'],
+  makeprivate: [...SECTION("access"), '[data-access="private"]'],
+  invite: [...SECTION("access"), '[data-test="access-co-builders"]', '[data-player="12"] [data-test="access-invite"]'],
+  visit: ['[data-test="tab-visit"]'],
+  novisit: ['[data-test="tab-visit"]'],
+  away: [],
+  awaybuilding: [],
 };
 
 // How long after the page is ready a scenario's refusal comes: within the time a picture waits for, and the line's own.
@@ -313,12 +416,12 @@ export function pretendGame(readym) {
   let backups = BACKUP_SLOTS.map((slot) => ({ ...slot }));
   let groups = scenario === "nogroups" ? [] : GROUPS.map((group) => ({ ...group }));
   const picked = scenario === "savegroup" ? Array.from({ length: 14 }, (_, index) => index + 1) : PRECISE.picked;
-  const opened = scenario === "access" || scenario === "makeprivate" || scenario === "invite" || scenario === "moving";
+  const opened = scenario === "access" || scenario === "makeprivate" || scenario === "invite" || scenario === "moving" || scenario === "island";
   let access = opened
     ? { ...ACCESS, barred: [...ACCESS.barred], people: ACCESS.people.map((each) => ({ ...each })) }
     : { ready: true, access: scenario === "senthome" ? "public" : "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: [] };
   if (state.role !== "owner") access = { ready: false, access: "private", arrival: false, barred: [], coBuilders: [], peopleReady: true, people: ON_VALENS.slice(0, 1) };
-  if (scenario === "here") access.people = [{ id: 4, name: "Martin", role: "guest" }];
+  if (scenario === "away" || scenario === "awaybuilding") access.people = ON_VALENS;
   const visits = { ready: true, islands: scenario === "novisit" ? [] : ISLANDS, players: PLAYERS };
   const home = { ...state };
   const guides = { ready: true, seen: [...(SEEN[scenario] ?? ["welcome", "precise", "checklist", "location"])] };
@@ -444,7 +547,7 @@ export function pretendGame(readym) {
       sendBackups();
     }
   }
-  // As the game opens the window: on the pieces for Tab, on the island for O and for B where one may not build.
+  // As the game opens a surface: the Pieces window for Tab, the island's panel for O and for B where one may not build.
   const setOpen = (value, tab = "pieces") => {
     open = value;
     readym.emit("Catalogue", open, tab);
@@ -481,6 +584,14 @@ export function pretendGame(readym) {
             sendHud();
           }, REFUSED_AFTER_MS + 300);
         }
+        if (scenario === "placed" || scenario === "crowded") {
+          setTimeout(() => {
+            Object.assign(state, { count: state.count + 1, standing: state.standing + 1, placings: 1 });
+            sendHud();
+          }, REFUSED_AFTER_MS);
+        }
+        if (scenario === "crowded") setTimeout(() => readym.emit("Toast", "IslandFull"), REFUSED_AFTER_MS);
+        if (scenario === "keys" || scenario === "overviewkeys" || scenario === "guestkeys") readym.emit("ToggleKeys");
         if (scenario === "invited") setTimeout(() => readym.emit("Invited", "Valen"), REFUSED_AFTER_MS);
         if (scenario === "cobuilder") setTimeout(() => readym.emit("Toast", "MayBuildHere", "Valen"), REFUSED_AFTER_MS);
         if (scenario === "visitor") {
@@ -490,9 +601,19 @@ export function pretendGame(readym) {
           }, REFUSED_AFTER_MS);
         }
         if (scenario === "senthome") readym.emit("Toast", "SentHome", "Valen");
-        if (scenario === "catalogue" || OPEN_AT[scenario] || scenario === "here") setOpen(true);
-        (OPEN_AT[scenario] ?? []).forEach((selector, index) => setTimeout(() => document.querySelector(selector)?.click(), 100 * (index + 1)));
+        if (PIECES_AT[scenario]) setOpen(true);
+        if (PANEL_AT[scenario]) setOpen(true, "island");
+        play(PIECES_AT[scenario] ?? PANEL_AT[scenario] ?? []);
+        if (scenario === "beside") {
+          readym.emit("ToggleKeys");
+          setTimeout(() => {
+            access.people = [{ id: 4, name: "Martin", role: "guest" }];
+            sendAccess();
+            readym.emit("Invited", "Valen");
+          }, REFUSED_AFTER_MS);
+        }
         if (scenario === "full") readym.emit("Toast", "IslandFull");
+        if (scenario === "gridpickeroff") readym.emit("Toast", "NothingToUndo");
         if (scenario === "refused") setTimeout(() => readym.emit("Toast", "TooSoon"), REFUSED_AFTER_MS);
         if (scenario === "precise" || scenario === "turning" || scenario === "savegroup" || scenario === "preciseguide") {
           const turning = scenario === "turning";
@@ -580,9 +701,12 @@ export function pretendGame(readym) {
     if (photo.on) return;
     if (event.key === "Tab") {
       event.preventDefault();
-      if (state.building) setOpen(true);
+      if (event.repeat) return;
+      if (state.building) setTimeout(() => setOpen(true));
+      else if (!state.mayBuild) setTimeout(() => setOpen(true, "island"));
     } else if (event.key.toLowerCase() === "o" || (event.key.toLowerCase() === "b" && !state.mayBuild)) {
-      setOpen(true, "island");
+      // After the press: in the game the page never hears the key that opens the panel, only the key held on.
+      if (!event.repeat) setTimeout(() => setOpen(true, "island"));
     } else if (event.key.toLowerCase() === "b") {
       state.building = !state.building;
       sendHud();
@@ -591,10 +715,42 @@ export function pretendGame(readym) {
       sendHud();
     } else if (state.overview) {
       // In the view from above the page hears its keys itself.
+    } else if (event.key.toLowerCase() === "h") {
+      readym.emit("ToggleKeys");
     } else if (/^[1-9]$/.test(event.key) && state.building) {
       selectSlot(Number(event.key) - 1);
     } else if (event.key === "0" && state.building) {
       selectSlot(-1);
+    } else if (event.key.toLowerCase() === "g" && state.building && !gridKeyDown) {
+      gridKeyDown = true;
+      gridTimer = setTimeout(() => {
+        state.gridPicker = true;
+        sendHud();
+      }, PICK_GRID_AFTER_MS);
     }
+  });
+
+  // G at the crosshair, as the game times it (GridKey.cs): up within a moment, the grid goes off, or on at the size it
+  // had; held on, its sizes show until the key comes up, and the wheel goes through them and stops at the ends.
+  const PICK_GRID_AFTER_MS = 300;
+  let gridKeyDown = false;
+  let gridTimer = 0;
+  let gridSize = state.grid > 0 ? state.grid : 1;
+
+  window.addEventListener("keyup", (event) => {
+    if (event.key.toLowerCase() !== "g" || !gridKeyDown) return;
+    gridKeyDown = false;
+    clearTimeout(gridTimer);
+    if (state.gridPicker) state.gridPicker = false;
+    else state.grid = state.grid > 0 ? 0 : gridSize;
+    sendHud();
+  });
+
+  window.addEventListener("wheel", (event) => {
+    if (!state.gridPicker || state.overview || event.deltaY === 0) return;
+    const at = GRID_SIZES.indexOf(gridSize);
+    if (state.grid > 0) gridSize = GRID_SIZES[Math.min(Math.max(at + Math.sign(event.deltaY), 0), GRID_SIZES.length - 1)];
+    state.grid = gridSize;
+    sendHud();
   });
 }

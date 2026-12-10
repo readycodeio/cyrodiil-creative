@@ -6,13 +6,19 @@ import * as access from "../src/access.js";
 import * as backups from "../src/backups.js";
 import * as groups from "../src/groups.js";
 import * as guides from "../src/guides.js";
+import { aimedName, differsLine, handChips, handKind, pieceDiffers } from "../src/hand.js";
+import { keyCard, keyCardMode } from "../src/keys.js";
 import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../src/bar.js";
+import { GRID_SIZES, TILE_CENTIMETRES, stepMetres } from "../src/buildGrid.js";
 import { columnsThatFit, rowsInView } from "../src/grid.js";
 import { GROUNDS } from "../src/grounds.js";
 import * as locations from "../src/locations.js";
 import * as photo from "../src/photo.js";
 import { LOOKS } from "../src/dev/pretend.js";
-import { MOST_FAVOURITES, formatSize, prepare, readableName, search } from "../src/pieces.js";
+import { KINDS, MOST_FAVOURITES, SORTS, countChips, formatSize, nameWithPart, prepare, readableName, search } from "../src/pieces.js";
+import { KINDS as TOOL_KINDS, findKind } from "../../tools/catalogue/kinds.mjs";
+import { pieceName, tellApart } from "../../tools/catalogue/names.mjs";
+import { GENERAL_PACK, PACKS, findPack, findPart } from "../../tools/catalogue/packs.mjs";
 import { TEXTS } from "../src/texts.js";
 import * as visits from "../src/visits.js";
 
@@ -29,6 +35,9 @@ const groupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces
 const pieceWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceWire.cs", import.meta.url), "utf8");
 const accessWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/AccessWire.cs", import.meta.url), "utf8");
 const visitWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/VisitWire.cs", import.meta.url), "utf8");
+const buildKeys = readFileSync(new URL("../../src/CyrodiilCreative.Client/Building/BuildKeys.cs", import.meta.url), "utf8");
+const overviewPage = readFileSync(new URL("../src/Overview.vue", import.meta.url), "utf8");
+const buildGrid = readFileSync(new URL("../../src/CyrodiilCreative.Common/Building/BuildGrid.cs", import.meta.url), "utf8");
 const worldRefs = readFileSync(new URL("../../src/CyrodiilCreative.Common/Building/WorldRefs.cs", import.meta.url), "utf8");
 const guideNames = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/Guides.cs", import.meta.url), "utf8");
 const photoLooks = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/PhotoLooks.cs", import.meta.url), "utf8");
@@ -51,7 +60,7 @@ describe("the page's words", () => {
   });
 
   it("give the HUD's labels as words", () => {
-    for (const label of ["building", "flying", "walking", "arriving", "visiting", "island", "emptyHand", "moving"]) expect(typeof TEXTS[label]).toBe("string");
+    for (const label of ["flying", "arriving", "visiting", "coBuilding", "island", "emptyHand", "moving"]) expect(typeof TEXTS[label]).toBe("string");
   });
 
   // A rem is 11.4 px at 1366x768, a laptop's screen: a word under 0.875rem reads under 10 px there.
@@ -91,7 +100,8 @@ describe("the catalogue's two files", () => {
     expect(effects.length).toBeGreaterThan(100);
     for (const piece of effects) {
       expect(piece.k.startsWith("fx.")).toBe(true);
-      expect(piece.p).toBe("effects");
+      expect(piece.p).toBe(GENERAL_PACK.id);
+      expect(piece.g).toBe("effects");
       expect(piece.t).toMatch(/^\/media\/effects\/.+\.webp$/);
       expect(new URL(piece.t, catalogue.thumbBase).href.startsWith("https://catalog.obmp.readym.io/media/effects/")).toBe(true);
     }
@@ -105,6 +115,304 @@ describe("the catalogue's two files", () => {
 
     expect(STARTER_BAR).toHaveLength(SLOTS);
     expect(STARTER_BAR.filter((key) => !keys.has(key))).toEqual([]);
+  });
+});
+
+// The left column says where a piece is from and the chips what it is: two questions, each asked once.
+describe("the catalogue's sets and kinds", () => {
+  const prepared = prepare(catalogue.pieces, catalogue.packs);
+  const count = (pack, kind) => search(prepared, pack, "", { kind }).length;
+
+  it("give every piece a kind the page has a chip for, and every chip its pieces", () => {
+    expect(KINDS).toEqual(TOOL_KINDS);
+    expect(Object.keys(TEXTS.kinds)).toEqual(KINDS);
+    expect(prepared.every((piece) => KINDS.includes(piece.kind))).toBe(true);
+    for (const kind of KINDS) expect(count("", kind)).toBeGreaterThan(100);
+    // The commonest kind goes unsaid in the file.
+    expect(catalogue.pieces.some((piece) => piece.g === "structures")).toBe(false);
+  });
+
+  it("name no set after a kind, and no kind after a set", () => {
+    const words = (text) => text.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 3);
+    const ofSets = new Set(catalogue.packs.flatMap((pack) => words(pack.name)));
+
+    expect(Object.values(TEXTS.kinds).flatMap(words).filter((word) => ofSets.has(word))).toEqual([]);
+    expect(catalogue.packs.map((pack) => pack.id)).toEqual([...PACKS, GENERAL_PACK].map((pack) => pack.id));
+    for (const gone of ["furniture", "lights", "effects", "decoration", "nature", "other"]) expect(catalogue.packs.some((pack) => pack.id === gone)).toBe(false);
+  });
+
+  it("find a chair as furniture whatever its record, a lantern as a light, a rock as a rock", () => {
+    const kindOf = (key) => prepared.find((piece) => piece.k === key).kind;
+
+    // A static, a furniture record and a container: all furniture.
+    expect(["UpperChair01", "UCChair01F", "LowerClassTable04", "CupboardClutterLower", "prisonCellTable01"].map(kindOf)).toEqual(Array(5).fill("furniture"));
+    expect(["Lantern01", "CandleFat01", "RFHallWTorchHolder01", "fire.campfire", "MineLamp500"].map(kindOf)).toEqual(Array(5).fill("lights"));
+    expect(["RockGreatForest560", "JMRock01", "RFxStoneMedA", "ARRubblePile01"].map(kindOf)).toEqual(Array(4).fill("rocks"));
+    expect(["TreeBlackLocust", "Fern01", "ShrubBoxwood", "CaveRoot01"].map(kindOf)).toEqual(Array(4).fill("plants"));
+    expect(["ChestClutterLower01", "BarrelClutterMiddle01", "SackFood"].map(kindOf)).toEqual(Array(3).fill("containers"));
+    expect(["RFTrapDarts01", "RFSwitchLever01", "ARTrigPressurePlate01"].map(kindOf)).toEqual(Array(3).fill("traps"));
+    expect(["UpperTapestry07", "SignFightersGuild", "DaedricStatueAzura01"].map(kindOf)).toEqual(Array(3).fill("decoration"));
+    expect(["RF1xCrtyrdWall", "RootHall01", "CRmWall03B", "kit.brumahouselower01_wall_a"].map(kindOf)).toEqual(Array(4).fill("structures"));
+    expect(kindOf("NDRF1xDoorLeft")).toBe("doors");
+    expect(kindOf("fx.obliviongate")).toBe("effects");
+  });
+
+  it("show every chair under Everything and a kind, and a set's own under the set", () => {
+    // One place to look for furniture: the homes hold most of it, and a castle's throne is found there too.
+    expect(count("", "furniture")).toBe(["upper", "middle", "lower", "castle", "isles", "towns", "caves", "general", "ayleid", "imperial", "sacred", "ships", "prison", "oblivion", "fort", "wild", "kits"].reduce((sum, pack) => sum + count(pack, "furniture"), 0));
+    expect(count("upper", "furniture")).toBeGreaterThan(100);
+    expect(count("castle", "doors")).toBeGreaterThan(40);
+    expect(count("kits", "structures")).toBe(catalogue.packs.find((pack) => pack.id === "kits").count);
+    expect(count("wild", "structures")).toBe(0);
+  });
+
+  it("file a piece under where it is from: a class of home, a region, the Isles by their code", () => {
+    const where = (key) => {
+      const piece = prepared.find((each) => each.k === key);
+      return [piece.p, piece.o ?? ""];
+    };
+
+    expect(where("UpperChair01")).toEqual(["upper", ""]);
+    expect(where("MiddleBarSet01")).toEqual(["middle", ""]);
+    expect(where("LowerClassBed01")).toEqual(["lower", ""]);
+    expect(where("JMRock01")).toEqual(["wild", "Jerall Mountains"]);
+    expect(where("RockGreatForest560")).toEqual(["wild", "Great Forest"]);
+    expect(where("OblivionRockWall01")).toEqual(["oblivion", ""]);
+    expect(where("SEChair01F")).toEqual(["isles", ""]);
+    expect(where("PalaceMania01")).toEqual(["isles", ""]);
+    expect(where("ANCastleCourtArc01")).toEqual(["castle", "Anvil"]);
+    expect(where("AnvilMagesGuild01")).toEqual(["towns", "Anvil"]);
+    expect(where("STCryptCoffin01")).toEqual(["fort", "Sancre Tor"]);
+    expect(where("sewerTunnel05")).toEqual(["prison", "Sewers"]);
+    expect(where("CandleFat01")).toEqual(["general", ""]);
+    expect(where("fire.campfire")).toEqual(["general", ""]);
+    // A kit is told by its folder, as before: it is no part of the set.
+    expect(where("kit.brumahouselower01_wall_a")).toEqual(["kits", ""]);
+    expect(findPack("clutter/lowerclass", "SE39CupboardFoodLower")).toBe("isles");
+    expect(findPack("dungeons/sewers", "SewerExitGate02")).toBe("prison");
+    expect(findPart("architecture/castle/kvatch")).toBe("Kvatch");
+  });
+
+  it("say a part only of a set that has it", () => {
+    const parts = new Map([...PACKS, GENERAL_PACK].map((pack) => [pack.id, new Set((pack.parts ?? []).map((part) => part.name))]));
+
+    expect(catalogue.pieces.filter((piece) => piece.o && !parts.get(piece.p).has(piece.o))).toEqual([]);
+  });
+
+  it("tell the kind of a piece from its record, its folder and its last word", () => {
+    expect(findKind({ record: "STAT", category: "architecture/castle", name: "Castle Wall 01" })).toBe("structures");
+    expect(findKind({ record: "STAT", category: "dungeons/root/interior", name: "Root Hall 01" })).toBe("structures");
+    expect(findKind({ record: "STAT", category: "dungeons/misc", name: "Cave Root 02" })).toBe("plants");
+    expect(findKind({ record: "CONT", category: "furniture/upperclass", name: "Cupboard 01" })).toBe("furniture");
+    expect(findKind({ record: "CONT", category: "clutter/upperclass", name: "Chest 02" })).toBe("containers");
+    expect(findKind({ record: "STAT", category: "clutter/castleinterior", name: "Table Chunk 01" })).toBe("decoration");
+    expect(findKind({ record: "ACTI", category: "dungeons/caves", name: "Brazier 02 (MS05)" })).toBe("lights");
+  });
+});
+
+// A tile's name leads with what the piece is. The names are made by tools/catalogue/names.mjs and come with the file.
+describe("the catalogue's names", () => {
+  const prepared = prepare(catalogue.pieces, catalogue.packs);
+  const byKey = new Map(prepared.map((piece) => [piece.k, piece]));
+  const found = (query, pack = "") => search(prepared, pack, query).map((piece) => piece.k);
+
+  // Real keys of each big family of codes, and what a tile says of each.
+  const NAMES = {
+    // Fort ruins: the set's code goes, the narrow and the wide halls say so, a shortened word is written out.
+    RF1xCrtyrdWall: "Courtyard Wall",
+    RF1xCrtyrdStonesFloor: "Courtyard Stones Floor",
+    RFxRuinsWallAendcap: "Ruins Wall A End Cap",
+    RFxRuinsWallDivA: "Ruins Wall Divider A",
+    RFxStoneMedA: "Stone Medium A",
+    RFINTxWoodFloor01: "Wood Floor 01",
+    FRxIvyX: "Ivy X",
+    RFN01: "Narrow Hall 01",
+    RFNAged3Way01: "Narrow Hall Aged 3 Way 01",
+    RFNAgedHallDoor01Base: "Narrow Aged Hall Door 01 Base",
+    RFW3WayOpen01: "Wide Hall 3 Way Open 01",
+    RFHallNAgedDoor01: "Narrow Hall Aged Door 01",
+    RFRmWallWithColmL01: "Room Wall With Column L 01",
+    RFRmBalconyStairsLrgXtra: "Room Balcony Stairs Large Extra",
+    RFPitBASECornerDoor2x: "Pit Base Corner Door 2x",
+    RFPitMIDpedistalCorner: "Pit Mid Pedestal Corner",
+    RFCastleWallsBaseTOPCAP01: "Castle Walls Base Top Cap 01",
+    RFHubColmLCntr01: "Hub Column L Center 01",
+    STCryptBurialArchA: "Crypt Burial Arch A",
+    // Ayleid ruins and the caves.
+    ARArchColumn01: "Arch Column 01",
+    ARWHall3way01: "Wide Hall 3 Way 01",
+    ARNEntrance01: "Narrow Entrance 01",
+    ARSmallColBase01: "Small Column Base 01",
+    CRmWall03B: "Room Wall 03 B",
+    CChasmBridgeEnd01A: "Chasm Bridge End 01 A",
+    CNHall01A: "Narrow Hall 01 A",
+    CWHall01A: "Wide Hall 01 A",
+    CEntranceCHighlandLG01: "Entrance Colovian Highlands Large 01",
+    MCeilingNoCol01: "Ceiling No Column 01",
+    // The Imperial City and its prison.
+    ICBasement3WayCrypt01: "Basement 3 Way Crypt 01",
+    ICElvenBlock01House01: "Elven Block 01 House 01",
+    ICArcaneBrasier01: "Arcane Brazier 01",
+    IDPitFloor2WayCol01C: "Pit Floor 2 Way Column 01 C",
+    IDCstmCeiling01: "Custom Ceiling 01",
+    sewerChannelBridge01: "Channel Bridge 01",
+    prisonCellTable01: "Prison Cell Table 01",
+    // Towns and castles: the town's name or code goes to the tile's second line.
+    SkCastleRoof02EndR02: "Castle Roof 02 End R 02",
+    ANCastleCourtArc01: "Castle Court Arc 01",
+    AnvilCastleDoor01: "Castle Door 01",
+    KvCourtPlanter01: "Court Planter 01",
+    Kvatchcorner01: "Corner 01",
+    LeyawiinTower01: "Tower 01",
+    BravilMagesGuildInt3rdFloor: "Mages Guild Interior 3rd Floor",
+    CastleIntTransistion2way01: "Castle Interior Transition 2 Way 01",
+    Ungrd3way: "Underground 3 Way",
+    // Homes.
+    UCChair01F: "Chair 01 F",
+    MCBench01BR: "Bench 01 BR",
+    LCBed01LR: "Bed 01 LR",
+    UpperChair01: "Chair 01",
+    LowerClassBarrel01: "Barrel 01",
+    MiddleBarSet01: "Bar Set 01",
+    // The planes of Oblivion and the Shivering Isles.
+    OBRmCornerIn01LavaB: "Room Corner In 01 Lava B",
+    OBMedblock01: "Medium Block 01",
+    CitadelBallconyStandard02: "Citadel Balcony Standard 02",
+    SEChair01F: "Chair 01 F",
+    SEtombstoneFrown: "Tombstone Frown",
+    SEDMshrmPutridGigantea01: "Mushroom Putrid Gigantea 01",
+    MThinMushroomTree05: "Thin Mushroom Tree 05",
+    ManiBlissInn01: "Bliss Inn 01",
+    AnvilLCHouse01: "Lower Class House 01",
+    RuinsHallNx3WayA01: "Ruins Narrow Hall 3 Way A 01",
+    ExRuinArchway01: "Ruin Archway 01",
+    // The wilderness: a rock says its region on the second line.
+    RockGreatForest1125FMGD: "Rock 1125 FMGD",
+    JMRock01: "Rock 01",
+    CHRock045: "Rock 045",
+    RockWestWeald01: "Rock 01",
+    MshrmBogBeacon01: "Mushroom Bog Beacon 01",
+    DungConjurerBossChestAlyied01: "Dungeon Conjurer Boss Chest Ayleid 01",
+    // What already read as words stays as it was.
+    StoneWall01: "Stone Wall 01",
+    Brazier02: "Brazier 02",
+    TreeBlackLocust: "Tree Black Locust",
+    "fire.campfire": "Campfire Flames",
+    "kit.brumahouselower01_wall_a": "Wall A 01",
+  };
+
+  // A code whose pieces are known and whose meaning is not is kept as it is, at the name's end.
+  const KEPT = {
+    NDRF1xDoorLeft: "Door Left (ND)",
+    MS12SerpentsTrailDoorIn: "Serpents Trail Door In (MS12)",
+    SE11bStandingStone: "Standing Stone (SE11b)",
+    Dark18ChestLarge1: "Chest Large 1 (Dark18)",
+    TG11cPressurePlate: "Pressure Plate (TG11c)",
+    MS27ARTrapEvilStone02: "Trap Evil Stone 02 (MS27)",
+    DAMolagGrave: "Molag Grave (DA)",
+    CSRmWall01D: "Room Wall 01 D (CS)",
+    DOWall01A: "Wall 01 A (DO)",
+    ICAUGateWall01: "Gate Wall 01 (AU)",
+    PCChestClutterLower01: "Chest Clutter Lower 01 (PC)",
+    RFIronRailing01: "Iron Railing 01 (RF)",
+    // Two keys that came to one name: each says what of its key the other has not.
+    IDPitFlr2WayCol01A: "Pit Floor 2 Way Column 01 A (Flr)",
+    IDPitFloor2WayCol01A: "Pit Floor 2 Way Column 01 A",
+    "fx.static-lantern-01": "Lantern 01 (effect)",
+    // A code in a folder it was not shown for is kept too: "AN" is Anvil's, and this is Skingrad's folder.
+    ANCastleWallFlat01: "Castle Wall Flat 01 (AN)",
+    // A word whose meaning nothing shows stays as it is.
+    IDShalPitCol01: "Shal Pit Column 01",
+  };
+
+  it("lead with what the piece is, for real keys of each family", () => {
+    const names = (table) => Object.fromEntries(Object.keys(table).map((key) => [key, byKey.get(key)?.name]));
+
+    expect(names(NAMES)).toEqual(NAMES);
+    expect(names(KEPT)).toEqual(KEPT);
+  });
+
+  it("are what the tool makes of a key and its folder", () => {
+    for (const piece of catalogue.pieces.filter((each) => !each.k.includes(".") && !/\(.*\)$/.test(each.m))) expect([piece.k, piece.m]).toEqual([piece.k, pieceName(piece.k, piece.c, piece.p)]);
+    expect(pieceName("RFNAgedRamp", "dungeons/fortruins/dungeon/halls/agednarrow", "fort")).toBe("Narrow Hall Aged Ramp");
+    // The same letters in another folder are no code: a word is cut only where the folder shows what it is.
+    expect(pieceName("RFNAgedRamp", "architecture/castle", "castle")).toBe("N Aged Ramp (RF)");
+    expect(pieceName("Skull01", "architecture/skingrad", "towns")).toBe("Skull 01");
+    expect(pieceName("MCeilingColumn01", "dungeons/caves", "caves")).toBe("M Ceiling Column 01");
+    expect(pieceName("Sewer01", "dungeons/sewers", "prison")).toBe("Sewer 01");
+    // A key that is a code and a number keeps its code.
+    expect(pieceName("AR01", "dungeons/ayleidruins", "ayleid")).toBe("AR 01");
+  });
+
+  it("lose no piece, and leave none without a name", () => {
+    const keys = tsv.split("\n").filter(Boolean).map((line) => line.split("\t")[0]);
+
+    expect(prepared.map((piece) => piece.k).sort()).toEqual([...keys].sort());
+    expect(prepared.filter((piece) => !piece.name.trim())).toEqual([]);
+    expect(catalogue.pieces.filter((piece) => typeof piece.m !== "string")).toEqual([]);
+  });
+
+  it("lead with no set's code", () => {
+    const codes = new Set(["RF", "RFN", "RFW", "AR", "ARN", "ARW", "IC", "ICAU", "ID", "DO", "OB", "SE", "ST", "UC", "MC", "LC", "JM", "CH", "CS", "CN", "CW", "SI", "CRT", "MS", "MQ", "TG", "ND"]);
+
+    expect(prepared.filter((piece) => !piece.k.includes(".") && codes.has(piece.name.split(" ")[0])).map((piece) => piece.name)).toEqual([]);
+  });
+
+  it("stand for one piece each in a set and a part, as much as the editor's ids did", () => {
+    const alike = (pieces, nameOf) => {
+      const seen = new Map();
+      for (const piece of pieces) seen.set(nameOf(piece), [...(seen.get(nameOf(piece)) ?? []), piece.k]);
+      return [...seen.values()].filter((keys) => keys.length > 1);
+    };
+    const now = alike(prepared, (piece) => `${piece.p}|${piece.o ?? ""}|${piece.name.toLowerCase()}`);
+    const before = alike(prepared, (piece) => `${piece.p}|${(piece.k.includes(".") ? piece.name : readableName(piece.k)).toLowerCase()}`);
+
+    // Only the catalogue's own pieces share a name: the same part of two houses of a kit, an effect in two forms.
+    expect(now.filter((keys) => keys.some((key) => !key.includes(".")))).toEqual([]);
+    expect(now.length).toBeLessThanOrEqual(before.length);
+    // Everywhere a name stands with its part (the hand's line, the plate at the crosshair), no two of a set are alike.
+    expect(alike(prepared.filter((piece) => !piece.k.includes(".")), (piece) => `${piece.p}|${nameWithPart(piece).toLowerCase()}`)).toEqual([]);
+  });
+
+  it("are still found by the key, by the editor's code and by the new words", () => {
+    expect(found("RF1xCrtyrdWall")).toEqual(["RF1xCrtyrdWall"]);
+    expect(found("rf1x crtyrd")).toContain("RF1xCrtyrdWall");
+    expect(found("courtyard wall")).toContain("RF1xCrtyrdWall");
+    expect(found("ICBasement")).toContain("ICBasement3WayCrypt01");
+    expect(found("basement crypt")).toContain("ICBasement3WayCrypt01");
+    expect(found("rf").filter((key) => key.startsWith("RF")).length).toBeGreaterThan(400);
+    expect(found("anvil")).toEqual(expect.arrayContaining(["ANCastleCourtArc01", "AnvilCastleDoor01", "AnvilMagesGuild01"]));
+    expect(found("narrow hall")).toEqual(expect.arrayContaining(["RFN01", "ARNHall01", "CNHall01A"]));
+    expect(found("skingrad roof")).toContain("SkCastleRoof02EndR02");
+    expect(found("ms12")).toContain("MS12SerpentsTrailDoorIn");
+    // A set's and a part's own words find their pieces too.
+    expect(found("jerall rock")).toContain("JMRock01");
+    expect(found("upper-class chair")).toContain("UpperChair01");
+    expect(found("sewers tunnel", "prison")).toContain("sewerTunnel05");
+  });
+
+  it("tell two pieces of one name apart by what of their keys the other has not", () => {
+    const pieces = [
+      { k: "IDPitFloor2WayCol01A", m: "Pit Floor 2 Way Column 01 A", p: "prison" },
+      { k: "IDPitFlr2WayCol01A", m: "Pit Floor 2 Way Column 01 A", p: "prison" },
+      { k: "Lantern01", m: "Lantern 01", p: "general" },
+      { k: "fx.static-lantern-01", m: "Lantern 01", p: "general" },
+      { k: "kit.a_wall", m: "Wall A", p: "kits" },
+      { k: "kit.b_wall", m: "Wall A", p: "kits" },
+      { k: "RockWestWeald01", m: "Rock 01", p: "wild", o: "West Weald" },
+      { k: "JMRock01", m: "Rock 01", p: "wild", o: "Jerall Mountains" },
+    ];
+
+    tellApart(pieces);
+
+    expect(pieces.map((piece) => piece.m)).toEqual(["Pit Floor 2 Way Column 01 A", "Pit Floor 2 Way Column 01 A (Flr)", "Lantern 01", "Lantern 01 (effect)", "Wall A", "Wall A", "Rock 01", "Rock 01"]);
+  });
+
+  it("say a piece's part after its name where the name stands alone", () => {
+    expect(nameWithPart(byKey.get("JMRock01"))).toBe("Rock 01, Jerall Mountains");
+    expect(nameWithPart(byKey.get("RF1xCrtyrdWall"))).toBe("Courtyard Wall");
+    expect(byKey.get("JMRock01").from).toBe("Jerall Mountains");
+    expect(byKey.get("RF1xCrtyrdWall").from).toBe("Fort ruins");
   });
 });
 
@@ -146,6 +454,9 @@ describe("the page beside the server", () => {
     expect(visits.MOST_CO_BUILDERS).toBe(number("MostCoBuilders"));
     expect(visits.MOST_PICKED_BY_CO_BUILDER).toBe(number("MostPickedByCoBuilder"));
     expect(visits.INVITATION_LINE_SECONDS).toBe(number("InvitationLineSeconds"));
+    // The access card says on a player's button for how many minutes an invitation waits for them
+    expect(visits.INVITATION_MINUTES * 60).toBe(number("InvitationSeconds"));
+    expect(TEXTS.access.invited(visits.INVITATION_MINUTES)).toContain(`${number("InvitationSeconds") / 60} min`);
   });
 
   // The page refuses a star past them itself, so it holds as many as the server keeps.
@@ -166,6 +477,24 @@ describe("the page beside the server", () => {
     expect(groups.LEAST_PIECES).toBe(Number(/LeastPieces = (\d+);/.exec(groupWire)?.[1]));
     expect(groups.MOST_GROUPS).toBe(Number(/MostGroups = (\d+);/.exec(groupWire)?.[1]));
     expect(groups.LONGEST_NAME).toBe(Number(/LongestName = (\d+);/.exec(groupWire)?.[1]));
+  });
+
+  // The grid's sizes stand over the bar while G is held, each by the length of its step: a size the game does not
+  // have could never be lit, and metres off the game's tile would tell the builder wrong.
+  it("has the grid's sizes and its tile as the game does, a word for each size, and a number of its own for each step", () => {
+    const sizes = /Sizes = \[([^\]]+)\];/.exec(buildGrid)[1].split(",").map((each) => Number(each.trim().replace(/f$/, "")));
+    const unitsPerTile = Number(/UnitsPerTile = ([0-9.]+)f;/.exec(buildGrid)?.[1]);
+    const [, centimetres, units] = /CentimetresPerUnit = ([0-9.]+)f \/ ([0-9.]+)f;/.exec(buildGrid);
+
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(GRID_SIZES).toEqual(sizes);
+    expect(TILE_CENTIMETRES).toBeCloseTo((unitsPerTile * centimetres) / units, 6);
+    for (const size of sizes) {
+      expect(TEXTS.gridPicker.sizes[size]).toBeTruthy();
+      expect(TEXTS.precise.gridSteps[size]).toBeTruthy();
+    }
+    expect(sizes.map(stepMetres)).toEqual([3.7, 1.8, 0.9, 0.46, 0.23]);
+    expect(new Set(sizes.map(stepMetres)).size).toBe(sizes.length);
   });
 
   // A limit written into a line as a number tells the player wrong once the server's changes.
@@ -262,6 +591,146 @@ describe("the page beside the server", () => {
 
     expect(keys.length).toBeGreaterThan(5);
     expect(TEXTS.islandSettings.weathers.map((each) => each.key)).toEqual(["", ...keys]);
+  });
+});
+
+describe("what the hand holds, in chips", () => {
+  const PLAIN = { held: "StoneWall01", group: "", grid: 1, gridLines: true, surface: "Off", axis: "Yaw", scale: 1, lift: 0, locked: false, tipped: false };
+  const values = (hud) => Object.fromEntries(handChips(hud).map((chip) => [chip.id, chip.value]));
+  const lit = (hud) => handChips(hud).filter((chip) => chip.lit).map((chip) => chip.id);
+
+  it("tell a piece, a group and an empty hand apart", () => {
+    expect([handKind(PLAIN), handKind({ ...PLAIN, held: "", group: "Gatehouse bay" }), handKind({ ...PLAIN, held: "" })]).toEqual(["piece", "group", "empty"]);
+  });
+
+  it("give a piece its grid, snap, height and size, always, and its tilt only while it has one", () => {
+    expect(values(PLAIN)).toEqual({ grid: "1.8 m", snap: "off", height: "0", size: "1x" });
+    expect(lit(PLAIN)).toEqual([]);
+    expect(pieceDiffers(PLAIN)).toBe(false);
+
+    const changed = { ...PLAIN, grid: 4, surface: "BackTo", lift: 91, scale: 0.5, axis: "Pitch" };
+    expect(values(changed)).toEqual({ grid: "0.46 m", snap: "on its back", height: "+91 cm", size: "0.5x", tilt: "forward" });
+    expect(lit(changed)).toEqual(["snap", "height", "size", "tilt"]);
+    expect(pieceDiffers(changed)).toBe(true);
+  });
+
+  // Every grid size is as usual as another, and so is no grid.
+  it("never light the grid's chip, whatever its size, and mark it as the plain one", () => {
+    for (const grid of [0, 0.5, 1, 2, 4, 8]) {
+      const [chip] = handChips({ ...PLAIN, grid });
+      expect([chip.id, chip.lit, chip.plain]).toEqual(["grid", false, true]);
+    }
+    expect(values({ ...PLAIN, grid: 0 }).grid).toBe("off");
+    expect(values({ ...PLAIN, grid: 2, gridLines: false }).grid).toBe("0.9 m, lines hidden");
+  });
+
+  it("say the height with its sign, and that Alt keeps it", () => {
+    expect(values({ ...PLAIN, lift: -46 }).height).toBe("-46 cm");
+    expect(values({ ...PLAIN, locked: true }).height).toBe("0, kept");
+    expect(lit({ ...PLAIN, locked: true })).toEqual(["height"]);
+    expect(values({ ...PLAIN, lift: 91, locked: true }).height).toBe("+91 cm, kept");
+  });
+
+  it("say a piece that leans by a chip of the word alone, once Q and E turn it round the upright line again", () => {
+    const leaning = handChips({ ...PLAIN, tipped: true }).find((chip) => chip.id === "tilt");
+    expect([leaning.name, leaning.value, leaning.lit]).toEqual([TEXTS.chips.tilt.tilted, "", true]);
+    expect(pieceDiffers({ ...PLAIN, tipped: true })).toBe(true);
+    // Snapping to a surface is the tool's, not the piece's: R held does not reset it, so it does not ask for R
+    expect(pieceDiffers({ ...PLAIN, surface: "StandOn" })).toBe(false);
+  });
+
+  it("give a group its grid and its height alone, and an empty hand the grid", () => {
+    const group = { ...PLAIN, held: "", group: "Gatehouse bay", lift: 91, scale: 2, axis: "Roll", tipped: true };
+    expect(values(group)).toEqual({ grid: "1.8 m", height: "+91 cm" });
+    expect(pieceDiffers(group)).toBe(false);
+    expect(values({ ...PLAIN, held: "", lift: 91 })).toEqual({ grid: "1.8 m" });
+  });
+
+  it("say at the crosshair the bare values that differ, and nothing while none does", () => {
+    expect(differsLine(PLAIN)).toBe("");
+    expect(differsLine({ ...PLAIN, lift: 91, scale: 0.5, tipped: true })).toBe("+91 cm · 0.5x · tilted");
+    expect(differsLine({ ...PLAIN, axis: "Roll" })).toBe("tilt sideways");
+    expect(differsLine({ ...PLAIN, axis: "Pitch", tipped: true })).toBe("tilted");
+    // Neither the grid nor the snap is the piece's own
+    expect(differsLine({ ...PLAIN, grid: 8, surface: "StandOn", locked: true })).toBe("");
+    expect(differsLine({ ...PLAIN, held: "", group: "Gatehouse bay", lift: -46, scale: 2 })).toBe("-46 cm");
+    expect(differsLine({ ...PLAIN, held: "", lift: 91 })).toBe("");
+  });
+
+  it("name the piece the aim is on by the catalogue's name, a key it does not know by the key, and nothing for none", () => {
+    const index = new Map([["stonewall01", { k: "StoneWall01", name: "Stone Wall 01" }]]);
+    expect(aimedName({ index }, { aimed: "StoneWall01" })).toBe("Stone Wall 01");
+    expect(aimedName({ index }, { aimed: "Gone01" })).toBe("Gone01");
+    expect(aimedName({ index }, { aimed: "" })).toBe("");
+    expect(aimedName({ index }, {})).toBe("");
+  });
+});
+
+describe("the card of all keys", () => {
+  const rowsOf = (mode, own = true) => keyCard(mode, own).flatMap((section) => section.rows);
+  const keysOf = (mode, own = true) => rowsOf(mode, own).flatMap((row) => row.keys);
+  const letters = (keys) => [...new Set(keys.filter((key) => /^[A-Z]$/.test(key)))].sort();
+
+  it("knows what the player does now by what the game says", () => {
+    expect(keyCardMode({ mayBuild: true, building: true, overview: false })).toBe("building");
+    expect(keyCardMode({ mayBuild: true, building: true, overview: true })).toBe("overview");
+    expect(keyCardMode({ mayBuild: true, building: false })).toBe("idle");
+    expect(keyCardMode({ mayBuild: false, building: false })).toBe("guest");
+  });
+
+  // A key the game half takes with no row on the card is a key nobody finds, and a row for a key it does not take
+  // (T, once) is a lie. H is the card's own, said at its head.
+  it("lists for building at the crosshair every letter key the game half takes while building, and no other", () => {
+    const taken = [...buildKeys.matchAll(/\b(?:Bind|Hear)\((?:ModifierKeys\.[A-Za-z| .]+, )?Key\.([A-Z])\b/g)].map((match) => match[1]);
+    const said = letters([...keysOf("building"), ...TEXTS.keyCard.close.keys]);
+
+    expect(taken.length).toBeGreaterThan(15);
+    // Y is Ctrl+Y, which the note beside Undo says
+    expect(said).toEqual([...new Set(taken)].filter((key) => key !== "Y").sort());
+    expect(rowsOf("building").find((row) => row.keys.includes("Z")).note).toContain("Ctrl+Y");
+    for (const key of ["lmb", "rmb", "mmb", "Tab", "Alt", "F1", "F5", "F10", "[", "]", "1", "9", "2x", "Space"]) expect(keysOf("building")).toContain(key);
+  });
+
+  it("lists for the view from above every letter key that view hears, and none that waits until one is down", () => {
+    const table = /const KEYS = \{([\s\S]*?)\n\};/.exec(overviewPage)[1];
+    const heard = [...table.matchAll(/^\s+([a-z]): /gm)].map((match) => match[1].toUpperCase());
+    const said = letters([...keysOf("overview"), ...TEXTS.keyCard.close.keys]);
+
+    expect(heard.length).toBeGreaterThan(10);
+    // W A S D move the view: the card says them as one row
+    expect(said).toEqual([...new Set([...heard, "W", "A", "S", "D", "Z"])].sort());
+    for (const key of ["P", "B", "F1", "F5", "F10", "2x"]) expect(keysOf("overview")).not.toContain(key);
+  });
+
+  it("gives one who is not building the way into it, and a guest the window alone", () => {
+    expect(letters(keysOf("idle"))).toEqual(["B", "O"]);
+    expect(letters(keysOf("guest"))).toEqual(["O"]);
+    expect(keysOf("guest")).toContain("F10");
+  });
+
+  it("says where O leads: one's own island at home, the island and the way home away", () => {
+    const island = (mode, own) => rowsOf(mode, own).find((row) => row.keys[0] === "O").does;
+    expect([island("building", true), island("building", false), island("idle", false), island("guest", false)]).toEqual([
+      TEXTS.keyCard.rows.island.does,
+      TEXTS.keyCard.rows.islandAway.does,
+      TEXTS.keyCard.rows.islandAway.does,
+      TEXTS.keyCard.rows.islandGuest.does,
+    ]);
+    // One wording for the way home: the row's, the card's, and the button's in the window
+    expect(TEXTS.acts.islandAway.does).toBe(TEXTS.keyCard.rows.islandAway.does);
+    expect(TEXTS.acts.islandAway.does.toLowerCase()).toContain(TEXTS.visits.home.toLowerCase());
+  });
+
+  it("gives every row its keys and what they do, and no row twice in a card", () => {
+    for (const mode of ["building", "overview", "idle", "guest"]) {
+      const rows = rowsOf(mode);
+      for (const row of rows) {
+        expect(row.keys.length).toBeGreaterThan(0);
+        expect(row.does).toBeTruthy();
+      }
+      const named = rows.map((row) => `${row.keys.join()} ${row.does}`);
+      expect(new Set(named).size).toBe(named.length);
+    }
   });
 });
 
@@ -485,6 +954,7 @@ describe("a piece's name and size", () => {
     ["ARColumn01", "AR Column 01"],
     ["2WayFence", "2 Way Fence"],
     ["IronOutdoorLampPostYellow256", "Iron Outdoor Lamp Post Yellow 256"],
+    ["ArenaINteriorWall01", "Arena Interior Wall 01"],
   ])("%s reads as %s", (key, name) => {
     expect(readableName(key)).toBe(name);
   });
@@ -492,10 +962,15 @@ describe("a piece's name and size", () => {
   it("is in metres, finer for what is under a metre", () => {
     expect(formatSize([183, 50, 178])).toBe("1.8 x 0.50 x 1.8 m");
   });
+
+  it("is set close for a tile's narrow line", () => {
+    expect(formatSize([183, 50, 178], { tight: true })).toBe("1.8×0.50×1.8 m");
+    expect(formatSize([0, 0, 0], { tight: true })).toBe("");
+  });
 });
 
 describe("search", () => {
-  const prepared = prepare(catalogue.pieces);
+  const prepared = prepare(catalogue.pieces, catalogue.packs);
 
   it("takes every word, in any case, from the key, the description and the keywords", () => {
     const found = search(prepared, "", "BRAZIER metal");
@@ -538,16 +1013,17 @@ describe("the bar", () => {
 
 describe("the catalogue's chips", () => {
   const pieces = prepare([
-    { k: "StoneWall01", p: "castle", c: "architecture/castle", d: "", w: "", s: [400, 30, 300], z: 0, t: "", n: 1, u: 3 },
-    { k: "Chair01", p: "furniture", c: "furniture", d: "", w: "", s: [45, 45, 90], z: 0, t: "", n: 1, r: "FURN", u: 900 },
-    { k: "CandleFat01", p: "lights", c: "lights", d: "", w: "", s: [8, 8, 20], z: 0, t: "", n: 1, r: "LIGH" },
-    { k: "fire.campfire", m: "Campfire Flames", p: "lights", c: "fire", d: "", w: "fire", s: [0, 0, 0], z: 0, t: "", n: 0, r: "FIRE" },
-    { k: "TreeOak", p: "nature", c: "trees", d: "", w: "", s: [600, 600, 1400], z: 0, t: "", n: 1, r: "TREE", u: 40 },
+    { k: "StoneWall01", m: "Stone Wall 01", p: "castle", c: "architecture/castle", d: "", w: "", s: [400, 30, 300], t: "", u: 3 },
+    { k: "Chair01", m: "Chair 01", p: "upper", c: "furniture/upperclass", d: "", w: "", s: [45, 45, 90], t: "", r: "FURN", u: 900, g: "furniture" },
+    { k: "CandleFat01", m: "Candle Fat 01", p: "general", c: "lights", d: "", w: "", s: [8, 8, 20], t: "", r: "LIGH", g: "lights" },
+    { k: "fire.campfire", m: "Campfire Flames", p: "general", c: "fire", d: "", w: "fire", s: [0, 0, 0], t: "", r: "FIRE", g: "lights" },
+    { k: "TreeOak", m: "Tree Oak", p: "wild", c: "trees", d: "", w: "", s: [600, 600, 1400], t: "", r: "TREE", u: 40, g: "plants" },
   ]);
   const keys = (found) => found.map((piece) => piece.k);
 
   it("narrow the pieces to a kind and to a size", () => {
     expect(keys(search(pieces, "", "", { kind: "lights" }))).toEqual(["CandleFat01", "fire.campfire"]);
+    // A piece whose kind the file leaves unsaid is a structure.
     expect(keys(search(pieces, "", "", { kind: "structures" }))).toEqual(["StoneWall01"]);
     // A flame has no size: it is of no size's chip
     expect(keys(search(pieces, "", "", { size: "small" }))).toEqual(["CandleFat01"]);
@@ -555,9 +1031,25 @@ describe("the catalogue's chips", () => {
     expect(keys(search(pieces, "", "", { kind: "furniture", size: "huge" }))).toEqual([]);
   });
 
-  it("put the pieces the game places most first when asked", () => {
-    expect(keys(search(pieces, "", "", { mostUsedFirst: true }))).toEqual(["Chair01", "TreeOak", "StoneWall01", "CandleFat01", "fire.campfire"]);
+  it("put the pieces in the order asked for: the catalogue's, most used in the game, by name, smallest first", () => {
+    expect(Object.keys(TEXTS.sort.options)).toEqual(SORTS);
     expect(keys(search(pieces, "", ""))).toEqual(["StoneWall01", "Chair01", "CandleFat01", "fire.campfire", "TreeOak"]);
+    expect(keys(search(pieces, "", "", { sort: "set" }))).toEqual(["StoneWall01", "Chair01", "CandleFat01", "fire.campfire", "TreeOak"]);
+    expect(keys(search(pieces, "", "", { sort: "used" }))).toEqual(["Chair01", "TreeOak", "StoneWall01", "CandleFat01", "fire.campfire"]);
+    expect(keys(search(pieces, "", "", { sort: "name" }))).toEqual(["fire.campfire", "CandleFat01", "Chair01", "StoneWall01", "TreeOak"]);
+    // A piece of no known size comes last.
+    expect(keys(search(pieces, "", "", { sort: "small" }))).toEqual(["CandleFat01", "Chair01", "StoneWall01", "TreeOak", "fire.campfire"]);
+  });
+
+  it("count what each chip would show, as the set, the words and the other chip stand", () => {
+    expect(countChips(pieces, "", "")).toEqual({ kinds: { structures: 1, furniture: 1, lights: 2, plants: 1 }, sizes: { large: 1, medium: 1, small: 1, "": 1, huge: 1 }, anyKind: 5, anySize: 5 });
+    // In a set: its own alone.
+    expect(countChips(pieces, "general", "").kinds).toEqual({ lights: 2 });
+    // With a size picked the kinds count that size, and with a kind picked the sizes count that kind.
+    expect(countChips(pieces, "", "", { size: "small" }).kinds).toEqual({ lights: 1 });
+    expect(countChips(pieces, "", "", { kind: "lights" }).sizes).toEqual({ small: 1, "": 1 });
+    expect(countChips(pieces, "", "", { kind: "lights", size: "huge" })).toMatchObject({ anyKind: 1, anySize: 2 });
+    expect(countChips(pieces, "", "candle").anyKind).toBe(1);
   });
 
   it("name a piece of the catalogue's own by its name and give a flame no size", () => {

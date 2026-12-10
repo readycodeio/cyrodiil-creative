@@ -2,7 +2,8 @@ using CyrodiilCreative.Common.Building;
 
 namespace CyrodiilCreative.Tests.Building;
 
-// The grid a builder chooses: its sizes, the key that goes through them all, and the two that go finer and coarser.
+// The grid a builder chooses: its sizes, the key that turns it on and off and, held, shows the sizes, and the two that
+// go finer and coarser.
 public sealed class GridChoiceTests
 {
     [Fact]
@@ -19,18 +20,17 @@ public sealed class GridChoiceTests
     }
 
     [Fact]
-    public void The_next_grid_is_a_size_finer_then_none_then_round_to_the_coarsest()
+    public void A_tap_turns_the_grid_off_and_on_again_at_the_size_it_had()
     {
-        var seen = new List<float>();
-        var grid = GridChoice.Default;
-        for (var press = 0; press < BuildGrid.Steps.Length; press++)
-        {
-            grid = grid.Next();
-            seen.Add(grid.StepsPerTile);
-        }
+        var quarters = GridChoice.Default.Step(1).Step(1);
+        Assert.Equal(4f, quarters.StepsPerTile);
 
-        Assert.Equal([2f, 4f, 8f, BuildGrid.NoGrid, 0.5f, 1f], seen);
-        Assert.Equal(GridChoice.Default, grid);
+        var off = quarters.Toggle();
+        Assert.Equal(BuildGrid.NoGrid, off.StepsPerTile);
+        Assert.Equal(quarters, off.Toggle());
+
+        // The first time off and on: the size a builder starts with
+        Assert.Equal(GridChoice.Default, GridChoice.Default.Toggle().Toggle());
     }
 
     [Fact]
@@ -49,11 +49,70 @@ public sealed class GridChoiceTests
 
         Assert.Equal(8f, finest.StepsPerTile);
 
-        // Off after the finest: either bracket brings the eighths back, and steps from there after
-        var off = finest.Next();
+        // Off at the finest: either bracket brings the eighths back, and steps from there after
+        var off = finest.Toggle();
         Assert.Equal(BuildGrid.NoGrid, off.StepsPerTile);
         Assert.Equal(8f, off.Step(1).StepsPerTile);
         Assert.Equal(8f, off.Step(-1).StepsPerTile);
         Assert.Equal(4f, off.Step(-1).Step(-1).StepsPerTile);
+    }
+
+    [Fact]
+    public void G_let_go_within_a_moment_is_a_tap_and_turns_the_grid_as_it_comes_up()
+    {
+        var key = new GridKey();
+        Assert.False(key.Advance(1f, isDown: false));
+
+        key.Press(0f);
+        Assert.False(key.Advance(0.02f, isDown: true));
+        Assert.False(key.Advance(GridKey.PickAfterSeconds - 0.01f, isDown: true));
+        Assert.False(key.IsPicking);
+        Assert.True(key.Advance(GridKey.PickAfterSeconds, isDown: false));
+
+        // Once a tap: the key up says nothing more
+        Assert.False(key.Advance(2f, isDown: false));
+    }
+
+    [Fact]
+    public void G_held_past_the_moment_shows_the_sizes_until_it_comes_up_and_turns_nothing()
+    {
+        var key = new GridKey();
+        key.Press(0f);
+        Assert.False(key.Advance(GridKey.PickAfterSeconds, isDown: true));
+        Assert.True(key.IsPicking);
+
+        // Said down again and again while held, as a page's browser says it: the same press
+        key.Press(0.5f);
+        Assert.False(key.Advance(1f, isDown: true));
+        Assert.True(key.IsPicking);
+
+        Assert.False(key.Advance(1.1f, isDown: false));
+        Assert.False(key.IsPicking);
+
+        // The next press is a new one, timed from its own start
+        key.Press(7f);
+        Assert.False(key.Advance(7.1f, isDown: true));
+        Assert.False(key.IsPicking);
+        Assert.True(key.Advance(7.15f, isDown: false));
+    }
+
+    [Fact]
+    public void G_down_and_up_within_one_long_frame_is_a_tap_and_a_key_taken_away_is_neither()
+    {
+        var key = new GridKey();
+        key.Press(1f);
+        Assert.True(key.Advance(3f, isDown: false));
+
+        // A window took the keys while G was held: the sizes go, and nothing is switched as it comes up
+        key.Press(4f);
+        key.Advance(5f, isDown: true);
+        Assert.True(key.IsPicking);
+        key.Release();
+        Assert.False(key.IsPicking);
+        Assert.False(key.Advance(5.1f, isDown: false));
+
+        key.Press(6f);
+        key.Release();
+        Assert.False(key.Advance(6.1f, isDown: false));
     }
 }

@@ -23,7 +23,7 @@ function onOwnIsland(hud) {
 
 // What the choice of where to build does now, as welcomeNow says of the welcome: "show" on the owner's own island as
 // it stands, with no pieces on it, "wait" while something else is up, and "" once seen, before the game has said the
-// guides, and on an island with pieces: one who has built finds the locations in the island's window, and is never
+// guides, and on an island with pieces: one who has built finds the locations in the island's panel, and is never
 // asked over what they built. An island that stands somewhere already was given its place: nothing is asked either.
 //   moving: the island is on its way to another location, and the game about to load
 //   photoOn: the photo mode is on, whose keys are the game's to hear: no card rises over it

@@ -20,7 +20,7 @@ internal static class BuildSound
     // A piece taken off the island.
     public const string Remove = "remove";
 
-    // Something into the hand: the like of a piece, a piece to move, the last one, a saved group.
+    // Something into the hand: the like of a piece, a piece to move, a saved group.
     public const string Take = "take";
 
     // What the hand carried let go: a moved piece back where it stood, a group away.
@@ -49,7 +49,8 @@ internal static class BuildSound
     public const string Land = "land";
 
     // The page's own: its window opened and closed, a tab, a section or pack, a chip set and cleared, a tile under the
-    // mouse, a button pressed, a star given and taken back.
+    // mouse (and the grid's sizes coming up over the bar, BuildTool.FollowGridKey), a button pressed, a star given and
+    // taken back.
     public const string Open = "open";
 
     public const string Close = "close";

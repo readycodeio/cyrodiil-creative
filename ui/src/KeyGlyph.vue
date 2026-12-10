@@ -2,8 +2,9 @@
 import { computed } from "vue";
 
 // One key as the player knows it: a mouse with the button to press lit, or a keycap with the key's name. "+" between
-// two keys held together is drawn as the sign alone, and "2x" before a key pressed twice as the words alone. An arrow
-// key ("up", "down", "left", "right") is a keycap with its arrow drawn, which no font has to hold.
+// two keys held together is drawn as the sign alone, "2x" before a key pressed twice as the words alone, and "to"
+// between the first and the last of a run of keys (1 to 9) as the word alone. An arrow key ("up", "down", "left",
+// "right") is a keycap with its arrow drawn, which no font has to hold.
 const props = defineProps({
   name: { type: String, required: true },
 });
@@ -35,7 +36,7 @@ const arrow = computed(() => ARROWS[props.name] ?? null);
   <kbd v-else-if="arrow" class="arrow-key" role="img" :aria-label="`Arrow ${name}`" :data-key="name">
     <svg viewBox="0 0 12 12" aria-hidden="true"><path :d="arrow" /></svg>
   </kbd>
-  <span v-else-if="name === '+'" class="key-plus">+</span>
+  <span v-else-if="name === '+' || name === 'to'" class="key-plus">{{ name }}</span>
   <span v-else-if="name === '2x'" class="key-times">2x</span>
   <kbd v-else :data-key="name">{{ name }}</kbd>
 </template>

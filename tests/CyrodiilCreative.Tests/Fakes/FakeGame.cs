@@ -24,6 +24,9 @@ internal sealed class NoPlayers : IPlayers
 
 internal sealed class IdleInput : IInput
 {
+    // The keys a test holds down: none, until it adds one.
+    public HashSet<Key> Down { get; } = [];
+
     public Vector2 MoveAxis => Vector2.Zero;
 
     public IDisposable RegisterKeyBind(Key key, Action action, KeySource source = KeySource.Polled) => new Unbound();
@@ -32,7 +35,7 @@ internal sealed class IdleInput : IInput
 
     public bool CanApplyInput() => true;
 
-    public bool IsKeyDown(Key key) => false;
+    public bool IsKeyDown(Key key) => Down.Contains(key);
 
     public bool IsKeyDown(ModifierKeys modifiers) => false;
 

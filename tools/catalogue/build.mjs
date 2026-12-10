@@ -19,10 +19,12 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EFFECTS_PACK, readEffects } from "./effects.mjs";
-import { FIRES, LIGHTS_PACK } from "./fires.mjs";
+import { readEffects } from "./effects.mjs";
+import { FIRES } from "./fires.mjs";
+import { PLAIN_KIND, findKind } from "./kinds.mjs";
 import { KITS, KITS_PACK } from "./kits.mjs";
-import { OTHER_PACK, PACKS, findPack } from "./packs.mjs";
+import { pieceName, tellApart } from "./names.mjs";
+import { GENERAL_PACK, PACKS, findPack, findPart } from "./packs.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TSV_PATH = join(repo, "src", "CyrodiilCreative.Common", "Pieces", "pieces.tsv");
@@ -108,11 +110,14 @@ for (const prop of props) {
 
   const category = (prop.category ?? []).join("/");
   const size = [0, 1, 2].map((axis) => Math.round(bounds.max[axis] - bounds.min[axis]));
+  const pack = findPack(category, key);
   pieces.push({
     k: key,
+    m: pieceName(key, category, pack),
     a: assetOf(prop),
     walk: WALKED_THROUGH.has(prop.recordType),
-    p: prop.recordType === LIGHT ? LIGHTS_PACK : findPack(category),
+    p: pack,
+    o: findPart(category, key),
     c: category,
     d: prop.description ?? "",
     w: (prop.keywords ?? []).join(" "),
@@ -129,7 +134,7 @@ for (const fire of FIRES) {
   if (seen.has(fire.k.toLowerCase()))
     throw new Error(`Two pieces share the key ${fire.k}.`);
   seen.add(fire.k.toLowerCase());
-  pieces.push({ k: fire.k, m: fire.m, a: fire.a, walk: true, light: fire.light, p: LIGHTS_PACK, c: "fire", d: fire.d, w: "fire flame light burn", s: [0, 0, 0], t: "", r: "FIRE" });
+  pieces.push({ k: fire.k, m: fire.m, a: fire.a, walk: true, light: fire.light, p: GENERAL_PACK.id, c: "fire", d: fire.d, w: "fire flame light burn", s: [0, 0, 0], t: "", r: "FIRE" });
 }
 
 // The game's effects that keep playing (effects.mjs): walked through, found by a box of their own, with no size the
@@ -140,7 +145,7 @@ for (const effect of readEffects(bundle, FIRES.map((fire) => fire.a))) {
   if (seen.has(effect.k.toLowerCase()))
     throw new Error(`Two pieces share the key ${effect.k}.`);
   seen.add(effect.k.toLowerCase());
-  pieces.push({ ...effect, walk: true, effect: true, p: EFFECTS_PACK, s: [0, 0, 0], r: "FX" });
+  pieces.push({ ...effect, walk: true, effect: true, p: GENERAL_PACK.id, s: [0, 0, 0], r: "FX" });
 }
 
 // The parts of the game's town houses, a kit a house. A part's key is "kit." and its mesh's name without the "SM_" every
@@ -198,11 +203,23 @@ if (noHit.size > 0)
 
 pieces.sort((one, other) => (one.k < other.k ? -1 : one.k > other.k ? 1 : 0));
 
+// Two pieces of one set and one part never show one name, unless both are the catalogue's own (the same part of two
+// houses of a kit, an effect in two forms).
+tellApart(pieces);
+const named = new Map();
+for (const piece of pieces) {
+  const id = `${piece.p}\n${piece.o ?? ""}\n${piece.m.toLowerCase()}`;
+  named.set(id, [...(named.get(id) ?? []), piece.k]);
+}
+const alike = [...named.values()].filter((keys) => keys.length > 1 && keys.some((key) => !key.includes(".")));
+if (alike.length > 0)
+  throw new Error(`${alike.length} name(s) stand for more than one piece of a set: ${alike.slice(0, 20).map((keys) => keys.join(" = ")).join("; ")}. Tell them apart in names.mjs.`);
+
 const counts = new Map();
 for (const piece of pieces)
   counts.set(piece.p, (counts.get(piece.p) ?? 0) + 1);
 
-const packs = [...PACKS, OTHER_PACK]
+const packs = [...PACKS, GENERAL_PACK]
   .map((pack) => ({ id: pack.id, name: pack.name, count: counts.get(pack.id) ?? 0 }))
   .filter((pack) => pack.count > 0);
 
@@ -246,7 +263,11 @@ const page = {
   thumbBase: THUMB_BASE,
   packs,
   // The asset stays out of the page's file: the page names a piece by its key alone.
-  pieces: shownOrder.map(({ a, walk, light, effect, nohit, ...shown }) => shown),
+  // A piece of no part of its set says none, and the commonest kind goes unsaid.
+  pieces: shownOrder.map(({ a, walk, light, effect, nohit, o, ...shown }) => {
+    const kind = findKind({ record: shown.r ?? PLAIN, category: shown.c, name: shown.m });
+    return { ...shown, ...(o ? { o } : {}), ...(kind === PLAIN_KIND ? {} : { g: kind }) };
+  }),
 };
 // Both files or neither: each is written beside its place first, and both are put in place at the end.
 const written = [[TSV_PATH, tsv], [JSON_PATH, `${JSON.stringify(page)}\n`]];

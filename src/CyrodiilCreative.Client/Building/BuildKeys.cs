@@ -13,20 +13,25 @@ namespace CyrodiilCreative.Client.Building;
 // The keys and the mouse of building.
 //
 // B turns building on and off (it comes on by itself on an island the player may build on, BuildTool), Space twice
-// changes between walking and flying, as in Minecraft's creative mode, and H shows or hides the key hints: heard
-// whenever the player is in the world, and left to the game as well, which jumps on Space and has no use for B or H.
-// On an island the player may not build on (a visit), B opens the island's window instead: the way home and to other
+// changes between walking and flying, as in Minecraft's creative mode, and H shows the page's card of all keys, or
+// puts it away: heard whenever the player is in the world, and left to the game as well, which jumps on Space and has
+// no use for B or H.
+// On an island the player may not build on (a visit), B opens the island's panel instead: the way home and to other
 // islands. So does Tab there, taken before the game, whose own menu it would open: a visitor who looks for the way
-// home tries the key that opens the window at home. O opens that window on any island, building or not, at the
-// island's own tab: its owner's settings, or who is on another's. The game has no use for O.
+// home tries the key that opens the pieces at home. O opens that panel on any island, building or not: its owner's
+// sections, or away from home the way home and who is on the island. The game has no use for O. The same key closes
+// the panel, on the page, which has the keys while it is open: the press that closed it is not the game's to open it
+// again on (PanelKey).
 //
 // The left mouse button places. The right one lets go of what the hand carries of the island (a piece being moved, a
 // saved group), and with nothing carried takes the piece at the crosshair away once it was held on it for a second,
 // and then each next one it is held on (BuildTool.BeginRemove): a click alone removes nothing, so a slip of the hand
 // costs no piece.
 //
-// G is the next grid, a size finer each time, then none, then round to the coarsest, and held a moment, the grid as it
-// starts. The brackets go a size finer ([) and coarser (]) and stop at the ends. L shows and hides the grid's lines.
+// G tapped turns the grid on and off: off is no grid, and on again is the size it had. Held past a moment, the page
+// shows the grid's five sizes side by side for as long as the key stays down, and the mouse wheel goes through them
+// and not through the bar (BuildTool.Wheel): letting G go keeps the size, and a hold never turns the grid off. The
+// brackets go a size finer ([) and coarser (]) at any time and stop at the ends. L shows and hides the grid's lines.
 //
 // Q and E turn the piece in hand a step, and held, on and on. With Ctrl held the step is one degree. J sets how the
 // piece holds to the surface the aim is on: not at all, standing on it (a candle out from a wall), or with its back to
@@ -51,8 +56,8 @@ namespace CyrodiilCreative.Client.Building;
 // Undo and redo are Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, as in an editor, so that Z or Y hit on the way to a key beside
 // them takes nothing back. Z and Y without Ctrl are left to the game.
 //
-// F10 goes into the photo mode (PhotoMode) and out of it, on any island, building or not: a key neither the game nor
-// the mode had a use for. While it is on, the tool's keys are given back and the mode's own are taken: the arrows (up
+// F10 goes into the photo mode (PhotoMode) and out of it, on any island, building or not. The game shows its frame
+// counter on F10, so the key is taken from it for as long as the mod runs. While it is on, the tool's keys are given back and the mode's own are taken: the arrows (up
 // and down a row of its panel, left and right what the row holds), Backspace (the look as it comes), F1 and F5 as
 // while building, and Esc, which leaves the mode where it would open the game's menu over it. B, O and Tab do nothing
 // until the mode is left, so no window opens over a filtered game, and the mouse's buttons neither: a click by a
@@ -79,10 +84,8 @@ internal sealed partial class BuildKeys(
     // Every set of Alt, Ctrl and Shift. A polled bind fires only when exactly its own modifiers are held.
     private static readonly ModifierKeys[] AnyModifiers = [.. Enumerable.Range(0, 8).Select(held => (ModifierKeys)held)];
 
-    // How long R is held to set the piece straight again, in seconds: a tap changes the axis. G held as long sets the
-    // grid as it starts: a tap is the next grid.
+    // How long R is held to set the piece straight again, in seconds: a tap changes the axis.
     private const float StraightenAfterSeconds = 0.5f;
-    private const float DefaultGridAfterSeconds = 0.5f;
 
     private readonly List<IDisposable> _taken = [];
 
@@ -101,7 +104,6 @@ internal sealed partial class BuildKeys(
     private const float AimRowAfterSeconds = 0.35f;
 
     private float? _axisKeyDownAt;
-    private float? _gridKeyDownAt;
 
     // Since when N is down, null while it is up, and whether it was held long enough to aim the row.
     private float? _rowKeyDownAt;
@@ -109,15 +111,20 @@ internal sealed partial class BuildKeys(
 
     private readonly DoubleTap _spaceTaps = new(FlightRules.DoubleTapSeconds);
 
+    // Whose a press of O is: the page's while the panel it closes is open, and until the key comes up after.
+    private PanelKey _islandKey;
+
     private void Start()
     {
         Hear(Key.B, OnToggleBuilding);
         Hear(Key.SPACE, OnSpace);
-        Hear(Key.H, OnHintsKey);
+        Hear(Key.H, OnAllKeysKey);
         Hear(Key.O, OnIslandKey);
 
-        // With no modifier held: Alt+F10 and the like are other programs' own.
-        input.RegisterKeyBind(Key.F10, OnPhotoKey, KeySource.Polled);
+        // With no modifier held: Alt+F10 and the like are other programs' own. Taken from the game, whose own F10 puts
+        // its frame counter on the screen (DisplayPerformanceDebugInfo in its DefaultInput.ini): heard as well as
+        // taken, the counter came on with the photo mode and stood in the pictures.
+        input.RegisterKeyBind(Key.F10, OnPhotoKey, KeySource.BeforeGame);
     }
 
     private void Hear(Key key, Action action)
@@ -155,6 +162,8 @@ internal sealed partial class BuildKeys(
     [UpdateOrder(5)]
     private void Update()
     {
+        _islandKey.Advance(overlay.IsWindowOpen, input.IsKeyDown(Key.O));
+
         var wanted = tool.IsOn && !precise.IsOn && !photo.IsOn && pawn.InWorld && menus.HasGameKeys;
         if (wanted && _taken.Count == 0)
             Take();
@@ -204,18 +213,6 @@ internal sealed partial class BuildKeys(
             }
         }
 
-        // G held: the grid as it starts, once.
-        if (_gridKeyDownAt is { } gridSince)
-        {
-            if (!input.IsKeyDown(Key.G))
-                _gridKeyDownAt = null;
-            else if (Time.Elapsed - gridSince >= DefaultGridAfterSeconds)
-            {
-                _gridKeyDownAt = null;
-                tool.DefaultGrid();
-            }
-        }
-
         // N: held, the next piece of the row shows; up, it stands.
         if (_rowKeyDownAt is { } down)
         {
@@ -244,8 +241,8 @@ internal sealed partial class BuildKeys(
         Bind(Key.LEFT_MOUSE_BUTTON, tool.Place);
         Bind(Key.RIGHT_MOUSE_BUTTON, OnRightButton);
         Bind(Key.MIDDLE_MOUSE_BUTTON, tool.PickAimed);
-        Bind(Key.MOUSE_WHEEL_UP, () => tool.StepSlot(-1));
-        Bind(Key.MOUSE_WHEEL_DOWN, () => tool.StepSlot(1));
+        Bind(Key.MOUSE_WHEEL_UP, () => tool.Wheel(-1));
+        Bind(Key.MOUSE_WHEEL_DOWN, () => tool.Wheel(1));
         Bind(Key.F5, OnViewKey);
 
         // Ctrl is the tool's modifier (undo, redo) and the flight's way down, never the game's crouch while building.
@@ -258,14 +255,13 @@ internal sealed partial class BuildKeys(
         Bind(Key.C, () => tool.Resize(1));
         Bind(Key.F, () => tool.Raise(1));
         Bind(Key.V, () => tool.Raise(-1));
-        Bind(Key.G, OnGridKey);
+        Bind(Key.G, () => tool.PressGridKey(Time.Elapsed));
 
         // The brackets, as in an editor: [ a finer grid, ] a coarser one.
         Bind(Key.OEM_FOUR, () => tool.StepGrid(1));
         Bind(Key.OEM_SIX, () => tool.StepGrid(-1));
         Bind(Key.L, tool.ToggleGridLines);
         Bind(Key.J, tool.NextSurface);
-        Bind(Key.T, tool.HoldLast);
         Bind(Key.M, tool.Grab);
         Bind(Key.N, OnRowKey);
         Bind(Key.F1, overlay.ToggleHidden);
@@ -311,10 +307,10 @@ internal sealed partial class BuildKeys(
 
         _taken.Clear();
         _axisKeyDownAt = null;
-        _gridKeyDownAt = null;
 
-        // The keys went to a page or a menu with N or the right button held: nothing stands as N comes up, and
-        // nothing goes.
+        // The keys went to a page or a menu with G, N or the right button held: the grid's sizes go and nothing is
+        // switched as G comes up, nothing stands as N comes up, and nothing goes.
+        tool.LetGoOfGridKey();
         _rowKeyDownAt = null;
         tool.AimRow(aiming: false);
         tool.EndRemove();
@@ -361,12 +357,6 @@ internal sealed partial class BuildKeys(
         _axisKeyDownAt = Time.Elapsed;
     }
 
-    private void OnGridKey()
-    {
-        tool.NextGrid();
-        _gridKeyDownAt = Time.Elapsed;
-    }
-
     private void OnToggleBuilding()
     {
         if (!pawn.InWorld || !menus.HasGameKeys || photo.IsOn)
@@ -378,10 +368,11 @@ internal sealed partial class BuildKeys(
             tool.Toggle();
     }
 
-    // O: the island's window. Not while a page, the chat's line or a menu has the keys: an O typed there is a letter.
+    // O: the island's panel. Not while a page, the chat's line or a menu has the keys: an O typed there is a letter.
+    // And not the press the page just closed the panel on, which the game may hear after the keys are its own again.
     private void OnIslandKey()
     {
-        if (pawn.InWorld && menus.HasGameKeys && !photo.IsOn && island.Model.Frame is not null)
+        if (pawn.InWorld && menus.HasGameKeys && !photo.IsOn && island.Model.Frame is not null && _islandKey.IsGames)
             overlay.OpenIslands();
     }
 
@@ -424,11 +415,11 @@ internal sealed partial class BuildKeys(
         views.Next();
     }
 
-    // H: the key hints away, or back. The page hears it itself while it has the keys (the precise tool's panel), and
-    // the catalogue's search would hear an H typed in it.
-    private void OnHintsKey()
+    // H: the card of all keys, up or away. The page hears the key itself while it has the keys (the view from
+    // above), and an H typed in the catalogue's search is a letter.
+    private void OnAllKeysKey()
     {
         if (pawn.InWorld && menus.HasGameKeys)
-            overlay.ToggleHints();
+            overlay.ToggleKeys();
     }
 }

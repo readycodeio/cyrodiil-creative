@@ -5,8 +5,6 @@
 const FOLDER = "/Game/Art/FX/Environment/";
 const GLOW = [255, 150, 60];
 
-export const LIGHTS_PACK = "lights";
-
 export const FIRES = [
   { k: "fire.brazier", m: "Brazier Fire", system: "NS_FireBrazier", reach: 700, d: "Flames for a brazier's bowl, which the game ships empty." },
   { k: "fire.campfire", m: "Campfire Flames", system: "NS_Static_Campfire_01", reach: 900, d: "The flames of a campfire, to stand over a ring of stones or a pile of logs." },

@@ -19,7 +19,7 @@ public static class BuildGrid
     // No grid, as a count of steps a tile.
     public const float NoGrid = 0f;
 
-    // The size a builder starts with and comes back to, as a place in Sizes: whole tiles.
+    // The size a builder starts with, as a place in Sizes: whole tiles.
     public const int DefaultSize = 1;
 
     // Every choice there is: the sizes, and no grid.

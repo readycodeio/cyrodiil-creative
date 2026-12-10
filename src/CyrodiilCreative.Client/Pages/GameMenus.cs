@@ -32,5 +32,9 @@ internal sealed partial class GameMenus(IChat chat)
     // close. The cursor is the page's own while it holds them, so it says nothing then.
     public bool IsGameMenuOpen => !IsPageHolding && !IsPageBuilding && (_cursorShown || chat.IsOpen);
 
+    // A menu of the game's own is up, and not the chat's line: the page's HUD goes away under it, since the page is drawn
+    // over the game and its bar and key hints stood across the game's pause menu.
+    public bool IsOwnMenuOpen => IsGameMenuOpen && !chat.IsOpen;
+
     public void ReportCursor(bool shown) => _cursorShown = shown;
 }

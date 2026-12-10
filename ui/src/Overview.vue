@@ -1,15 +1,15 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, watch } from "vue";
+import AimPlates from "./AimPlates.vue";
 import HoldRing from "./HoldRing.vue";
-import KeyGlyph from "./KeyGlyph.vue";
-import { TEXTS } from "./texts.js";
 
 // The view from above: the page has the mouse and the keys, and says to the game what the builder does with them
 // (BuildOverlay's OverviewDo). The mouse's cursor is the tool's aim: where it is goes to the game as it moves, a left
 // click places what is in hand there, the middle button takes the like of the piece under it, and the keys are the
 // crosshair's own (Q and E turn, M moves, and the rest). The camera is the builder's too, as in a game that builds from
 // above: W A S D move it over the island, Shift faster, the arrows turn and tilt it, the middle button held and dragged
-// does the same (as does the right one), and the wheel goes nearer and farther.
+// does the same (as does the right one), and the wheel goes nearer and farther. While the grid's sizes show (G held,
+// which the game times from the key itself, as it does a turn), the game takes the wheel's notches for the sizes.
 //
 // A move says which buttons are down (buttons) only where the game's browser is told so: a platform that does not
 // tell says none on every move, which must not end a drag. So a button counts as gone up unsaid only after a move of
@@ -17,10 +17,11 @@ import { TEXTS } from "./texts.js";
 // cursor meanwhile, and held on, each next piece the cursor comes onto. A right click with no drag lets go of what the
 // hand carries, as at the crosshair. Q and E say their press once: the game goes on turning while the key is down. Alt held
 // keeps the piece at its height, as at the crosshair: the game reads that key itself, and every other key works with it.
-// Nothing else shows here: this is the layer that hears. The bar, the hints and the island card are the HUD's.
+// Nothing else shows here but the plates at the cursor (AimPlates.vue), which is the aim: this is the layer that hears.
+// The bar, the hints and the island card are the HUD's.
 const props = defineProps({
-  // A window of the page is over the view (the pieces, the island's window, a guide's card): the keys and the mouse
-  // are that window's.
+  // A window of the page is open over the view or beside it (the pieces, the island's panel, a guide's card): the
+  // keys and the mouse are that window's.
   covered: { type: Boolean, default: false },
   // The right button is held on a piece to take it away: how long the hold takes, in seconds, 0 for none. And how
   // many holds began: the ring is drawn anew for each piece the button is held on.
@@ -30,13 +31,18 @@ const props = defineProps({
   // hold that runs is on one. A word by the cursor says so, as under the crosshair (Hud.vue).
   world: { type: Boolean, default: false },
   clearing: { type: Boolean, default: false },
+  // What differs from plain of the piece in hand, in words, and the name of the piece of the island the cursor is on,
+  // each "" for none: said at the cursor, as at the crosshair.
+  differs: { type: String, default: "" },
+  aimed: { type: String, default: "" },
 });
 
 // Where the cursor is, in pixels: the ring of a hold is drawn round it.
 const cursor = reactive({ x: 0, y: 0 });
 
-// do: an action for the game, by name, and its numbers. slot: a slot of the bar, -1 for the empty hand. hints: H.
-const emit = defineEmits(["do", "slot", "hints"]);
+// do: an action for the game, by name, and its numbers. slot: a slot of the bar, -1 for the empty hand. keys: H, the
+// card of all keys.
+const emit = defineEmits(["do", "slot", "keys"]);
 
 // How far the mouse goes with the right button down before a click becomes a drag, in pixels.
 const DRAG_AFTER_PX = 4;
@@ -210,7 +216,6 @@ function saySpin() {
 function release() {
   held.clear();
   clearTimeout(straightening);
-  clearTimeout(defaulting);
   if (turning) act("remove-end");
   turning = null;
   orbiting = null;
@@ -228,15 +233,6 @@ function axis() {
   straightening = setTimeout(() => act("straighten"), STRAIGHTEN_AFTER_MS);
 }
 
-// G: the next grid at once, and held as long as R, the grid as it starts, as at the crosshair.
-let defaulting = 0;
-
-function grid() {
-  act("grid");
-  clearTimeout(defaulting);
-  defaulting = setTimeout(() => act("grid-default"), STRAIGHTEN_AFTER_MS);
-}
-
 // What each key does, by the key's own name, lowered: the crosshair's keys, here for the cursor.
 const KEYS = {
   m: () => act("grab"),
@@ -247,12 +243,12 @@ const KEYS = {
   c: () => act("size", 1),
   f: () => act("raise", 1),
   v: () => act("raise", -1),
-  g: grid,
+  // G is said once as it goes down: the game reads the key itself from there, a tap from a hold (BuildTool.PressGridKey).
+  g: () => act("grid"),
   "[": () => act("grid-size", 1),
   "]": () => act("grid-size", -1),
   l: () => act("grid-lines"),
   j: () => act("surface"),
-  t: () => act("last"),
   n: () => act("row"),
   tab: () => openOver("tab", "pieces"),
   o: () => openOver("o", "island"),
@@ -260,7 +256,7 @@ const KEYS = {
   escape: () => act("leave"),
   // F5 goes through the game's own views and is none of this view's: here it does nothing, and reloads no page.
   f5: () => {},
-  h: () => emit("hints"),
+  h: () => emit("keys"),
   0: () => emit("slot", -1),
 };
 for (let slot = 1; slot <= 9; slot++) KEYS[slot] = () => emit("slot", slot - 1);
@@ -271,7 +267,7 @@ const CTRL_SHIFT_KEYS = { z: () => act("redo") };
 
 // The keys that switch or open something, and N, which stands a piece: held down, such a key would do it again and
 // again as it repeats. Q and E are said once too: the game reads the key itself and goes on turning at its own pace while it is down.
-const ONCE = new Set(["tab", "o", "u", "escape", "h", "l", "g", "[", "]", "j", "r", "m", "t", "n", "q", "e"]);
+const ONCE = new Set(["tab", "o", "u", "escape", "h", "l", "g", "[", "]", "j", "r", "m", "n", "q", "e"]);
 const down = new Set();
 
 // The keys that are not this view's until they come up: one heard down under a window was the window's (the Tab or
@@ -337,7 +333,6 @@ function onKeyUp(event) {
   const key = event.key.toLowerCase();
   if (key === opener) opener = null;
   if (key === "r") clearTimeout(straightening);
-  if (key === "g") clearTimeout(defaulting);
   stale.delete(key);
   down.delete(key);
   if (held.delete(key)) {
@@ -377,16 +372,12 @@ onBeforeUnmount(() => {
   window.removeEventListener("blur", onBlur);
   cancelAnimationFrame(frame);
   clearTimeout(straightening);
-  clearTimeout(defaulting);
 });
 </script>
 
 <template>
   <div class="overview" data-test="overview" @mousedown="onMouseDown" @wheel.passive="onWheel" @contextmenu.prevent>
     <HoldRing v-if="removing > 0" :key="holds" class="at-cursor" :class="{ world: clearing }" :seconds="removing" :style="{ left: `${cursor.x}px`, top: `${cursor.y}px` }" />
-    <div v-if="world" class="aimed-world at-cursor" :class="{ clearing }" :style="{ left: `${cursor.x}px`, top: `${cursor.y}px` }" data-test="aimed-world">
-      <span class="aimed-world-name">{{ TEXTS.surroundings.aimed }}</span>
-      <span v-if="!clearing" class="aimed-world-how"><KeyGlyph name="rmb" />{{ TEXTS.surroundings.aimedHow }}</span>
-    </div>
+    <AimPlates :cursor="cursor" :differs="differs" :piece="aimed" :world="world" :clearing="clearing" />
   </div>
 </template>

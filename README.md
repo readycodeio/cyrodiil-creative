@@ -38,12 +38,13 @@ What is in:
   screen, the arrows from card to card, and Esc back. A place's picture is the catalog site's still of it; from
   scratch's is drawn by the page. The first time an
   owner stands on an island with no pieces, "Where will you build?" is asked over the game, before the welcome, with
-  from scratch picked. Later the island's window has it under Location: a move
-  of an island with pieces or guests asks first. A move changes nothing of the pieces, which are measured from the
+  from scratch picked. Later the island's panel has it under Location: the section shows the place the island stands
+  at, and Change location opens the places wide over the game, with Back or Esc to the narrow panel. A move
+  of an island with pieces or guests asks first, and the question says so where the owner's arrival point goes back. A move changes nothing of the pieces, which are measured from the
   island's middle and stand the same way round it on the other ground, nor the weather, the backups or who may come;
-  only "Guests arrive here" is the place's own again. Everyone on the island goes along through a load, and as anyone
-  arrives at a place its name stands over the game for a moment. The Visit tab says where each island stands and
-  shows the place.
+  only the arrival point ("Set arrival point here") is the place's own again. Everyone on the island goes along
+  through a load, and as anyone arrives at a place its name stands over the game for a moment. The panel's Visit tab says where
+  each island stands and shows the place.
 - **Kvatch without its gate.** A location may name things of the game's own world it stands without
   (`IslandLocations.Without`, written by hand in `Islands/without.tsv`): the server takes them out of the world of
   every island that stands there, as it makes that world (the platform's `IHiddenReferences`). Kvatch stands without
@@ -58,7 +59,7 @@ What is in:
   hold's ring closes in amber where a piece's is red. What a press takes is decided as the button goes down: on a
   piece, pieces alone, as ever; on a thing of the game's, those alone, each next one after a hold of its own, so a
   sweep over pieces never eats the land behind them. It is gone for everyone on the island, at every visit, and it
-  is a change like any other: Ctrl+Z brings the last one back and Ctrl+Y takes it again. The Your island tab's
+  is a change like any other: Ctrl+Z brings the last one back and Ctrl+Y takes it again. The island's panel's
   Surroundings says how many are removed and brings all of them back with a held button, the owner's alone, as one
   change the owner's undo takes back. 1,000 at most at one location. Co-builders remove too and undo their own;
   visitors do not. What is removed is kept for the location (`island_cleared`, a ref id and the location's key):
@@ -78,17 +79,29 @@ What is in:
   and then they walk. Space twice in that time makes it a flight of their own.
 - **A grid on the game's own measure.** A tile is 128 game units, what the game's building kits are modelled on, so a
   kit's walls and floors meet without gaps. Five sizes, from two tiles a step down to an eighth of a tile, or off.
+  G tapped turns the grid off and on again at the size it had. G held shows the five sizes side by side over the bar,
+  each by the length of its step (3.7 m down to 0.23 m), and the mouse wheel picks one while the key is down.
   Round the piece in hand: a see-through gold pad on its ground plan, and with the grid on its tile lines in a circle
   about 4.6 m round (each as long as the circle is wide there), with a finer step's own thinner lines across the plan
   and two steps past it. The lines are dark on snow and the plain slab, light on the other grounds.
-- **Turn, size, raise.** Any of three axes, sizes from 0.1x to 10x, a height that can be held while a row is laid.
-  Q or E held goes on turning by itself, and with Ctrl a turn is one degree.
+- **Turn, size, raise.** Round the upright line or tipped, sizes from 0.1x to 10x, a height that can be held while a
+  row is laid. Q or E held goes on turning by itself, and with Ctrl a turn is one degree.
+- **A tilt goes by where the builder looks** (`BuildTilt`), whatever way the piece was turned before. R picks what Q
+  and E do: turn the piece round the upright line, tilt it forward, or tilt it sideways. Forward, E tips its top away
+  from the builder and Q toward them. Sideways, E tips its top to their right and Q to their left. The piece turns in
+  the world round a level line, the builder's right for forward and the way they look for sideways, and the view
+  counts as the nearest of the piece's own four sides: a builder who stands a little off a wall's front still tips
+  it round its own edge. In the view from above, forward is up the screen. A piece with its back to a wall (J) goes
+  by the side it shows. A piece that stands on a surface (J) is tilted as it would be on a floor, and the surface's
+  own lean comes on top. The hand keeps the yaw the builder gave the piece as the frame for this (the heading),
+  since a piece tipped round both lines has another yaw in its numbers: so a step back undoes a step, and a piece
+  brought back upright reads as upright. What is saved of a piece is its pitch, yaw and roll as before.
 - **Holding to a surface.** J sets how the piece in hand holds to what the aim is on: not at all, standing on it
   (its own up is the way the surface faces: a candle stands out from a wall, a crate lies on a slope), or with its
   back to it (upright and turned to face away from a wall, as a torch in its holder). The builder's own turn is added
   to it. Such a piece stands where the aim is and not on the grid, and a saved group never holds to a surface. A
-  piece taken into the hand as one stands (a copy, a piece being moved, the last one placed) has its turn already,
-  so the hold goes off with it: J holds it to a surface again.
+  piece taken into the hand as one stands (a copy, a piece being moved) has its turn already, so the hold goes off
+  with it: J holds it to a surface again.
 - **Past the island's edge** a piece aimed at the open sea slides out on the height of the island's ground and shows
   that it may not stand there. It does not jump back before the builder's face: only a look that is level or up, at
   the open air, has the piece hang a fixed way ahead, for a floor over nothing.
@@ -96,10 +109,22 @@ What is in:
   away, with a ring closing round the crosshair meanwhile, and held on, each next piece the crosshair comes onto after
   a hold of its own. A click of it takes nothing away: it only lets go of what the hand carries. The middle mouse
   button takes the like of the piece at the crosshair into the hand.
-- **A catalogue** of every piece by style pack and by words, with pictures, and a bar of nine under the keys 1 to 9.
-  Chips narrow it to a kind (structures, furniture, containers, doors, lights, plants) and a size, or put the pieces
-  the game's own world places most first. Tab brings it back as it was left: the pack, the words searched (picked
-  whole, so typing starts a new search), the chips, and how far it was scrolled.
+- **A catalogue** of every piece by set and by words, with pictures, and a bar of nine under the keys 1 to 9. The
+  Pieces window asks two questions, each once. Its left column says where a piece is from, its set: the fort ruins,
+  the Ayleid ruins, the castles, the Imperial City, the towns and farms, the house kits, the homes of the upper, the
+  middle and the lower class, the temples and graves, the caves and mines, the prison and sewers, the planes of
+  Oblivion, the Shivering Isles, the ships, the wilderness, and General for what is of no one place (a candle, a
+  sack, the effects). Its chips say what a piece is, its kind (structures, doors, furniture, containers, lights,
+  decoration, traps and switches, plants, rocks and rubble, effects), and how big. No word stands in both, so
+  Everything and the Furniture chip is every chair of the catalogue, and the Castles and the Doors chip a castle's
+  doors. A kind's chip says how many pieces it would show as the set, the words and the size stand, and a chip that
+  would show none lies flat. The order the pieces come in is a control of its own beside the chips: by set, the
+  pieces the game's own world places most first, by name, or the smallest first. A tile says its piece's name, which
+  leads with what the piece is ("Courtyard Wall" for the game's `RF1xCrtyrdWall`), then where it is from (its set,
+  or the part of it: a town, a region) and its size in metres. Search reads the name, the set, the part and still
+  the game's own id, so "rf1x" and "ICBasement" find what they found. Tab brings the window back as it was left: the
+  set, the words searched (picked whole, so typing starts a new search), the chips, the order, and how far it was
+  scrolled.
 - **Moving what stands.** M takes the piece at the crosshair into the hand as itself, and the next press puts it down
   somewhere else.
 - **Rows.** N stands the next piece of a row, edge to edge with the last at any angle, and the row goes on the way it
@@ -108,8 +133,8 @@ What is in:
 - **Lights and fire.** A light form stands as the game's own candle or lamp, which shines and burns. Seven fires of
   the Remaster's (a campfire, a hearth's fire, a torch's flame) are pieces too, each with a light of the catalogue's
   own. A plant is walked through.
-- **Effects.** 219 of the game's effects that play on and on stand as pieces, in a pack of their own (Effects) and a
-  chip: fireflies, mist and fog, smoke, sparks, magic glows, portals, waterfalls' spray. Each is a Niagara system of
+- **Effects.** 219 of the game's effects that play on and on stand as pieces, under a chip of their own (Effects), in
+  the set General: fireflies, mist and fog, smoke, sparks, magic glows, portals, waterfalls' spray. Each is a Niagara system of
   the asset catalog's (`tools/catalogue/effects.mjs`, keys `fx.` and the catalog's slug), shown in the catalogue by
   the catalog site's picture of it, walked through, with no light of its own, and found and outlined by a box at its
   foot as a fire is (`PieceEntry.IsEffect`). Left out: an effect made to burn on a body, one that plays once, the
@@ -126,8 +151,8 @@ What is in:
   the character, which stays where it stood. The mouse's cursor is the aim in place of the crosshair: a click places
   what is in hand where the cursor is, the right button held still removes the piece under it, and the hand's other
   keys are the same. The camera is moved over the island with W A S D, turned and tilted with the arrows or with
-  the middle button held and dragged (the right one too), and brought nearer and farther with the wheel. Tab and O
-  open the two windows over it, and U or Esc goes back down. From first person the game's view is held in third person meanwhile, so the character is drawn
+  the middle button held and dragged (the right one too), and brought nearer and farther with the wheel. Tab opens the
+  pieces over it and O the island's panel beside it, and U or Esc goes back down. From first person the game's view is held in third person meanwhile, so the character is drawn
   whole.
 - **Photo mode** (F10), for a picture of an island, one's own or another's, building or not. A look goes over the
   game, for this player alone: nothing is sent, and nobody else sees it (the platform's `IScreenFilter`). Twelve
@@ -147,17 +172,31 @@ What is in:
   the platform has one clock a server.
 - **Changes show at once.** A piece stands in the builder's game ahead of the server's answer, and is taken back if the
   server refuses it.
-- **One window, three tabs, each a click or a key away.** Pieces (Tab, while building), Your island (O, on any island,
-  building or not) and Visit. The island's settings are no part of the catalogue of pieces: O opens them, the island
-  card at the top right carries that key, and the mode's keys list it.
-- **The island's settings.** The window's Your island tab, the owner's alone, lists the island's sections in its left
-  column as the Pieces tab lists the packs, each with how it stands (the weather, how many backups are saved, who may
-  come), and shows the one picked beside it. It opens on the section it was last on.
+- **Two surfaces, a key each.** Tab opens the Pieces window, while building: the pieces alone, over the game, which
+  is dimmed under it. O opens the island's panel, on any island, building or not. One is open at a time. A button in
+  the window's header leads to the panel, and Tab or the panel's own "Pieces" leads from the panel to the window.
+  Esc closes either, a layer a press: a question first, then what is over the panel, then the panel, never the game's
+  menu. Tab closes the window, and O the panel, where no text field has the keyboard. Each close button shows its key.
+- **The island's panel** (`IslandPanel.vue`) is docked at the right edge of the screen, under the island card whose
+  key opens it: about a third of the screen wide (30 to 44 rem), no higher than what it holds, and solid. The game
+  beside it is neither dimmed nor covered, so that a weather or a ground picked can be seen in the world as it comes. Which
+  edge is one word, `PANEL_SIDE` in `ui/src/panel.js`: "left" stands the panel at the other edge, and the HUD
+  makes room there by the same word. While it is open the page has the mouse and keys, as for the window. The HUD
+  stays: the island card over the panel, as wide as it; who came and the first steps beside it; an invitation in the
+  middle of what is left of the screen. The dock, the crosshair's ring and the card of all keys are away meanwhile,
+  none of their keys doing anything then, and a line for the builder shows at the panel's foot.
+- **The island's sections.** For its owner the panel has two tabs, Your island and Visit. Your island lists the
+  sections as rows, each with how it stands now (the place, the weather, the ground, what is removed, how many
+  backups are saved, who may come): none is open the first time, a click opens one in place, one at a time, and the
+  panel opens on the one it was last on. An open section starts with one line that says what it changes. What used
+  to be written under it as rules is in the question that stands where an act takes something away, and in the
+  numbers on the controls.
 - **The island's weather.** In Weather the owner holds the island in a weather (clear, cloudy, overcast, fog, rain,
   thunderstorm, snow) for everyone on it, or gives it back to the game's own. Kept with the island. Each weather shows
-  the catalog site's picture of it. The window is as solid here as over the pieces: a first design let the world show
-  through this tab, so that a change of the sky was seen as it came, and the user had it taken out as a background
-  that fell apart. The time of day is one clock for the whole server and not the island's to set: the platform keeps
+  the catalog site's picture of it, and the panel leaves the game in sight beside it for the sky itself. A first design let the world
+  show through a full-screen window instead, and the user had that taken out as a background that fell apart: the
+  panel is solid, and the world stands beside it, not under it. The tile of the game's own weather says when that one
+  is back (from the next visit). The time of day is one clock for the whole server and not the island's to set: the platform keeps
   it on the one `World` entity of the server (`GameTime`, advanced by `WorldClock`), where the weather is an area's.
 - **The island's ground.** In Ground the owner lays the island's slab with one of twelve grounds of Cyrodiil's
   (grass, lawn, forest floor, dry grass, snow, sand, dirt, mud, cobblestone, ash, lava rock, scorched ground) or
@@ -168,14 +207,14 @@ What is in:
   ground for the footsteps. The page shows each ground as the average colour of its texture. The server, the store,
   the backups and the page hold it, and each game lays it on its slab (`ILocalProps.SetSurface`, `IslandModel`).
 - **Favourites and Recently used.** A tile's star keeps a piece in Favourites (200 at most), and Recently used lists
-  the last 50 pieces placed. Both are the account's, kept on the server for every machine it plays on, over the packs
-  in the catalogue, and searched and filtered as a pack is.
-- **Backups.** Three slots in the Your island tab's Backups: a slot saves the island's pieces and its weather under a note
+  the last 50 pieces placed. Both are the account's, kept on the server for every machine it plays on, over the sets
+  in the catalogue, and searched and filtered as a set is.
+- **Backups.** Three slots in the island's panel's Backups, one under another: a slot saves the island's pieces and its weather under a note
   (Enter saves it, Esc lets it go), says how it differs from the island now, is saved over or emptied after a question,
   and is brought back by holding its button. Bringing one back changes only what differs, for everyone on the island,
   who are put in flight first, and ends everyone's undo and redo. Two saves are five seconds apart at least, two
   bringings back ten. Never the island's other settings. An island with no pieces is not saved, but can be brought
-  back to a slot. What the server refuses is said over the catalogue while it is open.
+  back to a slot. What the server refuses is said at the panel's foot while it is open.
 - **Saved groups.** In the precise tool, 2 to 250 pieces picked are saved as a group under a name (Save as group, or
   Ctrl+G), with each piece's place round the group's bottom centre, turn, size and whether it is walked through. The
   account keeps 50, on the server, for every island; Saved groups in the catalogue's Yours shows them as cards (the
@@ -183,21 +222,22 @@ What is in:
   hangs at the crosshair whole, turns with Q and E round the upright line, raises with F and V, and a click stands all
   of it as one placing, one step of undo, or nothing when the island has no room or a piece would stand outside it. It
   stays in hand for the next one. P right after a stamp picks its pieces.
-- **Who may come.** In the Your island tab's Access the island is private (as a new one is), by invitation (those asked,
+- **Who may come.** In the island's panel's Access the island is private (as a new one is), by invitation (those asked,
   while the owner is there) or public. Anyone else on it is sent home with Kick in their row, or banned with Ban after a
   question, which keeps their account out until Unban in the list of the banned. A change that would send people home
-  asks first, and the question goes once they have all gone. "Guests arrive here" has everyone who comes from elsewhere
-  arrive where the owner stands over the slab, looking the way they look; Reset puts it back over the middle of the
-  slab. The island card shows a sealed letter or an open gate by its name while the island is not private. Kept with
+  asks first, and the question goes once they have all gone. "Set arrival point here" has everyone who comes from
+  elsewhere arrive where the owner stands over the slab, looking the way they look; Reset puts it back over the middle
+  of the slab. The card says which of the two holds, not where the point is: the game knows only whether one is set. The island card shows a sealed letter or an open gate by its name while the island is not private. Kept with
   the island; a backup never changes it.
-- **Visiting** ([plan](docs/plans/06-visiting-and-co-builders.md)). The window's Visit tab lists the islands
+- **Visiting** ([plan](docs/plans/06-visiting-and-co-builders.md)). The panel's Visit tab lists the islands
   the player may go to: those they were invited to, those they build on (while their owner is connected, or at any time
-  when the island lets its co-builders build alone), then those open to anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each with
-  the picture of the place it stands at (its weather's, for an island from scratch), who is on it, where it stands, its pieces and Visit. A private island is never listed. Visit loads the island,
+  when the island lets its co-builders build alone), then those open to anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each a row with
+  the picture of the place it stands at (its weather's, for an island from scratch), who is on it, where it stands, its pieces and Visit, and a box of its own narrows them by the owner's name. A private island is never listed. Visit loads the island,
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
-  "Valen's island"; O (and B) opens the window at This island, with Back to your island in its header. Eight at most on an island: the
+  "Valen's island"; O (and B, and Tab) opens the same panel with no tabs: Go home first and largest, then who is on the island, then the islands to visit. Eight at most on an island: the
   owner's place is always kept. Under the island card, "Martin came" as someone comes.
-- **Inviting.** The owner invites a connected player from the access card. The invited player's line says so at the top
+- **Inviting.** The owner invites a connected player from the access card, which lists the players connected with a
+  button each, and says so in one line when nobody is. A button pressed says "Invited, 5 min". The invited player's line says so at the top
   of the screen for twenty seconds, and the invitation waits in their Visit tab for five minutes, letting them on
   an island by invitation while the owner is there. Never onto a private island. One still on the island as it ends
   stays until they leave; after that only a new invitation lets them on.
@@ -206,23 +246,23 @@ What is in:
   undo never takes their change back, and nobody's undo takes away or moves a piece another builder moved since. They
   move or remove 20 pieces at most at once, have no Pick all, and never change the weather, backups or access. They
   come and build while the owner is away too, also on an island by invitation (never on a private one), unless the
-  owner turns "Build while you are away" off on the access card (`Island.CoBuildersAlone`, kept with the island, on for
+  owner turns "Co-builders build while you are away" off on the access card, a switch that says On or Off (`Island.CoBuildersAlone`, kept with the island, on for
   every island there was before it). Off, a co-builder builds only while the owner is on the island: as the owner
-  leaves, their building ends, what they held is let go, and a line says why; another says when they may build again. Visit and Back to your island end building at once, and nothing is
+  leaves, their building ends, what they held is let go, and a line says why; another says when they may build again. Visit and Go home end building at once, and nothing is
   built until the other island has loaded: a piece is placed in an island's own measures, so a click before the load
   would be a piece on the other island.
 - **First steps** ([plan](docs/plans/07-first-steps.md)). The first time an owner arrives on their own island, after a
   moment of open sky (and, on an island with no pieces, after the choice of where to build, which comes first and is
   the account's fourth guide, `location`), black bands slide in, the game darkens, and a guide of four pages says what the island is, how
   to build on it (Tab opens the pieces, a click places, the right button held removes), how to get round it (on foot, Space twice
-  flies) and what else there is (the island's own window on O, visiting, the precise tool). Then, on an island with no pieces, a
+  flies) and what else there is (the island's own panel on O, visiting, the precise tool). Then, on an island with no pieces, a
   small checklist under the island card ticks itself off: a piece placed, turned, the Catalogue opened; done, it glows
   and goes, once the HUD shows it. The first time the precise tool opens, a card of its own. Each once an account, kept
   on the server, so never again on another machine; an owner who has built already sees the welcome once as well (whether it was seen is the account's, kept on the
   server, and no guess from the island's pieces), and is spared the checklist, which is a new island's. Space, Enter, the right arrow or a click turns to the next page and closes the guide after the last, the
   left arrow turns back, Esc closes it from any page, each only as the key comes up again, so nothing of it reaches the
   game; a key held as the card rose does nothing. A card never rises over a menu of the game's own, and a "?" in the
-  Catalogue's header and in the precise tool's panel shows it again.
+  Pieces window's header, at the foot of the island's panel and in the precise tool's panel shows it again.
 - **Accounts and their numbers.** The store's `accounts` table has a row for every ReadyM account the server has seen,
   from its first connection on, by the account's id: its last nickname, when it was first and last seen, how many
   times it connected, for how long it was on its own island and for how long on the islands of others (the two
@@ -234,17 +274,49 @@ What is in:
   of a Feather spell at their feet (`FlightEffects`): dust along the ground and feathers rising. Nothing is drawn on a
   flyer for as long as the flight lasts: the platform's effects play at a point and do not follow a character.
 - **Sounds.** What the builder does is heard: a piece placed, removed, taken in hand or let go, a slot, a turn, a
-  refusal, undo and redo, building and flying on and off, and on the page a tile under the mouse, a tab, a pack, a chip
+  refusal, undo and redo, building and flying on and off, and on the page a tile under the mouse, a tab, a set, a chip
   and a button. Each is one of the game's own interface sounds (`BuildSounds`), so the mode sounds as the game's menus
   do and follows the player's volume settings.
+- **A HUD of what a builder does every minute.** The default view shows the acts of every minute and whatever
+  differs from plain, and every other key is one press away, on the card of all keys (H). While building at the
+  crosshair:
+  - under the bar, one short row that keeps its place: Place, hold Remove, Rotate, Undo, and H for all keys. Tab for
+    the pieces stands on a plate of its own at the bar's left. With a saved group in hand or a piece being moved the
+    row says what the same buttons do then, and with an empty hand placing and rotating are dimmed;
+  - over the bar, what the hand holds: its name on a line of its own, which does not move sideways, and under it a
+    chip for each setting, the key or keys, the setting's name and its value: `G Grid 0.9 m`, `J Snap off`,
+    `F V Height 0`, `X C Size 1x`. A setting that differs from plain is lit. `R Tilt` comes only while Q and E turn
+    the piece round another line than the upright one or the piece leans, and while anything of the piece differs
+    (height, size, tilt) the chips end with `R hold Reset piece`: R held sets the piece's turn, size and height plain
+    again (`BuildTool.Straighten`). The grid's chip is never lit and has no frame: every size is as usual as
+    another. A group has the grid and its height alone, an empty hand the grid;
+  - at the crosshair, two small plates (`AimPlates.vue`): just above it the bare values of the piece in hand that
+    differ from plain ("+91 cm · 0.5x · tilted"), and under it, with the aim on a piece that stands, its name and
+    what the buttons do to it (Copy, Move, hold Remove). The game half says which piece that is (`BuildTool.AimedKey`,
+    the Hud's `aimed`): the one the buttons would act on, and none while the hand carries a piece being moved or a
+    group. In the view from above both stand at the cursor;
+  - beside the bar's right end, `N Next in row` for six seconds after a piece is placed, and the flight's keys
+    (Space, Ctrl, Shift) while flying;
+  - at the top left, nothing in the usual state. One chip for a state that is not: FLYING, ARRIVING, PRECISE,
+    OVERVIEW, and on another's island VISITING or CO-BUILDER;
+  - at the top right, the island card in one row: O, the island's name and its pieces against its most, with a bar
+    that is a thin quiet line until the island is 85% full. A guest, who cannot build, is shown the island's name and
+    no count.
+
+  Not building, one short row stands at the foot of the screen: Build, Island and All keys for one who may build,
+  and for a guest "Island, go home", Photo mode and All keys. While the island's panel is open the dock and the card
+  of all keys are away (see the island's panel above). The card of all keys (`KeysCard.vue`, `keys.js`) comes
+  up at the right under the island card and goes on H again, the game going on under it; it lists the keys of what
+  the player does now (building at the crosshair, the view from above, not building, a guest), grouped by task, and
+  is down as the page starts. A test holds its letter keys to the ones `BuildKeys.cs` and `Overview.vue` take. The
+  precise tool and the photo mode show their own keys at the foot of the screen at all times, and H does nothing in
+  them.
 - **A dark and plain page.** The page's letters are built into it (Spectral SC for titles, Spectral for names and
   Alegreya Sans for what is small, under the SIL Open Font License). Its panels are flat dark brown in three
   values (a window's head and foot, its columns, and the tray its tiles lie in), a piece's picture stands on a warm
   light with a dark edge in a tile and in a slot, hairlines are the ink's, and gold says only what is picked, under
-  the mouse or asked for. Each pack of the pieces has an icon before
-  its name, of one set drawn as lines (`PackIcon.vue`). Nothing of it is fetched. The mode's keys stand in a column
-  at the right as a table, the keys ending at one line and the words beginning at the next, in groups: the mode,
-  flight, the windows, what one sees.
+  the mouse or asked for. Each set of the pieces has an icon before
+  its name, of one set drawn as lines (`PackIcon.vue`). Nothing of it is fetched.
 
 What is not in yet: taking a whole house of the game's apart into its kit's parts, standing a kit's part upright by
 itself (some kits are modelled lying down: tip the part with R or the precise tool), and turning many pieces together
@@ -254,41 +326,41 @@ round any axis but the upright one.
 
 | Key | What |
 |---|---|
-| B | Building off and on (it is on as the player arrives on an island they may build on). On an island the player may not build on: the island's window, as O |
-| Tab | The window at its Pieces tab, while building. On an island the player may not build on: the island's window, as O. Tab or Esc closes it |
-| O | The window at the island's own tab: Your island (its weather, backups and who may come) for its owner, This island (who is on it) away from home, with the way home in the header. From there Visit is a click away |
+| B | Building off and on (it is on as the player arrives on an island they may build on). On an island the player may not build on: the island's panel, as O |
+| Tab | The Pieces window, while building: Tab or Esc closes it. In the island's panel: on to the Pieces window. On an island the player may not build on: the island's panel, as O, and Tab closes it there |
+| O | The island's panel, and away again: its sections (location, weather, ground, surroundings, backups, who may come) and the islands to visit for its owner; away from home the way home, who is on the island and the islands to visit. Esc closes it too. With the keyboard in a text field of the panel O is a letter |
 | Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump. The page writes it "2x Space" |
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up. Pressed with the crosshair on a thing of the game's own (a rock, a wall, a ruin of the island's location): that goes instead, its ring amber, and held on, the next such thing, never a piece |
 | Right mouse | Let go of what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
 | Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands |
-| Mouse wheel | The next or the last slot of the bar, round |
+| Mouse wheel | The next or the last slot of the bar, round. While G is held and the grid's sizes show: a size finer (down) or coarser (up), no farther than the ends, and the bar stays as it is |
 | M | Take the piece at the crosshair into the hand as itself, to put it down somewhere else. Again, or right mouse: back where it stood |
 | N | The next piece of a row: the like of the last one stood, edge to edge with it, the way the row goes (its second piece along the last one's longer side, toward where the builder looks). Held: the piece shows where it would stand, on the side of the last one nearest the way the builder looks, and stands there as the key comes up |
 | 1 to 9, 0 | A slot of the bar into the hand, 0 for the empty hand |
-| Q, E | Turn (15 degrees on the grid, 5 off it). Held: on and on, ten steps a second. With Ctrl: by 1 degree. A saved group turns round the upright line alone |
-| R | Next axis: around, tip forward, tip sideways. Held: straight and whole again |
+| Q, E | Turn (15 degrees on the grid, 5 off it), round the line R set. Tilt forward: E tips the top away from the builder, Q toward them. Tilt sideways: E tips the top to the builder's right, Q to their left. Both tilts go by where the builder looks, not by the piece's own front. Held: on and on, ten steps a second. With Ctrl: by 1 degree. A saved group turns round the upright line alone |
+| R | What Q and E do next: turn round the upright line, tilt forward, tilt sideways (the HUD's Tilt chip says which). Held 0.5 s: the piece reset, with no turn, at its own size and at no height (the HUD's "Reset piece") |
 | X, C | Smaller, bigger |
 | F, V | Raise, lower |
 | Alt (held) | Keep the piece at the height it has |
-| G | The next grid: a size finer each time (two tiles, whole, half, quarter, eighth of a tile), then off, then round. Held half a second: whole tiles with their lines shown, as a builder starts |
-| [, ] | A grid a size finer, coarser. They stop at the eighth and at two tiles, and bring a grid that is off back at the size it had |
+| G | Tapped: the grid off, and on again at the size it had (whole tiles the first time). It acts as the key comes up. Held 0.3 s: the five sizes show over the bar (two tiles, a tile, half, quarter, eighth, each with its step in metres), the one in force lit, and the mouse wheel goes through them. Letting go keeps the size. A hold never turns the grid off, and a size picked with the grid off turns it on |
+| [, ] | A grid a size finer, coarser, at any time. They stop at the eighth and at two tiles, and bring a grid that is off back at the size it had |
 | L | The grid round the piece in hand, its pad and its lines, shown or not |
 | J | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
-| T | The last piece placed, as it stood |
 | F5 | The game's view: first person, third person, third person further back |
 | F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone |
 | F10 | The photo mode, and back (its keys are below). On any island, building or not |
-| H | The key hints away, and back; the page keeps which for the next start. The hand's keys are under the bar, the mode's (B, Space twice, Tab, P, F5, F10, F1, flight) in a column at the right |
+| H | The card of all keys, up and away again: every key that does something now, grouped by task. On any island, building or not. The game goes on under it, and it is down as the page starts |
 | P | The precise tool, and back. Right after a saved group was stamped: with its pieces picked |
 | U | The view from above at once (its keys are below) |
 
 While building, the mouse's buttons and wheel, F1, F5 and the tool's keys are taken from the game, which otherwise
-attacks and blocks on the buttons, switches the view on the middle one, and opens its menus on Tab and F1. B, Space, H,
-O and F10 are heard and still reach the game, which jumps on Space and has no use for the others. Building off, every
-key but those is the game's again.
+attacks and blocks on the buttons, switches the view on the middle one, and opens its menus on Tab and F1. B, Space, H
+and O are heard and still reach the game, which jumps on Space and has no use for the others. F10 is taken from the
+game at all times: the game shows its frame counter on it (`DisplayPerformanceDebugInfo`), which came on with the photo
+mode in a recording of 2026-12-10. Building off, every other key is the game's again.
 
 In the photo mode the game has the mouse and its own keys, as with building off, but for these, which are taken
 from it. F10 is heard with no modifier held (Alt+F10 and the like are other programs' own):
@@ -300,7 +372,6 @@ from it. F10 is heard with no modifier held (Alt+F10 and the like are other prog
 | Backspace | The look's own vignette, grain and focus again |
 | F5 | The game's next view, as while building |
 | F1 | Everything of the page away, and back. While it is away an arrow or Backspace brings it back and changes nothing |
-| H | The key hints away, and back |
 | F10, Esc | Out: the picture is the game's again |
 | Space twice | Fly, or come down and walk, as ever |
 | B, O, Tab, the mouse's buttons | Nothing, until the mode is left: no window opens over a filtered game, and a click does not swing the character's arm into the picture |
@@ -313,13 +384,13 @@ In the view from above the page has the mouse and the keys, and says to the game
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Middle mouse | Clicked: take the like of the piece under the cursor into the hand. Held and dragged: turn and tilt the view |
 | Right mouse | Held 0.5 s on a piece, the mouse still: remove it, and held on, the next under the cursor. On a thing of the game's own: that, as at the crosshair. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
-| Mouse wheel | Nearer, farther |
+| Mouse wheel | Nearer, farther. While G is held and the grid's sizes show: a size finer or coarser, and the view stays |
 | W A S D; Shift | Move the view over the island; faster |
 | Arrows | Turn the view to the left and right, tilt it up and down |
-| M, Q, E, R, X, C, F, V, G, J, T, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, and R held sets the piece straight, as there. N stands the next piece the way the row goes: it is not aimed here |
+| M, Q, E, R, X, C, F, V, G, J, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, R held sets the piece straight, and G held shows the grid's sizes, as there. N stands the next piece the way the row goes: it is not aimed here |
 | Alt (held) | Keep the piece at the height it has, as at the crosshair |
-| Tab, O | The window at its Pieces tab, at the island's |
-| H | The key hints away, and back |
+| Tab, O | The Pieces window, the island's panel |
+| H | The card of all keys, with this view's own |
 | U, Esc | Back down to the game's own view |
 
 In the precise tool the page has the mouse and the keys:
@@ -339,7 +410,6 @@ In the precise tool the page has the mouse and the keys:
 | Ctrl+D, Ctrl+A, Delete | Duplicate, pick all, remove |
 | Ctrl+G | Save what is picked as a group |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
-| H | The key hints away, and back |
 | Esc | Let go of what is picked, then leave. P leaves at once |
 
 On a guide's card the page has the mouse and keys: Space, Enter, the right arrow or a click turns to its next page
@@ -354,8 +424,8 @@ again. A key held as the card rose does nothing until it comes up.
 | `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the world each island stands in and what of the game's own is hidden in it (`Islands/IslandWorlds`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
 | `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight, the photo mode (`Players/PhotoMode`) |
-| `ui/` | The page: Vue 3 and Vite. The HUD, the catalogue, the precise tool's panel, the photo mode's (`Photo.vue`, `photo.js`) and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
-| `tools/catalogue/` | Builds the catalogue's two files from the asset catalog's bundle, the fires (`fires.mjs`), the effects (`effects.mjs`), the house kits (`kits.mjs`) and the list of pieces the game's line cannot hit (`nohit.tsv`) |
+| `ui/` | The page: Vue 3 and Vite. The HUD, the Pieces window (`Catalogue.vue`), the island's panel (`IslandPanel.vue`, `panel.js`, and its sections `Island*.vue`), the precise tool's panel, the photo mode's (`Photo.vue`, `photo.js`) and the guides (`guides.js`), what of it is heard (`sounds.js`), its letters (`fonts.css`) and its look (`style.css`) |
+| `tools/catalogue/` | Builds the catalogue's two files from the asset catalog's bundle, the fires (`fires.mjs`), the effects (`effects.mjs`), the house kits (`kits.mjs`) and the list of pieces the game's line cannot hit (`nohit.tsv`), and says of each piece its set (`packs.mjs`), its kind (`kinds.mjs`) and its name (`names.mjs`) |
 | `tools/smoke/` | Starts the packed mod on a real server and reads its log |
 | `tests/` | The C# tests |
 | `.sdk/` | The SDK packages the code compiles against |
@@ -437,7 +507,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #island, #ground, #location, #moving, #places, #elsewhere, #choose, #chooseall, #arrived, #backups, #access, #visit, #invite, #visitor, #here, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #handpart, #island, #weather, #ground, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- 1366x768" for the sizes named alone, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
@@ -467,6 +537,30 @@ ferns, ivy, roots, cobwebs, the bodies of some doors, some parts of the house ki
 those by their boxes, as it does a fire, an effect and a piece walked through, and no other piece: the line through an arch would
 find the arch's box. `tools/catalogue/nohit.tsv` lists them and says how they were found, from the game's cooked
 packages; the tool reads it.
+
+The page's file says three things of a piece that the tool works out, and the server's file none of them:
+
+- **Its set** (`p`, `packs.mjs`): where it is from, by the folder of the game's model, the longest prefix winning. A
+  set may have parts, each with folders of its own (Anvil among the towns, the Great Forest in the wilderness, Sancre
+  Tor among the fort ruins), and a piece of one says so (`o`). A piece of the Shivering Isles in a folder of no place
+  (the homes, General) is filed under the Isles by its key, which leads with "SE". The palace, the city, its bridges
+  and the settlements of the Isles lie in folders named like Cyrodiil's (`architecture/palace`, `architecture/city`)
+  and are the Isles' too. A set's key is kept nowhere: not on an island, not with an account, not by the page.
+- **Its kind** (`g`, `kinds.mjs`): what it is. The game's record says it of a door, a light, a plant and a
+  container. A plain static or an activator says nothing, so those are told by the folder (furniture, lights, rocks,
+  clutter, traps) and by the name's own words: the last one for what a thing is ("Cave Root 02" is a root, "Root
+  Hall 01" a hall), any one for a light or a trap. What no rule holds for is a structure, which the file leaves
+  unsaid.
+- **Its name** (`m`, `names.mjs`): the key, which is the game form's editor id, with the set's code gone from its
+  front ("RF", "AR", "IC", "ID", "OB", "SE", a town's name or code), the narrow and the wide halls said ("RFN",
+  "ARW", "CN"), a shortened or misspelt word written out ("Rm", "Colm", "Crtyrd", "Pedistal") and the editor's
+  capitals set right ("BASE", "TOPCAP"). Nothing is guessed. A code is dropped only on the pieces of the folders its
+  pieces live in, and a word is written out only where the catalog's data shows what it stands for: the tool says
+  beside each what shows it. A code whose pieces are known and whose meaning is not goes to the name's end in
+  brackets as it is: a quest's id ("MS12", "SE11b"), "CS" of the caves, "DO" of the prison, "PC", "XP". Two pieces
+  of one set and one part never come out under one name: each then says in brackets what of its key the other has
+  not, and the tool stops where that does not tell them apart. The catalogue's own pieces (the fires, the effects,
+  the kits' parts) keep the names they were given.
 
 A piece's key is kept by every island that holds it: never change what a key means. The tool holds to it: it reads
 the `pieces.tsv` that is there first and writes nothing when a key of it would be gone or would stand as something
@@ -524,8 +618,8 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.5136555a`, built by
-oblivion-mod's CI from `rp-framework` at `5136555a`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.252c4141`, built by
+oblivion-mod's CI from `rp-framework` at `252c4141`, and the game needs that build's mod as
 well as the server its SDK:
 
 - the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;
@@ -548,7 +642,7 @@ well as the server its SDK:
   of view, with Alt, Ctrl or Shift held too, and a double click alike; the wheel goes through the bar and does not
   zoom the game's camera; F1 hides the page and opens no menu; F5 saves nothing, and Ctrl+Shift+F5 reloads the pages
   without changing the view;
-- in the precise tool, while looking round, a click does nothing at all; H hides the hints there too.
+- in the precise tool, while looking round, a click does nothing at all.
 
 Then what the round of 2026-12-04 changed after the first session with those controls, none of it run in the game:
 
@@ -571,13 +665,43 @@ Then what the round of 2026-12-04 changed after the first session with those con
   out of sight, not drawn anew, while a window is open;
 - the grid's sizes: that [ and ] reach the mod at all (at the crosshair as the platform's `OEM_FOUR` and `OEM_SIX`,
   in the page as the keys "[" and "]"), that a piece stands on two tiles a step and on an eighth, that the lines
-  follow the size, and that G held half a second brings whole tiles back;
+  follow the size;
+- G since 2026-12-10: that a tap turns the grid off and on at the size it had and does not feel late (it acts as the
+  key comes up), that G held 0.3 s shows the sizes over the bar and the wheel then steps the size and not the bar,
+  that the same holds in the view from above, where the page says the press and the game reads the key itself
+  (`BuildTool.FollowGridKey`) and takes the wheel's notches from the view, and that the sizes go as the key comes up
+  or a window opens;
+- the HUD since 2026-12-10 (the acts under the bar, the chips over it, the plates at the crosshair, the card of all
+  keys), seen in a browser alone:
+  - that the chips, the name over them and the plates at the crosshair read over the game's own ground in daylight,
+    the plate above the crosshair in the ink's colour most of all, and that the two plates leave enough of the
+    middle of the screen to aim by, with a large piece in hand too;
+  - that the piece named under the crosshair is the one the middle button copies, M moves and the right button
+    removes (`BuildTool.AimedKey`), with a piece in hand as with the empty hand, that it comes and goes without a
+    flicker as the aim crosses a piece's edge, and what the search for it costs a frame on a full island (it is the
+    search the empty hand already made every frame, now made with a piece in hand too);
+  - that the Tilt chip lights on one press of R and stays while the piece leans (`BuildTool.IsTipped`), also for a
+    piece copied from one that stands tipped, and that R held clears the chips it says it clears;
+  - that H brings the card up and puts it away while building, not building and as a guest (`ToggleKeys`), and in
+    the view from above, where the page hears the key itself; that Esc with the card up opens the game's menu as
+    ever and the card is there again after it; that the card's sound is heard;
+  - that "Next in row" shows after a piece placed with the crosshair and with N, and that six seconds is long
+    enough to read it and short enough not to nag;
+  - that the flight's keys beside the bar and the one chip at the top left are enough for a builder who flew by
+    accident to get down again;
+- a tilt by where the builder looks, since 2026-12-10 (`BuildTilt`, checked by its tests alone): that with "Tilt
+  forward" E tips the top of the piece away from the builder and Q toward them, and with "Tilt sideways" E tips it
+  to their right and Q to their left, from each of a wall's four sides, in first and third person and in the view
+  from above (up the screen); that the line through the crosshair is the way the builder looks closely enough,
+  also looking steeply down at a piece at their feet; that the side the view counts as changes where a builder
+  expects it, at 45 degrees off a wall's face; that a torch with its back to a wall (J) tips by the side it shows;
+  and how a piece tipped round both lines feels to bring back;
 - the grid round the piece (`GridPatch`, drawn since 2026-12-09 as a pad and lines in a circle): how the pad (the
   platform's `PlaceFill`, gold at 0.28) reads on a sunlit ground, in shadow and at night, whether the 1.2 cm lines of a
   finer step read apart from the 2.2 cm tile lines and do not shimmer, whether light and dark lines by the island's
   ground hold up on a floor built of wood or stone and in a wall's shadow, and that 54 lines and a pad cost the game
   nothing noticeable (the lines a size has no use for wait under the island);
-- Tab on an island the player may not build on opens the island's window and not the game's menu;
+- Tab on an island the player may not build on opens the island's panel and not the game's menu;
 - a drag that turns the view from above needs the platform to say the held button on every mouse move (new in the
   platform beside this build: without it the page never saw a button on a move, and no drag turned the view);
 - J and a piece aimed at a wall: standing on it, the piece sticks out from the wall with its foot on it, and with its
@@ -589,10 +713,15 @@ Then what the round of 2026-12-04 changed after the first session with those con
   which is taken to reach every game with its `IsFrozen` and `IgnoresCollision`; only one seen on foot for a second
   counts as taking off, which is taken to be longer than an arriving character is on foot before the server holds
   it; the feet are taken to be 90 cm under a character's place);
-- with J on, a piece copied from a wall or moved (the middle button, M, T) comes into the hand with the hold off and
+- with J on, a piece copied from a wall or moved (the middle button, M) comes into the hand with the hold off and
   is not tipped a second time;
-- Tab opens the pieces as they were left: the pack, the search, the chips and the place scrolled to, that last one
+- Tab opens the pieces as they were left: the set, the search, the chips, the order and the place scrolled to, that last one
   in the game's browser too (in a browser it is seen to work);
+- the Pieces window since 2026-12-10 (the sets on the left and the kinds on the chips, a chip's count, the order's
+  control, a tile's name, where it is from and its size, the names the catalogue's tool makes), seen in a browser
+  alone: that a tile's three lines and a chip's count read in the game's browser, that four rows of tiles are enough
+  on a laptop's screen, and that a name with its part ("Rock 01, West Weald") reads in the hand's line and on the
+  plate at the crosshair over the game's ground;
 - N tapped stands the next piece of the row the way the row goes; N held a third of a second shows the piece on the
   side of the last one nearest the view, alone (the hand's own piece hides meanwhile), follows the view, and stands as
   the key comes up; a row turned so goes on that way;
@@ -600,7 +729,7 @@ Then what the round of 2026-12-04 changed after the first session with those con
   each fits what it is played for (they were chosen by their names in the asset catalog, none was listened to), and
   that a tile under the mouse and the wheel through the bar tick and do not rattle;
 - **the page's look** in the game's browser. The flat look with Spectral was seen in the game on 2026-12-07 in grey (its
-  fonts load, the HUD reads). Its brown and gold of the same day, and the keys' column as a table, have not been
+  fonts load, the HUD reads). Its brown and gold of the same day has not been
   seen there, nor that the window scrolls smoothly. Seen in the game on 2026-12-04 with the look before it: built-in fonts and a
   `border-image` of an SVG show as in Chrome;
 - the welcome's four pages: Enter and Space turn a page and do not lift the flyer, the left arrow turns back, Esc
@@ -612,9 +741,23 @@ Then what the round of 2026-12-04 changed after the first session with those con
   of, or passes within 2 degrees of (`IslandModel.TryFindNear`). To see: that a candelabra and a chair are removed and
   outlined (with an empty hand) from a few metres with the crosshair near them, and that aiming at the bare slab
   beside a wall does not take the wall;
-- **O** opens the window at Your island while building and while not, typed in the chat's line or the search box it
-  is a letter, and the game does nothing of its own on it; Tab opens the window at Pieces whatever tab it was last
-  on; with building off the window has no Pieces tab and no bar.
+- **O** opens the island's panel while building and while not, typed in the chat's line or a search box it
+  is a letter, and the game does nothing of its own on it; Tab opens the Pieces window whatever was open last;
+  with building off there is no Pieces window, and what Tab's press opens is the panel.
+- **the island's panel** (2026-12-10), seen in a browser alone, with a stand-in for the game beside it:
+  - that the game's half of holding the mouse and keys still fits a panel that leaves the world in sight: the
+    character stands still and the view cannot be turned while it is open, and whether a builder wants to look round
+    with it open (the hold is the same as for the Pieces window, `BuildOverlay.ApplyHold`);
+  - that a weather picked changes the sky beside the panel at once, and a ground the slab, and how the panel reads
+    over a sunlit world at its edge;
+  - that O closes the panel and the same press does not open it again (`PanelKey`, the game hearing the press
+    after the page has given the keys back), that O held as it opens the panel does not close it (the page takes an
+    O heard down in the panel's first 0.6 s for the one held from before, which holds for a keyboard that waits up
+    to that long before it repeats), and that Esc on a question, on the places and on the panel never opens the
+    game's menu;
+  - that Tab in the panel brings the pieces and, held on, does not close them again;
+  - whether the piece in hand still shows in the world beside an open panel, and that the wide view of the places
+    scrolls smoothly.
 
 Then the view from above (2026-12-04), of which nothing has run in the game. It stands on two parts of the platform
 that have not run there either: `ICamera.Set`, called whenever the view moved, and `ILocalProps.TryTraceScreen` through
@@ -629,14 +772,14 @@ controller's own deprojection, which goes through whatever the view is on). To s
   seabed, and with the cursor over the sky nothing hangs and a click stands nothing;
 - from first person, the character is drawn whole under the view (the game's view is held in third person,
   `ICamera.LockView`), and first person is back once down again;
-- Tab or O held on past the keyboard's repeat delay leaves the window open; Alt held keeps the piece's height and the
+- Tab or O held on past the keyboard's repeat delay leaves the window or the panel open; Alt held keeps the piece's height and the
   other keys still work; R held sets the piece straight;
 - as the pieces' window closes the piece hangs where the cursor is now;
 - W A S D move the view and stop as the key comes up (the page hears the keys: one that the game's browser does not say
   up would keep the view moving until pressed again), the arrows turn and tilt the view while held, the middle button dragged does the same and clicked still copies,
   the right button dragged turns and tilts, the wheel zooms;
 - what the game draws of the character meanwhile, and that it neither walks nor flies on those keys;
-- Tab and O open the windows over it and it is there again as they close; the catalogue's search takes letters without
+- Tab and O open the pieces over it and the island's panel beside it, and it is there again as they close; the catalogue's search takes letters without
   moving the view;
 - how smooth the view moves: the camera is set once a frame while it moves.
 
@@ -664,11 +807,11 @@ Then what 2026-12-08 added, none of it run in the game:
   a player to another area (`PlayerTeleportEvent`) and the terrain's height (`ILocalProps.TryFindGround`). To see:
   - a new owner is asked where to build before the welcome, the arrows and Enter pick a place, and Esc or Enter with
     from scratch picked leaves the island on its slab with no load; the keys of that card do not reach the game;
-  - More places, over the game and in the island's window: that its 301 cards scroll smoothly in the game's browser
+  - More places, over the game and in the wide view of the island's panel: that its 301 cards scroll smoothly in the game's browser
     with the pictures coming as they near the view, that the wheel scrolls them, that words typed reach the search
     box (over the game the page has to have the keyboard for it), that an arrow held goes on from card to card, and
     that Esc there goes back to the first screen and does nothing of the game's;
-  - Build here, and Move the island in the island's window, load the game and end at the place: on the ground a step
+  - Build here, and Move the island in the island's panel, load the game and end at the place: on the ground a step
     from the door the spot was taken from, looking away from it, with ARRIVING until the land is found and then on
     foot; that the load itself ends there (the spawn point) and the character is not seen moved after it; that the
     place's name stands over the game for some seconds; and the same for a guest who was on the island;
@@ -695,7 +838,7 @@ Then what 2026-12-08 added, none of it run in the game:
     failed;
   - a player whose character was saved inside a house, or in another world space, starts on their island after
     connecting (the spawn point is set as they connect, before their game's first load);
-  - the island moved back to from scratch stands on its slab with every piece where it was, and "Guests arrive here"
+  - the island moved back to from scratch stands on its slab with every piece where it was, and the arrival point
     is over the middle of the slab again;
   - the Visit tab shows each island's place and its picture, and the catalog site's pictures of places, and its map
     of Cyrodiil on the More places tile, load in the game's browser as its pictures of pieces do;
@@ -724,7 +867,7 @@ Then what 2026-12-08 added, none of it run in the game:
     nothing shows where one ends);
   - Ctrl+Z brings the last one back where it stood, with its collision, and Ctrl+Y takes it again, in order with
     the pieces placed between; a co-builder's undo brings back their own;
-  - the Surroundings section: the count follows, the held button brings everything back and the window closes on
+  - the Surroundings section: the count follows, the held button brings everything back and the panel closes on
     the place whole again, and Ctrl+Z takes it all away once more;
   - after a visit elsewhere and back, a reconnect and a server restart, the same things are gone, and a second
     player on the island sees it without them from the moment they arrive;
@@ -740,8 +883,8 @@ Then what 2026-12-08 added, none of it run in the game:
   - F10 brings the panel and takes the HUD, the piece in hand and the grid's lines away, on one's own island and as
     a guest on another's, on foot and in flight; F10 or Esc brings all of it back and the game's picture with it,
     exactly as it was, and Esc opens no menu of the game's on the way;
-  - that F10 reaches the mod at all (a polled bind, as Cyrodiil Roleplay's F10 is) and does nothing of the game's
-    or of Windows's own; that the arrows, Backspace and Esc can be taken from the game (`KeySource.BeforeGame`), and
+  - that F10, taken from the game since 2026-12-10 (`KeySource.BeforeGame`), no longer brings the game's frame
+    counter with the photo mode, and does nothing of Windows's own; that the arrows, Backspace and Esc can be taken from the game (`KeySource.BeforeGame`), and
     that an arrow held goes on by itself and stops as it comes up;
   - each look over the game: that Sepia is brown and not grey (the tint after the saturation), that Black and
     white, Noir and Moonlight read as their pictures on the page do, and how far the page's picture of a look is
@@ -802,7 +945,7 @@ Still open, in the order to check them:
 7. **The mouse.** Before SDK 1.3.0 the platform could not take mouse buttons from the game: a click was heard by
    the mod and by the game both, and the game swung the character's arm (its log showed the swings), so `hideFlyers`
    hid a flyer. Now building takes them (see the first list above) and `hideFlyers` is off.
-8. **The island's weather.** That a weather picked in the catalogue shows at once for everyone on the island and stays
+8. **The island's weather.** That a weather picked in the island's panel shows at once for everyone on the island and stays
    (the game's own weather does not take over), that it is there again at the next visit, and that the server's log
    has no stream of refused weather reports. Written against the platform's code (`WeatherSyncSystem`,
    `WeatherControl`), run in no game.
@@ -837,7 +980,7 @@ Still open, in the order to check them:
 14. **Backups** ([plan](docs/plans/03-backups.md)). That a save, an emptying and a bringing back answer at once, the
     slot stamps and a save sounds as a book put down; that bringing back an island of hundreds of pieces leaves alone
     the pieces that did not change (none blinks) and stands the rest through the island's rising, with no long frame;
-    that the island card says RAISING and then "Island brought back"; that a visitor walking on a floor the backup does
+    that the island card says RAISING and then "Island restored"; that a visitor walking on a floor the backup does
     not hold is in flight before the floor goes, and does not fall (the server puts everyone in flight before it sends
     the change, and which of the two reaches a game first is the platform's); that Ctrl+Z does nothing after it; that
     the weather comes back; that all of it is there after the server restarts; and that after a reconnect the card
@@ -853,11 +996,11 @@ Still open, in the order to check them:
     group's pieces are on their way stays in hand; that P right after picks the stamp; that renaming and deleting
     stick, and the groups are there after the game is started anew on another machine. The server's side runs in the
     tests (store, limits, refusals, a saved group's pieces stamped as the game stands them, as one undo), the hand's
-    meshes against a stand-in of the game's props, the cards, the save card and the readout in the page's tests and
+    meshes against a stand-in of the game's props, the cards, the save card and the hand's line in the page's tests and
     pictures.
 16. **Who may come** ([plan](docs/plans/05-access.md)). With one player: that a new island's card says Private, that
     a mode picked shows once the server has it and is there again after a restart, that the island card shows the
-    seal or the gate, that "Guests arrive here" over the slab is taken and past its edge refused with a line over the
+    seal or the gate, that "Set arrival point here" over the slab is taken and past its edge refused with a line over the
     catalogue, that the store's `accounts` table holds the player's nickname, and that the server's log has no error.
     That a player who comes onto the island from off it arrives at the spot set, looking the way the owner looked: the
     server writes the character's yaw with its position (`main.Rotation`), and that the game turns the view with it is
@@ -869,14 +1012,14 @@ Still open, in the order to check them:
     page's tests and pictures.
 17. **Visiting and co-builders** ([plan](docs/plans/06-visiting-and-co-builders.md)). Never run with two players. That
     Visit loads the game into the other island's world and the player arrives at its spot, held there, with the island
-    whole, and Back to your island the same at home; that the other players on it see each other and every change at
-    once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O, B and Tab open the island's window
-    for a visitor, the game's own menu staying shut on Tab, and the key hints say "island, way home" there; that an invitation's line shows for twenty seconds
+    whole, and Go home the same at home; that the other players on it see each other and every change at
+    once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O, B and Tab open the island's panel
+    for a visitor, the game's own menu staying shut on Tab, and the row at the foot of the screen says "Island, go home" there; that an invitation's line shows for twenty seconds
     and the island waits in the Visit tab; that "Martin came" shows as someone comes; that a co-builder builds while
     the owner is there, each one's Ctrl+Z takes back only their own; that with "Build while you are away" on (as it is
     for every island since 2026-12-08) a co-builder finds the island of an owner not connected in the Visit tab, comes
     and builds there, and goes on building as the owner leaves, and with it off building ends with a line as the owner
-    leaves or drops, with nothing left in hand; that Visit and Back to your island end building at once and a click before the
+    leaves or drops, with nothing left in hand; that Visit and Go home end building at once and a click before the
     load places nothing on either island; that a co-builder's page never shows the owner's settings, not even for a
     moment after the load; that an eighth guest is refused and the owner still gets on; and that the server's log has
     no error. The server's side runs in the tests (the list, invitations and their end, co-builders across a restart,

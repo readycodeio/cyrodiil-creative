@@ -20,7 +20,7 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   group's pieces never change. The list is read as the player joins, after their island and however that read ended
   (`IslandHost`): a store that gave up waiting for the island would otherwise leave the whole connection without it.
 - A group taken from the catalogue whose pieces come after the builder chose something else for the hand (a slot, 0,
-  the catalogue opened again, T, M, the middle mouse button, the right one, B) stays out of it (`BuildTool.HandChoices`,
+  the catalogue opened again, M, the middle mouse button, the right one, B) stays out of it (`BuildTool.HandChoices`,
   `WantedGroup`). One whose pieces the catalogue has all dropped since says so in a line (`GroupEmpty`).
 - A save the store could not write stays in the list until the next join: the store only logs a failed write.
 - Limits beyond the plan's: two saves of an account at least two seconds apart (`TooSoon`), as each writes up to 251
@@ -40,7 +40,7 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
 - A press with nothing aimed (a frame the game had no view to trace, or the first after the group came into the hand)
   does nothing and says nothing, for a group as for a piece: nothing is outside the island then.
 - Esc is the game's own menu and not the mode's to take: the group stays in hand under it. 1 to 9, 0, the right mouse
-  button, Tab and B let it go; M, T and the middle mouse button take another piece into the hand in its place.
+  button, Tab and B let it go; M and the middle mouse button take another piece into the hand in its place.
 - P right after a stamp picks the stamp's pieces (once); leaving the precise tool, the group is in hand again.
 - The save card closes at once, so a save the server made says so in a line: "Saved. Find it in the catalogue (Tab),
   under Yours: Saved groups." (`GroupSaved`). Its name is the first "Group N" no group has.
@@ -57,7 +57,7 @@ placing: it stands back as it stood, Ctrl+Z after two stamps takes the second wh
 1,995 pieces it is refused whole). A 12-piece group turned 90 degrees runs in `GroupStampTests`, where each piece's own
 axes, a tipped one's too, are the quarter turn of what they were. What the hand holds when a group's pieces come late
 runs against the tool made in a stand-in of the game with no character (`BuildToolTests`), for a slot, 0, the
-catalogue and B; nothing the tool does at the crosshair (T, M, the mouse buttons, a stamp) can run there.
+catalogue and B; nothing the tool does at the crosshair (M, the mouse buttons, a stamp) can run there.
 
 A builder saves a group of standing pieces (a furnished corner, a gatehouse bay, a street lamp with its post) under
 a name, and stamps it again anywhere, on this island and later.

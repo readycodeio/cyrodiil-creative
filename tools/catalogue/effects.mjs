@@ -5,8 +5,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-export const EFFECTS_PACK = "effects";
-
 // A developer's test, and a decal, which paints a surface it is laid on and shows nothing standing by itself.
 const LEFT_OUT = /test|decal/i;
 

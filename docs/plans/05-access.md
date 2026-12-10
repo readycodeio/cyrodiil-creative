@@ -4,6 +4,9 @@
 
 Built on 2026-12-02, run in no game. It differs from the plan below in these ways:
 
+- Since 2026-12-10 who may come is a section in the island's panel (`IslandPanel.vue`), which O opens docked beside
+  the game, and no longer in a tab of the window: what is said below of the Islands tab holds of that panel. The
+  README says how the panel and the Pieces window stand now.
 - Visiting was the next plan's, so in this build nobody but its owner was on an island: sending home, barring and the
   question before Private ran only in the tests and in the stand-in game (`#access`, `#makeprivate`, `#senthome`), and
   the card said so in a quiet line until [visiting](06-visiting-and-co-builders.md) was built; the line is gone with
@@ -53,7 +56,8 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   leaves them on the owner's island and its list, and they are kicked, as one the platform will not put in their
   island's world already was; the others a change of access sends home still go, and the owner is told the access.
 - The arrival spot is where everyone arrives who comes from elsewhere, the owner too: one rule, and one a single
-  player can try in the game. The button keeps the plan's "Guests arrive here", and its line says so of the owner.
+  player can try in the game. The button, the plan's "Guests arrive here", is named "Set arrival point here" since
+  2026-12-10, and its line says so of the owner.
 - By invitation lets on those asked only while the owner is on the island, as its line says; one asked is not sent home
   as the owner leaves, and visiting kept it so (`IslandSession.Keeps`). A bar takes the account off those asked.
 - The question in the card comes before By invitation as well as before Private, whenever anyone else is on the island:

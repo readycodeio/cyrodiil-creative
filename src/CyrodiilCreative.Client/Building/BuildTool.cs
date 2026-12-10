@@ -49,11 +49,20 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     private string? _held;
     private Vector3 _rotation;
+
+    // The yaw the builder gave the piece in hand round the upright line: the frame its tilts go by (BuildTilt), kept
+    // apart since the rotation's own yaw is no longer it once the piece is tipped round both level lines.
+    private float _heading;
     private float _scale = 1f;
     private float _lift;
     private float? _lockedZ;
     private GridChoice _grid = GridChoice.Default;
-    private HeldPiece? _last;
+
+    // G, tapped or held (GridKey): while it is held past a moment the page shows the grid's sizes.
+    private GridKey _gridKey;
+
+    // The last piece stood with the crosshair, by its key: the next of its row is the like of it.
+    private string? _lastKey;
 
     // Where on the screen the builder aims, in shares of it, how far into the world the line through it reaches, and
     // whether it is the cursor of the view from above.
@@ -62,9 +71,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private float _reach = Aim.Reach;
     private bool _fromAbove;
 
+    // The way the view from above looks along the ground (LookAlong): what is away from the builder there.
+    private Vector3 _aheadFromAbove;
+
     // What stands at the aim now: the spot, on the island, and whether a piece may stand there.
     private PieceSpot? _aimed;
     private BuildRefusal _unfit;
+
+    // The yaw a wall adds to the hand's own for a piece that shows with its back to it (SurfaceHold.BackTo), 0 for
+    // none.
+    private float _wallTurn;
 
     private LocalPropHandle? _ghost;
     private GhostMesh _ghostOf;
@@ -164,7 +180,16 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     public float Lift => _lift;
 
+    // The turn the piece in hand has, as the builder gave it: pitch, yaw and roll in degrees (PieceSpot.Rotation).
+    public Vector3 Rotation => _rotation;
+
     public bool IsHeightLocked => _lockedZ is not null;
+
+    // The piece in hand is tipped: turned round another line than the upright one (R, then Q or E), or taken so from
+    // one that stands tipped. The page says so, since a piece that leans is the one thing Q and E do not undo. A piece
+    // tipped and brought back by the same steps reads as upright again: a tilt leaves no rounding in its pitch and
+    // roll (BuildTilt.OnStepDegrees).
+    public bool IsTipped => _held is not null && (_rotation.X != 0f || _rotation.Z != 0f);
 
     // Whether what shows may stand where it shows: the piece or group in hand at the crosshair, or, while the row is
     // aimed, its next piece.
@@ -204,6 +229,14 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         _aimY = Math.Clamp(y, 0f, 1f);
         _reach = MathF.Max(reach, Aim.Reach);
         _fromAbove = true;
+    }
+
+    // The view from above looks this way along the ground (OverviewRig.Ahead), up the screen: a tilt of the piece in
+    // hand goes by it there, since the line through the cursor leans wherever the cursor is.
+    public void LookAlong(Vector3 ahead)
+    {
+        if (float.IsFinite(ahead.X) && float.IsFinite(ahead.Y))
+            _aheadFromAbove = ahead with { Z = 0f };
     }
 
     // The game's own view again: the builder aims with the crosshair.
@@ -321,19 +354,22 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         SelectSlot(((from + Math.Sign(direction)) % Slots + Slots) % Slots);
     }
 
-    // The last piece stood, into the hand as it stood.
-    public void HoldLast()
+    // The mouse wheel while building: the next slot of the bar, or while the grid's sizes show (G held), the next
+    // size, 1 a size finer and -1 coarser, and the hand keeps what it holds. The sizes lie from the coarsest at the
+    // left to the finest at the right, so the wheel goes through them the way it goes through the bar.
+    public void Wheel(int direction)
     {
-        if (_last is not { } last)
-            return;
-
-        HandChoices++;
-        CancelMove();
-        Slot = Array.IndexOf(_bar, last.Key);
-        TakeAsItStands(last.Key, last.Rotation, last.Scale);
-        Sounded?.Invoke(BuildSound.Take);
+        if (IsPickingGrid)
+            StepGrid(direction);
+        else
+            StepSlot(direction);
     }
 
+    // Q, E: what is in hand turns a step, a piece round the line R set (Axis). Round the upright line it turns where
+    // it stands, and its heading with it. Tipped, it goes by where the builder looks, whatever way it was turned
+    // before (BuildTilt): forward, above zero (E) tips its top away from them and below zero (Q) toward them;
+    // sideways, E tips it to their right and Q to their left.
+    //
     // A group in hand turns round the upright line alone. Fine: by a degree, whatever the grid. Quiet: not heard, as
     // the steps of a held key are not.
     public void Turn(int direction, bool fine = false, bool quiet = false)
@@ -352,13 +388,25 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
         }
 
-        _rotation = Axis switch
+        if (Axis == BuildAxis.Yaw)
         {
-            BuildAxis.Yaw => _rotation with { Y = BuildGrid.TurnBy(_rotation.Y, by) },
-            BuildAxis.Pitch => _rotation with { X = BuildGrid.TurnBy(_rotation.X, by) },
-            BuildAxis.Roll => _rotation with { Z = BuildGrid.TurnBy(_rotation.Z, by) },
-        };
+            var turned = BuildGrid.TurnBy(_heading, by);
+            _rotation = BuildTilt.TurnUpright(_rotation, _heading, turned);
+            _heading = turned;
+            return;
+        }
+
+        var view = TiltView;
+        _rotation = Axis == BuildAxis.Pitch
+            ? BuildTilt.Forward(_rotation, _heading, view, by)
+            : BuildTilt.Sideways(_rotation, _heading, view, by);
     }
+
+    // Where the builder looks, for a tilt of the piece in hand: along the line through the crosshair, or in the view
+    // from above the way that view looks (up the screen). A piece with its back to a wall (J) shows turned by the
+    // wall's facing on top of the hand's own turn: the view is turned back by as much, so the tilt is right for the
+    // piece as it shows.
+    private Vector3 TiltView => PreciseMove.TurnRound(_fromAbove ? _aheadFromAbove : _view, Vector3.Zero, -_wallTurn);
 
     // Q or E went down: one step, and for as long as the key stays down the turning goes on by itself (KeepTurning,
     // every frame). The key is read from the machine, so this holds in the view from above too, where the page hears
@@ -410,12 +458,15 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
+    // R held: the piece in hand as it comes out of the catalogue, with no turn round any line, at its own size and
+    // at no height over where it rests, and Q and E turning it round the upright line again. Not a group in hand.
     public void Straighten()
     {
         if (_group.Group is not null)
             return;
 
         _rotation = Vector3.Zero;
+        _heading = 0f;
         _scale = 1f;
         _lift = 0f;
         Axis = BuildAxis.Yaw;
@@ -442,14 +493,15 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
-    // G: the next finer grid, then none, then round to the coarsest.
-    public void NextGrid()
+    // G tapped: the grid on, or off. Off is no grid, and on again is the size it had.
+    public void ToggleGrid()
     {
-        _grid = _grid.Next();
+        _grid = _grid.Toggle();
         Sounded?.Invoke(BuildSound.Step);
     }
 
-    // The brackets: a grid a size finer (1) or coarser (-1). At the finest and the coarsest it stays, without a sound.
+    // The brackets, and the wheel while the grid's sizes show: a grid a size finer (1) or coarser (-1). At the finest
+    // and the coarsest it stays, without a sound. A grid that is off comes back at the size it had.
     public void StepGrid(int direction)
     {
         var stepped = _grid.Step(direction);
@@ -460,12 +512,36 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
-    // G held: the grid as a builder starts with it, whole tiles with their lines shown.
-    public void DefaultGrid()
+    // The grid's sizes show on the page, for as long as G is held past a moment: the wheel then goes through them.
+    public bool IsPickingGrid => _gridKey.IsPicking;
+
+    // G went down. What it does is known as it comes up or stays down (FollowGridKey, every frame). The key is read
+    // from the machine, so this holds in the view from above too, where the page hears the press and says it.
+    public void PressGridKey(float now)
     {
-        _grid = GridChoice.Default;
-        ShowsGridLines = true;
-        Sounded?.Invoke(BuildSound.Step);
+        if (IsOn)
+            _gridKey.Press(now);
+    }
+
+    // G is no longer the tool's (a window took the keys, building ended): the sizes go, and nothing is switched as
+    // the key comes up.
+    public void LetGoOfGridKey() => _gridKey.Release();
+
+    // A frame of G: a tap come up turns the grid on or off, and a hold past its moment shows the sizes, heard once
+    // as they come.
+    public void FollowGridKey(float now)
+    {
+        if (!IsOn)
+        {
+            _gridKey.Release();
+            return;
+        }
+
+        var wasPicking = _gridKey.IsPicking;
+        if (_gridKey.Advance(now, input.IsKeyDown(Key.G)))
+            ToggleGrid();
+        else if (_gridKey.IsPicking && !wasPicking)
+            Sounded?.Invoke(BuildSound.Hover);
     }
 
     // L: the grid's lines shown round the piece in hand, or not. The grid itself stays as it is.
@@ -515,7 +591,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         // A piece stood with the crosshair begins a row anew.
-        _last = new HeldPiece(key, spot.Rotation, spot.Scale);
+        _lastKey = key;
         _lastSpot = spot;
         _rowStep = null;
         Sounded?.Invoke(BuildSound.Place);
@@ -557,14 +633,14 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         key = string.Empty;
         next = default;
         step = default;
-        if (_moving is not null || _group.Group is not null || _last is not { } piece || _lastSpot is not { } last
-            || !island.Measures.TryMeasure(piece.Key, last.Scale, out var box))
+        if (_moving is not null || _group.Group is not null || _lastKey is not { } lastKey || _lastSpot is not { } last
+            || !island.Measures.TryMeasure(lastKey, last.Scale, out var box))
         {
             return false;
         }
 
         step = aimed ? BuildRow.StepToward(last, box, _view) : _rowStep ?? BuildRow.StepAlong(last, box, _view);
-        key = piece.Key;
+        key = lastKey;
         next = last with { Position = last.Position + step };
         return step != Vector3.Zero;
     }
@@ -589,6 +665,12 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The empty hand's aim is on a reference of the game's own world that the button, held, would clear: the page says
     // so at the crosshair, since the game outlines no such thing.
     public bool AimsAtWorld { get; private set; }
+
+    // The piece of the island the aim is on, by its catalogue key, empty for none: the one the middle button would
+    // copy, M would move and the right button, held, would take away. With the empty hand it is the piece the game
+    // outlines. With a piece in hand nothing outlines it, so the page names it under the crosshair. Empty while the
+    // hand carries something of the island (a piece being moved, a saved group): those buttons then let go of it.
+    public string AimedKey { get; private set; } = string.Empty;
 
     // The right mouse button went down with nothing carried: for as long as it stays down, the piece at the aim goes
     // once the button was held on it for RemoveHold.Seconds, and then the next the aim comes onto, after a hold of its
@@ -736,7 +818,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             return;
 
         HandChoices++;
-        _moving = new MovedPiece(piece.Id, _held is { } held ? new HeldPiece(held, _rotation, _scale) : null, Slot, Surface);
+        _moving = new MovedPiece(piece.Id, _held is { } held ? new HeldPiece(held, _rotation, _heading, _scale) : null, Slot, Surface);
         Slot = NoSlot;
         TakeAsItStands(piece.Key, piece.Spot.Rotation, piece.Spot.Scale);
         Sounded?.Invoke(BuildSound.Take);
@@ -818,6 +900,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         FollowIsland();
         AdvanceRemoval(Time.Elapsed);
         KeepTurning(Time.Elapsed);
+        FollowGridKey(Time.Elapsed);
 
         // The piece in hand went from the island meanwhile (an undo, the island sent anew): nothing is left to move.
         if (_moving is { } moved && !island.Model.TryFind(moved.Id, out _))
@@ -832,6 +915,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private void Look()
     {
         AimsAtWorld = false;
+        AimedKey = string.Empty;
         if (!CanAct || island.Model.Frame is not { } frame || !props.TryTraceScreen(_aimX, _aimY, _reach, out var trace))
         {
             ClearView();
@@ -879,6 +963,12 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         }
 
         Unhover();
+
+        // Nothing outlines the piece the aim is on while the hand holds one, and the buttons still act on it: the page
+        // names it. The same search the empty hand makes every frame (Hover).
+        if (_moving is null && island.Model.TryFindAimed(trace, _reach, out var standing))
+            AimedKey = standing.Key;
+
         PieceBox? box = island.Measures.TryMeasure(key, _scale, out var measured) ? measured : null;
         HoldHeight(input.IsKeyDown(ModifierKeys.Alt));
         // Held to the surface (J), the piece stands on what the line itself hit, the way that surface faces. On the
@@ -887,6 +977,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             ? BuildSurface.Find(hit.Value, trace.Normal, box ?? default, _rotation, _scale, _lift, Surface)
             : null;
         GhostOnSurface = onSurface is not null;
+        _wallTurn = onSurface is { } held && Surface == SurfaceHold.BackTo ? held.Rotation.Y - _rotation.Y : 0f;
         var spot = onSurface
             ?? BuildAim.Find(hit, frame.ToLocal(trace.Origin), trace.Direction, box ?? default, _rotation, _scale, StepsPerTile, _lift, _lockedZ);
         // A piece the builder carries is on the island already: putting it down adds none.
@@ -1000,7 +1091,10 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Slot = moved.SlotBefore;
         Surface = moved.SurfaceBefore;
         if (moved.HandBefore is { } hand)
+        {
             Take(hand.Key, hand.Rotation, hand.Scale);
+            _heading = hand.Heading;
+        }
         else
             Empty();
     }
@@ -1050,12 +1144,13 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         DropGroup();
         _held = key;
         _rotation = rotation;
+        _heading = rotation.Y;
         _scale = Math.Clamp(scale, PieceSpot.LeastScale, PieceSpot.MostScale);
         _lift = 0f;
         _lockedZ = null;
     }
 
-    // A piece into the hand turned as one that stands is turned (a copy, a piece being moved, the last one placed).
+    // A piece into the hand turned as one that stands is turned (a copy, a piece being moved).
     // What a surface gave that one is in its turn already, so the hold to a surface goes off: held on, it would tip
     // the piece a second time. J holds it to a surface again, from the turn it has.
     private void TakeAsItStands(string key, Vector3 rotation, float scale)
@@ -1078,6 +1173,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private bool Hover(ScreenTrace trace)
     {
         var aimed = island.Model.TryFindAimed(trace, _reach, out var piece) ? piece : null;
+        AimedKey = aimed?.Key ?? string.Empty;
         if (aimed?.Id == _hoveredId)
             return aimed is not null;
 
@@ -1163,6 +1259,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     private void HideGhost()
     {
         GhostFootprint = null;
+        _wallTurn = 0f;
         Remove(ref _ghost);
         Remove(ref _ghostBox);
     }
@@ -1230,6 +1327,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         EndRemove();
         _aimed = null;
         AimsAtWorld = false;
+        AimedKey = string.Empty;
     }
 
     private void Remove(ref LocalPropHandle? handle)
@@ -1240,7 +1338,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         handle = null;
     }
 
-    private readonly record struct HeldPiece(string Key, Vector3 Rotation, float Scale);
+    private readonly record struct HeldPiece(string Key, Vector3 Rotation, float Heading, float Scale);
 
     private readonly record struct MovedPiece(long Id, HeldPiece? HandBefore, int SlotBefore, SurfaceHold SurfaceBefore);
 

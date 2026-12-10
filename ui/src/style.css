@@ -178,9 +178,43 @@ kbd {
   transition: opacity 0.15s ease;
 }
 
-/* Under the open catalogue only the game shows. */
+/* Under the Pieces window, and under the island's panel while it is wide, only the game shows. */
 .hud.dimmed {
   opacity: 0;
+}
+
+/* Beside the island's panel (IslandPanel.vue): what the HUD hangs in the middle of the screen hangs in the middle of
+   what the panel leaves of it. */
+.hud {
+  --world-middle: 50%;
+}
+
+.hud.panel-right {
+  --world-middle: calc((100% - var(--panel-space)) / 2);
+}
+
+.hud.panel-left {
+  --world-middle: calc((100% + var(--panel-space)) / 2);
+}
+
+/* At the right the panel hangs under the island card: the card is as wide as the panel and as high as the panel
+   counts on, and who came and the first steps stand beside the panel, under the card's row. */
+.hud.panel-right .meter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: var(--panel-width);
+  max-width: none;
+  height: var(--panel-card);
+}
+
+.hud.panel-right .corner-right > :not(.meter) {
+  margin-right: calc(var(--panel-width) + 0.75rem);
+}
+
+/* At the left the panel stands where the state's chip does: the chip moves beside it. */
+.hud.panel-left .corner-left {
+  left: calc(var(--panel-space) + 0.25rem);
 }
 
 .corner {
@@ -196,8 +230,10 @@ kbd {
   left: 1.75rem;
 }
 
+/* Over the plates at the crosshair: on a narrow screen the card of all keys, open, reaches as far as a long name there. */
 .corner-right {
   right: 1.75rem;
+  z-index: 1;
   flex-direction: column;
   align-items: flex-end;
 }
@@ -233,7 +269,8 @@ kbd {
 
 .meter {
   position: relative;
-  width: 16rem;
+  min-width: 16rem;
+  max-width: 28rem;
   padding: 0.625rem 0.9375rem 0.75rem;
   border: 0.75rem solid transparent;
   border-image: var(--frame-small) 16 / 0.75rem;
@@ -245,6 +282,7 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 1rem;
   margin: -0.375rem -0.375rem 0;
   font-family: var(--display);
   font-size: 0.875rem;
@@ -254,12 +292,26 @@ kbd {
   text-shadow: 0 1px 2px #000;
 }
 
+/* The count a builder decides by: as large as a line of the page, and in the ink's own colour once the island fills. */
 .meter-count {
+  flex: none;
+  white-space: nowrap;
   font-family: var(--sans);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--ink-quiet);
+}
+
+.meter.warn .meter-count,
+.meter.alarm .meter-count {
+  color: var(--ink);
+}
+
+/* A guest's card is the island's name alone: no count, and no bar under it. */
+.meter.guest {
+  min-width: 0;
+  padding-bottom: 0.625rem;
 }
 
 .meter-track {
@@ -284,6 +336,23 @@ kbd {
   height: 100%;
   background: var(--accent);
   transition: width 0.2s ease;
+}
+
+/* Until the island is nearly full its bar is a quiet line under the card's row: thin, unmarked, in a dim ink. */
+.meter.fine .meter-track {
+  height: 0.1875rem;
+  margin-top: 0.5rem;
+  border: none;
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: none;
+}
+
+.meter.fine .meter-track::after {
+  content: none;
+}
+
+.meter.fine .meter-fill {
+  background: var(--ink-dim);
 }
 
 .meter.warn .meter-fill {
@@ -363,50 +432,79 @@ kbd {
   stroke: var(--warn);
 }
 
-/* The word under the aim while it is on a thing of the surroundings: the game outlines none of its own, so the page
-   says what the hold would take. Under the crosshair, or under the cursor of the view from above. */
-.aimed-world {
+/* The small plates at the aim, which is the crosshair or, in the view from above, the mouse's cursor (AimPlates.vue).
+   Above it, what differs from plain of the piece in hand: bare values in the ink's own colour on a dark plate (gold is
+   lost on sunlit ground). Under it, what the aim is on while the buttons would act on it: a piece that stands, by its
+   name with its keys, or a thing of the surroundings, which the game outlines none of. The middle of the screen is the
+   game's: each is a line or two, clear of the hold's ring. */
+.aim-plate {
   position: absolute;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.1875rem 0.75rem 0.125rem;
+  gap: 0.1875rem;
+  padding: 0.25rem 0.75rem 0.1875rem;
   border: 1px solid #000;
   background: rgba(19, 15, 10, 0.88);
   box-shadow: inset 0 0 0 1px var(--line);
-  transform: translate(-50%, 2.375rem);
   white-space: nowrap;
   pointer-events: none;
 }
 
-.aimed-world.at-reticle {
+.aim-plate.at-reticle {
   top: 50%;
   left: 50%;
 }
 
-.aimed-world.clearing {
-  box-shadow: inset 0 0 0 1px var(--warn);
+.aim-plate.below {
+  transform: translate(-50%, 2.375rem);
 }
 
-.aimed-world-name {
-  font-family: var(--display);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.aim-plate.above {
+  transform: translate(-50%, calc(-100% - 2.375rem));
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--ink);
 }
 
-.aimed-world.clearing .aimed-world-name {
+.aim-plate.aimed-world {
+  flex-direction: row;
+  gap: 0.75rem;
+}
+
+.aim-plate.clearing {
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+/* A piece's name may be long: the plate stays small, and a name past its width is cut with dots. */
+.aim-name {
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.aimed-world .aim-name {
+  font-size: 0.875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.aim-plate.clearing .aim-name {
   color: var(--warn);
 }
 
-.aimed-world-how {
+.aim-acts {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--ink-quiet);
+  gap: 0.875rem;
+  font-size: 0.9375rem;
+  color: var(--ink);
 }
 
 /* As wide as the screen, with its rows in the middle: a box hung from the middle of the screen can grow no wider than
@@ -436,10 +534,22 @@ kbd {
   white-space: nowrap;
 }
 
-.readout {
+/* What the hand holds, over the bar: its name on a line of its own, and under it the chips of its settings. */
+.hand {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* The name stands in the middle of three columns, the outer two as wide as each other: a word that comes beside it
+   (a piece being moved before it, why it may not stand after it) widens the line at both ends, and the name stays
+   where it was. */
+.hand-name {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
-  gap: 0.875rem;
+  column-gap: 0.875rem;
   min-height: 1.875rem;
   padding: 0.25rem 4rem;
   background: linear-gradient(90deg, rgba(9, 7, 5, 0) 0%, rgba(9, 7, 5, 0.78) 22%, rgba(9, 7, 5, 0.78) 78%, rgba(9, 7, 5, 0) 100%);
@@ -447,7 +557,15 @@ kbd {
   white-space: nowrap;
 }
 
-.readout-name {
+.hand-before {
+  justify-self: end;
+}
+
+.hand-after {
+  justify-self: start;
+}
+
+.hand-title {
   font-family: var(--display);
   font-size: 1.0625rem;
   font-weight: 600;
@@ -455,16 +573,21 @@ kbd {
   color: var(--accent-bright);
 }
 
-.readout-name.quiet,
-.readout-setting {
+.hand-title.quiet {
   color: var(--ink-quiet);
 }
 
-.readout-setting {
-  font-size: 0.9375rem;
+/* The part of its set the piece in hand is of (a town, a region), quiet after its name. */
+.hand-from {
+  margin-left: 0.625rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink);
 }
 
-.readout-moving {
+.hand-moving {
   padding: 0.0625rem 0.5rem;
   border: 1px solid var(--accent-deep);
   background: rgba(220, 180, 98, 0.091);
@@ -476,9 +599,197 @@ kbd {
   text-transform: uppercase;
 }
 
-.readout-unfit {
+.hand-unfit {
   color: var(--alarm);
+  font-size: 1rem;
   font-weight: 600;
+}
+
+/* The chips stand on one dark plate, as the bar's: a setting's key or keys, its name and its value. */
+.hand-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.4375rem;
+  border: 1px solid #000;
+  background: var(--hide);
+  box-shadow: inset 0 0 0 1px var(--line-quiet), 0 0.375rem 1.25rem rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+.hand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 2.125rem;
+  padding: 0 0.625rem 0 0.4375rem;
+  border: 1px solid var(--line);
+  background: var(--well);
+  font-size: 0.9375rem;
+}
+
+.hand-chip-name {
+  color: var(--ink-quiet);
+}
+
+/* A value a builder decides by. */
+.hand-chip-value {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+
+/* A setting that differs from plain: lit as the picked slot of the bar is. A chip that is its name alone (a piece that
+   leans) is lit by its name. */
+.hand-chip.lit {
+  border-color: var(--accent);
+  background: var(--well-lit);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.hand-chip.lit .hand-chip-name {
+  color: var(--ink);
+}
+
+.hand-chip.lit .hand-chip-value,
+.hand-chip.lit .hand-chip-name:last-child {
+  color: var(--accent-bright);
+}
+
+.hand-chip.lit .hand-chip-name:last-child {
+  font-weight: 700;
+}
+
+/* The grid's chip has no frame to light, and a rule parts it from the rest: every size is as usual as another, so it
+   must not read as a chip that forgot to light. */
+.hand-chip.plain {
+  border-color: transparent;
+  background: none;
+}
+
+.hand-rule {
+  width: 1px;
+  height: 1.25rem;
+  margin-right: 0.25rem;
+  background: var(--line);
+}
+
+/* R held, at the end of the chips while anything of the piece differs. */
+.hand-reset {
+  padding: 0 0.5rem 0 0.375rem;
+  font-size: 0.9375rem;
+}
+
+/* The grid's sizes, over the hand's line while G is held: a plate as the bar's, a cell a size as a slot of it, the one
+   in force lit as the picked slot is. */
+.grid-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.4375rem;
+  border: 1px solid #000;
+  background: var(--hide);
+  box-shadow: inset 0 0 0 1px var(--line-quiet), 0 0.375rem 1.25rem rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+.grid-picker-title {
+  padding: 0 0.75rem 0 0.5rem;
+  font-family: var(--display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+
+.grid-size {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 5rem;
+  padding: 0.3125rem 0.75rem 0.375rem;
+  border: 1px solid var(--stage-edge);
+  background: var(--well);
+  line-height: 1.2;
+}
+
+.grid-size.picked {
+  border-color: var(--accent);
+  background: var(--well-lit);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.grid-size-step {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+
+.grid-size.picked .grid-size-step {
+  color: var(--accent-bright);
+}
+
+.grid-size-name {
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+.grid-size.picked .grid-size-name {
+  color: var(--ink);
+}
+
+.grid-picker-how {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0 0.5rem 0 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--ink-quiet);
+}
+
+/* The bar stands in the middle whatever stands beside it: Tab before it, and after it the row's key for a moment after
+   a placing and the flight's keys while flying. */
+.bar-row {
+  position: relative;
+}
+
+.bar-side {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.bar-side.before {
+  right: calc(100% + 0.5rem);
+  align-items: flex-end;
+}
+
+.bar-side.after {
+  left: calc(100% + 0.5rem);
+  align-items: flex-start;
+}
+
+/* A hint or a few that stand by themselves over the game: a small dark plate of their own. */
+.key-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.3125rem 0.75rem 0.3125rem 0.5625rem;
+  border: 1px solid #000;
+  background: rgba(19, 15, 10, 0.88);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.9375rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.key-plate.quiet {
+  animation: came-in 0.25s ease-out;
 }
 
 .bar {
@@ -576,7 +887,7 @@ kbd {
 }
 
 /* Between two groups in a row, a short upright hairline. */
-.hints:not(.column):not(.plain) .hint-group + .hint-group {
+.hints:not(.plain) .hint-group + .hint-group {
   background: linear-gradient(var(--line), var(--line)) left center / 1px 1rem no-repeat;
 }
 
@@ -593,47 +904,125 @@ kbd {
   gap: 0.1875rem;
 }
 
-/* The keys of the whole mode, in a column at the right edge, half way down: clear of the island's meter above and the
-   bar below. */
-.side-hints {
-  position: absolute;
-  top: 50%;
-  right: 1.75rem;
-  transform: translateY(-50%);
-  transition: opacity 0.15s ease;
+/* How to press, where a press alone is not enough ("hold"): quieter than what it does. */
+.hint-how {
+  color: var(--ink-quiet);
 }
 
-/* Read down like a table: the keys end at one line and the words begin at the next, whatever a key's width, and a
-   hairline parts the groups. */
-.hints.column {
-  flex-direction: column;
-  align-items: stretch;
-  flex-wrap: nowrap;
-  gap: 0;
-  max-width: none;
-  padding: 0.25rem 1rem 0.25rem 2.5rem;
-  background: linear-gradient(90deg, rgba(9, 7, 5, 0) 0%, rgba(9, 7, 5, 0.72) 30%, rgba(9, 7, 5, 0.8) 100%);
+/* The card of all keys (H), under the island card at the right: a panel as the precise tool's, which takes no mouse
+   and no key. Its sections stand in two columns when they are many, and each row reads as a table's: the keys end at
+   one line and the words begin at the next, whatever a key's width. */
+.keys-card {
+  width: 23.5rem;
+  margin-top: 0.375rem;
+  padding: 0.5rem 0.75rem 0.625rem;
+  border: 0.75rem solid transparent;
+  border-image: var(--frame-small) 16 / 0.75rem;
+  background: var(--hide);
+  background-clip: border-box;
+  box-shadow: var(--shadow);
+  animation: came-in 0.2s ease-out;
 }
 
-.hints.column .hint-group {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  padding: 0.75rem 0;
+.keys-card.wide {
+  width: 46rem;
 }
 
-.hints.column .hint-group + .hint-group {
-  border-top: 1px solid var(--line-quiet);
+.keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-size: 0.9375rem;
 }
 
-.hints.column .hint {
+.keys-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+  text-shadow: 0 1px 2px #000;
+}
+
+.keys-card.wide .keys-sections {
+  column-count: 2;
+  column-gap: 1.75rem;
+}
+
+/* The room over a section is its own, not its name's margin: a margin goes at the top of the second column and not at
+   the top of the first, and the two would begin at different heights. */
+.keys-section {
+  break-inside: avoid;
+  padding: 0.5rem 0 0.25rem;
+}
+
+/* A section's name, as a label of the window's left column: it runs out into a line. */
+.keys-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0 0 0.375rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+
+.keys-section h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line) 0%, rgba(220, 180, 98, 0) 100%);
+}
+
+.keys-row {
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
+  min-height: 2rem;
 }
 
-.hints.column .hint-keys {
+.keys-row-keys {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   justify-content: flex-end;
-  width: 5.25rem;
+  gap: 0.1875rem;
+  width: 6.75rem;
+}
+
+.keys-row-words {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.keys-row-does {
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.keys-row-note {
+  margin-left: 0.4375rem;
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+/* A screen narrower than three to two (1280x1024) is fewer rem wide: the card as it is would reach over the crosshair,
+   and in one column it would reach down into the dock. So it is narrower there, and a row's note goes under its words
+   where the two do not fit a line. The query counts the window's own shape, not the scaled page. */
+@media (max-aspect-ratio: 3/2) {
+  .keys-card.wide {
+    width: 40rem;
+  }
+
+  .keys-card.wide .keys-sections {
+    column-gap: 1rem;
+  }
 }
 
 /* In a panel of the page's own: no plate behind the hints. */
@@ -648,6 +1037,13 @@ kbd {
 .hints.plain .hint-group {
   padding: 0;
   gap: 1.25rem;
+}
+
+/* In the Pieces window's foot the hints break onto a second line where the bar leaves them no room for one (a 4:3
+   screen), so the last of them is not cut. */
+.catalogue-foot .hint-group {
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
 }
 
 /* ---- The view from above ---- */
@@ -940,10 +1336,52 @@ kbd {
   border-bottom: 1px solid var(--stage-edge);
 }
 
-/* The three tabs stand where the window's title stood, in its letters. */
+/* The Pieces window's name, in the letters of a tab. */
+.window-title {
+  margin: 0;
+  padding: 0.25rem 0 0.5rem;
+  font-family: var(--display);
+  font-size: 1.4375rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow: 0 1px 2px #000;
+}
+
+/* The way from the pieces to the island's panel: a button of the header, as high as the others. */
+.to-island {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.625rem;
+  padding: 0 1rem;
+  border: 1px solid #000;
+  background: var(--button);
+  box-shadow: var(--button-edge);
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.to-island:hover {
+  background: var(--button-lit);
+  box-shadow: var(--button-edge-lit);
+  color: var(--accent-bright);
+}
+
+.to-island .list-icon {
+  color: var(--accent);
+}
+
+/* The two tabs of the island's panel, in a title's letters. */
 .tabs {
   display: flex;
-  gap: 1.75rem;
+  gap: 1.5rem;
 }
 
 .tab {
@@ -982,7 +1420,7 @@ kbd {
   background: var(--accent);
 }
 
-/* What a tab holds now, small beside its name: how many islands one may visit, how many are on the island one is on. */
+/* What a tab holds now, small beside its name: how many islands one may visit. */
 .tab-count {
   margin-left: 0.25rem;
   font-family: var(--sans);
@@ -1069,6 +1507,71 @@ kbd {
   flex-basis: 100%;
 }
 
+/* How many pieces a chip would show: quiet beside its word, level with it. */
+.chip-count {
+  margin-left: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink-dim);
+}
+
+.chip-button.picked .chip-count {
+  color: var(--accent);
+}
+
+/* The order the pieces come in: one control at the row's right end, its options in one frame, so that it reads as a
+   choice of one and not as one more chip that narrows. */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+
+.sort-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.sort-options {
+  display: flex;
+  border: 1px solid var(--line);
+}
+
+.sort-option {
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-quiet);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.sort-option:first-child {
+  border-left: none;
+}
+
+.sort-option:hover {
+  box-shadow: none;
+  color: var(--ink);
+  background: rgba(239, 228, 200, 0.08);
+}
+
+.sort-option.picked {
+  background: rgba(220, 180, 98, 0.16);
+  color: var(--accent-bright);
+  font-weight: 700;
+}
+
 .chip-button {
   height: 1.875rem;
   padding: 0 0.75rem;
@@ -1103,7 +1606,7 @@ kbd {
   min-height: 0;
 }
 
-/* The HUD's line for the builder, over the catalogue's content while it is open: the HUD is hidden under it. */
+/* The HUD's line for the builder, over the pieces while their window is open: the HUD is hidden under it. */
 .catalogue-toast {
   position: absolute;
   left: 50%;
@@ -1114,7 +1617,7 @@ kbd {
   pointer-events: none;
 }
 
-/* The account's lists stay in view over the packs, which scroll under them. In the Islands tab, the island's sections. */
+/* The account's lists stay in view over the packs, which scroll under them. */
 .packs {
   display: flex;
   flex-direction: column;
@@ -1129,7 +1632,7 @@ kbd {
   overflow-y: auto;
 }
 
-/* The filters belong to the pieces, so the packs stand still as the island's settings come and go. */
+/* The filters belong to the pieces, so the packs stand still as the saved groups come and go. */
 .pieces {
   flex: 1;
   min-width: 0;
@@ -1188,7 +1691,7 @@ kbd {
    left empty at the right where one more did not fit. */
 .grid-scroller {
   --tile-pitch: 8.75rem;
-  --row-pitch: 9.5rem;
+  --row-pitch: 10.375rem;
   --tile-gap: 0.5rem;
   flex: 1;
   min-width: 0;
@@ -1196,6 +1699,11 @@ kbd {
   overflow-y: auto;
   background: var(--tray);
   box-shadow: inset 0 0.75rem 0.75rem -0.75rem rgba(0, 0, 0, 0.8);
+}
+
+/* A row is a line higher where a tile says where its piece is from. */
+.grid-scroller.with-from {
+  --row-pitch: 11.375rem;
 }
 
 .grid-space {
@@ -1241,8 +1749,24 @@ kbd {
   min-height: 0;
 }
 
+/* A tile's words stand at its foot, close together: its name on two lines at most, then where it is from and its
+   size. A tile with fewer lines leaves the room to its picture's shade, not a gap between its words. */
+.tile-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 3.1875rem;
+}
+
+.grid-scroller.with-from .tile-words {
+  height: 4.25rem;
+}
+
 .tile-name {
-  height: 2.125rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-height: 2.125rem;
   font-size: 0.875rem;
   line-height: 1.2;
   text-align: center;
@@ -1254,6 +1778,22 @@ kbd {
 
 .tile:hover .tile-name {
   color: var(--ink);
+}
+
+.tile-from,
+.tile-size {
+  height: 1.0625rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-dim);
+}
+
+.tile-size {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .nothing {
@@ -1408,6 +1948,11 @@ kbd {
   color: var(--ink);
 }
 
+.detail-from {
+  font-size: 0.9375rem;
+  color: var(--ink-quiet);
+}
+
 .detail-text {
   flex-basis: 100%;
   font-family: var(--serif);
@@ -1522,55 +2067,11 @@ kbd {
   stroke-linejoin: round;
 }
 
-/* The island's tabs stand in the same window as the pieces: one background, whatever tab shows. */
-.island-settings {
-  flex: 1;
-  min-width: 0;
-  padding: 1.5rem;
-  overflow-y: auto;
-}
-
-.setting {
-  position: relative;
-  max-width: 82rem;
-  padding: 0.75rem 1rem 1rem;
-  border: 0.75rem solid transparent;
-  border-image: var(--frame-small) 16 / 0.75rem;
-  background: var(--hide);
-  background-clip: border-box;
-  box-shadow: var(--shadow);
-}
-
-.setting h2 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent-bright);
-  text-shadow: 0 1px 2px #000;
-}
-
-.setting-note {
-  margin: 0.25rem 0 1.125rem;
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  font-style: italic;
-  color: var(--ink-quiet);
-}
-
 .weathers {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   gap: 0.5rem;
-}
-
-.weathers-divider {
-  width: 1px;
-  margin: 0.375rem 0.375rem;
-  background: var(--line);
 }
 
 .weather-tile {
@@ -1642,34 +2143,60 @@ kbd {
   background: linear-gradient(180deg, rgba(220, 180, 98, 0.061) 35%, rgba(40, 30, 20, 0.9) 100%);
 }
 
-/* The weathers are pictures large enough to tell one sky from another: four to a row over the section's width, the
-   game's own first, each as wide as twice its height (the pictures are wider still, and lose a little of each side). */
+/* The weathers are pictures, three to a row over the panel's width, the game's own first, each sixteen to nine (the
+   pictures are wider, and lose a little of each side): high enough, in the narrowest panel, for the three lines of
+   the game's own tile. The sky itself is beside the panel. */
 .weathers.skies {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .weathers.skies .weather-tile {
   width: auto;
   height: auto;
-  aspect-ratio: 2 / 1;
-  font-size: 1.0625rem;
+  aspect-ratio: 16 / 9;
+  gap: 0.0625rem;
+  font-size: 1rem;
+  line-height: 1.2;
 }
 
-.weathers.skies .weather-tile .weather-icon {
-  width: 2.25rem;
-  height: 2.25rem;
+.weathers.skies .weather-tile:not(.pictured) .weather-icon {
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 .weathers.skies .weather-tile.pictured {
-  gap: 0.5rem;
-  padding: 0 0.875rem 0.75rem;
+  gap: 0.375rem;
+  padding: 0 0.625rem 0.5rem;
 }
 
-.weathers.skies .weather-tile.pictured .weather-icon {
-  width: 1.375rem;
-  height: 1.375rem;
+/* Under the name of the game's own weather: when it is back. */
+.weather-when {
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+/* The grounds: a tile each of the ground's own colour, as many to a row as fit the panel. */
+.weathers.grounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.weathers.grounds .weather-tile {
+  width: auto;
+  height: 3.75rem;
+}
+
+/* A ground picked keeps its name in the ink's own colour, over the same shade: gold is lost on snow and sand. Its rim
+   says it is the one. */
+.ground-tile.picked {
+  color: var(--ink);
+}
+
+.ground-tile.pictured.picked::before {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(13, 10, 7, 0.85) 100%);
 }
 
 /* While the island rises after a load, its meter fills with what stands; a glint along its border as the last piece does. */
@@ -1722,35 +2249,320 @@ kbd {
   color: var(--accent);
 }
 
-/* ---- The island's backups, a section of the Islands tab ---- */
+/* ---- The island's panel ---- */
 
-.backups-head {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
+/* The island's panel (IslandPanel.vue, O): docked at one edge of the screen, about a third of the screen wide and no
+   higher than what it holds. It is solid, and nothing beside it is dimmed: the game stands next to it, not under it.
+   Which edge is one word (PANEL_SIDE in panel.js) and the class it makes: at-right hangs the panel under the island
+   card, whose key opens it, and at-left stands it at the other edge, from the top of the screen. The HUD keeps out
+   from under it by the same word (.hud.panel-right, .hud.panel-left). */
+:root {
+  /* A third of the screen, and no narrower than its rows need, no wider than a wide screen has use for. */
+  --panel-width: clamp(30rem, 33.4vw, 44rem);
+
+  /* As far from the screen's edges as the HUD's corners stand. */
+  --panel-edge: 1.75rem;
+  --panel-top: 1.5rem;
+
+  /* How high the island card is while the panel hangs under it, and the room between the two. */
+  --panel-card: 3.75rem;
+  --panel-gap: 0.375rem;
+
+  /* What the panel takes of the screen's width, with the room beside it. */
+  --panel-space: calc(var(--panel-width) + var(--panel-edge) + 0.75rem);
+
+  /* The places an island can stand at, wide over the game. */
+  --panel-wide: min(calc(100vw - 2 * var(--panel-edge)), 86rem);
 }
 
-.backups-count {
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+.island-panel {
+  position: fixed;
+  top: var(--panel-top);
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-width);
+  max-height: calc(100vh - 2 * var(--panel-top));
+  padding: 0.25rem 0.25rem 0.375rem;
+  border: 0.75rem solid transparent;
+  border-image: var(--frame-small) 16 / 0.75rem;
+  background: var(--hide);
+  background-clip: border-box;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  pointer-events: auto;
+  user-select: none;
+  animation: came-in 0.18s ease-out;
+}
+
+.island-panel.at-right {
+  right: var(--panel-edge);
+}
+
+.island-panel.at-left {
+  left: var(--panel-edge);
+}
+
+.island-panel.at-right:not(.wide) {
+  top: calc(var(--panel-top) + var(--panel-card) + var(--panel-gap));
+  max-height: calc(100vh - 2 * var(--panel-top) - var(--panel-card) - var(--panel-gap));
+}
+
+/* The places need more room than a third of the screen: the panel widens over the game for as long as they show. */
+.island-panel.wide {
+  width: var(--panel-wide);
+}
+
+.panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0.25rem 0.5rem 0.375rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.island-panel .tab {
+  padding: 0.125rem 0 0.375rem;
+  font-size: 1.25rem;
+}
+
+.island-panel .close {
+  flex: none;
+  height: 2.375rem;
+  padding: 0 0.75rem;
+}
+
+/* The wide view's name, and the way back to the narrow panel before it. */
+.panel-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+  text-shadow: 0 1px 2px #000;
+}
+
+.panel-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.375rem;
+}
+
+.panel-back kbd {
+  margin-left: 0.25rem;
+}
+
+/* What the panel holds scrolls by itself where it is higher than the screen leaves the panel. */
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem 0.125rem 0.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.island-panel.wide .panel-body {
+  padding: 1rem 0.5rem 0.5rem;
+}
+
+/* Every place, in the wide panel: as many rows of cards as the screen has room for. */
+.island-panel.wide .location-all {
+  height: min(48rem, calc(100vh - 12rem));
+}
+
+.panel-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.25rem 0 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+/* The way to the Pieces window, by its key. */
+.panel-link {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  padding: 0 0.75rem 0 0.5rem;
+  border: 1px solid transparent;
+  background: none;
+  font-size: 1rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.panel-link:hover {
+  border-color: #000;
+  background: var(--button-lit);
+  box-shadow: var(--button-edge-lit);
+  color: var(--accent-bright);
+}
+
+.panel-foot .help {
+  margin-left: auto;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* The HUD's line for the builder, at the foot of the panel while it is open: the eye is here. */
+.panel-toast {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.75rem;
+  width: fit-content;
+  margin: 0 auto;
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.8);
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* A section of the owner's island: a row with its name and how it stands now, and under an open one what it holds. */
+.panel-section + .panel-section {
+  border-top: 1px solid var(--line-quiet);
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.5rem 0 0.625rem;
+  border: none;
+  border-left: 0.125rem solid transparent;
+  background: transparent;
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.panel-row:hover {
+  background: rgba(220, 180, 98, 0.076);
+}
+
+.panel-row.picked {
+  border-left-color: var(--accent);
+  background: rgba(220, 180, 98, 0.133);
+}
+
+.panel-row-name {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.panel-row-name svg {
+  color: var(--accent);
+}
+
+/* How the section stands now: what a player reads the island by, so no smaller than a line of the page. */
+.panel-row-state {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--ink-quiet);
 }
 
-.backup-slots {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+.panel-row.picked .panel-row-state {
+  color: var(--ink);
 }
 
-/* A slot is a plain card with its numeral: dashed while it holds nothing. */
-.backup-slot {
+.panel-row-chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: var(--ink-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+}
+
+.panel-row.picked .panel-row-chevron {
+  stroke: var(--accent);
+  transform: rotate(90deg);
+}
+
+.panel-section-body {
+  padding: 0.75rem 0.5rem 1rem 0.75rem;
+}
+
+/* The one line under an open section's name: what the section changes. Upright, in the page's own ink. */
+.section-line {
+  margin: 0 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: var(--ink-quiet);
+}
+
+/* A count a section goes by, and the button beside it. */
+.section-foot {
   display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-height: 11rem;
-  padding: 0.625rem 0.875rem 0.875rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.875rem;
+}
+
+.section-count {
+  font-size: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+
+.section-note {
+  margin: 0.625rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+/* ---- The island's backups, a section of the island's panel ---- */
+
+.backup-slots {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* A slot is a plain card, its numeral before what it holds: dashed while it holds nothing. */
+.backup-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
   border: 1px dashed var(--line);
   background: rgba(0, 0, 0, 0.3);
+}
+
+.backup-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .backup-slot.saved {
@@ -1777,13 +2589,6 @@ kbd {
   }
 }
 
-.backup-slot-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 1.75rem;
-}
-
 .backup-numeral {
   font-family: var(--display);
   font-size: 1.5rem;
@@ -1793,11 +2598,15 @@ kbd {
   text-shadow: 0 1px 2px #000;
 }
 
+/* Emptying a slot: at the slot's far corner from the buttons that save and restore. */
 .backup-clear {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 50%;
@@ -1829,6 +2638,11 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/* Clear of the button that empties the slot. */
+.backup-note {
+  padding-right: 1.75rem;
+}
+
 .backup-note.quiet,
 .backup-nothing {
   color: var(--ink-quiet);
@@ -1838,11 +2652,12 @@ kbd {
   font-size: 0.9375rem;
 }
 
+/* What a slot holds and how it differs from now: what the owner restores by, so as large as a line of the page. */
 .backup-meta,
 .backup-difference,
 .backup-line {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--ink-quiet);
 }
 
@@ -1855,13 +2670,14 @@ kbd {
 }
 
 .backup-line {
+  align-self: center;
   font-size: 0.875rem;
 }
 
 .backup-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: 0.75rem;
   margin-top: auto;
   padding-top: 0.5rem;
 }
@@ -1935,14 +2751,20 @@ kbd {
   width: 100%;
 }
 
-/* ---- The island's surroundings, a section of the Islands tab ---- */
+/* The two answers to a question stand at the two ends of their row: the way on at one, the way back at the other. */
+.backup-question ~ .backup-actions,
+.location-question .backup-actions {
+  justify-content: space-between;
+}
+
+/* ---- The island's surroundings, a section of the island's panel ---- */
 
 /* The page's own drawing of it beside how it is done: a wall, a ruin and the rock at the aim, with the hold's ring. */
 .surroundings-body {
   display: grid;
-  grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
   align-items: center;
-  gap: 1.75rem;
+  gap: 1rem;
 }
 
 .surroundings-picture {
@@ -1996,25 +2818,16 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 0.625rem;
+  font-size: 1rem;
 }
 
-.surroundings-how .backup-actions {
-  margin-top: 0;
-  padding-top: 0;
+.surroundings-how .hint {
+  flex-wrap: wrap;
+  white-space: normal;
 }
 
-.surroundings-notes {
-  display: grid;
-  gap: 0.3125rem;
-  margin: 1.25rem 0 0;
-  padding: 0.875rem 0 0 1.125rem;
-  border-top: 1px solid var(--line-quiet);
-  font-size: 0.875rem;
-  color: var(--ink-quiet);
-}
-
-/* ---- Who may come to the island, a section of the Islands tab ---- */
+/* ---- Who may come to the island, a section of the island's panel ---- */
 
 .access-icon {
   width: 1.125rem;
@@ -2028,9 +2841,14 @@ kbd {
 }
 
 .access-modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.access-modes .weather-tile {
+  width: auto;
+  height: 4.5rem;
 }
 
 .access-tile .access-icon {
@@ -2038,13 +2856,12 @@ kbd {
   height: 1.625rem;
 }
 
-/* Before a mode that sends people home: the question in the card, the way on in red. */
+/* Before a mode that sends people home: the question in the card, the way on in red, and Cancel at the far end. */
 .access-question {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-top: 0.75rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
   padding: 0.625rem 0.875rem;
   border: 1px solid rgba(226, 88, 74, 0.45);
   border-radius: 0.375rem;
@@ -2054,27 +2871,22 @@ kbd {
 .access-question p {
   margin: 0;
   font-family: var(--serif);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .access-question .backup-actions {
+  justify-content: space-between;
   margin: 0;
   padding: 0;
 }
 
-.access-parts {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
+/* A part of the card under the modes: who is here, whom to invite, the co-builders' switch, where arrivals stand. */
 .access-part {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  padding: 0.625rem 0.875rem 0.875rem;
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.875rem 0.75rem;
   border: 1px solid #000;
   background: rgba(0, 0, 0, 0.3);
   box-shadow: inset 0 0 0 1px var(--line-quiet);
@@ -2107,11 +2919,13 @@ kbd {
   list-style: none;
 }
 
+/* A question in a row takes the lines it needs, its buttons under its words. */
 .access-person {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.375rem 0.75rem;
   min-height: 2.625rem;
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
   border-left: 0.125rem solid var(--accent-deep);
@@ -2123,6 +2937,7 @@ kbd {
 }
 
 .access-name {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2139,7 +2954,133 @@ kbd {
 .access-buttons {
   display: flex;
   flex: none;
-  gap: 0.375rem;
+  gap: 0.75rem;
+}
+
+/* The invitable are as many as are connected: their list scrolls by itself past a few. */
+.invite-list {
+  max-height: 11.5rem;
+  overflow-y: auto;
+}
+
+/* A box that is ticked or not, in a row's button: whether that player builds here. */
+.backup-button.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding-left: 0.625rem;
+}
+
+.toggle-box {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: var(--ink-quiet);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.backup-button.toggle.on .toggle-box {
+  stroke: var(--accent-bright);
+}
+
+.backup-button.toggle.on .toggle-box rect {
+  fill: rgba(220, 180, 98, 0.2);
+}
+
+.backup-button.toggle:disabled .toggle-box {
+  stroke: var(--ink-dim);
+}
+
+/* A switch, which looks like one: a track with a knob at its off or its on end, and the word for which. */
+.access-switch {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.access-switch-name {
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.125rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.switch-track {
+  position: relative;
+  width: 2.75rem;
+  height: 1.375rem;
+  border: 1px solid #000;
+  border-radius: 0.6875rem;
+  background: #0f0b07;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color 0.12s ease;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--ink-dim);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.switch.on .switch-track {
+  background: var(--accent-deep);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.switch.on .switch-knob {
+  background: var(--accent-bright);
+  transform: translateX(1.375rem);
+}
+
+.switch-word {
+  min-width: 1.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  color: var(--ink-quiet);
+}
+
+.switch.on .switch-word {
+  color: var(--accent-bright);
+}
+
+.switch:hover .switch-track {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Where arrivals stand now, beside the part's name. */
+.access-where {
+  margin-left: 0.375rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.access-arrival .backup-actions {
+  padding-top: 0.25rem;
 }
 
 .access-line,
@@ -2150,9 +3091,16 @@ kbd {
 }
 
 .access-person .access-line {
+  flex-basis: 100%;
   font-family: var(--serif);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: var(--ink);
+}
+
+/* The two answers to a question in a row: the way on at one end, Cancel at the other. */
+.access-person .access-line + .access-buttons {
+  flex: 1;
+  justify-content: space-between;
 }
 
 .access-barred-toggle {
@@ -2161,11 +3109,12 @@ kbd {
   gap: 0.25rem;
   align-self: flex-start;
   margin-top: 0.375rem;
+  min-height: 2rem;
   padding: 0.125rem 0.25rem 0.125rem 0;
   border: none;
   background: none;
   color: var(--ink-quiet);
-  font-size: 0.875rem;
+  font-size: 1rem;
   cursor: pointer;
 }
 
@@ -2193,6 +3142,14 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  min-width: 0;
+}
+
+/* A long owner's name widens the card up to its most, then is cut with dots: the count beside it stays whole. */
+.meter-words {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .meter-access {
@@ -2214,6 +3171,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 /* ---- Saved groups ---- */
@@ -2386,7 +3344,7 @@ kbd {
 .invitation {
   position: absolute;
   top: 1.25rem;
-  left: 50%;
+  left: var(--world-middle);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -2419,23 +3377,25 @@ kbd {
   color: var(--ink-quiet);
 }
 
-/* Back to your island, at the top of the Islands tab whenever one is away from home. */
+/* The way home, the first and the largest button of the island's panel whenever one is away from home. */
 .go-home {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.25rem 0 0.25rem;
-  padding: 0.625rem 0.75rem;
+  justify-content: center;
+  gap: 0.625rem;
+  height: 3rem;
+  margin: 0;
+  padding: 0 1rem;
   border: 1px solid #000;
   background: var(--button-lit);
   box-shadow: var(--button-edge-lit);
   color: var(--accent-bright);
   font-family: var(--display);
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  text-align: left;
   cursor: pointer;
 }
 
@@ -2443,36 +3403,57 @@ kbd {
   filter: brightness(1.2);
 }
 
-/* In the window's header it stands with the other buttons, as high as they are. */
-.catalogue-head .go-home {
-  flex: none;
-  height: 2.625rem;
-  margin: 0;
-  padding: 0 1rem;
-  white-space: nowrap;
-}
-
 .go-home .list-icon {
+  width: 1.375rem;
+  height: 1.375rem;
   color: var(--accent);
 }
 
-/* The islands to visit: a card each, the island's weather as its banner. */
+/* The islands to visit (IslandVisit.vue). Over them: their title where they stand under something else, the box that
+   narrows them and Refresh. */
 .visit-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.625rem;
 }
 
+.visit-head .search {
+  flex: 1;
+}
+
+.visit-refresh {
+  flex: none;
+  margin-left: auto;
+}
+
+/* On a line of its own over the box and the button: a narrow panel has no room for the three in a row. */
+.visit-title {
+  flex: none;
+  flex-basis: 100%;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #a39578;
+}
+
+.here + .visit {
+  margin-top: 1rem;
+}
+
+/* A row an island: the picture of where one would arrive, its words, and at the end its mark and Visit. */
 .visit-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.625rem;
+  gap: 0.5rem;
 }
 
 .visit-card {
   display: flex;
-  flex-direction: column;
+  align-items: stretch;
   overflow: hidden;
   border: 1px solid #000;
   background: rgba(0, 0, 0, 0.4);
@@ -2490,10 +3471,12 @@ kbd {
 
 .visit-banner {
   position: relative;
+  flex: none;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  height: 5.5rem;
+  width: 8.5rem;
+  min-height: 5rem;
   padding: 0.375rem 0.5rem;
   background: linear-gradient(180deg, rgba(56, 42, 29, 0.6), rgba(13, 10, 7, 0.8)) center / cover no-repeat;
   color: var(--ink-quiet);
@@ -2530,10 +3513,28 @@ kbd {
 }
 
 .visit-body {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.1875rem;
-  padding: 0.5rem 0.625rem 0.625rem;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem;
+}
+
+.visit-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0.5rem 0.625rem 0.5rem 0.25rem;
+}
+
+/* A row's mark (invited, an island one builds on) stands over its name, as wide as its words. */
+.visit-body .visit-tag {
+  align-self: flex-start;
+  margin-bottom: 0.125rem;
 }
 
 .visit-name {
@@ -2547,8 +3548,11 @@ kbd {
   color: var(--accent-bright);
 }
 
+/* Who is on an island and where it stands: what one picks an island by, so as large as a line of the page, and on a
+   second line where a narrow panel has no room for it on one. */
 .visit-line {
-  font-size: 0.875rem;
+  font-size: 1rem;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
   color: var(--ink-quiet);
 }
@@ -2558,21 +3562,20 @@ kbd {
 }
 
 .visit-go {
-  align-self: flex-start;
-  margin-top: 0.375rem;
+  margin-top: auto;
 }
 
 .visit-nothing {
   margin: 1.5rem 0 0.5rem;
 }
 
-/* The island one is on, away from home. */
-.here .setting-note.building {
+/* The island one is on, away from home (IslandHere.vue): a co-builder who builds now reads so in the accent. */
+.here .section-line.building {
   color: var(--accent);
 }
 
-.here-people {
-  max-width: 32rem;
+.here .access-part {
+  margin-top: 0;
 }
 
 .person-role {
@@ -2590,31 +3593,13 @@ kbd {
   color: var(--accent);
 }
 
-/* Co-builders and invitations on the access card. */
-.access-side {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.backup-button.toggle.on {
-  border-color: var(--accent);
-  background: rgba(220, 180, 98, 0.167);
-  color: var(--accent);
-}
-
+/* A co-builder who is not connected, on the access card. */
 .access-offline {
   margin-left: 0.5rem;
   font-family: var(--sans);
   font-size: 0.875rem;
   font-style: italic;
   color: var(--ink-quiet);
-}
-
-.invite-list {
-  max-height: 12.5rem;
-  overflow-y: auto;
 }
 
 /* ---- The guides ---- */
@@ -3262,6 +4247,45 @@ kbd {
   color: var(--ink-quiet);
 }
 
+/* Where the island stands now, in the Location section of the island's panel: the place's picture across the panel,
+   its region and its name over the picture's foot. */
+.location-now {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid #000;
+  box-shadow: inset 0 0 0 1px var(--line-quiet);
+}
+
+.location-now .location-picture {
+  aspect-ratio: 2.6 / 1;
+}
+
+.location-now-words {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 0.875rem 0.5rem;
+  background: linear-gradient(180deg, rgba(13, 10, 7, 0) 0%, rgba(13, 10, 7, 0.9) 70%);
+}
+
+.location-now .location-region {
+  font-family: var(--display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.location-now .location-title {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
 .location-move {
   align-self: flex-start;
   height: 2.5rem;
@@ -3417,7 +4441,7 @@ kbd {
 .place-banner {
   position: absolute;
   top: 15%;
-  left: 50%;
+  left: var(--world-middle);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;

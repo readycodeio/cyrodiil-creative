@@ -1,6 +1,7 @@
 <script setup>
-// A pack's icon, before its name in the packs' list: one set, drawn as lines of one weight in the pack's own colour, by
-// the pack's id in the catalogue ("all" for every pack). A pack the set has no icon for shows the three dots of "other".
+// A set's icon, before its name in the Pieces window's left column: one family of icons, drawn as lines of one weight
+// in the row's own colour, by the set's id in the catalogue ("all" for every set). A set the family has no icon for
+// shows the three dots of the general one.
 defineProps({ pack: { type: String, required: true } });
 
 const PATHS = {
@@ -17,17 +18,17 @@ const PATHS = {
   oblivion: "M4 21c0-6 1-11 3-17 1 4 2 5 3 6 0-3 1-5 2-8 1 3 2 5 2 8 1-1 2-2 3-6 2 6 3 11 3 17M9 21v-5a3 3 0 0 1 6 0v5",
   isles: "M4 11a8 6 0 0 1 16 0zM10.5 11c.5 4 0 7-1 10h5c-1-3-1.5-6-1-10",
   ships: "M3 16h18l-2.5 4h-13zM12 3v13M12 5l6 8h-6M12 7l-5 6h5",
-  furniture: "M7 3v18M7 12h10M17 12v9M7 16.5h10M7 3h4v9",
-  lights: "M12 3c1.5 2 2 3 2 4.2a2 2 0 0 1-4 0C10 6 10.5 5 12 3zM9.5 11h5v8h-5zM7 21h10M12 9.2V11",
-  effects: "M10 3l1.6 4.9L16.5 9.5l-4.9 1.6L10 16l-1.6-4.9L3.5 9.5l4.9-1.6zM17.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z",
-  decoration: "M9 3h6M10 3c0 3-4 5-4 10a6 6 0 0 0 12 0c0-5-4-7-4-10M8 21h8",
-  nature: "M12 21v-6M12 15c-4 0-6-2.5-6-5.5C6 6 8.5 3 12 3s6 3 6 6.5c0 3-2 5.5-6 5.5zM9 21h6",
-  other: "M6 12h.01M12 12h.01M18 12h.01",
+  // The three classes of homes: a goblet, a chair, a stool.
+  upper: "M7 3h10v3a5 5 0 0 1-10 0zM12 11v7M8 21h8M9 18h6",
+  middle: "M7 3v18M7 12h10M17 12v9M7 16.5h10M7 3h4v9",
+  lower: "M5 11h14M7 11v10M17 11v10M7 16h10",
+  wild: "M12 21v-6M12 15c-4 0-6-2.5-6-5.5C6 6 8.5 3 12 3s6 3 6 6.5c0 3-2 5.5-6 5.5zM9 21h6",
+  general: "M6 12h.01M12 12h.01M18 12h.01",
 };
 </script>
 
 <template>
-  <svg class="list-icon pack-icon" :class="{ dots: !PATHS[pack] || pack === 'other' }" viewBox="0 0 24 24" aria-hidden="true" data-test="pack-icon">
-    <path :d="PATHS[pack] ?? PATHS.other" />
+  <svg class="list-icon pack-icon" :class="{ dots: !PATHS[pack] || pack === 'general' }" viewBox="0 0 24 24" aria-hidden="true" data-test="pack-icon">
+    <path :d="PATHS[pack] ?? PATHS.general" />
   </svg>
 </template>

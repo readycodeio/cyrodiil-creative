@@ -81,6 +81,7 @@ internal sealed partial class Overview(
 
         IsOn = true;
         tool.AimAt(Aim.ScreenMiddle, Aim.ScreenMiddle, Reach);
+        tool.LookAlong(_rig.Ahead);
         Sounded?.Invoke(BuildSound.On);
         return true;
     }
@@ -193,6 +194,9 @@ internal sealed partial class Overview(
 
         if (!menus.IsPageHolding && _spin != Vector2.Zero)
             _rig = _rig.Turn(_spin.X, _spin.Y, Time.DeltaTime);
+
+        // What is away from the builder, for a tilt of the piece in hand: up the screen, as the view stands now.
+        tool.LookAlong(_rig.Ahead);
 
         // Set anew as the view moved, and again should the game have taken the view for itself.
         if (_shown == _rig && camera.IsSet)

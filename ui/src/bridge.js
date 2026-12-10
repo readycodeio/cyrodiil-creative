@@ -2,13 +2,14 @@
 //
 // From the game:
 //   Hud        the tool and the island as JSON: {building, onIsland, mayBuild, role, owner, weather, flying, slot, held,
-//              count, standing, rising, most, grid, axis, scale, lift, locked, fits, moving, hidden}: what the player is on
+//              count, standing, rising, most, grid, gridPicker, axis, scale, lift, locked, fits, moving, hidden}: what the player is on
 //              the island ("owner", "guest" or "coBuilder") and its owner's nickname, the weather the island is held in by
 //              its key, and while it rises after a load how many of its pieces stand. Also the ground its slab is laid
 //              with (ground) and the location it stands at (location), each by its key, "" for the plain slab and for
 //              from scratch
-//   Catalogue  true as the window opens (the page then has the mouse and keys), false as it closes, and the tab it
-//              opens on: "pieces" for Tab, "island" for O and for B where one may not build
+//   Catalogue  true as one of the page's two surfaces opens (the page then has the mouse and keys), false as it closes,
+//              and which opens: "pieces" for Tab, the Pieces window, "island" for O and for B where one may not build,
+//              the island's panel. The page goes from one to the other itself, and says when it closes either
 //   Toast      a short line for the builder, by its code (texts.js)
 //   Precise    the precise tool as JSON: {on, looking, picked, primary, collides, gizmo, along, grid, turn, lift,
 //              shape}, the shape being the gizmo's points on the screen
@@ -16,7 +17,7 @@
 //   Account    the account's piece lists as JSON, {ready, favourites, recent}: keys, the newest and the last first; ready
 //              once the server has sent them, and no star is offered before
 //   Picture    a piece's picture as the game drew it, by the piece's key: a PNG as a data URL
-//   ToggleHints  H was pressed: the key hints go, or come back
+//   ToggleKeys H was pressed while the game has the keys: the card of all keys comes up, or goes
 //   Backups    the island's backups as JSON, {ready, saved, pieces, slots: [{slot, saved, note, weather, age, pieces,
 //              changes}]}: ready once the server has told its owner; saved the slot its last answer saved (0 for none),
 //              pieces how many the island holds now, age the seconds since a slot was saved, changes how many pieces
@@ -75,12 +76,17 @@
 // where the cursor is in shares of the screen, "push" which way the move keys are held (right, ahead, and 1 in a hurry),
 // "orbit" a drag that turns the view, "zoom" a notch of the wheel, and the tool's own: "place", "remove-begin" and
 // "remove-end" as the right button goes down on a piece and comes up or is dragged, "copy", "grab", "let-go", "turn",
-// "axis", "size", "raise", "grid", "grid-size" (1 a size finer, -1 coarser), "grid-default", "grid-lines", "surface",
-// "last", "row", "undo", "redo", "pieces", "island" and "leave", and "spin" which way the turning keys are held (to the
+// "axis", "size", "raise", "grid", "grid-size" (1 a size finer, -1 coarser), "grid-lines", "surface",
+// "row", "undo", "redo", "pieces", "island" and "leave", and "spin" which way the turning keys are held (to the
 // right, and to look from higher up). "turn" is a way (-1, 1) and 1 for a fine turn: said once a press, the game goes on turning
-// while the key is down. The Hud says whether the view from above is on (overview), and for how many seconds the right
+// while the key is down. "grid" is G going down, said once a press too: the game reads the key from there, a tap (the
+// grid on or off) from a hold (the grid's sizes shown), and while they show takes "zoom" for a size finer or coarser. The Hud says whether the view from above is on (overview), and for how many seconds the right
 // button has to be held on a piece to take it away while it is held on one (removing, 0 for none): the page draws a
 // ring that closes in that time, anew for each hold begun (holds counts them).
+//
+// The Hud says of the piece in hand whether it leans (tipped: turned round another line than the upright one), and of
+// the aim the piece of the island it is on, by its key (aimed, "" for none, and for as long as the hand carries a piece
+// being moved or a group): the one the middle button would copy, M move and the right button, held, remove.
 //
 // The Hud's flying is the player's own flight; arriving says they are held where they arrived until the island's
 // ground stands in the game.
@@ -103,7 +109,7 @@ export function createBridge(readym) {
     onAccount: (handler) => readym.on("Account", (json) => handler(JSON.parse(json))),
     precise: (action, numbers = []) => readym.sendPreciseDo(action, numbers.join(",")),
     onPicture: (handler) => readym.on("Picture", handler),
-    onToggleHints: (handler) => readym.on("ToggleHints", handler),
+    onToggleKeys: (handler) => readym.on("ToggleKeys", handler),
     onBackups: (handler) => readym.on("Backups", (json) => handler(JSON.parse(json))),
     onBroughtBack: (handler) => readym.on("BroughtBack", handler),
     onGroups: (handler) => readym.on("Groups", (json) => handler(JSON.parse(json))),
