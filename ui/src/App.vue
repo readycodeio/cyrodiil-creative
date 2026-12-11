@@ -396,7 +396,7 @@ const checklistShown = computed(() => (checklistOn.value ? { steps: checklistDon
 
 const toast = ref("");
 // The catalogue's data: about 9,000 pieces, read once and never changed, so nothing of it needs to be reactive.
-const catalogue = shallowRef({ pieces: [], packs: [], thumbBase: "", index: new Map() });
+const catalogue = shallowRef({ pieces: [], packs: [], effects: null, thumbBase: "", index: new Map() });
 
 let toastTimer = 0;
 
@@ -525,8 +525,9 @@ onMounted(async () => {
   // where a page's errors are read.
   try {
     const data = (await import("./data/catalogue.json")).default;
-    const pieces = prepare(data.pieces, data.packs);
-    catalogue.value = { pieces, packs: data.packs, thumbBase: data.thumbBase, index: indexByKey(pieces) };
+    // An effect says where it is from as a piece of a set does: by the name of its own place.
+    const pieces = prepare(data.pieces, [...data.packs, data.effects]);
+    catalogue.value = { pieces, packs: data.packs, effects: data.effects, thumbBase: data.thumbBase, index: indexByKey(pieces) };
   } catch (error) {
     console.error("The catalogue did not load.", error);
   }

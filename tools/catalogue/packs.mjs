@@ -130,7 +130,8 @@ export const PACKS = [
   },
 ];
 
-// What is of no one place: a candle, a sack, a guild's banner, the catalogue's own fires and effects.
+// What is of no one place: a candle, a sack, a guild's banner, the catalogue's own fires. The effects are of no set at
+// all: they have a place of their own (EFFECTS_PACK in effects.mjs).
 export const GENERAL_PACK = { id: "general", name: "General" };
 
 // The sets a piece of the Shivering Isles is taken out of, for the Isles: they say a class of home or nothing, where

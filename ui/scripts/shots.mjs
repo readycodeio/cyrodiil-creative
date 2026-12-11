@@ -33,6 +33,8 @@ const SCENARIOS = [
   "flatchips",
   "nothing",
   "sorted",
+  "effects",
+  "effectkind",
   "handpart",
   "island",
   "weather",

@@ -3,6 +3,8 @@
 // keywords, s: [x, y, z] size in cm, t: thumbnail file, r: the kind of record where it is no plain static, u: how
 // many times the game's own world places it, g: its kind where it is no structure}. The name, the set, the part and
 // the kind are made by tools/catalogue (names.mjs, packs.mjs, kinds.mjs): the page shows them as they come.
+// An effect (r: "FX") is of no set: its p is EFFECTS, its g one of EFFECT_KINDS, and it says besides z: how big it
+// looks, as one of SIZES, and v: where the catalog's site serves it playing (tools/catalogue/effects.mjs).
 const CM_PER_METRE = 100;
 
 // As many favourites as the server keeps for an account (PieceLists.cs).
@@ -37,8 +39,15 @@ export function formatSize(size, { tight = false } = {}) {
 
 // What a piece is, in the order of the chips: the catalogue's file says each piece's kind (tools/catalogue/kinds.mjs),
 // and leaves the commonest unsaid.
-export const KINDS = ["structures", "doors", "furniture", "containers", "lights", "decoration", "traps", "plants", "rocks", "effects"];
+export const KINDS = ["structures", "doors", "furniture", "containers", "lights", "decoration", "traps", "plants", "rocks"];
 const PLAIN_KIND = "structures";
+
+// The effects stand beside the sets, in a place of their own under this id, which no set has. What an effect shows,
+// in the order of the chips of that place: an effect's kind is one of these and none of KINDS.
+export const EFFECTS = "effects";
+export const EFFECT_KINDS = ["fire", "smoke", "water", "dust", "wildlife", "magic", "portals"];
+
+export const isEffect = (piece) => piece.p === EFFECTS;
 
 // The orders the pieces are shown in: the catalogue's own (set after set, and in a set folder after folder), the pieces
 // the game's own world places most first, by name, and the smallest first.
@@ -56,8 +65,10 @@ export function kindOf(piece) {
   return piece.g ?? PLAIN_KIND;
 }
 
-// "" for a piece whose size the catalogue does not know: a flame, an effect, or a part of a house kit.
+// "" for a piece whose size the catalogue does not know: a flame or a part of a house kit. An effect has no measure:
+// its size is how big the catalog says it looks.
 export function sizeOf(piece) {
+  if (piece.z) return piece.z;
   const longest = Math.max(...piece.s);
   return longest > 0 ? SIZES.find((size) => longest <= size.upTo).id : "";
 }
@@ -91,8 +102,9 @@ export function prepare(pieces, packs = []) {
 const matches = (piece, pack, words) => (!pack || piece.p === pack) && words.every((word) => piece.text.includes(word));
 const wordsOf = (query) => query.toLowerCase().split(/\s+/).filter(Boolean);
 
-// A piece's longest side, for the order by size: one of no known size comes last.
-const longest = (piece) => Math.max(...piece.s) || Infinity;
+// A piece's longest side, for the order by size: one of no known size comes last, and an effect stands at the far end
+// of its size, after the pieces that were measured.
+const longest = (piece) => Math.max(...piece.s) || SIZES.find((size) => size.id === piece.z)?.upTo || Infinity;
 
 const ORDERS = {
   used: (one, other) => (other.u ?? 0) - (one.u ?? 0),

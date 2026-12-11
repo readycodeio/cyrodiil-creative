@@ -10,7 +10,7 @@ import StarIcon from "./StarIcon.vue";
 import { columnsThatFit, rowsInView } from "./grid.js";
 import { SOUNDS } from "./sounds.js";
 import { searchGroups } from "./groups.js";
-import { KINDS, MOST_FAVOURITES, SIZES, SORTS, countChips, findPiece, formatSize, search } from "./pieces.js";
+import { EFFECTS, EFFECT_KINDS, KINDS, MOST_FAVOURITES, SIZES, SORTS, countChips, findPiece, formatSize, search } from "./pieces.js";
 import { TEXTS } from "./texts.js";
 
 // The Pieces window, which Tab opens and closes while building: every piece the builder may stand, by set and by
@@ -19,6 +19,9 @@ import { TEXTS } from "./texts.js";
 // the chips what it is (its kind) and how big, and no word stands in both: Everything and a chip shows every chair,
 // a set and a chip a castle's doors. A chip says how many pieces it would show, and lies flat where it would show
 // none. The order the pieces come in is a control of its own beside the chips.
+// The effects (fire, fog, falling water, fireflies) are from no place and are no kind of piece: they stand in the left
+// column in a place of their own, between the account's lists and the sets, and their word is on no chip. In that
+// place the chips say what an effect shows and how big it looks, and a tile plays its effect while the mouse is on it.
 // Only the tiles in view are in the page, since there are thousands. A tile says its piece's name, where it is from
 // (the part of its set: a town, a region, a kit) and its size. A click takes a piece into the picked slot of the bar
 // and into the hand, or a group into the hand; a click on a tile's star keeps it in Favourites, or takes it out.
@@ -70,8 +73,10 @@ const sound = inject("sound", () => {});
 const kept = props.kept ?? {};
 const pack = ref(kept.pack === GROUPS && !props.groups.ready ? "" : (kept.pack ?? ""));
 const query = ref(kept.query ?? "");
-// What the chips narrow the pieces to, "" for any, and the order the pieces come in (SORTS).
-const kind = ref(KINDS.includes(kept.kind) ? kept.kind : "");
+// What the chips narrow the pieces to, "" for any, and the order the pieces come in (SORTS). The effects have kinds of
+// their own: a kind kept from the other of the two would show nothing.
+const kindsOf = (id) => (id === EFFECTS ? EFFECT_KINDS : KINDS);
+const kind = ref(kindsOf(pack.value).includes(kept.kind) ? kept.kind : "");
 const size = ref(kept.size ?? "");
 const sort = ref(SORTS.includes(kept.sort) ? kept.sort : SORTS[0]);
 // The house kit whose parts show, in the pack of the kits: "" for every kit. A part is made for its own kit's house.
@@ -114,15 +119,30 @@ const within = computed(() => {
 // The set the pieces are narrowed to, "" for every set and for a list.
 const set = computed(() => (listed.value ? "" : pack.value));
 
-const found = computed(() => search(within.value, set.value, query.value, { kind: kind.value, size: size.value, sort: sort.value }));
+// The effects alone show: their own chips stand over them.
+const effectsShown = computed(() => pack.value === EFFECTS);
+
+// The orders on offer, and the one in force. The game's own world places no effect, so the effects are never put in
+// the order of what it places most: one who comes to them with that order sees them in the catalogue's.
+const sorts = computed(() => (effectsShown.value ? SORTS.filter((each) => each !== "used") : SORTS));
+const order = computed(() => (sorts.value.includes(sort.value) ? sort.value : SORTS[0]));
+
+const found = computed(() => search(within.value, set.value, query.value, { kind: kind.value, size: size.value, sort: order.value }));
 
 // How many pieces each chip would show, as the set, the words and the other chips stand.
 const counts = computed(() => countChips(within.value, set.value, query.value, { kind: kind.value, size: size.value }));
 
 // A chip that would show nothing lies flat and cannot be picked, but for the one that is picked, which is how to let
 // go of it.
-const kindChips = computed(() => KINDS.map((id) => ({ id, count: counts.value.kinds[id] ?? 0 })).map((chip) => ({ ...chip, none: chip.count === 0 && kind.value !== chip.id })));
-const sizeChips = computed(() => SIZES.map(({ id }) => ({ id, none: !counts.value.sizes[id] && size.value !== id })));
+const kindChips = computed(() =>
+  kindsOf(pack.value)
+    .map((id) => ({ id, name: (effectsShown.value ? TEXTS.effectKinds : TEXTS.kinds)[id], count: counts.value.kinds[id] ?? 0 }))
+    .map((chip) => ({ ...chip, none: chip.count === 0 && kind.value !== chip.id })),
+);
+// An effect has no measure: its sizes are said by what it would fill, a hand or a room.
+const sizeChips = computed(() =>
+  SIZES.map(({ id }) => ({ id, name: (effectsShown.value ? TEXTS.effectSizes : TEXTS.sizes)[id], none: !counts.value.sizes[id] && size.value !== id })),
+);
 
 // Under its name a tile says where its piece is from: in a view of many sets (Everything, a list) its part or else
 // its set, and in a set the part alone, the set being picked beside it. A piece of no part has no such line there,
@@ -130,7 +150,9 @@ const sizeChips = computed(() => SIZES.map(({ id }) => ({ id, none: !counts.valu
 const parted = computed(() => new Set(props.catalogue.pieces.filter((piece) => piece.o).map((piece) => piece.p)));
 const fromShown = computed(() => set.value === "" || parted.value.has(set.value));
 const fromOf = (piece) => (set.value === "" ? piece.from : (piece.o ?? ""));
-const setName = (piece) => props.catalogue.packs.find((each) => each.id === piece.p)?.name ?? "";
+const setName = (piece) => [...props.catalogue.packs, props.catalogue.effects].find((each) => each?.id === piece.p)?.name ?? "";
+// A piece that was measured says its size on its tile. An effect was not.
+const measured = (piece) => piece.s.some((cm) => cm > 0);
 // Under the mouse, in the window's foot: the set and the part, with a dot between them.
 const fromLine = (piece) => TEXTS.differs.join([setName(piece), piece.o].filter(Boolean));
 
@@ -180,6 +202,7 @@ function onScroll() {
 }
 
 function showPack(id) {
+  if (kindsOf(id) !== kindsOf(pack.value)) kind.value = "";
   pack.value = id;
   full.value = false;
   if (id === FAVOURITES) favouritesShown.value = [...props.account.favourites];
@@ -271,7 +294,7 @@ onBeforeUnmount(() => {
     <header class="catalogue-head">
       <h1 class="window-title" data-test="window-title">{{ TEXTS.tabs.pieces }}</h1>
       <input ref="searchBox" v-model="query" class="search" type="text" spellcheck="false" autocomplete="off" :placeholder="TEXTS.searchPlaceholder" data-test="search">
-      <span class="found" data-test="found">{{ groupsShown ? TEXTS.groups.count(groupsFound.length) : TEXTS.pieces(found.length) }}</span>
+      <span class="found" data-test="found">{{ groupsShown ? TEXTS.groups.count(groupsFound.length) : effectsShown ? TEXTS.effectsFound(found.length) : TEXTS.pieces(found.length) }}</span>
       <button type="button" class="to-island" :data-sound="SOUNDS.tab" data-test="to-island" @click="emit('island')">
         <svg class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3.5 11.5 12 8l8.5 3.5L12 15z" />
@@ -316,7 +339,13 @@ onBeforeUnmount(() => {
           </span>
           <span class="pack-count">{{ groups.groups.length }}</span>
         </button>
-        <p class="packs-label" :class="{ first: !account.ready && !groups.ready }">{{ TEXTS.sets }}</p>
+        <template v-if="catalogue.effects">
+          <p class="packs-label" :class="{ first: !account.ready && !groups.ready }">{{ TEXTS.atmosphere }}</p>
+          <button type="button" class="pack" :class="{ picked: effectsShown }" :data-sound="SOUNDS.section" data-test="effects" @click="showPack(EFFECTS)">
+            <span class="yours-name"><PackIcon :pack="EFFECTS" />{{ catalogue.effects.name }}</span><span class="pack-count">{{ catalogue.effects.count.toLocaleString("en") }}</span>
+          </button>
+        </template>
+        <p class="packs-label" :class="{ first: !account.ready && !groups.ready && !catalogue.effects }">{{ TEXTS.sets }}</p>
         <div class="pack-list">
           <button type="button" class="pack" :class="{ picked: pack === '' }" :data-sound="SOUNDS.section" data-test="pack" @click="showPack('')">
             <span class="yours-name"><PackIcon pack="all" />{{ TEXTS.everyPack }}</span><span class="pack-count">{{ total.toLocaleString("en") }}</span>
@@ -363,7 +392,7 @@ onBeforeUnmount(() => {
               data-test="kind"
               @click="kind = each.id"
             >
-              {{ TEXTS.kinds[each.id] }}<span class="chip-count">{{ each.count.toLocaleString("en") }}</span>
+              {{ each.name }}<span class="chip-count">{{ each.count.toLocaleString("en") }}</span>
             </button>
           </div>
           <div class="chips">
@@ -379,26 +408,26 @@ onBeforeUnmount(() => {
               data-test="size"
               @click="size = each.id"
             >
-              {{ TEXTS.sizes[each.id] }}
+              {{ each.name }}
             </button>
           </div>
           <div class="sort" data-test="sort">
             <span class="sort-label">{{ TEXTS.sort.label }}</span>
             <div class="sort-options" role="radiogroup" :aria-label="TEXTS.sort.label">
               <button
-                v-for="each in SORTS"
+                v-for="each in sorts"
                 :key="each"
                 type="button"
                 class="sort-option"
-                :class="{ picked: sort === each }"
+                :class="{ picked: order === each }"
                 role="radio"
-                :aria-checked="sort === each"
+                :aria-checked="order === each"
                 :data-sound="SOUNDS.chipOn"
                 :data-sort="each"
                 data-test="sort-option"
                 @click="sort = each"
               >
-                {{ TEXTS.sort.options[each] }}
+                {{ effectsShown && each === SORTS[0] ? TEXTS.sort.byKind : TEXTS.sort.options[each] }}
               </button>
             </div>
           </div>
@@ -441,11 +470,11 @@ onBeforeUnmount(() => {
                 @click="emit('pick', piece.k, $event.shiftKey)"
                 @mouseenter="hovered = piece"
               >
-                <PieceThumb :piece="piece" :thumb-base="catalogue.thumbBase" />
+                <PieceThumb :piece="piece" :thumb-base="catalogue.thumbBase" :playing="hovered?.k === piece.k" />
                 <span class="tile-words">
                   <span class="tile-name">{{ piece.name }}</span>
                   <span v-if="fromShown && fromOf(piece)" class="tile-from" data-test="tile-from">{{ fromOf(piece) }}</span>
-                  <span v-if="piece.size" class="tile-size" data-test="tile-size">{{ formatSize(piece.s, { tight: true }) }}</span>
+                  <span v-if="measured(piece)" class="tile-size" data-test="tile-size">{{ formatSize(piece.s, { tight: true }) }}</span>
                 </span>
                 <span
                   v-if="account.ready"

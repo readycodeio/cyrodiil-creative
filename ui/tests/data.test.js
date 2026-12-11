@@ -15,7 +15,8 @@ import { GROUNDS } from "../src/grounds.js";
 import * as locations from "../src/locations.js";
 import * as photo from "../src/photo.js";
 import { LOOKS } from "../src/dev/pretend.js";
-import { KINDS, MOST_FAVOURITES, SORTS, countChips, formatSize, nameWithPart, prepare, readableName, search } from "../src/pieces.js";
+import { EFFECTS, EFFECT_KINDS, KINDS, MOST_FAVOURITES, SIZES, SORTS, countChips, formatSize, isEffect, nameWithPart, prepare, readableName, search, sizeOf } from "../src/pieces.js";
+import { EFFECTS_PACK, EFFECT_KINDS as TOOL_EFFECT_KINDS, effectKind } from "../../tools/catalogue/effects.mjs";
 import { KINDS as TOOL_KINDS, findKind } from "../../tools/catalogue/kinds.mjs";
 import { pieceName, tellApart } from "../../tools/catalogue/names.mjs";
 import { GENERAL_PACK, PACKS, findPack, findPart } from "../../tools/catalogue/packs.mjs";
@@ -80,31 +81,42 @@ describe("the catalogue's two files", () => {
     expect(catalogue.pieces.map((piece) => piece.k).sort()).toEqual([...keys].sort());
   });
 
-  it("show the packs one after another in the page's file", () => {
-    const order = catalogue.packs.map((pack) => pack.id);
+  it("show the packs one after another in the page's file, and the effects after them", () => {
+    const order = [...catalogue.packs.map((pack) => pack.id), catalogue.effects.id];
     const seen = catalogue.pieces.map((piece) => order.indexOf(piece.p));
 
     expect(seen).toEqual([...seen].sort((one, other) => one - other));
   });
 
-  it("give every piece a pack that exists, and every pack its count", () => {
-    const ids = new Set(catalogue.packs.map((pack) => pack.id));
+  it("give every piece a pack that exists or the effects' own place, and each of those its count", () => {
+    const places = [...catalogue.packs, catalogue.effects];
+    const ids = new Set(places.map((pack) => pack.id));
 
     expect(catalogue.pieces.every((piece) => ids.has(piece.p))).toBe(true);
-    for (const pack of catalogue.packs)
+    for (const pack of places)
       expect(catalogue.pieces.filter((piece) => piece.p === pack.id)).toHaveLength(pack.count);
   });
 
-  it("hold the game's effects as pieces of their own, each with a picture from the catalog's site", () => {
+  it("hold the game's effects in a place of their own, each with a picture and a film from the catalog's site", () => {
     const effects = catalogue.pieces.filter((piece) => piece.r === "FX");
     expect(effects.length).toBeGreaterThan(100);
+    expect(catalogue.effects).toEqual({ ...EFFECTS_PACK, count: effects.length });
+    expect(catalogue.effects.id).toBe(EFFECTS);
+    // No set is the effects' place, and no effect is of a set.
+    expect(catalogue.packs.some((pack) => pack.id === EFFECTS)).toBe(false);
+    expect(catalogue.pieces.filter(isEffect)).toEqual(effects);
     for (const piece of effects) {
       expect(piece.k.startsWith("fx.")).toBe(true);
-      expect(piece.p).toBe(GENERAL_PACK.id);
-      expect(piece.g).toBe("effects");
-      expect(piece.t).toMatch(/^\/media\/effects\/.+\.webp$/);
-      expect(new URL(piece.t, catalogue.thumbBase).href.startsWith("https://catalog.obmp.readym.io/media/effects/")).toBe(true);
+      expect(EFFECT_KINDS).toContain(piece.g);
+      expect(SIZES.map((size) => size.id)).toContain(piece.z);
+      for (const [path, kind] of [[piece.t, "webp"], [piece.v, "webm"]]) {
+        expect(path).toMatch(new RegExp(`^/media/effects/.+\\.${kind}$`));
+        expect(new URL(path, catalogue.thumbBase).href.startsWith("https://catalog.obmp.readym.io/media/effects/")).toBe(true);
+      }
     }
+    // Kind after kind as the chips stand, and in a kind by name.
+    const order = effects.map((piece) => [EFFECT_KINDS.indexOf(piece.g), piece.m]);
+    expect(order).toEqual([...order].sort((one, other) => one[0] - other[0] || one[1].localeCompare(other[1], "en", { numeric: true })));
     const lines = tsv.split("\n").filter((line) => line.startsWith("fx."));
     expect(lines.length).toBe(effects.length);
     for (const line of lines) expect(line.split("\t").slice(2)).toEqual(["walk", "effect"]);
@@ -126,10 +138,49 @@ describe("the catalogue's sets and kinds", () => {
   it("give every piece a kind the page has a chip for, and every chip its pieces", () => {
     expect(KINDS).toEqual(TOOL_KINDS);
     expect(Object.keys(TEXTS.kinds)).toEqual(KINDS);
-    expect(prepared.every((piece) => KINDS.includes(piece.kind))).toBe(true);
+    expect(prepared.every((piece) => isEffect(piece) || KINDS.includes(piece.kind))).toBe(true);
     for (const kind of KINDS) expect(count("", kind)).toBeGreaterThan(100);
     // The commonest kind goes unsaid in the file.
     expect(catalogue.pieces.some((piece) => piece.g === "structures")).toBe(false);
+  });
+
+  // The effects are no kind of piece: they have kinds of their own, by what they show, and sizes said in words.
+  it("give every effect a kind its own place has a chip for, and every such chip its effects", () => {
+    expect(EFFECT_KINDS).toEqual(TOOL_EFFECT_KINDS);
+    expect(Object.keys(TEXTS.effectKinds)).toEqual(EFFECT_KINDS);
+    expect(Object.keys(TEXTS.effectSizes)).toEqual(SIZES.map((size) => size.id));
+    expect(EFFECT_KINDS.filter((kind) => KINDS.includes(kind))).toEqual([]);
+    expect(prepared.filter(isEffect).every((piece) => EFFECT_KINDS.includes(piece.kind))).toBe(true);
+    for (const kind of EFFECT_KINDS) expect(count(EFFECTS, kind)).toBeGreaterThan(3);
+    expect(EFFECT_KINDS.reduce((sum, kind) => sum + count(EFFECTS, kind), 0)).toBe(catalogue.effects.count);
+    // The word of their place is on no chip, theirs or the pieces'.
+    const chips = [...Object.values(TEXTS.kinds), ...Object.values(TEXTS.effectKinds)].map((word) => word.toLowerCase());
+    expect(chips).not.toContain(catalogue.effects.name.toLowerCase());
+  });
+
+  it("tell an effect's kind by the first of the catalog's words for it that is a kind, and a glow of magic where none is", () => {
+    expect(effectKind("static-fireflies-01", ["insects"])).toBe("wildlife");
+    expect(effectKind("static-campfire-smoke-01", ["smoke", "fire"])).toBe("smoke");
+    // Frost and shadow say a colour: a frost mist is a mist, black smoke is smoke.
+    expect(effectKind("frostatronach-body", ["frost", "smoke", "snow"])).toBe("smoke");
+    expect(effectKind("shadowmere", ["shadow", "smoke"])).toBe("smoke");
+    expect(effectKind("spell-frostshield-projectile", ["frost"])).toBe("magic");
+    expect(effectKind("an-effect-of-no-words", undefined)).toBe("magic");
+    // The catalog calls a school of fish "other".
+    expect(effectKind("static-smallfishes-01", ["other"])).toBe("wildlife");
+    const kindOf = (key) => prepared.find((piece) => piece.k === key).kind;
+    expect(["fx.static-fireflies-01", "fx.static-waterfall-01", "fx.static-mistfog-01", "fx.static-fireplace1", "fx.static-fallingdust-01"].map(kindOf)).toEqual(["wildlife", "water", "smoke", "fire", "dust"]);
+  });
+
+  it("find the effects by what a builder would call them", () => {
+    const found = (words) => search(prepared, "", words);
+
+    for (const words of ["vfx", "effects", "particles"]) expect(found(words).filter(isEffect)).toHaveLength(catalogue.effects.count);
+    expect(found("vfx").every(isEffect)).toBe(true);
+    // The word of the search box's hint finds some.
+    expect(TEXTS.searchPlaceholder).toContain("fog");
+    expect(found("fog").filter(isEffect).length).toBeGreaterThan(10);
+    expect(found("fireflies").filter(isEffect).length).toBeGreaterThan(2);
   });
 
   it("name no set after a kind, and no kind after a set", () => {
@@ -137,6 +188,7 @@ describe("the catalogue's sets and kinds", () => {
     const ofSets = new Set(catalogue.packs.flatMap((pack) => words(pack.name)));
 
     expect(Object.values(TEXTS.kinds).flatMap(words).filter((word) => ofSets.has(word))).toEqual([]);
+    expect(Object.values(TEXTS.effectKinds).flatMap(words).filter((word) => ofSets.has(word))).toEqual([]);
     expect(catalogue.packs.map((pack) => pack.id)).toEqual([...PACKS, GENERAL_PACK].map((pack) => pack.id));
     for (const gone of ["furniture", "lights", "effects", "decoration", "nature", "other"]) expect(catalogue.packs.some((pack) => pack.id === gone)).toBe(false);
   });
@@ -154,7 +206,7 @@ describe("the catalogue's sets and kinds", () => {
     expect(["UpperTapestry07", "SignFightersGuild", "DaedricStatueAzura01"].map(kindOf)).toEqual(Array(3).fill("decoration"));
     expect(["RF1xCrtyrdWall", "RootHall01", "CRmWall03B", "kit.brumahouselower01_wall_a"].map(kindOf)).toEqual(Array(4).fill("structures"));
     expect(kindOf("NDRF1xDoorLeft")).toBe("doors");
-    expect(kindOf("fx.obliviongate")).toBe("effects");
+    expect(kindOf("fx.obliviongate")).toBe("portals");
   });
 
   it("show every chair under Everything and a kind, and a set's own under the set", () => {
@@ -396,14 +448,15 @@ describe("the catalogue's names", () => {
       { k: "IDPitFloor2WayCol01A", m: "Pit Floor 2 Way Column 01 A", p: "prison" },
       { k: "IDPitFlr2WayCol01A", m: "Pit Floor 2 Way Column 01 A", p: "prison" },
       { k: "Lantern01", m: "Lantern 01", p: "general" },
-      { k: "fx.static-lantern-01", m: "Lantern 01", p: "general" },
+      { k: "fx.static-lantern-01", m: "Lantern 01", p: "effects" },
       { k: "kit.a_wall", m: "Wall A", p: "kits" },
       { k: "kit.b_wall", m: "Wall A", p: "kits" },
       { k: "RockWestWeald01", m: "Rock 01", p: "wild", o: "West Weald" },
       { k: "JMRock01", m: "Rock 01", p: "wild", o: "Jerall Mountains" },
     ];
 
-    tellApart(pieces);
+    // An effect is of no set: the tool tells it apart from the pieces of no one place, where a lantern is.
+    tellApart(pieces, (piece) => (piece.p === "effects" ? "general" : piece.p));
 
     expect(pieces.map((piece) => piece.m)).toEqual(["Pit Floor 2 Way Column 01 A", "Pit Floor 2 Way Column 01 A (Flr)", "Lantern 01", "Lantern 01 (effect)", "Wall A", "Wall A", "Rock 01", "Rock 01"]);
   });
@@ -1039,6 +1092,23 @@ describe("the catalogue's chips", () => {
     expect(keys(search(pieces, "", "", { sort: "name" }))).toEqual(["fire.campfire", "CandleFat01", "Chair01", "StoneWall01", "TreeOak"]);
     // A piece of no known size comes last.
     expect(keys(search(pieces, "", "", { sort: "small" }))).toEqual(["CandleFat01", "Chair01", "StoneWall01", "TreeOak", "fire.campfire"]);
+  });
+
+  it("take an effect's size as the catalog says it looks, and put it after the measured pieces of that size", () => {
+    const withEffects = prepare([
+      { k: "TreeOak", m: "Tree Oak", p: "wild", c: "trees", d: "", w: "", s: [600, 600, 1400], t: "", r: "TREE", g: "plants" },
+      { k: "fx.mist", m: "Mist", p: EFFECTS, c: "effects/environment", d: "", w: "", s: [0, 0, 0], t: "", r: "FX", g: "smoke", z: "large" },
+      { k: "fx.glow", m: "Glow", p: EFFECTS, c: "effects/magic", d: "", w: "", s: [0, 0, 0], t: "", r: "FX", g: "magic", z: "small" },
+      { k: "CandleFat01", m: "Candle Fat 01", p: "general", c: "lights", d: "", w: "", s: [8, 8, 20], t: "", r: "LIGH", g: "lights" },
+      { k: "StoneWall01", m: "Stone Wall 01", p: "castle", c: "architecture/castle", d: "", w: "", s: [400, 30, 300], t: "", u: 3 },
+    ]);
+
+    expect(withEffects.map(sizeOf)).toEqual(["huge", "large", "small", "small", "large"]);
+    expect(keys(search(withEffects, EFFECTS, "", { size: "small" }))).toEqual(["fx.glow"]);
+    expect(keys(search(withEffects, "", "", { sort: "small" }))).toEqual(["CandleFat01", "fx.glow", "StoneWall01", "fx.mist", "TreeOak"]);
+    // An effect has no measure to write.
+    expect(formatSize(withEffects[1].s)).toBe("");
+    expect(countChips(withEffects, EFFECTS, "")).toEqual({ kinds: { smoke: 1, magic: 1 }, sizes: { large: 1, small: 1 }, anyKind: 2, anySize: 2 });
   });
 
   it("count what each chip would show, as the set, the words and the other chip stand", () => {

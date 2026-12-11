@@ -114,8 +114,8 @@ What is in:
   the Ayleid ruins, the castles, the Imperial City, the towns and farms, the house kits, the homes of the upper, the
   middle and the lower class, the temples and graves, the caves and mines, the prison and sewers, the planes of
   Oblivion, the Shivering Isles, the ships, the wilderness, and General for what is of no one place (a candle, a
-  sack, the effects). Its chips say what a piece is, its kind (structures, doors, furniture, containers, lights,
-  decoration, traps and switches, plants, rocks and rubble, effects), and how big. No word stands in both, so
+  sack). Its chips say what a piece is, its kind (structures, doors, furniture, containers, lights,
+  decoration, traps and switches, plants, rocks and rubble), and how big. No word stands in both, so
   Everything and the Furniture chip is every chair of the catalogue, and the Castles and the Doors chip a castle's
   doors. A kind's chip says how many pieces it would show as the set, the words and the size stand, and a chip that
   would show none lies flat. The order the pieces come in is a control of its own beside the chips: by set, the
@@ -133,12 +133,21 @@ What is in:
 - **Lights and fire.** A light form stands as the game's own candle or lamp, which shines and burns. Seven fires of
   the Remaster's (a campfire, a hearth's fire, a torch's flame) are pieces too, each with a light of the catalogue's
   own. A plant is walked through.
-- **Effects.** 219 of the game's effects that play on and on stand as pieces, under a chip of their own (Effects), in
-  the set General: fireflies, mist and fog, smoke, sparks, magic glows, portals, waterfalls' spray. Each is a Niagara system of
-  the asset catalog's (`tools/catalogue/effects.mjs`, keys `fx.` and the catalog's slug), shown in the catalogue by
-  the catalog site's picture of it, walked through, with no light of its own, and found and outlined by a box at its
-  foot as a fire is (`PieceEntry.IsEffect`). Left out: an effect made to burn on a body, one that plays once, the
-  developers' tests and decals.
+- **Effects.** 219 of the game's effects that play on and on stand as pieces: fireflies, mist and fog, smoke,
+  sparks, magic glows, portals, waterfalls' spray. Each is a Niagara system of the asset catalog's
+  (`tools/catalogue/effects.mjs`, keys `fx.` and the catalog's slug), walked through, with no light of its own, and
+  found and outlined by a box at its foot as a fire is (`PieceEntry.IsEffect`). Left out: an effect made to burn on
+  a body, a weapon, a bow or an item, one that plays once, the developers' tests and decals.
+  An effect is from no place and is no kind of piece, so the Pieces window gives the effects a place of their own:
+  a row, Effects, under the label Atmosphere, between the account's lists and the sets, and their word on no chip.
+  In that place the chips say what an effect shows (fire, smoke and
+  fog, water, dust and sparks, wildlife, magic, portals) and how big it looks (hand-sized, body-sized, room-sized,
+  huge: the catalog says a size in such words and not in metres), and the effects come kind after kind and by name
+  in a kind, or by name, or the smallest first. A tile shows the catalog site's picture of its effect, and with the
+  mouse resting on it for a quarter of a second, the effect playing: the catalog's few seconds of it (a VP9 webm),
+  going round over the still, which stays where the browser plays none. Under Everything the effects come after the
+  sets and say "Effects" where a piece says its set. The search finds them by "effect", "vfx", "fx" and "particles"
+  too, its hint names fog among its examples, and the welcome says there are effects.
 - **House kits.** The parts of the game's own town houses, a kit a house: the walls, roofs, floors, beams and insides
   of Bruma's houses, the town house, Anvil's coastal cottages and town house, 467 parts in 11 kits. They are bare
   meshes and no forms, so the asset catalog has no pictures of them: the game draws each as the page first shows it.
@@ -507,7 +516,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #handpart, #island, #weather, #ground, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #effects, #effectkind, #handpart, #island, #weather, #ground, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- 1366x768" for the sizes named alone, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
@@ -551,6 +560,18 @@ The page's file says three things of a piece that the tool works out, and the se
   clutter, traps) and by the name's own words: the last one for what a thing is ("Cave Root 02" is a root, "Root
   Hall 01" a hall), any one for a light or a trap. What no rule holds for is a structure, which the file leaves
   unsaid.
+
+An effect is of no set and no kind of piece. The page's file names the effects' own place beside the sets
+(`effects`: its id, its name and how many there are), and says of each effect that place as its `p` and, worked out
+by `effects.mjs` from what the asset catalog says an effect looks like (its `look`, read from a recording of it):
+
+- **What it shows** (`g`, one of `EFFECT_KINDS`): the first of the catalog's words for the effect that is a kind of
+  ours ("smoke" and "steam" are smoke and fog, "insects" wildlife). A word that says a colour of other things
+  ("frost", "shadow") is passed over, so a frost mist is a mist, and an effect none of whose words is a kind is a
+  glow of magic.
+- **How big it looks** (`z`): the catalog's "hand-sized", "body-sized", "room-sized" and "huge" as the four sizes of
+  the pieces' chips, so one size picked narrows pieces and effects alike under Everything.
+- **Where it plays** (`v`): the catalog site's film of it, beside its picture (`t`).
 - **Its name** (`m`, `names.mjs`): the key, which is the game form's editor id, with the set's code gone from its
   front ("RF", "AR", "IC", "ID", "OB", "SE", a town's name or code), the narrow and the wide halls said ("RFN",
   "ARW", "CN"), a shortened or misspelt word written out ("Rm", "Colm", "Crtyrd", "Pedistal") and the editor's
@@ -794,7 +815,11 @@ Then what 2026-12-08 added, none of it run in the game:
   reading of a recording, and nothing starts a system again that ends), that it is there again after a load, that the
   crosshair finds and outlines it by the small box at its foot (a fog as wide as a room is picked only there), that
   the catalog's pictures of effects load in the game's browser, that one with a long warm-up (a mist, 30 s) shows at
-  all, and what a few dozen of them cost the frame.
+  all, and what a few dozen of them cost the frame;
+- **the effects' own place in the Pieces window** (2026-12-11): that the game's browser plays an effect in its tile
+  under the mouse (a VP9 webm from the catalog's site, seen playing in the Chromium the page's pictures are taken
+  with and not in the game), and that the left column, with a label and a row more, still shows every set at the
+  game's window sizes.
 
 - **the ground**: that the slab shows the ground picked, lit as the game's ground is, from
   above and from its sides; how wide a repeat looks (`WA_Tiling` 250, a guess) and how much 128 m of one texture

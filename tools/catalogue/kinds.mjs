@@ -4,7 +4,7 @@
 // activators, which say nothing: a table that nobody sits at is a static like a wall. Those are told by the folder of
 // the game's model (furniture, lights, rocks, clutter) and by the piece's own words ("Chair", "Brazier", "Rubble").
 // The first rule that holds is taken, and what none holds for is a structure: a wall, a floor, a hall, a whole house.
-export const KINDS = ["structures", "doors", "furniture", "containers", "lights", "decoration", "traps", "plants", "rocks", "effects"];
+export const KINDS = ["structures", "doors", "furniture", "containers", "lights", "decoration", "traps", "plants", "rocks"];
 
 // The most common kind, which the page's file leaves unsaid.
 export const PLAIN_KIND = "structures";
@@ -30,13 +30,13 @@ function lastWord(name) {
   return words[words.length - 1] ?? "";
 }
 
-// record: the game's kind of record ("STAT" for a static, "FX" and "FIRE" for the catalogue's own effects and fires).
+// record: the game's kind of record ("STAT" for a static, "FIRE" for the catalogue's own fires). An effect is no kind of
+// piece and is not asked about here: it says what it shows itself (effects.mjs).
 // name: the piece's name, as names.mjs made it.
 export function findKind({ record, category, name }) {
   const words = name.split(" ");
   const has = (list) => words.some((word) => list.has(word));
   const last = lastWord(name);
-  if (record === "FX") return "effects";
   if (record === "LIGH" || record === "FIRE") return "lights";
   if (record === "DOOR") return "doors";
   if (record === "FLOR" || record === "TREE") return "plants";

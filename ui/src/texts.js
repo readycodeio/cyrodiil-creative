@@ -186,11 +186,26 @@ export const TEXTS = {
   listNothing: "Nothing here matches.",
   searchAll: (count) => `Search all ${count.toLocaleString("en")} pieces`,
   favouritesFull: (most) => `Favourites are full (${most}). Take one away to make room.`,
-  searchPlaceholder: "Search: wall, stairs, ayleid, candle...",
+  searchPlaceholder: "Search: wall, stairs, ayleid, candle, fog...",
   // The Pieces window's left column says where a piece is from: the label over its sets, and the entry for all of
   // them. A set's own name comes with the catalogue's file (tools/catalogue/packs.mjs).
   sets: "Sets",
   everyPack: "Everything",
+  // Over the sets, what is from no place and fills one with air and life: the effects, whose own name comes with the
+  // catalogue's file too (tools/catalogue/effects.mjs). The label over them, how many are found, and their own chips:
+  // what an effect shows (EFFECT_KINDS in pieces.js) and how big it looks, since an effect has no measure.
+  atmosphere: "Atmosphere",
+  effectsFound: (count) => `${count.toLocaleString("en")} ${count === 1 ? "effect" : "effects"}`,
+  effectKinds: {
+    fire: "Fire",
+    smoke: "Smoke and fog",
+    water: "Water",
+    dust: "Dust and sparks",
+    wildlife: "Wildlife",
+    magic: "Magic",
+    portals: "Portals",
+  },
+  effectSizes: { small: "Hand-sized", medium: "Body-sized", large: "Room-sized", huge: "Huge" },
   // The chips say what a piece is, by the catalogue's kinds (pieces.js), and how big. No kind shares a word with a set.
   anyKind: "Any kind",
   kinds: {
@@ -203,12 +218,12 @@ export const TEXTS = {
     traps: "Traps and switches",
     plants: "Plants",
     rocks: "Rocks and rubble",
-    effects: "Effects",
   },
   anySize: "Any size",
   sizes: { small: "Under 0.5 m", medium: "Up to 2 m", large: "2 to 5 m", huge: "Over 5 m" },
-  // The order the pieces come in, beside the chips: one of these at a time (SORTS in pieces.js).
-  sort: { label: "Sort", options: { set: "By set", used: "Most used in the game", name: "By name", small: "Smallest first" } },
+  // The order the pieces come in, beside the chips: one of these at a time (SORTS in pieces.js). The effects are of no
+  // set: the catalogue's own order of them is kind after kind.
+  sort: { label: "Sort", byKind: "By kind", options: { set: "By set", used: "Most used in the game", name: "By name", small: "Smallest first" } },
   everyKit: "Every kit",
   nothingFound: "Nothing matches. Try fewer words.",
   pieces: (count) => `${count.toLocaleString("en")} pieces`,
@@ -684,7 +699,7 @@ export const TEXTS = {
           title: "Your island",
           steps: [
             ["This island is yours. Build whatever you like on it."],
-            ["You have thousands of pieces from the game to build with: walls, towers, furniture, lights, trees."],
+            ["You have thousands of pieces from the game to build with: walls, towers, furniture, lights, trees, and effects like fire and fog."],
             ["Nothing can hurt you here, and everything you build is saved by itself."],
           ],
         },

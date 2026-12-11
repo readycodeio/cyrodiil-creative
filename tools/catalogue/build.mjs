@@ -19,7 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEffects } from "./effects.mjs";
+import { EFFECTS_PACK, EFFECT_KINDS, readEffects } from "./effects.mjs";
 import { FIRES } from "./fires.mjs";
 import { PLAIN_KIND, findKind } from "./kinds.mjs";
 import { KITS, KITS_PACK } from "./kits.mjs";
@@ -137,15 +137,15 @@ for (const fire of FIRES) {
   pieces.push({ k: fire.k, m: fire.m, a: fire.a, walk: true, light: fire.light, p: GENERAL_PACK.id, c: "fire", d: fire.d, w: "fire flame light burn", s: [0, 0, 0], t: "", r: "FIRE" });
 }
 
-// The game's effects that keep playing (effects.mjs): walked through, found by a box of their own, with no size the
-// catalogue knows.
+// The game's effects that keep playing (effects.mjs): walked through, found by a box of their own, with no size in
+// metres. They are of no set: the page shows them in a place of their own.
 for (const effect of readEffects(bundle, FIRES.map((fire) => fire.a))) {
   if (effect.k.length > LONGEST_KEY || /[\t\r\n]/.test(effect.k) || /[\t\r\n]/.test(effect.a))
     throw new Error(`The effect ${effect.k} has a key or an asset the catalogue cannot hold.`);
   if (seen.has(effect.k.toLowerCase()))
     throw new Error(`Two pieces share the key ${effect.k}.`);
   seen.add(effect.k.toLowerCase());
-  pieces.push({ ...effect, walk: true, effect: true, p: GENERAL_PACK.id, s: [0, 0, 0], r: "FX" });
+  pieces.push({ ...effect, walk: true, effect: true, p: EFFECTS_PACK.id, s: [0, 0, 0], r: "FX" });
 }
 
 // The parts of the game's town houses, a kit a house. A part's key is "kit." and its mesh's name without the "SM_" every
@@ -204,8 +204,9 @@ if (noHit.size > 0)
 pieces.sort((one, other) => (one.k < other.k ? -1 : one.k > other.k ? 1 : 0));
 
 // Two pieces of one set and one part never show one name, unless both are the catalogue's own (the same part of two
-// houses of a kit, an effect in two forms).
-tellApart(pieces);
+// houses of a kit, an effect in two forms). An effect is told apart from the pieces of no one place, which are named
+// as it may be (a lantern and a lantern's glow): its name stands beside theirs in the hand and in a list.
+tellApart(pieces, (piece) => (piece.effect ? GENERAL_PACK.id : piece.p));
 const named = new Map();
 for (const piece of pieces) {
   const id = `${piece.p}\n${piece.o ?? ""}\n${piece.m.toLowerCase()}`;
@@ -253,18 +254,27 @@ if (existsSync(TSV_PATH)) {
 }
 
 // The page shows the packs one after another, and within a pack the pieces of one folder together (a kit's halls, its
-// rooms, its rubble), each folder in the order of its keys.
+// rooms, its rubble), each folder in the order of its keys. The effects come after every set, kind after kind as their
+// chips stand, and in a kind by name.
 const packOrder = new Map(packs.map((pack, index) => [pack.id, index]));
-const shownOrder = [...pieces].sort((one, other) =>
-  packOrder.get(one.p) - packOrder.get(other.p) || (one.c < other.c ? -1 : one.c > other.c ? 1 : 0));
+const byName = (one, other) => one.m.localeCompare(other.m, "en", { numeric: true });
+const shownOrder = [
+  ...pieces.filter((piece) => !piece.effect).sort((one, other) =>
+    packOrder.get(one.p) - packOrder.get(other.p) || (one.c < other.c ? -1 : one.c > other.c ? 1 : 0)),
+  ...pieces.filter((piece) => piece.effect).sort((one, other) =>
+    EFFECT_KINDS.indexOf(one.g) - EFFECT_KINDS.indexOf(other.g) || byName(one, other)),
+];
 const page = {
   version: 1,
   source: { steamBuild: catalog.game?.steamBuild ?? null, generatedAt: catalog.generatedAt ?? null },
   thumbBase: THUMB_BASE,
   packs,
+  effects: { ...EFFECTS_PACK, count: counts.get(EFFECTS_PACK.id) ?? 0 },
   // The asset stays out of the page's file: the page names a piece by its key alone.
-  // A piece of no part of its set says none, and the commonest kind goes unsaid.
+  // A piece of no part of its set says none, and the commonest kind goes unsaid. An effect says its own kind
+  // (effects.mjs), which is none of the pieces'.
   pieces: shownOrder.map(({ a, walk, light, effect, nohit, o, ...shown }) => {
+    if (effect) return shown;
     const kind = findKind({ record: shown.r ?? PLAIN, category: shown.c, name: shown.m });
     return { ...shown, ...(o ? { o } : {}), ...(kind === PLAIN_KIND ? {} : { g: kind }) };
   }),
@@ -278,9 +288,10 @@ for (const [path, text] of written) {
 for (const [path] of written)
   renameSync(`${path}.new`, path);
 
-console.log(`${pieces.length} pieces in ${packs.length} packs.`);
+console.log(`${pieces.length} pieces, in ${packs.length} sets and the effects.`);
 for (const pack of packs)
   console.log(`  ${pack.name}: ${pack.count}`);
+console.log(`  ${EFFECTS_PACK.name}: ${counts.get(EFFECTS_PACK.id) ?? 0} (${EFFECT_KINDS.map((kind) => `${kind} ${pieces.filter((piece) => piece.effect && piece.g === kind).length}`).join(", ")})`);
 console.log(`${pieces.filter((piece) => piece.nohit).length} pieces the game's line cannot hit, found by their boxes.`);
 console.log(`${[...leftOut.values()].reduce((sum, count) => sum + count, 0)} props left out:`);
 for (const [why, count] of leftOut)

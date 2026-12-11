@@ -2707,13 +2707,17 @@ describe("the catalogue", () => {
     const sets = page.findAll('[data-test="pack"] .yours-name').map((each) => each.text());
     const kinds = page.findAll('[data-test="kind"]').map((each) => each.text().replace(/[\d,]+$/, "").trim());
 
-    expect(page.findAll(".packs-label").map((each) => each.text())).toContain(TEXTS.sets);
+    expect(page.findAll(".packs-label").map((each) => each.text()).slice(-2)).toEqual([TEXTS.atmosphere, TEXTS.sets]);
     expect(sets).toEqual([
       TEXTS.everyPack, "Fort ruins", "Ayleid ruins", "Castles", "Imperial City", "Towns and farms", "House kits", "Upper-class homes", "Middle-class homes",
       "Lower-class homes", "Temples and graves", "Caves and mines", "Prison and sewers", "Planes of Oblivion", "Shivering Isles", "Ships", "Wilderness", "General",
     ]);
     expect(kinds).toEqual([TEXTS.anyKind, ...Object.values(TEXTS.kinds)]);
     expect(sets.filter((set) => kinds.includes(set))).toEqual([]);
+    // The effects are of no set and no kind of piece: their row stands over the sets, and their word on no chip.
+    expect(page.get('[data-test="effects"] .yours-name').text()).toBe("Effects");
+    expect(sets).not.toContain("Effects");
+    expect(kinds).not.toContain("Effects");
     // Each set has an icon of its own, but the general one, which has the dots.
     expect(page.findAll('[data-test="pack"] [data-test="pack-icon"]').filter((icon) => icon.classes("dots"))).toHaveLength(1);
   });
@@ -2726,7 +2730,10 @@ describe("the catalogue", () => {
 
     const everyChair = countOn("furniture");
     expect(everyChair).toBeGreaterThan(400);
-    expect(KIND_IDS.reduce((sum, kind) => sum + countOn(kind), 0)).toBe(shown());
+    // Every piece has a chip of its kind. The effects have none here: their chips are in their own place.
+    const effects = Number(page.get('[data-test="effects"] .pack-count').text().replace(/\D/g, ""));
+    expect(effects).toBeGreaterThan(100);
+    expect(KIND_IDS.reduce((sum, kind) => sum + countOn(kind), 0)).toBe(shown() - effects);
 
     // Everything and a kind: every piece of that kind, whatever set it is of.
     await page.get('[data-kind="furniture"]').trigger("click");
@@ -2771,10 +2778,116 @@ describe("the catalogue", () => {
     await page.findAll('[data-test="kind"]')[0].trigger("click");
     expect(page.findAll('[data-test="tile"]').length).toBeGreaterThan(0);
 
-    // An effect has no size the catalogue knows: with the effects picked, no size's chip would show any.
-    await pickSet(TEXTS.everyPack);
-    await chip("effects").trigger("click");
+    // A part of a house kit has no size the catalogue knows: in the kits, no size's chip would show any.
+    await pickSet("House kits");
     expect(page.findAll('[data-test="size"]').slice(1).every((each) => each.attributes("disabled") !== undefined)).toBe(true);
+  });
+
+  it("gives the effects a place of their own over the sets, with chips for what an effect shows and how big it looks", async () => {
+    await open();
+    await openCatalogue();
+    const chips = (test) => page.findAll(`[data-test="${test}"]`).map((each) => each.text().replace(/[\d,]+$/, "").trim());
+    const shown = () => Number(page.get('[data-test="found"]').text().replace(/\D/g, ""));
+    const row = () => page.get('[data-test="effects"]');
+    const count = Number(row().get(".pack-count").text());
+
+    await page.get('[data-kind="furniture"]').trigger("click");
+    await page.get('[data-sort="used"]').trigger("click");
+    await row().trigger("click");
+
+    expect(row().classes()).toContain("picked");
+    expect(page.get('[data-test="found"]').text()).toBe(TEXTS.effectsFound(count));
+    expect(page.findAll('[data-test="tile"]').length).toBeGreaterThan(0);
+    // Their own chips, with none picked: a kind of piece kept from the sets would show nothing here.
+    expect(chips("kind")).toEqual([TEXTS.anyKind, ...Object.values(TEXTS.effectKinds)]);
+    expect(page.findAll('[data-test="kind"]')[0].classes()).toContain("picked");
+    expect(chips("size")).toEqual([TEXTS.anySize, ...Object.values(TEXTS.effectSizes)]);
+    expect(page.findAll('[data-test="size"]').every((each) => each.attributes("disabled") === undefined)).toBe(true);
+    // The game's world places no effect: that order is not on offer, and the catalogue's own stands in its place.
+    expect(page.findAll('[data-test="sort-option"]').map((each) => each.text())).toEqual([TEXTS.sort.byKind, TEXTS.sort.options.name, TEXTS.sort.options.small]);
+    expect(page.get('[data-sort="set"]').attributes("aria-checked")).toBe("true");
+    // An effect has no measure and is of no part: its tile says its name alone.
+    expect(page.find('[data-test="tile-size"]').exists()).toBe(false);
+    expect(page.find('[data-test="tile-from"]').exists()).toBe(false);
+
+    const fires = Number(page.get('[data-kind="fire"] .chip-count').text());
+    await page.get('[data-kind="fire"]').trigger("click");
+    expect(shown()).toBe(fires);
+    expect(fires).toBeLessThan(count);
+    await page.get('[data-test="search"]').setValue("torch");
+    expect(shown()).toBeLessThan(fires);
+    expect(shown()).toBeGreaterThan(0);
+
+    // Back among the sets: the pieces' chips again, none picked, and the order picked before.
+    await page.get('[data-test="search"]').setValue("");
+    await pickSet("Castles");
+    expect(chips("kind")).toEqual([TEXTS.anyKind, ...Object.values(TEXTS.kinds)]);
+    expect(page.findAll('[data-test="kind"]')[0].classes()).toContain("picked");
+    expect(page.get('[data-sort="used"]').attributes("aria-checked")).toBe("true");
+
+    // Under Everything an effect is found by the search, and says where it is from as a piece does.
+    await pickSet(TEXTS.everyPack);
+    await page.get('[data-test="search"]').setValue("vfx");
+    expect(shown()).toBe(count);
+    expect(page.get('[data-test="tile"] [data-test="tile-from"]').text()).toBe("Effects");
+  });
+
+  it("plays an effect in its tile once the mouse rests there, and leaves the picture where it cannot", async () => {
+    await open();
+    await openCatalogue();
+    await page.get('[data-test="effects"]').trigger("click");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const [first, second] = page.findAll('[data-test="tile"]');
+    const film = (tile) => tile.find('[data-test="thumb-film"]');
+
+    // A sweep across the tiles fetches nothing.
+    await first.trigger("mouseenter");
+    vi.advanceTimersByTime(200);
+    await flushPromises();
+    expect(film(first).exists()).toBe(false);
+    await second.trigger("mouseenter");
+    vi.advanceTimersByTime(200);
+    await flushPromises();
+    expect(page.find('[data-test="thumb-film"]').exists()).toBe(false);
+
+    // The mouse rests: the effect is fetched from the catalog's site, and shows once it plays, over its picture.
+    vi.advanceTimersByTime(50);
+    await flushPromises();
+    expect(film(second).attributes("src")).toMatch(/^https:\/\/catalog\.obmp\.readym\.io\/media\/effects\/.+\.webm$/);
+    expect(film(second).attributes("loop")).toBeDefined();
+    expect(film(second).element.muted).toBe(true);
+    expect(film(second).classes()).not.toContain("moving");
+    expect(second.find(".thumb img").exists()).toBe(true);
+    await film(second).trigger("playing");
+    expect(film(second).classes()).toContain("moving");
+    expect(page.findAll('[data-test="thumb-film"]')).toHaveLength(1);
+
+    // The mouse goes: so does the film.
+    await page.get(".grid-scroller").trigger("mouseleave");
+    expect(page.find('[data-test="thumb-film"]').exists()).toBe(false);
+
+    // A browser that cannot play it: the picture stays, and the tile does not ask again.
+    await first.trigger("mouseenter");
+    vi.advanceTimersByTime(250);
+    await flushPromises();
+    await film(first).trigger("error");
+    expect(film(first).exists()).toBe(false);
+    expect(first.find(".thumb img").exists()).toBe(true);
+    await second.trigger("mouseenter");
+    await first.trigger("mouseenter");
+    vi.advanceTimersByTime(250);
+    await flushPromises();
+    expect(film(first).exists()).toBe(false);
+    vi.useRealTimers();
+
+    // A piece of a set plays nothing.
+    await pickSet("Castles");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await page.get('[data-test="tile"]').trigger("mouseenter");
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(page.find('[data-test="thumb-film"]').exists()).toBe(false);
+    vi.useRealTimers();
   });
 
   it("puts the pieces in the order picked on a control of its own, apart from the chips", async () => {

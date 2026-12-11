@@ -835,11 +835,27 @@ kbd {
 }
 
 .thumb {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
+}
+
+/* An effect playing over its still, once it has a frame to show. */
+.thumb-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.thumb-film.moving {
+  opacity: 1;
 }
 
 /* A piece the catalog has no picture of, drawn as what it is. */
@@ -1618,11 +1634,13 @@ kbd {
 }
 
 /* The account's lists stay in view over the packs, which scroll under them. */
+/* Three labels and twenty-two rows stand in the column with no row cut, at 21:9 too, where the window is 3rem lower
+   than at 16:9 (a rem grows with the screen's width as well): the rows and their labels sit close. */
 .packs {
   display: flex;
   flex-direction: column;
   width: 16rem;
-  padding: 0.875rem 0.75rem 0.75rem 1rem;
+  padding: 0.5rem 0.75rem 0.25rem 1rem;
   background: none;
 }
 
@@ -1651,7 +1669,7 @@ kbd {
   align-items: center;
   width: 100%;
   margin-bottom: 0.0625rem;
-  padding: 0.3125rem 0.75rem 0.3125rem 0.875rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.875rem;
   border: none;
   border-left: 0.125rem solid transparent;
   background: transparent;
@@ -2039,7 +2057,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  margin: 1.125rem 0.25rem 0.5rem 0.75rem;
+  margin: 0.5rem 0.25rem 0.1875rem 0.75rem;
   font-family: var(--sans);
   font-size: 0.875rem;
   font-weight: 700;

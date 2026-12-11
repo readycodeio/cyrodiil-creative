@@ -1,7 +1,7 @@
 <script setup>
 // A set's icon, before its name in the Pieces window's left column: one family of icons, drawn as lines of one weight
-// in the row's own colour, by the set's id in the catalogue ("all" for every set). A set the family has no icon for
-// shows the three dots of the general one.
+// in the row's own colour, by the set's id in the catalogue ("all" for every set, "effects" for the effects' own
+// place: sparks flying up). A set the family has no icon for shows the three dots of the general one.
 defineProps({ pack: { type: String, required: true } });
 
 const PATHS = {
@@ -24,6 +24,7 @@ const PATHS = {
   lower: "M5 11h14M7 11v10M17 11v10M7 16h10",
   wild: "M12 21v-6M12 15c-4 0-6-2.5-6-5.5C6 6 8.5 3 12 3s6 3 6 6.5c0 3-2 5.5-6 5.5zM9 21h6",
   general: "M6 12h.01M12 12h.01M18 12h.01",
+  effects: "M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2 2M15.5 15.5l2 2M17.5 6.5l-2 2M8.5 15.5l-2 2",
 };
 </script>
 

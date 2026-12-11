@@ -1,19 +1,31 @@
 <script setup>
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 
 // A piece's picture. Most come from the public asset catalog. A piece the catalog has none of (a part of a house kit)
 // is drawn by the game, asked for once when a tile first shows it. A fire is drawn as a flame. Offline, until a picture
 // is there, and for a key the catalogue does not hold, the piece shows its name. A picture's path is under the props'
 // folder of thumbnails, or, starting with "/", from the root of the catalog's site (an effect's).
+// An effect plays in its picture while the mouse is on its tile: the catalog's own few seconds of it, going round,
+// over the still. Where the browser plays none of it, the still stays.
 const props = defineProps({
   piece: { type: Object, default: null },
   thumbBase: { type: String, default: "" },
+  // The mouse is on the piece's tile.
+  playing: { type: Boolean, default: false },
 });
+
+// How long the mouse rests on a tile before its effect is fetched: a sweep across the tiles fetches nothing.
+const PLAY_AFTER_MS = 250;
 
 // The pictures the game drew, and the way to ask for one (App.vue). Absent where a tile stands alone, as in a test.
 const pictures = inject("pictures", null);
 
 const failed = ref(false);
+
+// The effect playing: where it is served, whether it is in the page, and whether it has a frame to show yet.
+const unplayable = ref(false);
+const fetched = ref(false);
+const moving = ref(false);
 
 const isFire = computed(() => props.piece?.r === "FIRE");
 
@@ -22,6 +34,25 @@ const fromCatalog = computed(() => {
   if (!path || !props.thumbBase || failed.value) return "";
   return path.startsWith("/") ? new URL(path, props.thumbBase).href : props.thumbBase + path;
 });
+
+const film = computed(() => {
+  const path = props.piece?.v;
+  return path && props.thumbBase && !unplayable.value ? new URL(path, props.thumbBase).href : "";
+});
+
+let rest = null;
+
+watch(
+  () => props.playing && Boolean(film.value),
+  (wanted) => {
+    clearTimeout(rest);
+    moving.value = false;
+    fetched.value = false;
+    if (wanted) rest = setTimeout(() => (fetched.value = true), PLAY_AFTER_MS);
+  },
+);
+
+onBeforeUnmount(() => clearTimeout(rest));
 
 // The game draws what the catalogue holds and the catalog has no picture of.
 const drawnByGame = computed(() => Boolean(props.piece) && !props.piece.t && !props.piece.unknown && !isFire.value);
@@ -32,6 +63,7 @@ watch(
   () => [props.piece?.k, drawnByGame.value],
   () => {
     failed.value = false;
+    unplayable.value = false;
     if (drawnByGame.value) pictures?.ask(props.piece.k);
   },
   { immediate: true },
@@ -47,5 +79,19 @@ watch(
     </svg>
     <img v-else-if="fromGame" :src="fromGame" alt="" draggable="false">
     <span v-else-if="piece" class="thumb-name">{{ piece.name }}</span>
+    <video
+      v-if="fetched && film"
+      class="thumb-film"
+      :class="{ moving }"
+      :src="film"
+      autoplay
+      muted
+      loop
+      playsinline
+      disablepictureinpicture
+      data-test="thumb-film"
+      @playing="moving = true"
+      @error="unplayable = true"
+    />
   </span>
 </template>

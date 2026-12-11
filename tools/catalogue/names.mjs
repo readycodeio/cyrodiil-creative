@@ -307,10 +307,11 @@ const HALLS = [
 // "IDPitFlr...": the second says "(Flr)"). The catalogue's own pieces, whose key holds a dot, keep the names they
 // were given, but for an effect named like a piece of the game's, which says that it is one.
 // pieces: each with its key k, its name m, its set p and its part o. The names are changed in place.
-export function tellApart(pieces) {
+// setOf: the set a piece is told apart in, its own unless the caller says another.
+export function tellApart(pieces, setOf = (piece) => piece.p) {
   const groups = new Map();
   for (const piece of pieces) {
-    const id = `${piece.p}\n${piece.o ?? ""}\n${piece.m.toLowerCase()}`;
+    const id = `${setOf(piece)}\n${piece.o ?? ""}\n${piece.m.toLowerCase()}`;
     groups.set(id, [...(groups.get(id) ?? []), piece]);
   }
 

@@ -23,6 +23,8 @@
 //   #flatchips  the same at the Wilderness, whose chips of kinds it has none of lie flat
 //   #nothing    the same with words that find nothing in a set, and the way to every piece
 //   #sorted     the same at every piece of furniture, the smallest first
+//   #effects    the same at the effects, their own place over the sets, with their own chips
+//   #effectkind the same at one kind of effect and one size: the fires a hand would hold
 //   #handpart   building with a rock of the Jerall Mountains in hand and the aim on one of the West Weald: each says
 //               its part after its name
 //   #idle       on the island, not building
@@ -160,6 +162,8 @@ const SCENARIOS = {
   flatchips: {},
   nothing: {},
   sorted: {},
+  effects: {},
+  effectkind: {},
   handpart: { slot: -1, held: "JMRock01", aimed: "RockWestWeald01" },
   idle: { building: false, slot: -1, held: "" },
   full: { count: 1988, fits: false, scale: 2.5, lift: 46, locked: true, grid: 0, axis: "Pitch" },
@@ -341,6 +345,8 @@ const PIECES_AT = {
   flatchips: [SET_OF("wild")],
   nothing: [SET_OF("ships"), { search: "chandelier" }],
   sorted: ['[data-kind="furniture"]', '[data-sort="small"]'],
+  effects: ['[data-test="effects"]'],
+  effectkind: ['[data-test="effects"]', '[data-kind="fire"]', '[data-test="size"]:nth-child(2)'],
   guideagain: ['[data-test="catalogue-guide"]'],
   favourites: ['[data-test="favourites"]', '[data-test="tile"]:nth-child(2) [data-test="star"]'],
   recent: ['[data-test="recent"]'],
