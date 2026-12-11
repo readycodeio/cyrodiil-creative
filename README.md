@@ -490,8 +490,8 @@ Kvatch had the red sky whatever weather it was held in. With the gate hidden the
 own weather there is the region's, a thunderstorm always. But the script no longer releases its storm either, and
 it runs before the gate is hidden: a game learns what is hidden once it is in the island's world, and runs the
 gate's script while it loads into it (seen in the game on 2026-12-09 and 2026-12-11: the gate gone, the red sky
-over the island for the whole stay). The SDK this mod is built with (`1.3.0-rp.252c4141`) leaves it so. The fix is
-the platform's, written for oblivion-mod's `rp-framework` and in no SDK, server or game yet: the server tells a
+over the island for the whole stay). The fix is the platform's and came with the SDK this mod is built with
+(`1.3.0-rp.fbd8b38a`), not seen in the game yet: the server tells a
 game what is hidden as its player connects and is put in a world, before the game loads it, and the game runs no
 script of a hidden reference. A game applies the area's
 weather over its sky and rolls no other while it holds it. The game of the area's master client still says what its
@@ -652,8 +652,8 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.252c4141`, built by
-oblivion-mod's CI from `rp-framework` at `252c4141`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.fbd8b38a`, built by
+oblivion-mod's CI from `rp-framework` at `fbd8b38a`, and the game needs that build's mod as
 well as the server its SDK:
 
 - the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;

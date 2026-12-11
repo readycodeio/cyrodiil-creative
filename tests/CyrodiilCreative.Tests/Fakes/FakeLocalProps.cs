@@ -142,6 +142,9 @@ internal sealed class FakeLocalProps : ILocalProps
 
     public PropRest FindRest(Prop prop, Vector3 from, float maxDrop, out Vector3 rest) => throw new NotSupportedException();
 
+    public PropRest FindPreciseRest(Prop prop, Vector3 from, float maxDrop, float maxTilt, out PreciseRest rest) =>
+        throw new NotSupportedException();
+
     public bool TryMeasure(string asset, float scale, out PropBounds bounds)
     {
         Measurements++;
