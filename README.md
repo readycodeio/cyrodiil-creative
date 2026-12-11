@@ -404,7 +404,8 @@ In the precise tool the page has the mouse and the keys:
 | F, V | Raise, lower |
 | Q, E, mouse wheel | Turn what is picked together, round its middle |
 | X, C | Smaller, bigger |
-| T, R, G | The gizmo: move or turn. Its axes: the world's or the piece's own. The grid, which [ and ] take a size finer and coarser |
+| T, R | The gizmo: move or turn. Its axes: the world's or the piece's own |
+| G, [, ] | The grid off, and on again at the size it had, as at the crosshair. [ and ] take it a size finer and coarser, and a click on a size in the panel picks that one |
 | Space | Let the one picked piece fall onto what is under it |
 | K | Walked through, or blocking the way |
 | Ctrl+D, Ctrl+A, Delete | Duplicate, pick all, remove |

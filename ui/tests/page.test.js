@@ -839,7 +839,33 @@ describe("the precise tool", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
     page.get('[data-test="precise-search"]').element.dispatchEvent(new KeyboardEvent("keydown", { key: "w", bubbles: true }));
 
-    expect(did()).toEqual([["nudge", "1,0"], ["turn", "1"], ["duplicate", ""], ["set", "grid,2"], ["delete", ""]]);
+    expect(did()).toEqual([["nudge", "1,0"], ["turn", "1"], ["duplicate", ""], ["set", "grid,0"], ["delete", ""]]);
+  });
+
+  // One key does one act in every view: G at the crosshair turns the grid off and on too.
+  it("turns the grid off on G and on again at the size it had, which a bracket brings back as well", async () => {
+    await openPrecise({ ...PRECISE, grid: 4 });
+    const key = (name) => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: name }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: name }));
+    };
+
+    key("g");
+    expect(did()).toEqual([["set", "grid,0"]]);
+
+    game.emit("Precise", JSON.stringify({ ...PRECISE, grid: 0 }));
+    await flushPromises();
+    key("g");
+    key("[");
+    expect(did().slice(1)).toEqual([["set", "grid,4"], ["set", "grid,4"]]);
+  });
+
+  // A tool opened with the grid off has had no size yet: whole tiles, as at the crosshair.
+  it("turns a grid on at whole tiles when the tool came up with none", async () => {
+    await openPrecise({ ...PRECISE, grid: 0 });
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "g" }));
+    expect(did()).toEqual([["set", "grid,1"]]);
   });
 
   it("goes a grid finer and coarser on the brackets, as far as two tiles, and shows every size as a chip", async () => {

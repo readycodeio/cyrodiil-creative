@@ -30,8 +30,11 @@ const emit = defineEmits(["do", "save-group", "guide"]);
 const HANDLES = { x: 0, y: 1, z: 2, ring: 3 };
 const TURN_STEPS = [90, 45, 15, 5, 1];
 const LIFT_STEPS = [100, 50, 25, 10, 5, 1];
-// The grid's sizes from the coarsest to the finest, which the brackets go through, and then none.
+// The grid's sizes from the coarsest to the finest, which the brackets go through, and then none: the chips of the
+// panel, each picked with a click.
 const GRID_STEPS = [...GRID_SIZES, 0];
+// The size a grid comes on at when the tool has had none yet: whole tiles, as at the crosshair.
+const FIRST_GRID = 1;
 
 // How far the mouse goes with its button down before a click becomes a box, in pixels.
 const BOX_AFTER_PX = 6;
@@ -192,12 +195,25 @@ function onWheel(event) {
   if (pickedCount.value > 0 && event.deltaY !== 0) act("turn", event.deltaY > 0 ? 1 : -1);
 }
 
-const next = (steps, current) => steps[(steps.indexOf(current) + 1) % steps.length];
+// The size the grid last had, which it comes back at once it is off.
+const lastGrid = ref(FIRST_GRID);
+watch(
+  () => props.state.grid,
+  (grid) => {
+    if (GRID_SIZES.includes(grid)) lastGrid.value = grid;
+  },
+  { immediate: true },
+);
 
-// A grid a size finer (1) or coarser (-1), no farther than the ends. From none, whole tiles.
+// G, as at the crosshair: the grid off, and on again at the size it had.
+function toggleGrid() {
+  emit("do", "set", ["grid", String(props.state.grid === 0 ? lastGrid.value : 0)]);
+}
+
+// A grid a size finer (1) or coarser (-1), no farther than the ends. A grid that is off comes back at the size it had.
 function gridSize(direction) {
   const at = GRID_SIZES.indexOf(props.state.grid);
-  const to = at < 0 ? GRID_SIZES.indexOf(1) : Math.min(Math.max(at + direction, 0), GRID_SIZES.length - 1);
+  const to = at < 0 ? GRID_SIZES.indexOf(lastGrid.value) : Math.min(Math.max(at + direction, 0), GRID_SIZES.length - 1);
   if (GRID_SIZES[to] !== props.state.grid) emit("do", "set", ["grid", String(GRID_SIZES[to])]);
 }
 
@@ -219,7 +235,7 @@ const KEYS = {
   e: () => act("turn", 1),
   x: () => act("size", -1),
   c: () => act("size", 1),
-  g: () => emit("do", "set", ["grid", String(next(GRID_STEPS, props.state.grid))]),
+  g: toggleGrid,
   "[": () => gridSize(1),
   "]": () => gridSize(-1),
   t: () => emit("do", "set", ["gizmo", props.state.gizmo === "turn" ? "0" : "1"]),
