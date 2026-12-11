@@ -232,7 +232,7 @@ What is in:
 - **Visiting** ([plan](docs/plans/06-visiting-and-co-builders.md)). The panel's Visit tab lists the islands
   the player may go to: those they were invited to, those they build on (while their owner is connected, or at any time
   when the island lets its co-builders build alone), then those open to anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each a row with
-  the picture of the place it stands at (its weather's, for an island from scratch), who is on it, where it stands, its pieces and Visit, and a box of its own narrows them by the owner's name. A private island is never listed. Visit loads the island,
+  the picture of the place it stands at (its weather's, for an island from scratch), who is on it (its owner here, away on another island, or offline, and how many others), where it stands, its pieces and Visit, and a box of its own narrows them by the owner's name. A private island is never listed. Visit loads the island,
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
   "Valen's island"; O (and B, and Tab) opens the same panel with no tabs: Go home first and largest, then who is on the island, then the islands to visit. Eight at most on an island: the
   owner's place is always kept. Under the island card, "Martin came" as someone comes.

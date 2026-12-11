@@ -236,8 +236,11 @@ export const TEXTS = {
     theOwner: "The owner",
     here: (name) => `${name} is here`,
     hereWith: (name, count) => `${name} is here, ${count} on it`,
+    // Away: connected, on another island. Offline: not on the server.
     away: (name) => `${name} is away`,
     awayWith: (name, count) => `${name} is away, ${count} on it`,
+    offline: (name) => `${name} is offline`,
+    offlineWith: (name, count) => `${name} is offline, ${count} on it`,
     pieces: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"}`,
     // Where the island stands (a location's name) and how many pieces stand on it, on one line.
     where: (place, pieces) => `${place}, ${pieces}`,

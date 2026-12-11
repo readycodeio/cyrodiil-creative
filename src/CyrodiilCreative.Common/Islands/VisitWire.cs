@@ -11,10 +11,11 @@ public enum IslandRole
 
 // An island in the list of islands to visit (IslandList): whose it is (the owner's account as its GUID's text and
 // their nickname), the weather it is held in, how many pieces stand on it and how many players are on it, whether its
-// owner is on it, why it is listed for the player who asked: invited, a co-builder of it, or for anyone, and the
-// location it stands at, by its key (IslandLocations), empty for from scratch.
+// owner is on it, why it is listed for the player who asked: invited, a co-builder of it, or for anyone, the location
+// it stands at, by its key (IslandLocations), empty for from scratch, and whether its owner is connected at all: an
+// owner who is not on their island is on another one, or not on the server.
 public readonly record struct IslandCard(string Owner, string Name, string Weather, int Pieces, int People, bool OwnerHere, bool Invited, bool CoBuilder,
-    string Location = IslandLocations.Scratch);
+    string Location = IslandLocations.Scratch, bool OwnerOnline = false);
 
 // Visiting as the messages carry it, and the rules both halves hold to.
 public static class VisitWire
@@ -48,6 +49,7 @@ public static class VisitWire
     private const long OwnerHereFlag = 1;
     private const long InvitedFlag = 2;
     private const long CoBuilderFlag = 4;
+    private const long OwnerOnlineFlag = 8;
 
     // A person on an island as IslandPeople carries them: guest, co-builder or owner.
     public static bool TryReadRole(long number, out IslandRole role)
@@ -76,7 +78,8 @@ public static class VisitWire
             locations[index] = card.Location;
             numbers[at] = card.Pieces;
             numbers[at + 1] = card.People;
-            numbers[at + 2] = (card.OwnerHere ? OwnerHereFlag : 0) | (card.Invited ? InvitedFlag : 0) | (card.CoBuilder ? CoBuilderFlag : 0);
+            numbers[at + 2] = (card.OwnerHere ? OwnerHereFlag : 0) | (card.Invited ? InvitedFlag : 0) | (card.CoBuilder ? CoBuilderFlag : 0)
+                | (card.OwnerOnline ? OwnerOnlineFlag : 0);
         }
     }
 
@@ -101,7 +104,7 @@ public static class VisitWire
             var flags = numbers[at + 2];
             cards[index] = new IslandCard(owners[index] ?? "", names[index] ?? "", weathers[index] ?? "", (int)Math.Clamp(numbers[at], 0, int.MaxValue),
                 (int)Math.Clamp(numbers[at + 1], 0, MostOnIsland), (flags & OwnerHereFlag) != 0, (flags & InvitedFlag) != 0, (flags & CoBuilderFlag) != 0,
-                locations[index] ?? IslandLocations.Scratch);
+                locations[index] ?? IslandLocations.Scratch, (flags & OwnerOnlineFlag) != 0);
         }
 
         return true;

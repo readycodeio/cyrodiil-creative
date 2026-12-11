@@ -1,5 +1,5 @@
 // Going to other islands, as the page shows it. The game says the islands the player may visit as {ready, islands:
-// [{owner, name, weather, location, pieces, people, ownerHere, invited, coBuilder}], players: [{id, name}]} (VisitsCopy.cs): owner
+// [{owner, name, weather, location, pieces, people, ownerHere, ownerOnline, invited, coBuilder}], players: [{id, name}]} (VisitsCopy.cs): owner
 // the owner's account, name their nickname, location where the island stands by its key (locations.js), people how many are on the island, the owner too; players everyone else
 // connected, whom the owner may invite.
 import { TEXTS } from "./texts.js";
@@ -20,12 +20,14 @@ export function islandName(owner) {
   return owner ? TEXTS.visits.islandOf(owner) : TEXTS.visits.someIsland;
 }
 
-// Who is on an island, as its card says it: the owner here or away, and how many others with them.
+// Who is on an island, as its card says it: the owner here, away (connected, on another island) or offline, and how
+// many others are on it.
 export function whoIsThere(card) {
   const name = card.name || TEXTS.visits.theOwner;
   const others = card.people - (card.ownerHere ? 1 : 0);
   if (card.ownerHere) return others > 0 ? TEXTS.visits.hereWith(name, card.people) : TEXTS.visits.here(name);
-  return others > 0 ? TEXTS.visits.awayWith(name, others) : TEXTS.visits.away(name);
+  if (card.ownerOnline) return others > 0 ? TEXTS.visits.awayWith(name, others) : TEXTS.visits.away(name);
+  return others > 0 ? TEXTS.visits.offlineWith(name, others) : TEXTS.visits.offline(name);
 }
 
 // The owner's place is always kept: an island with seven others on it takes nobody else.

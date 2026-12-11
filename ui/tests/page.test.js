@@ -1923,8 +1923,8 @@ describe("who may come to the island", () => {
 describe("going to other islands", () => {
   const VALENS = "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f";
   const ISLANDS = [
-    { owner: VALENS, name: "Valen", weather: "fog", pieces: 1420, people: 3, ownerHere: true, invited: true, coBuilder: false },
-    { owner: "b2", name: "Martin", weather: "", pieces: 312, people: 0, ownerHere: false, invited: false, coBuilder: true },
+    { owner: VALENS, name: "Valen", weather: "fog", pieces: 1420, people: 3, ownerHere: true, ownerOnline: true, invited: true, coBuilder: false },
+    { owner: "b2", name: "Martin", weather: "", pieces: 312, people: 0, ownerHere: false, ownerOnline: true, invited: false, coBuilder: true },
     { owner: "c3", name: "Jauffre", weather: "snow", pieces: 80, people: 7, ownerHere: false, invited: false, coBuilder: false },
   ];
 
@@ -1950,7 +1950,7 @@ describe("going to other islands", () => {
     await flushPromises();
 
     expect(cards().map((each) => each.get('[data-test="visit-name"]').text())).toEqual(["Valen's island", "Martin's island", "Jauffre's island"]);
-    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on it", "Martin is away", "Jauffre is away, 7 on it"]);
+    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on it", "Martin is away", "Jauffre is offline, 7 on it"]);
     expect(cards()[0].text()).toContain("1,420 pieces");
     expect(cards()[0].find('[data-test="visit-invited"]').exists()).toBe(true);
     expect(cards()[1].find('[data-test="visit-co-builder"]').exists()).toBe(true);

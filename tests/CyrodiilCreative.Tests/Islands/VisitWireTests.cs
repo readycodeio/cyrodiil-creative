@@ -10,14 +10,15 @@ public sealed class VisitWireTests
     {
         IslandCard[] cards =
         [
-            new("a1", "Valen", "fog", 1420, 3, true, true, false, "kvatch"),
+            new("a1", "Valen", "fog", 1420, 3, true, true, false, "kvatch", true),
             new("b2", "", "", 0, 0, false, false, true),
+            new("c3", "Martin", "", 12, 0, false, false, false, OwnerOnline: true),
         ];
 
         VisitWire.Write(cards, out var owners, out var names, out var weathers, out var locations, out var numbers);
 
         Assert.Equal(cards.Length * VisitWire.NumbersPerCard, numbers.Length);
-        Assert.Equal(["kvatch", IslandLocations.Scratch], locations);
+        Assert.Equal(["kvatch", IslandLocations.Scratch, IslandLocations.Scratch], locations);
         Assert.True(VisitWire.TryRead(owners, names, weathers, locations, numbers, out var read));
         Assert.Equal(cards, read);
     }

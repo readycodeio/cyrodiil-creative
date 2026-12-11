@@ -155,7 +155,7 @@ internal sealed class IslandDirectory(
             shown.Add(owner);
             var name = names.TryGetValue(owner, out var now) ? now : island.OwnerName;
             return new IslandCard(owner.ToString("D", CultureInfo.InvariantCulture), name, island.Weather, island.Pieces, people, here, invited, coBuilder,
-                island.Location);
+                island.Location, here || online.Contains(owner));
         }
 
         foreach (var invitation in invitations)

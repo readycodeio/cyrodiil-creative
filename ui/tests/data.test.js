@@ -1093,12 +1093,14 @@ describe("a long grid", () => {
 describe("the islands to visit, in words", () => {
   const card = (state) => ({ name: "Valen", people: 0, ownerHere: false, ...state });
 
-  it("say who is on an island: the owner here or away, and how many with them", () => {
-    expect(visits.whoIsThere(card({ ownerHere: true, people: 1 }))).toBe("Valen is here");
-    expect(visits.whoIsThere(card({ ownerHere: true, people: 3 }))).toBe("Valen is here, 3 on it");
-    expect(visits.whoIsThere(card({}))).toBe("Valen is away");
-    expect(visits.whoIsThere(card({ people: 2 }))).toBe("Valen is away, 2 on it");
-    expect(visits.whoIsThere(card({ name: "" }))).toBe("The owner is away");
+  it("say who is on an island: the owner here, away on another island or offline, and how many with them", () => {
+    expect(visits.whoIsThere(card({ ownerHere: true, ownerOnline: true, people: 1 }))).toBe("Valen is here");
+    expect(visits.whoIsThere(card({ ownerHere: true, ownerOnline: true, people: 3 }))).toBe("Valen is here, 3 on it");
+    expect(visits.whoIsThere(card({ ownerOnline: true }))).toBe("Valen is away");
+    expect(visits.whoIsThere(card({ ownerOnline: true, people: 2 }))).toBe("Valen is away, 2 on it");
+    expect(visits.whoIsThere(card({}))).toBe("Valen is offline");
+    expect(visits.whoIsThere(card({ people: 2 }))).toBe("Valen is offline, 2 on it");
+    expect(visits.whoIsThere(card({ name: "" }))).toBe("The owner is offline");
   });
 
   it("name an island for its owner, and an island while the server has no name", () => {

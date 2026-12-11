@@ -56,8 +56,8 @@ internal sealed class VisitsCopy
         Version++;
     }
 
-    // For the page: {ready, islands: [{owner, name, weather, location, pieces, people, ownerHere, invited, coBuilder}],
-    // players: [{id, name}]}.
+    // For the page: {ready, islands: [{owner, name, weather, location, pieces, people, ownerHere, ownerOnline, invited,
+    // coBuilder}], players: [{id, name}]}.
     public void Write(Utf8JsonWriter json)
     {
         json.WriteStartObject();
@@ -73,6 +73,7 @@ internal sealed class VisitsCopy
             json.WriteNumber("pieces", card.Pieces);
             json.WriteNumber("people", card.People);
             json.WriteBoolean("ownerHere", card.OwnerHere);
+            json.WriteBoolean("ownerOnline", card.OwnerOnline);
             json.WriteBoolean("invited", card.Invited);
             json.WriteBoolean("coBuilder", card.CoBuilder);
             json.WriteEndObject();

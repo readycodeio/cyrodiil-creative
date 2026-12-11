@@ -15,8 +15,8 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   instead. Nothing else would reach the way home: the game's Tab is its own menu while not building, and is the mode's
   only while building. The key hints say "B islands". The invitation's line names the keys that reach the list from
   where the player is: B, or Tab while building, or B then Tab.
-- **Visit islands** lists as planned. A card has the weather's render as its banner, "Valen is here, 3 on it" or "Valen
-  is away", the pieces, a tag (Invited, or You build here) and Visit, or Full with seven others on it. The catalogue's
+- **Visit islands** lists as planned. A card has the weather's render as its banner, "Valen is here, 3 on it", "Valen
+  is away" (connected, on another island) or "Valen is offline", the pieces, a tag (Invited, or You build here) and Visit, or Full with seven others on it. The catalogue's
   search box narrows the cards by the owner's name while the section shows, and Refresh (the plan's Look again) asks
   anew. The store reads
   every island that is not private, the most pieces first and at most 500, with its owner's last nickname, co-builders

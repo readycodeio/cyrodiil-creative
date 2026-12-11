@@ -244,11 +244,11 @@ const ACCESS = {
 
 // The islands one may visit and the players connected, as the server would send them.
 const ISLANDS = [
-  { owner: "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f", name: "Valen", weather: "fog", location: "kvatch", pieces: 1420, people: 3, ownerHere: true, invited: true, coBuilder: false },
-  { owner: "7c2e1d4f-8e3b-4d9f-a071-2b3c4d5e6f70", name: "Jauffre of the Blades", weather: "", location: "", pieces: 312, people: 0, ownerHere: false, invited: false, coBuilder: true },
-  { owner: "8d3f2e50-9f4c-4ea0-b182-3c4d5e6f7081", name: "Mazoga", weather: "snow", location: "bruma", pieces: 2000, people: 7, ownerHere: false, invited: false, coBuilder: false },
-  { owner: "9e403f61-a05d-4fb1-c293-4d5e6f708192", name: "Baurus", weather: "clear", location: "", pieces: 640, people: 2, ownerHere: true, invited: false, coBuilder: false },
-  { owner: "af514072-b16e-40c2-d3a4-5e6f708192a3", name: "Hieronymus Lex", weather: "rain", location: "lake-rumare", pieces: 58, people: 0, ownerHere: false, invited: false, coBuilder: false },
+  { owner: "5b1f0c3e-7d2a-4c8e-9f60-1a2b3c4d5e6f", name: "Valen", weather: "fog", location: "kvatch", pieces: 1420, people: 3, ownerHere: true, ownerOnline: true, invited: true, coBuilder: false },
+  { owner: "7c2e1d4f-8e3b-4d9f-a071-2b3c4d5e6f70", name: "Jauffre of the Blades", weather: "", location: "", pieces: 312, people: 0, ownerHere: false, ownerOnline: false, invited: false, coBuilder: true },
+  { owner: "8d3f2e50-9f4c-4ea0-b182-3c4d5e6f7081", name: "Mazoga", weather: "snow", location: "bruma", pieces: 2000, people: 7, ownerHere: false, ownerOnline: true, invited: false, coBuilder: false },
+  { owner: "9e403f61-a05d-4fb1-c293-4d5e6f708192", name: "Baurus", weather: "clear", location: "", pieces: 640, people: 2, ownerHere: true, ownerOnline: true, invited: false, coBuilder: false },
+  { owner: "af514072-b16e-40c2-d3a4-5e6f708192a3", name: "Hieronymus Lex", weather: "rain", location: "lake-rumare", pieces: 58, people: 0, ownerHere: false, ownerOnline: true, invited: false, coBuilder: false },
 ];
 const PLAYERS = [
   { id: 11, name: "Baurus" },

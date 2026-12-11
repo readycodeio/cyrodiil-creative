@@ -108,6 +108,10 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         Assert.Equal([true, false, false, false], cards.Select(card => card.Invited));
         Assert.Equal([false, true, true, false], cards.Select(card => card.CoBuilder));
         Assert.Equal("Valen", cards[0].Name);
+
+        // An owner who is not on their island is connected, on another one, or is not on the server at all.
+        Assert.Equal([true, true, false, true], cards.Select(card => card.OwnerOnline));
+        Assert.All(cards, card => Assert.False(card.OwnerHere));
     }
 
     // Where an island stands is on its card: as the store read it, and of an island in use as it stands now.
@@ -123,6 +127,7 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
 
         Assert.Equal([Text(moved), Text(away)], cards.Select(card => card.Owner));
         Assert.Equal(["kvatch", "bruma"], cards.Select(card => card.Location));
+        Assert.Equal([true, false], cards.Select(card => card.OwnerOnline));
     }
 
     [Fact]
@@ -138,7 +143,7 @@ public sealed class IslandDirectoryTests : IDisposable, IDirectoryAnswers
         var cards = Compose(listed, inUse: [crowd], online: new HashSet<Guid> { smallOnline, busy });
 
         Assert.Equal(VisitWire.MostListed, cards.Count);
-        Assert.Equal(new IslandCard(Text(busy), "Valen", "fog", 0, 2, true, false, false), cards[0]);
+        Assert.Equal(new IslandCard(Text(busy), "Valen", "fog", 0, 2, true, false, false, OwnerOnline: true), cards[0]);
         Assert.Equal(159, cards[1].Pieces);
         Assert.DoesNotContain(Text(small), cards.Select(card => card.Owner));
         Assert.DoesNotContain(Text(smallOnline), cards.Take(VisitWire.MostListed).Select(card => card.Owner));
