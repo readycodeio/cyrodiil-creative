@@ -4,6 +4,8 @@ import AccessIcon from "./AccessIcon.vue";
 import { NO_ACCESS } from "./access.js";
 import { SLOTS } from "./backups.js";
 import { GROUNDS } from "./grounds.js";
+import HourIcon from "./HourIcon.vue";
+import { clockOf, HOURS } from "./hours.js";
 import IslandAccess from "./IslandAccess.vue";
 import IslandBackups from "./IslandBackups.vue";
 import IslandSurroundings from "./IslandSurroundings.vue";
@@ -20,16 +22,21 @@ import WeatherIcon from "./WeatherIcon.vue";
 // come), and nothing of what the game has not sent. A click opens a row in place, one at a time, and a click on the
 // open one closes it. Under an open row's name one line says what the section changes, then come its controls: the
 // place the island stands at with the way to another (the places themselves open wide, IslandPanel.vue), the weather
-// it is held in, a key the server knows ("" for the game's own), the ground its slab is laid with (grounds.js, "" for
-// the plain slab), what of the game's own things at its place is removed (IslandSurroundings.vue), its backups
+// it is held in, a key the server knows ("" for the game's own), its time of day (hours.js: a time picked is the
+// island's now and its day goes on from there, "" gives it the world's time again), the ground its slab is laid with
+// (grounds.js, "" for the plain slab), what of the game's own things at its place is removed
+// (IslandSurroundings.vue), its backups
 // (IslandBackups.vue) and who may come (IslandAccess.vue). A section the game has not sent yet says it is on its way.
 // A pick goes to the server, and the island shows it once the server has said so: the game stands beside the panel, so
-// a weather or a ground picked can be seen as it comes. Each held weather shows the catalog site's picture of it, the
+// a weather, a time of day or a ground picked can be seen as it comes. Each held weather shows the catalog site's
+// picture of it, the
 // Imperial City at noon under that sky, at the site's lasting address for it.
 const props = defineProps({
-  // The section open: "location", "weather", "ground", "surroundings", "backups" or "access", "" for none.
+  // The section open: "location", "weather", "hour", "ground", "surroundings", "backups" or "access", "" for none.
   section: { type: String, default: "" },
   weather: { type: String, required: true },
+  // How many hours the island's sky is ahead of the world's clock, 0 for the world's own time.
+  hourShift: { type: Number, default: 0 },
   ground: { type: String, default: "" },
   // The location the island stands at, by the server's key, "" for from scratch.
   location: { type: String, default: SCRATCH },
@@ -48,13 +55,14 @@ const props = defineProps({
 
 // visit: "ask" for who is connected. places: the owner asks for the places an island can stand at, which open wide.
 // surroundings: "bring-back" everything removed at the island's place.
-const emit = defineEmits(["update:section", "weather", "ground", "backup", "access", "visit", "places", "surroundings"]);
+const emit = defineEmits(["update:section", "weather", "hour", "ground", "backup", "access", "visit", "places", "surroundings"]);
 
 const sound = inject("sound", () => {});
 
 const NAMES = {
   location: TEXTS.locations.title,
   weather: TEXTS.islandSettings.weather,
+  hour: TEXTS.islandSettings.hour,
   ground: TEXTS.islandSettings.ground,
   surroundings: TEXTS.surroundings.title,
   backups: TEXTS.backups.title,
@@ -68,6 +76,7 @@ const weatherNow = computed(() => WEATHERS.find((each) => each.key === props.wea
 const states = computed(() => ({
   location: shortName(props.location),
   weather: weatherNow.value.short,
+  hour: props.hourShift === 0 ? TEXTS.islandSettings.hourStates.worlds : TEXTS.islandSettings.hourStates.own,
   ground: TEXTS.islandSettings.grounds[props.ground] ?? TEXTS.islandSettings.grounds[""],
   surroundings: props.cleared > 0 ? TEXTS.surroundings.state(props.cleared) : TEXTS.surroundings.none,
   backups: props.backups.ready ? TEXTS.backups.count(props.backups.slots.filter((slot) => slot.saved).length, SLOTS) : "",
@@ -131,6 +140,7 @@ defineExpose({ back });
       >
         <span class="panel-row-name">
           <WeatherIcon v-if="each === 'weather'" :weather="weather" />
+          <HourIcon v-else-if="each === 'hour'" hour="" />
           <AccessIcon v-else-if="each === 'access'" :access="access.access" />
           <svg v-else-if="each === 'location'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
@@ -185,6 +195,27 @@ defineExpose({ back });
               <WeatherIcon :weather="sky.key" />
               <span class="weather-name">{{ sky.name }}</span>
               <span v-if="sky.key === ''" class="weather-when" data-test="weather-when">{{ TEXTS.islandSettings.gamesOwnFrom }}</span>
+            </button>
+          </div>
+        </template>
+
+        <template v-else-if="each === 'hour'">
+          <p class="section-line" data-test="hour-line">{{ TEXTS.islandSettings.hourLine }}</p>
+          <div class="weathers hours" data-test="hour-section">
+            <button
+              v-for="time in HOURS"
+              :key="time.key"
+              type="button"
+              class="weather-tile"
+              :class="{ picked: time.key === '' && hourShift === 0 }"
+              :data-hour="time.key"
+              data-test="hour"
+              @click="emit('hour', time.key)"
+            >
+              <HourIcon :hour="time.key" />
+              <span class="weather-name">{{ TEXTS.islandSettings.hours[time.key] }}</span>
+              <span v-if="time.hour !== null" class="weather-when" data-test="hour-clock">{{ clockOf(time.hour) }}</span>
+              <span v-else class="weather-when" data-test="hour-worlds">{{ TEXTS.islandSettings.worldsHours }}</span>
             </button>
           </div>
         </template>

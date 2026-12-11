@@ -15,6 +15,12 @@ the build differs from it.
 | 6 | [Visiting and co-builders](06-visiting-and-co-builders.md) | Going to another player's island, and letting chosen players build on yours |
 | 7 | [First steps](07-first-steps.md) | Two guide cards and a quiet checklist for a new builder |
 
+Planned later, each by itself:
+
+| Plan | What |
+|---|---|
+| [Time of day](08-time-of-day.md) | The owner sets the island's time of day for everyone on it (2026-12-11) |
+
 Why this order: the loading is the platform's biggest risk and every later feature streams many pieces at once
 (a backup brought back, a group stamped, a visit). Favourites bring the shared parts (the tabs, the account data).
 Backups come before anything that lets another player change an island. Access comes before visiting, so no island

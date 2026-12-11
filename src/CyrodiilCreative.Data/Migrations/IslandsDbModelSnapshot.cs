@@ -307,6 +307,12 @@ namespace CyrodiilCreative.Data.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("ground");
 
+                    b.Property<float>("HourShift")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("REAL")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("hour_shift");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

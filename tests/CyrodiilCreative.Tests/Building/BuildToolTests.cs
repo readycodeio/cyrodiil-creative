@@ -31,7 +31,7 @@ public sealed class BuildToolTests
     public BuildToolTests()
     {
         var pawn = new PawnWatch(new NoPlayers());
-        _island = new IslandWorld(_props, pawn, new RpcHandlers(new ListLogger()), new ListLogger());
+        _island = new IslandWorld(_props, new FakeLocalSky(), pawn, new RpcHandlers(new ListLogger()), new ListLogger());
         _tool = new BuildTool(_props, _input, _island, pawn, new GameMenus(new ClosedChat()));
         _tool.Toggle();
     }

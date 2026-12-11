@@ -71,7 +71,8 @@ internal sealed partial class IslandHost(
     // A player put on another island's world builds nothing until their game asks for that island with a new pawn: it
     // shows the island they left until its load.
     private IslandBuilds Builds => _builds ??= new IslandBuilds(ledger.Sessions, ledger.Desk, ledger.Store.Save, ledger.Store.SaveWeather, this,
-        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built, ledger.Store.SaveGround, OnCleared);
+        id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built, ledger.Store.SaveGround, OnCleared,
+        ledger.Store.SaveHourShift, WorldHour);
 
     private AccountStats? _stats;
 
@@ -130,6 +131,7 @@ internal sealed partial class IslandHost(
         rpc.RedoAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.Redo(id, visitor.Account));
         rpc.WeatherAsked += (id, weather) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetWeather(id, visitor.Account, weather));
         rpc.GroundAsked += (id, ground) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetGround(id, visitor.Account, ground));
+        rpc.HourAsked += (id, hour) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetHour(id, visitor.Account, hour));
         rpc.LocationAsked += (id, location) => Go(id, visitor => Move(visitor, location));
         rpc.ReferenceClearAsked += (id, reference, at) => Change(id, IslandBuilds.NoTag, visitor => Builds.Clear(id, visitor.Account, reference, at));
         rpc.ReferencesRestoreAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.RestoreAll(id, visitor.Account));
@@ -406,6 +408,7 @@ internal sealed partial class IslandHost(
         rpc.SendIslandEnd(id, island.Id);
         rpc.SendIslandWeather(id, island.Id, island.Weather);
         rpc.SendIslandGround(id, island.Id, island.Ground);
+        rpc.SendIslandHour(id, island.Id, island.HourShift);
         rpc.SendIslandCleared(id, island.Id, island.Cleared.Count);
     }
 
@@ -772,6 +775,21 @@ internal sealed partial class IslandHost(
         foreach (var each in session.Visitors)
             rpc.SendIslandGround(each, island.Id, island.Ground);
     }
+
+    public void HourSet(IslandSession session)
+    {
+        var island = session.Island;
+        foreach (var each in session.Visitors)
+            rpc.SendIslandHour(each, island.Id, island.HourShift);
+
+        if (island.HourShift == IslandHours.NoShift)
+            logger.LogInformation("[CyrodiilCreative] Island #{Island} goes by the world's time again.", island.Id);
+        else
+            logger.LogInformation("[CyrodiilCreative] Island #{Island}'s sky is {Shift:0.##} hours ahead of the world's clock.", island.Id, island.HourShift);
+    }
+
+    // The hour of the day the world's clock says, which is one for the whole server.
+    private float WorldHour() => (float)entities.World.As<GameTime>().TimeOfDay.TotalHours;
 
     // Where arrivals on an island stand, in its own measures, and the way they look: null for as they came.
     private readonly record struct ArrivalPlace(Vector3 Position, float? Yaw);

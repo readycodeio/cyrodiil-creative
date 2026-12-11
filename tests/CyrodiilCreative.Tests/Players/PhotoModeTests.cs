@@ -37,7 +37,7 @@ public sealed class PhotoModeTests
     {
         var props = new FakeLocalProps();
         var pawn = new PawnWatch(new NoPlayers());
-        var island = new IslandWorld(props, pawn, new RpcHandlers(new ListLogger()), new ListLogger());
+        var island = new IslandWorld(props, new FakeLocalSky(), pawn, new RpcHandlers(new ListLogger()), new ListLogger());
         _tool = new BuildTool(props, new IdleInput(), island, pawn, new GameMenus(new ClosedChat()));
         _photo = new PhotoMode(_filter, new IdleInput(), _tool, island, pawn);
     }

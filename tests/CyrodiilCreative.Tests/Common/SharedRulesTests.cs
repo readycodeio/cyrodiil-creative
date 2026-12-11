@@ -335,6 +335,46 @@ public sealed class SharedRulesTests
         Assert.False(Shape.IsArrivalSpot(new Vector3(Shape.HalfSide + 1f, 0f, 0f), onSlab: false));
     }
 
+    // A time of day is an hour of the day, from 0 up to 24, under a key the page and the server share.
+    [Fact]
+    public void Every_time_of_day_is_an_hour_of_the_day_under_a_key_of_its_own()
+    {
+        Assert.Equal(IslandHours.All.Count, IslandHours.All.Select(hour => hour.Key).Distinct().Count());
+        Assert.Equal(["dawn", "morning", "noon", "afternoon", "dusk", "night"], IslandHours.All.Select(hour => hour.Key));
+        Assert.All(IslandHours.All, hour => Assert.InRange(hour.Hour, 0f, 23.99f));
+        Assert.True(IslandHours.IsKnown(IslandHours.TheWorlds));
+        Assert.False(IslandHours.TryFind(IslandHours.TheWorlds, out _));
+        Assert.False(IslandHours.IsKnown("Noon"));
+        Assert.False(IslandHours.IsKnown(null));
+        Assert.True(IslandHours.TryFind("noon", out var noon));
+        Assert.Equal(12f, noon.Hour);
+    }
+
+    // The platform's sky takes a shift from 0 up to, not including, 24 hours
+    [Theory]
+    [InlineData(12f, 10f, 2f)]
+    [InlineData(6f, 10f, 20f)]
+    [InlineData(0f, 23.5f, 0.5f)]
+    [InlineData(19f, 19f, 0f)]
+    [InlineData(12f, 0f, 12f)]
+    public void The_shift_to_a_time_of_day_is_how_far_ahead_of_the_worlds_clock_it_lies(float hour, float worldHour, float shift)
+    {
+        Assert.Equal(shift, IslandHours.ShiftTo(hour, worldHour), 4);
+    }
+
+    [Fact]
+    public void A_shift_is_always_one_the_platform_takes()
+    {
+        for (var worldHour = 0f; worldHour < 24f; worldHour += 0.37f)
+            Assert.All(IslandHours.All, time => Assert.True(IslandHours.IsShift(IslandHours.ShiftTo(time.Hour, worldHour))));
+
+        // A clock that says nothing gives no shift
+        Assert.Equal(IslandHours.NoShift, IslandHours.ShiftTo(12f, float.NaN));
+        Assert.False(IslandHours.IsShift(24f));
+        Assert.False(IslandHours.IsShift(-1f));
+        Assert.False(IslandHours.IsShift(float.NaN));
+    }
+
     // A ground is laid by the game's object paths: each names its package's object twice, as /Game/A/B.B.
     [Fact]
     public void Every_ground_names_the_games_textures_and_physical_material_by_their_object_paths()

@@ -38,6 +38,7 @@ const SCENARIOS = [
   "handpart",
   "island",
   "weather",
+  "hour",
   "ground",
   "location",
   "locations",

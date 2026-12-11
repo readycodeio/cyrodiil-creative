@@ -36,6 +36,7 @@
 //   #turning    the precise tool with the ring that turns
 //   #island     the island's panel as O opens it the first time: every section a row with how it stands, none open
 //   #weather    the panel open at the island's weather, held in clear weather
+//   #hour       the panel open at the island's time of day, its sky nine hours ahead of the world's clock
 //   #ground     the panel open at the island's ground, laid with snow
 //   #location   the panel open at where the island stands: at Kvatch, with the way to another place
 //   #locations  the panel wide over the game, the places an island can stand at: at Kvatch, with another place picked
@@ -96,6 +97,7 @@
 // inviting, and the arrival; visiting: an island visited, and the way home; and the guides, each seen once closed.
 import { BAR_SEPARATOR } from "../bridge.js";
 import { GRID_SIZES } from "../buildGrid.js";
+import { HOURS } from "../hours.js";
 
 const BASE = {
   building: true,
@@ -104,6 +106,7 @@ const BASE = {
   role: "owner",
   owner: "",
   weather: "",
+  hourShift: 0,
   flying: false,
   arriving: false,
   overview: false,
@@ -174,6 +177,7 @@ const SCENARIOS = {
   turning: {},
   island: { count: 1420, weather: "clear", ground: "grass", location: "kvatch", cleared: 12 },
   weather: { weather: "clear", ground: "grass" },
+  hour: { weather: "clear", hourShift: 9, ground: "grass" },
   ground: { weather: "clear", ground: "snow" },
   location: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
   locations: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
@@ -362,6 +366,7 @@ const PLACES = [...SECTION("location"), '[data-test="location-change"]'];
 const PANEL_AT = {
   island: [],
   weather: SECTION("weather"),
+  hour: SECTION("hour"),
   ground: SECTION("ground"),
   surroundings: SECTION("surroundings"),
   nosurroundings: SECTION("surroundings"),
@@ -644,6 +649,13 @@ export function pretendGame(readym) {
         state.weather = args[0];
         sendHud();
         break;
+      case "CreativeHour": {
+        // As the server does: the shift that makes it the time picked now, by a world's clock that says ten
+        const picked = HOURS.find((each) => each.key === args[0]);
+        state.hourShift = picked?.hour == null ? 0 : (picked.hour - 10 + 24) % 24;
+        sendHud();
+        break;
+      }
       case "CreativeGround":
         state.ground = args[0];
         sendHud();

@@ -4,6 +4,7 @@ import App from "../src/App.vue";
 import { SLOTS as BAR_SLOTS, STARTER_BAR } from "../src/bar.js";
 import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
 import { GROUNDS } from "../src/grounds.js";
+import { HOURS } from "../src/hours.js";
 import { keyCard } from "../src/keys.js";
 import { FIRST, PLACES } from "../src/locations.js";
 import { HELD_FROM_BEFORE_MS, PANEL_SIDE, SECTIONS } from "../src/panel.js";
@@ -1295,7 +1296,7 @@ describe("the island's sections", () => {
   const sections = () => page.findAll('[data-test="island-section"]');
   const opened = () => sections().filter((each) => each.classes("picked")).map((each) => each.attributes("data-section"));
   const shown = () =>
-    ["location-now", "weather-section", "ground-section", "surroundings", "backups", "access", "section-unread"].filter((each) => page.find(`[data-test="${each}"]`).exists());
+    ["location-now", "weather-section", "hour-section", "ground-section", "surroundings", "backups", "access", "section-unread"].filter((each) => page.find(`[data-test="${each}"]`).exists());
 
   it("are rows of the panel, each with how it stands now, and open in place one at a time", async () => {
     await open({ ...HUD, weather: "fog" });
@@ -1305,10 +1306,11 @@ describe("the island's sections", () => {
 
     // Two tabs: the island and the islands to visit
     expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.island, TEXTS.tabs.visit]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "ground", "surroundings", "backups", "access"]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "hour", "ground", "surroundings", "backups", "access"]);
     expect(sections().map((each) => each.find(".panel-row-name").text())).toEqual([
       TEXTS.locations.title,
       TEXTS.islandSettings.weather,
+      TEXTS.islandSettings.hour,
       TEXTS.islandSettings.ground,
       TEXTS.surroundings.title,
       TEXTS.backups.title,
@@ -1317,6 +1319,7 @@ describe("the island's sections", () => {
     expect(sections().map((each) => each.find(".panel-row-state").text())).toEqual([
       TEXTS.locations.places[""].short,
       "Fog",
+      TEXTS.islandSettings.hourStates.worlds,
       TEXTS.islandSettings.grounds[""],
       TEXTS.surroundings.none,
       TEXTS.backups.count(1, 3),
@@ -1356,6 +1359,7 @@ describe("the island's sections", () => {
     const lines = {
       location: TEXTS.locations.line,
       weather: TEXTS.islandSettings.weatherLine,
+      hour: TEXTS.islandSettings.hourLine,
       ground: TEXTS.islandSettings.groundLine,
       surroundings: TEXTS.surroundings.line,
       backups: TEXTS.backups.line,
@@ -1420,6 +1424,43 @@ describe("the island's sections", () => {
     expect(game.readSent("CreativeWeather")).toEqual([["clear"], [""]]);
     // A pick leaves the panel open: the sky is beside it
     expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+  });
+
+  it("set the island's time of day to the one picked, and say whose time it goes by beside the section's name", async () => {
+    await open({ ...HUD, hourShift: 0 });
+    await openIsland();
+
+    expect(page.get('[data-section="hour"] .panel-row-state').text()).toBe(TEXTS.islandSettings.hourStates.worlds);
+    await openSection("hour");
+
+    expect(shown()).toEqual(["hour-section"]);
+    const hours = () => page.findAll('[data-test="hour"]');
+    const picked = () => hours().filter((each) => each.classes("picked")).map((each) => each.attributes("data-hour"));
+    expect(hours().map((each) => each.attributes("data-hour"))).toEqual(HOURS.map((each) => each.key));
+    expect(hours().map((each) => each.get(".weather-name").text())).toEqual(HOURS.map((each) => TEXTS.islandSettings.hours[each.key]));
+    expect(page.get('[data-test="hour-line"]').text()).toBe(TEXTS.islandSettings.hourLine);
+    // Each time says the hour it sets, and the world's own time says what it is
+    expect(page.findAll('[data-test="hour-clock"]').map((each) => each.text())).toEqual(["6:00", "9:00", "12:00", "15:00", "19:00", "0:00"]);
+    expect(page.get('[data-hour=""] [data-test="hour-worlds"]').text()).toBe(TEXTS.islandSettings.worldsHours);
+    // An island that goes by the world's time shows it picked
+    expect(picked()).toEqual([""]);
+
+    await page.get('[data-hour="noon"]').trigger("click");
+
+    expect(game.readSent("CreativeHour")).toEqual([["noon"]]);
+    // A pick leaves the panel open: the light is beside it
+    expect(game.readSent("CreativeCloseCatalogue")).toEqual([]);
+
+    // The server says the island's sky is two hours ahead now: the day goes on from the time picked, so no time
+    // stays picked, and the row says the island has a time of its own
+    game.emit("Hud", JSON.stringify({ ...HUD, hourShift: 2 }));
+    await flushPromises();
+
+    expect(picked()).toEqual([]);
+    expect(page.get('[data-section="hour"] .panel-row-state').text()).toBe(TEXTS.islandSettings.hourStates.own);
+
+    await page.get('[data-hour=""]').trigger("click");
+    expect(game.readSent("CreativeHour")).toEqual([["noon"], [""]]);
   });
 
   it("lay the island's slab with the ground picked, and say the one it is laid with beside the section's name", async () => {

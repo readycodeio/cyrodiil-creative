@@ -31,6 +31,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<PlayerId, string?>? GroundAsked;
 
+    public event Action<PlayerId, string?>? HourAsked;
+
     public event Action<PlayerId, string?>? LocationAsked;
 
     public event Action<PlayerId, long, float[]?>? ReferenceClearAsked;
@@ -106,6 +108,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
     partial void OnSetWeather(RpcContext context, string weather) => Run(nameof(OnSetWeather), () => WeatherAsked?.Invoke(context.Sender, weather));
 
     partial void OnSetGround(RpcContext context, string ground) => Run(nameof(OnSetGround), () => GroundAsked?.Invoke(context.Sender, ground));
+
+    partial void OnSetHour(RpcContext context, string hour) => Run(nameof(OnSetHour), () => HourAsked?.Invoke(context.Sender, hour));
 
     partial void OnSetLocation(RpcContext context, string location) => Run(nameof(OnSetLocation), () => LocationAsked?.Invoke(context.Sender, location));
 

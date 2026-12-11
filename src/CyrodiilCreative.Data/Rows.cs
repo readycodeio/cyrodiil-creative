@@ -16,6 +16,9 @@ public sealed class IslandRow
     // The ground its slab is laid with, by its key (IslandGrounds), empty for the plain slab.
     public string Ground { get; set; } = "";
 
+    // How many hours its sky is ahead of the world's clock (IslandHours), 0 for the world's own time.
+    public float HourShift { get; set; }
+
     // The location it stands at, by its key (IslandLocations), empty for from scratch: every island made before
     // locations were stands so (its migration says so).
     public string Location { get; set; } = "";

@@ -36,6 +36,11 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     private readonly List<string> _savedGrounds = [];
 
+    private readonly List<float> _savedHourShifts = [];
+
+    // The hour of the day the world's clock says: ten in the morning until a test says otherwise.
+    private float _worldHour = 10f;
+
     // The pieces each placing used, by the builder who placed them.
     private readonly List<Use> _used = [];
 
@@ -53,7 +58,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
             id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add(new Built(builder, placed, removed)),
-            (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears));
+            (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears), (_, shift) => _savedHourShifts.Add(shift), () => _worldHour);
         _sessions.Enter(Ann, Owner);
     }
 
@@ -74,6 +79,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add(new Answer(default, session.Island.Weather, IslandBuilds.NoTag, []));
 
     void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add(new Answer(default, $"Ground {session.Island.Ground}", IslandBuilds.NoTag, []));
+
+    void IBuildAnswers.HourSet(IslandSession session) => _answers.Add(new Answer(default, $"Hour {session.Island.HourShift}", IslandBuilds.NoTag, []));
 
     void IBuildAnswers.Used(PlayerId builder, string[] keys) => _used.Add(new Use(builder, keys));
 
@@ -332,6 +339,68 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal(Ann, _answers.Single().To);
         Assert.Equal(nameof(BuildRefusal.Malformed), _answers.Single().What);
         Assert.Empty(_savedGrounds);
+    }
+
+    // -- the time of day ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_owner_sets_the_islands_time_of_day_and_gives_it_the_worlds_time_again()
+    {
+        Assert.Equal(IslandHours.NoShift, Session.Island.HourShift);
+
+        // Ten in the morning by the world's clock: noon is two hours ahead, and said twice it changes once
+        _builds.SetHour(Ann, Owner, "noon");
+        _builds.SetHour(Ann, Owner, "noon");
+        _builds.SetHour(Ann, Owner, IslandHours.TheWorlds);
+
+        Assert.Equal([2f, IslandHours.NoShift], _savedHourShifts);
+        Assert.Equal(["Hour 2", "Hour 0"], _answers.Select(answer => answer.What));
+        Assert.Equal(IslandHours.NoShift, Session.Island.HourShift);
+    }
+
+    [Fact]
+    public void A_time_of_day_earlier_than_the_worlds_is_the_rest_of_the_day_ahead()
+    {
+        // Dawn, at six, while the world's clock says ten: twenty hours on
+        _builds.SetHour(Ann, Owner, "dawn");
+
+        Assert.Equal(20f, Session.Island.HourShift);
+    }
+
+    [Fact]
+    public void The_islands_day_goes_on_so_the_same_time_set_later_is_another_shift()
+    {
+        _builds.SetHour(Ann, Owner, "noon");
+        _worldHour = 11f;
+
+        _builds.SetHour(Ann, Owner, "noon");
+
+        Assert.Equal([2f, 1f], _savedHourShifts);
+    }
+
+    [Theory]
+    [InlineData("teatime")]
+    [InlineData("Noon")]
+    [InlineData("12")]
+    [InlineData(null)]
+    public void A_time_of_day_the_server_does_not_know_is_refused(string? hour)
+    {
+        _builds.SetHour(Ann, Owner, hour);
+
+        Assert.Equal(Ann, _answers.Single().To);
+        Assert.Equal(nameof(BuildRefusal.Malformed), _answers.Single().What);
+        Assert.Empty(_savedHourShifts);
+    }
+
+    [Fact]
+    public void Nobody_but_the_owner_sets_the_time_of_day_not_even_a_co_builder()
+    {
+        var bobs = LetBobBuild();
+
+        _builds.SetHour(Bob, bobs, "night");
+
+        Assert.Equal(nameof(BuildRefusal.NotYours), _answers.Single().What);
+        Assert.Empty(_savedHourShifts);
     }
 
     [Fact]

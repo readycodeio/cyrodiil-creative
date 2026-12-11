@@ -72,6 +72,8 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
 
     void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add(new Answer(default, $"Ground {session.Island.Ground}", []));
 
+    void IBuildAnswers.HourSet(IslandSession session) => _answers.Add(new Answer(default, $"Hour {session.Island.HourShift}", []));
+
     void IBuildAnswers.Used(PlayerId builder, string[] keys)
     {
     }

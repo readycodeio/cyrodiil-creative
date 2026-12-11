@@ -15,7 +15,7 @@ namespace CyrodiilCreative.Client.Islands;
 // what the server holds with the builder's unanswered changes over it. This class stands, moves and takes down the
 // meshes as the draft changes, asks the server what the draft has to ask, and finds the piece a line of the screen is
 // on. Game thread only.
-internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, PieceMeasures measures, IBuildLink link)
+internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, PieceMeasures measures, IBuildLink link, ILocalSky sky)
 {
     // A light of the catalogue's own hangs this far over its piece's origin, so the ground under a fire is lit too.
     private const float LightOverOrigin = 40f;
@@ -63,6 +63,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
     // The ground the island's slab is laid with, by its key (IslandGrounds): empty for the plain slab.
     public string Ground { get; private set; } = IslandGrounds.Plain;
+
+    // How many hours the island's sky is ahead of the world's clock (IslandHours): none for the world's own time.
+    public float HourShift { get; private set; } = IslandHours.NoShift;
 
     // The location the island stands at, by its key (IslandLocations): empty for from scratch, on its slab.
     public string Location { get; private set; } = IslandLocations.Scratch;
@@ -315,6 +318,18 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         LayGround();
     }
 
+    // How far ahead of the world's clock the server says this island's sky is: this game shows its sky so from now.
+    // What is no shift is taken for none, the world's own time.
+    public void SetHourShift(long island, float shift)
+    {
+        var known = IslandHours.IsShift(shift) ? shift : IslandHours.NoShift;
+        if (island != IslandId || known == HourShift)
+            return;
+
+        HourShift = known;
+        sky.ShiftHour(known);
+    }
+
     // How many references of the game's world the server says this island stands without.
     public void SetCleared(long island, int count)
     {
@@ -418,6 +433,11 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         OwnerName = "";
         Weather = "";
         Ground = IslandGrounds.Plain;
+        // The platform keeps a sky's shift through loads, as a surface: it goes with the island it was set for.
+        if (HourShift != IslandHours.NoShift)
+            sky.ShiftHour(IslandHours.NoShift);
+
+        HourShift = IslandHours.NoShift;
         Location = IslandLocations.Scratch;
         Cleared = 0;
         IsComplete = false;

@@ -330,7 +330,7 @@ public sealed class ClientPartsTests
         var props = new FakeLocalProps { Screen = default(ScreenTrace) with { Origin = new Vector3(10f, 20f, 30f) } };
         var sounds = new HeardSounds();
         var rpc = new CyrodiilCreative.Client.Network.RpcHandlers(new ListLogger());
-        var island = new IslandWorld(props, new CyrodiilCreative.Client.PawnWatch(new NoPlayers()), rpc, new ListLogger());
+        var island = new IslandWorld(props, new FakeLocalSky(), new CyrodiilCreative.Client.PawnWatch(new NoPlayers()), rpc, new ListLogger());
         var guides = new OwnGuides(rpc, island, props, sounds);
 
         guides.Rose(Guides.Welcome, again: true);

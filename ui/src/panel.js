@@ -6,7 +6,7 @@
 export const PANEL_SIDE = "right";
 
 // The owner's sections, in the order their rows stand.
-export const SECTIONS = ["location", "weather", "ground", "surroundings", "backups", "access"];
+export const SECTIONS = ["location", "weather", "hour", "ground", "surroundings", "backups", "access"];
 
 // How long after the panel opens a key heard down counts as held from before: the O that opened it is the game's to
 // hear, and the game's browser says a held key down again and again, never as a repeat, so without this the press

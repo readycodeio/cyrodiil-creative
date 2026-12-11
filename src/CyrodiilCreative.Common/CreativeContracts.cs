@@ -55,6 +55,18 @@ public static partial class CreativeContracts
     [ClientToServer]
     public static partial void SetGround(string ground);
 
+    // How many hours the island's sky is ahead of the world's clock (IslandHours), 0 for an island that goes by the
+    // world's time. Sent after IslandGround, and to everyone on the island when its owner changes it. Each game
+    // shows its own sky that far ahead.
+    [ServerToClient]
+    public static partial void IslandHour(long island, float shift);
+
+    // The island's owner sets its time of day, by a key (IslandHours): it is that time on the island now, and its
+    // day goes on from there. The empty key gives it the world's time again. Refused to anyone else, and for a key
+    // the server does not know (Malformed).
+    [ClientToServer]
+    public static partial void SetHour(string hour);
+
     // The owner moves the island to another location, by its key, or back to from scratch (empty). Its pieces stay as
     // they stand from its origin, and where its arrivals stand is the location's own again. Everyone on it goes along:
     // their games load into the island's world made anew, and get the island with IslandBegin. Refused (BuildRefused,
@@ -79,7 +91,7 @@ public static partial class CreativeContracts
     public static partial void RestoreReferences();
 
     // How many references of the game's world the island stands without at its location, by its builders' doing: sent
-    // after IslandGround, and to everyone on the island whenever it changes. What the location itself stands without
+    // after IslandHour, and to everyone on the island whenever it changes. What the location itself stands without
     // (IslandLocations.Without) is not counted.
     [ServerToClient]
     public static partial void IslandCleared(long island, int count);

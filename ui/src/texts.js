@@ -294,6 +294,22 @@ export const TEXTS = {
       { key: "thunderstorm", name: "Thunderstorm", short: "Storm" },
       { key: "snow", name: "Snow", short: "Snow" },
     ],
+    // The island's time of day: the section, its line, and each time's name. A time picked is the island's now, and
+    // its day goes on from there, so the section's row says only whose time the island goes by.
+    hour: "Time of day",
+    hourLine: "Sets the time of day on your island for everyone on it. The day goes on from there.",
+    hourStates: { worlds: "The world's", own: "Its own" },
+    // Beside the name of the first tile: what the world's time is.
+    worldsHours: "as everywhere else",
+    hours: {
+      "": "The world's time",
+      dawn: "Dawn",
+      morning: "Morning",
+      noon: "Noon",
+      afternoon: "Afternoon",
+      dusk: "Dusk",
+      night: "Night",
+    },
     // The ground the island's slab is laid with: the section, its line, and each ground's name.
     ground: "Ground",
     groundLine: "Changes what covers your island's slab for everyone on the island.",

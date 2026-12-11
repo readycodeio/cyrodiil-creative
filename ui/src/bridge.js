@@ -6,7 +6,7 @@
 //              the island ("owner", "guest" or "coBuilder") and its owner's nickname, the weather the island is held in by
 //              its key, and while it rises after a load how many of its pieces stand. Also the ground its slab is laid
 //              with (ground) and the location it stands at (location), each by its key, "" for the plain slab and for
-//              from scratch
+//              from scratch, and how many hours its sky is ahead of the world's clock (hourShift), 0 for the world's own time
 //   Catalogue  true as one of the page's two surfaces opens (the page then has the mouse and keys), false as it closes,
 //              and which opens: "pieces" for Tab, the Pieces window, "island" for O and for B where one may not build,
 //              the island's panel. The page goes from one to the other itself, and says when it closes either
@@ -56,7 +56,8 @@
 // catalogue closed from the page, the game's own mouse cursor coming and going, and what the builder does in the
 // precise tool: PreciseDo, an action by name and what it takes (numbers, or a setting's name and its number) with a
 // comma between them. And a piece's key the page has no picture of, for the game to draw one (CreativePicture), and
-// the weather the owner picked for the island, by its key, "" for the game's own (CreativeWeather), the ground the
+// the weather the owner picked for the island, by its key, "" for the game's own (CreativeWeather), the time of day
+// the owner picked for it, by its key, "" for the world's own time (CreativeHour), the ground the
 // owner picked for its slab, by its key, "" for the plain slab (CreativeGround), the location the owner moves the
 // island to, by its key, "" for from scratch (CreativeLocation: the game of everyone on the island then loads there),
 // and a piece starred
@@ -127,6 +128,7 @@ export function createBridge(readym) {
     closeCatalogue: () => readym.sendCreativeCloseCatalogue(),
     reportCursor: (shown) => readym.sendCreativeCursor(shown),
     setWeather: (weather) => readym.sendCreativeWeather(weather),
+    setHour: (hour) => readym.sendCreativeHour(hour),
     setGround: (ground) => readym.sendCreativeGround(ground),
     setLocation: (location) => readym.sendCreativeLocation(location),
     surroundings: (action) => readym.sendCreativeSurroundings(action),

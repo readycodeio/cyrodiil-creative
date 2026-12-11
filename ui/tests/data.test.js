@@ -12,6 +12,7 @@ import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../
 import { GRID_SIZES, TILE_CENTIMETRES, stepMetres } from "../src/buildGrid.js";
 import { columnsThatFit, rowsInView } from "../src/grid.js";
 import { GROUNDS } from "../src/grounds.js";
+import { clockOf, HOURS } from "../src/hours.js";
 import * as locations from "../src/locations.js";
 import * as photo from "../src/photo.js";
 import { LOOKS } from "../src/dev/pretend.js";
@@ -29,6 +30,7 @@ const refusals = readFileSync(new URL("../../src/CyrodiilCreative.Common/Buildin
 const notices = readFileSync(new URL("../../src/CyrodiilCreative.Client/Building/BuildNotice.cs", import.meta.url), "utf8");
 const weathers = readFileSync(new URL("../../src/CyrodiilCreative.Server/Islands/IslandWeathers.cs", import.meta.url), "utf8");
 const grounds = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandGrounds.cs", import.meta.url), "utf8");
+const hours = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandHours.cs", import.meta.url), "utf8");
 const locationsTsv = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/locations.tsv", import.meta.url), "utf8");
 const pieceLists = readFileSync(new URL("../../src/CyrodiilCreative.Common/Pieces/PieceLists.cs", import.meta.url), "utf8");
 const backupWire = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/BackupWire.cs", import.meta.url), "utf8");
@@ -558,6 +560,18 @@ describe("the page beside the server", () => {
     expect(TEXTS.toasts.CoBuildersFull).toContain(`(${most(visitWire, "MostCoBuilders")})`);
     expect(TEXTS.toasts.ClearedFull).toContain(`(${most(worldRefs, "MostCleared").toLocaleString("en")})`);
     expect(TEXTS.groups.empty).toContain(`Pick ${most(groupWire, "LeastPieces")} to ${most(pieceWire, "MostPerMessage")} pieces`);
+  });
+
+  // By the server's keys, the world's own time first, each at the hour the server sets the island's sky to: a key
+  // the server does not know would be refused at every pick, and a tile would say another hour than the sky shows.
+  it("offers the times of day the server knows and no other, each with a name and the server's hour", () => {
+    const times = [...hours.matchAll(/^\s+new\("(\w+)", ([\d.]+)f\)/gm)].map((match) => ({ key: match[1], hour: Number(match[2]) }));
+    expect(times.length).toBeGreaterThan(3);
+    expect(HOURS).toEqual([{ key: "", hour: null }, ...times]);
+    for (const each of HOURS) expect(TEXTS.islandSettings.hours[each.key]).toBeTruthy();
+    expect(clockOf(6)).toBe("6:00");
+    expect(clockOf(18.5)).toBe("18:30");
+    expect(clockOf(0)).toBe("0:00");
   });
 
   // By the server's keys, the game's own first: one the server does not know would be refused at every pick.

@@ -34,6 +34,8 @@ const hud = reactive({
   role: "owner",
   owner: "",
   weather: "",
+  // How many hours the island's sky is ahead of the world's clock, 0 for the world's own time.
+  hourShift: 0,
   // The ground the island's slab is laid with, by the server's key, "" for the plain slab.
   ground: "",
   // The location the island stands at, by the server's key, "" for from scratch.
@@ -617,6 +619,7 @@ onBeforeUnmount(() => {
     :may-build="hud.mayBuild"
     :pieces-offered="piecesOffered"
     :weather="hud.weather"
+    :hour-shift="hud.hourShift ?? 0"
     :ground="hud.ground ?? ''"
     :location="hud.location ?? ''"
     :pieces="hud.count ?? 0"
@@ -633,6 +636,7 @@ onBeforeUnmount(() => {
     @close="bridge.closeCatalogue()"
     @pieces="showPieces"
     @weather="(weather) => bridge.setWeather(weather)"
+    @hour="(hour) => bridge.setHour(hour)"
     @ground="(ground) => bridge.setGround(ground)"
     @location="moveIsland"
     @surroundings="surroundings"

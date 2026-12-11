@@ -522,6 +522,10 @@ internal sealed class IslandStore : IDisposable
     public void SaveGround(long islandId, string ground) =>
         _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.Ground, ground)));
 
+    // Writes how many hours an island's sky is ahead of the world's clock. Does not wait.
+    public void SaveHourShift(long islandId, float shift) =>
+        _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.HourShift, shift)));
+
     // Writes the weather an island is held in. Does not wait.
     public void SaveWeather(long islandId, string weather) =>
         _jobs.Add(db => db.Islands.Where(island => island.Id == islandId).ExecuteUpdate(set => set.SetProperty(island => island.Weather, weather)));
@@ -603,6 +607,7 @@ internal sealed class IslandStore : IDisposable
             Access = AccessWire.TryRead(row.Access, out var access) ? access : AccessMode.Private,
             CoBuildersAlone = row.CoBuildersAlone,
             Ground = IslandGrounds.IsKnown(row.Ground) ? row.Ground : IslandGrounds.Plain,
+            HourShift = IslandHours.IsShift(row.HourShift) ? row.HourShift : IslandHours.NoShift,
             Location = IslandLocations.IsKnown(row.Location) ? row.Location : IslandLocations.Scratch,
             OwnerName = ReadNickname(db, row.Owner),
         };

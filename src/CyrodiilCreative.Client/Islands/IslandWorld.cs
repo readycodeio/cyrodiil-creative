@@ -12,7 +12,7 @@ namespace CyrodiilCreative.Client.Islands;
 // The island in this game: asks the server for it after every new pawn, hands what the server says to the model, and
 // tells the server once the ground stands so the player may walk.
 [Service]
-internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, RpcHandlers rpc, ILogger logger) : IBuildLink
+internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, PawnWatch pawn, RpcHandlers rpc, ILogger logger) : IBuildLink
 {
     // The game stands solid props again 5 seconds after a new pawn, and one that stood sooner blocks nothing: the
     // ground is not said to stand before that, with a second to spare.
@@ -47,7 +47,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     public PieceMeasures Measures => _measures ??= new PieceMeasures(props, Catalogue);
 
-    public IslandModel Model => _model ??= new IslandModel(props, Catalogue, Measures, this);
+    public IslandModel Model => _model ??= new IslandModel(props, Catalogue, Measures, this, sky);
 
     // The server refused a change, or the island cannot be reached from where the character is.
     public event Action<BuildRefusal>? Refused;
@@ -81,6 +81,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandOutOfReach += OnOutOfReach;
         rpc.IslandWeatherArrived += OnWeather;
         rpc.IslandGroundArrived += OnGround;
+        rpc.IslandHourArrived += OnHour;
         rpc.IslandClearedArrived += OnCleared;
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
@@ -100,6 +101,7 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
         rpc.IslandOutOfReach -= OnOutOfReach;
         rpc.IslandWeatherArrived -= OnWeather;
         rpc.IslandGroundArrived -= OnGround;
+        rpc.IslandHourArrived -= OnHour;
         rpc.IslandClearedArrived -= OnCleared;
         rpc.PiecesPlaced -= OnPlaced;
         rpc.PiecesMoved -= OnMoved;
@@ -122,6 +124,8 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     private void OnGround(long island, string ground) => Model.SetGround(island, ground);
 
+    private void OnHour(long island, float shift) => Model.SetHourShift(island, shift);
+
     private void OnCleared(long island, int count) => Model.SetCleared(island, count);
 
     // A role this build does not know is taken for a guest's, who builds nothing.
@@ -137,6 +141,9 @@ internal sealed partial class IslandWorld(ILocalProps props, PawnWatch pawn, Rpc
 
     // The owner lays the island's slab with a ground, by its key, or makes it plain again (empty).
     public void SetGround(string ground) => rpc.SendSetGround(ground);
+
+    // The owner sets the island's time of day, by its key, or gives it the world's time again (empty).
+    public void SetHour(string hour) => rpc.SendSetHour(hour);
 
     // A builder clears a reference of the game's own world (WorldRefs), by its ref id and where the line through their
     // screen hit it, in the island's own measures. Nothing shows ahead of the server's answer: only the server takes a

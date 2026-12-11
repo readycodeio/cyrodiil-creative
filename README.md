@@ -184,7 +184,7 @@ What is in:
   What was picked is kept until the game is closed, and a load ends the mode. A look's picture on the page is one
   still of the game's world (Lake Rumare, from the asset catalog site) drawn through the look's own numbers, which
   the game says to the page as it loads; the page cannot filter the game itself. The time of day is no part of it:
-  the platform has one clock a server.
+  that is the island's, its owner's to set.
 - **Changes show at once.** A piece stands in the builder's game ahead of the server's answer, and is taken back if the
   server refuses it.
 - **Two surfaces, a key each.** Tab opens the Pieces window, while building: the pieces alone, over the game, which
@@ -201,7 +201,7 @@ What is in:
   middle of what is left of the screen. The dock, the crosshair's ring and the card of all keys are away meanwhile,
   none of their keys doing anything then, and a line for the builder shows at the panel's foot.
 - **The island's sections.** For its owner the panel has two tabs, Your island and Visit. Your island lists the
-  sections as rows, each with how it stands now (the place, the weather, the ground, what is removed, how many
+  sections as rows, each with how it stands now (the place, the weather, the time of day, the ground, what is removed, how many
   backups are saved, who may come): none is open the first time, a click opens one in place, one at a time, and the
   panel opens on the one it was last on. An open section starts with one line that says what it changes. What used
   to be written under it as rules is in the question that stands where an act takes something away, and in the
@@ -211,8 +211,17 @@ What is in:
   the catalog site's picture of it, and the panel leaves the game in sight beside it for the sky itself. A first design let the world
   show through a full-screen window instead, and the user had that taken out as a background that fell apart: the
   panel is solid, and the world stands beside it, not under it. The tile of the game's own weather says when that one
-  is back (from the next visit). The time of day is one clock for the whole server and not the island's to set: the platform keeps
-  it on the one `World` entity of the server (`GameTime`, advanced by `WorldClock`), where the weather is an area's.
+  is back (from the next visit).
+- **The island's time of day** ([plan](docs/plans/08-time-of-day.md)). In Time of day the owner sets the island to
+  dawn, morning, noon, afternoon, dusk or night, for everyone on it, or gives it the world's time again. It is that
+  time on the island at once, and the island's day goes on from there at the world's pace: an island set to noon has
+  its dusk seven game hours later. A tile shows the sun where it stands then, the time's name and its hour. The
+  platform has one clock for the whole server (`GameTime` on its one `World` entity, advanced by `WorldClock`), and
+  it is not touched: the server works out how many hours ahead of that clock the island's sky has to be
+  (`IslandHours.ShiftTo`), keeps that shift with the island and says it to every game on it, and each game shows its
+  own sky that far ahead (the platform's `ILocalSky`, `IslandModel.SetHourShift`), and gives the sky back with the
+  island. Schedules, scripts and the date stay on the world's clock. A backup does not hold the time of day, and a
+  co-builder does not set it.
 - **The island's ground.** In Ground the owner lays the island's slab with one of twelve grounds of Cyrodiil's
   (grass, lawn, forest floor, dry grass, snow, sand, dirt, mud, cobblestone, ash, lava rock, scorched ground) or
   keeps it plain, for everyone on it, kept with the island and with its backups (`IslandGrounds` in Common). A new
@@ -343,7 +352,7 @@ round any axis but the upright one.
 |---|---|
 | B | Building off and on (it is on as the player arrives on an island they may build on). On an island the player may not build on: the island's panel, as O |
 | Tab | The Pieces window, while building: Tab or Esc closes it. In the island's panel: on to the Pieces window. On an island the player may not build on: the island's panel, as O, and Tab closes it there |
-| O | The island's panel, and away again: its sections (location, weather, ground, surroundings, backups, who may come) and the islands to visit for its owner; away from home the way home, who is on the island and the islands to visit. Esc closes it too. With the keyboard in a text field of the panel O is a letter |
+| O | The island's panel, and away again: its sections (location, weather, time of day, ground, surroundings, backups, who may come) and the islands to visit for its owner; away from home the way home, who is on the island and the islands to visit. Esc closes it too. With the keyboard in a text field of the panel O is a letter |
 | Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump. The page writes it "2x Space" |
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
@@ -435,7 +444,7 @@ again. A key held as the card rose does nothing until it comes up.
 
 | Path | What |
 |---|---|
-| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), what a thing of the game's own world is to both halves and when the aim is on one (`Building/WorldRefs`), what a location stands without of them (`Islands/without.tsv`, built in), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), the catalogue of pieces (`Pieces/pieces.tsv`, built in) and the list of locations (`Islands/locations.tsv`, built in) |
+| `src/CyrodiilCreative.Common` | What both halves read: the RPC contract (`CreativeContracts`), an island's shape and frame, the locations it can stand at (`Islands/IslandLocations`), who may come to it (`Islands/AccessWire`), visiting and the islands listed (`Islands/VisitWire`), a piece's spot and its wire form, a saved group's (`Pieces/GroupWire`, `Building/GroupStamp`), what a thing of the game's own world is to both halves and when the aim is on one (`Building/WorldRefs`), what a location stands without of them (`Islands/without.tsv`, built in), the times of day an island can be set to and how far its sky is then ahead of the world's clock (`Islands/IslandHours`), the grid, the aim, the flight, the photo mode's looks and what the arrows do to them (`Players/PhotoLooks`, `Players/PhotoShot`), the catalogue of pieces (`Pieces/pieces.tsv`, built in) and the list of locations (`Islands/locations.tsv`, built in) |
 | `src/CyrodiilCreative.Server` | The islands (`Islands/`), putting a player on one, a visit, the way home and sending one home (`Islands/IslandGate`), where an island stands and its move to another location (`IslandSettings.SiteOf`, `Islands/IslandMoves`), who is on each and what they may do there (`Islands/IslandPeople`), the islands to visit (`Visiting/IslandDirectory`), the world each island stands in and what of the game's own is hidden in it (`Islands/IslandWorlds`), the rules of building (`Building/BuildDesk`), the islands' backups (`Backups/IslandBackups`), who may come onto them, invitations and co-builders (`Access/IslandAccess`), the accounts' piece lists, saved groups, guides seen and nicknames (`Accounts/AccountLists`, `Accounts/AccountGroups`, `Accounts/AccountGuides`, `Accounts/Nicknames`, `Accounts/AccountStats`), the store (`Storage/IslandStore`), `config.json` |
 | `src/CyrodiilCreative.Data` | The store's tables as EF Core rows (`IslandsDb`) and their migrations (`Migrations/`), which the store applies as it opens the file. A file made before the migrations (schema 1 to 3 in `user_version`) is refused: move it away |
 | `src/CyrodiilCreative.Client` | The island in a game (`Islands/IslandModel`), the tool (`Building/BuildTool`), the view from above (`Building/Overview`, its camera's rules in Common's `Building/OverviewRig`), the grid's lines round the piece in hand (`Building/GridLines`, their rules in Common's `Building/GridPatch`), a saved group in its hand (`GroupHand`), its keys (`BuildKeys`) and its page (`BuildOverlay`), what is heard (`BuildSounds`), going to other islands (`OwnVisits`), the guides seen (`OwnGuides`), the flight, the photo mode (`Players/PhotoMode`) |
@@ -527,7 +536,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #effects, #effectkind, #handpart, #island, #weather, #ground, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #effects, #effectkind, #handpart, #island, #weather, #hour, #ground, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- 1366x768" for the sizes named alone, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
@@ -535,7 +544,7 @@ npm run shots           # pictures of every scenario into ui/test-results/shots,
 
 The code compiles against the six `ReadyM.SDK.*.nupkg` packages in `.sdk/`, one version of them, named by
 `nuget.config`. The client half needs the SDK of oblivion-mod's `rp-framework` branch (`ILocalProps`, `ICamera` with
-the game's views, `ILocalCharacter`, key, mouse button and wheel binds that come before the game, the ref id of a
+the game's views, `ILocalCharacter`, `ILocalSky`, key, mouse button and wheel binds that come before the game, the ref id of a
 thing of the game's world in a line's answer), and the server half its hidden references (`IHiddenReferences`). A
 server must be built with the same SDK: `pack.ps1` refuses another. The chat mod's client API comes from nuget.org
 (`ReadyM.Oblivion.Chat.Client`). It asks for the released SDK 1.2.0, which NuGet counts as newer than a build of the
@@ -655,6 +664,13 @@ the server froze the character), and the catalogue showed with its pictures. Wha
 not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.fbd8b38a`, built by
 oblivion-mod's CI from `rp-framework` at `fbd8b38a`, and the game needs that build's mod as
 well as the server its SDK:
+
+- **the island's time of day**, nothing of which has run in the game, and it stands on a part of the platform that
+  has not run there either (`ILocalSky`, whose own manual lists what of it is unseen). To see: that the sky and the
+  light go to the time picked at once, for the owner and for a guest; that the island's time shows from the first
+  moment after a load onto it; that two games on one island show the same sky; that "The world's time" brings the
+  world's sky back at once; what a weather that is changing does as a time is picked; and the light of each of the
+  six times, whose hours are guesses (6:00 for dawn, 19:00 for dusk);
 
 - the view is third person as the game comes up, and after a load the view the player had; F5 goes through the three;
 - the game's own HUD (its bars, compass and reticle) is hidden while the mod runs and shown again as it stops

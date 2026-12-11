@@ -28,6 +28,8 @@ public sealed class IslandModelTests
 
     private readonly RecordingLink _link = new();
 
+    private readonly FakeLocalSky _sky = new();
+
     private readonly IslandModel _model;
 
     public IslandModelTests()
@@ -39,7 +41,7 @@ public sealed class IslandModelTests
             new PieceEntry(Fire, FireAsset, Collides: false, Light: new PieceLight(255, 150, 60, 900f)),
             new PieceEntry(Shrub, ShrubAsset, Hittable: false),
         ]);
-        _model = new IslandModel(_props, catalogue, new PieceMeasures(_props, catalogue), _link);
+        _model = new IslandModel(_props, catalogue, new PieceMeasures(_props, catalogue), _link, _sky);
     }
 
     private static PieceSpot At(float x, float yaw = 0f, float scale = 1f) => new(new Vector3(x, 0f, 0f), new Vector3(0f, yaw, 0f), scale);
@@ -382,6 +384,62 @@ public sealed class IslandModelTests
         _model.SetGround(IslandId, "marble");
         Assert.Empty(_props.Surfaces);
         Assert.Equal(IslandGrounds.Plain, _model.Ground);
+    }
+
+    [Fact]
+    public void The_games_sky_is_shown_as_far_ahead_of_the_clock_as_the_island_says()
+    {
+        Arrive();
+        Assert.Equal(0f, _sky.Shift);
+
+        _model.SetHourShift(IslandId, 5.5f);
+
+        Assert.Equal(5.5f, _sky.Shift);
+        Assert.Equal(5.5f, _model.HourShift);
+
+        // Another island's shift, and the same one said again
+        _model.SetHourShift(IslandId + 1, 9f);
+        _model.SetHourShift(IslandId, 5.5f);
+        Assert.Equal(5.5f, _sky.Shift);
+        Assert.Equal(1, _sky.Sets);
+
+        _model.SetHourShift(IslandId, IslandHours.NoShift);
+
+        Assert.Equal(0f, _sky.Shift);
+        Assert.Equal(IslandHours.NoShift, _model.HourShift);
+    }
+
+    [Theory]
+    [InlineData(24f)]
+    [InlineData(-3f)]
+    [InlineData(float.NaN)]
+    public void What_is_no_shift_is_the_worlds_own_time(float shift)
+    {
+        Arrive();
+        _model.SetHourShift(IslandId, 7f);
+
+        _model.SetHourShift(IslandId, shift);
+
+        Assert.Equal(0f, _sky.Shift);
+        Assert.Equal(IslandHours.NoShift, _model.HourShift);
+    }
+
+    [Fact]
+    public void The_games_sky_is_given_back_with_the_island_it_was_shifted_for()
+    {
+        Arrive();
+        _model.SetHourShift(IslandId, 14f);
+        Assert.Equal(14f, _sky.Shift);
+
+        _model.Clear();
+
+        Assert.Equal(0f, _sky.Shift);
+        Assert.Equal(IslandHours.NoShift, _model.HourShift);
+
+        // An island with the world's time sets nothing: another mod's shift is not this one's to end
+        var sets = _sky.Sets;
+        _model.Clear();
+        Assert.Equal(sets, _sky.Sets);
     }
 
     [Fact]

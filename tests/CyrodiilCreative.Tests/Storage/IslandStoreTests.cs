@@ -205,6 +205,23 @@ public sealed class IslandStoreTests : IDisposable
     }
 
     [Fact]
+    public void An_island_goes_by_the_worlds_time_until_its_owner_sets_its_own()
+    {
+        var owner = Guid.NewGuid();
+        using var store = Open();
+
+        var made = store.LoadOrCreate(owner);
+        Assert.Equal(IslandHours.NoShift, made.HourShift);
+
+        store.SaveHourShift(made.Id, 7.25f);
+        Assert.Equal(7.25f, store.LoadOrCreate(owner).HourShift);
+
+        // What is no shift reads as the world's time
+        store.SaveHourShift(made.Id, 31f);
+        Assert.Equal(IslandHours.NoShift, store.LoadOrCreate(owner).HourShift);
+    }
+
+    [Fact]
     public void A_new_island_stands_on_grass_until_its_owner_lays_another_ground()
     {
         var owner = Guid.NewGuid();

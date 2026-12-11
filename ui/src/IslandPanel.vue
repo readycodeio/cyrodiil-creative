@@ -15,7 +15,7 @@ import { NO_VISITS } from "./visits.js";
 
 // The island's panel, which O opens and closes: docked at one edge of the screen (panel.js), under the island card
 // whose key it is, about a third of the screen wide and no higher than what it holds. It is solid, and the game is
-// not dimmed or covered beside it: a weather or a ground picked can be seen in the world as it comes.
+// not dimmed or covered beside it: a weather, a time of day or a ground picked can be seen in the world as it comes.
 //
 // For the island's owner, two tabs: Your island, its sections as rows that open in place one at a time
 // (IslandSettings.vue), and Visit, the islands one may go to (IslandVisit.vue). Away from home the panel is one
@@ -40,6 +40,8 @@ const props = defineProps({
   // The Pieces window is there to go to: the player builds now.
   piecesOffered: { type: Boolean, default: false },
   weather: { type: String, default: "" },
+  // How many hours the island's sky is ahead of the world's clock, 0 for the world's own time.
+  hourShift: { type: Number, default: 0 },
   // The ground the island's slab is laid with, by its key, "" for the plain slab.
   ground: { type: String, default: "" },
   // The location the island stands at, by its key, "" for from scratch, and how many pieces stand on it.
@@ -68,7 +70,7 @@ const props = defineProps({
 // islands to visit, "visit" one by its owner's account, or "home". surroundings: "bring-back". update:wide: the places
 // show, wide over the game, or no longer do.
 const emit = defineEmits([
-  "close", "pieces", "guide", "weather", "ground", "location", "surroundings", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
+  "close", "pieces", "guide", "weather", "hour", "ground", "location", "surroundings", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
 ]);
 
 const away = computed(() => props.role !== "owner");
@@ -195,6 +197,7 @@ onBeforeUnmount(() => {
           ref="settings"
           :section="section"
           :weather="weather"
+          :hour-shift="hourShift"
           :ground="ground"
           :location="location"
           :cleared="cleared"
@@ -205,6 +208,7 @@ onBeforeUnmount(() => {
           :visits="visits"
           @update:section="(each) => emit('update:section', each)"
           @weather="(each) => emit('weather', each)"
+          @hour="(each) => emit('hour', each)"
           @ground="(each) => emit('ground', each)"
           @surroundings="(action) => emit('surroundings', action)"
           @backup="(action, slot, note) => emit('backup', action, slot, note)"

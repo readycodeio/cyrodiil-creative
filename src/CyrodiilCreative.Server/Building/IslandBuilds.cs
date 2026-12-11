@@ -23,6 +23,9 @@ internal interface IBuildAnswers
     // The ground of the island's slab changed: it goes to everyone on it.
     void GroundSet(IslandSession session);
 
+    // The island's time of day changed: its shift goes to everyone on it.
+    void HourSet(IslandSession session);
+
     // The builder placed pieces of these keys, in this order: the account's recent pieces take them.
     void Used(PlayerId builder, string[] keys);
 }
@@ -48,7 +51,9 @@ internal sealed class IslandBuilds(
     Func<PlayerId, bool>? onTheWay = null,
     Action<PlayerId, int, int>? built = null,
     Action<long, string>? saveGround = null,
-    Action<IslandSession, IReadOnlyList<ClearEdit>>? cleared = null)
+    Action<IslandSession, IReadOnlyList<ClearEdit>>? cleared = null,
+    Action<long, float>? saveHourShift = null,
+    Func<float>? worldHour = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
@@ -130,6 +135,35 @@ internal sealed class IslandBuilds(
         session.Island.Ground = ground!;
         saveGround?.Invoke(session.Island.Id, ground!);
         answers.GroundSet(session);
+    }
+
+    // The owner sets the island's time of day (IslandHours): its sky is from now as far ahead of the world's clock as
+    // makes it that time on the island, and its day goes on from there. The empty key gives it the world's time
+    // again. As the weather, no change of pieces, no undo, and the owner's alone.
+    public void SetHour(PlayerId builder, Guid account, string? hour)
+    {
+        if (!TryFindOwn(builder, account, NoTag, out var session))
+            return;
+
+        if (account != session.Island.Owner)
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.NotYours);
+            return;
+        }
+
+        if (!IslandHours.IsKnown(hour))
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.Malformed);
+            return;
+        }
+
+        var shift = IslandHours.TryFind(hour, out var time) ? IslandHours.ShiftTo(time.Hour, worldHour?.Invoke() ?? 0f) : IslandHours.NoShift;
+        if (session.Island.HourShift == shift)
+            return;
+
+        session.Island.HourShift = shift;
+        saveHourShift?.Invoke(session.Island.Id, shift);
+        answers.HourSet(session);
     }
 
     // A builder clears a reference of the game's own world at the location the island stands at. One it stands without
