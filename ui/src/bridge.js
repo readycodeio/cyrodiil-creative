@@ -76,7 +76,7 @@
 // where the cursor is in shares of the screen, "push" which way the move keys are held (right, ahead, and 1 in a hurry),
 // "orbit" a drag that turns the view, "zoom" a notch of the wheel, and the tool's own: "place", "remove-begin" and
 // "remove-end" as the right button goes down on a piece and comes up or is dragged, "copy", "grab", "let-go", "turn",
-// "axis", "size", "raise", "grid", "grid-size" (1 a size finer, -1 coarser), "grid-lines", "surface",
+// "axis", "size", "raise", "grid", "grid-lines", "surface",
 // "row", "undo", "redo", "pieces", "island" and "leave", and "spin" which way the turning keys are held (to the
 // right, and to look from higher up). "turn" is a way (-1, 1) and 1 for a fine turn: said once a press, the game goes on turning
 // while the key is down. "grid" is G going down, said once a press too: the game reads the key from there, a tap (the

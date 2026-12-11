@@ -42,9 +42,9 @@ export const TEXTS = {
   // upright one (R). The grid's chip is never lit: every size is as usual as another.
   chips: {
     grid: { keys: ["G"], name: "Grid", off: "off", linesHidden: ", lines hidden" },
-    // How the piece snaps to the surface the aim is on (J), by the game's names for it (SurfaceHold): standing on
+    // How the piece snaps to the surface the aim is on (T), by the game's names for it (SurfaceHold): standing on
     // it, or with its back to it. Not "back to surface", which reads as going back.
-    snap: { keys: ["J"], name: "Snap", values: { Off: "off", StandOn: "on its base", BackTo: "on its back" } },
+    snap: { keys: ["T"], name: "Snap", values: { Off: "off", StandOn: "on its base", BackTo: "on its back" } },
     // Over where the piece rests, in centimetres, and said so while Alt keeps the piece at the height it has.
     height: {
       keys: ["F", "V"],
@@ -119,9 +119,8 @@ export const TEXTS = {
       height: { keys: ["F", "V"], does: "Height" },
       keepHeight: { keys: ["Alt"], does: "Keep height", note: "while held" },
       grid: { keys: ["G"], does: "Grid on, off", note: "hold to pick a size" },
-      gridStep: { keys: ["[", "]"], does: "Grid finer, coarser" },
       gridLines: { keys: ["L"], does: "Grid lines" },
-      snap: { keys: ["J"], does: "Snap to surface" },
+      snap: { keys: ["T"], does: "Snap to surface" },
       fly: { keys: ["2x", "Space"], does: "Fly, walk" },
       flight: { keys: ["Space", "Ctrl", "Shift"], does: "Up, down, faster", note: "in flight" },
       precise: { keys: ["P"], does: "Precise tool" },
@@ -647,7 +646,7 @@ export const TEXTS = {
       [
         { keys: ["T"], does: "gizmo" },
         { keys: ["R"], does: "axes" },
-        { keys: ["G", "[", "]"], does: "grid" },
+        { keys: ["G"], does: "grid" },
         { keys: ["Space"], does: "to the floor" },
       ],
       [

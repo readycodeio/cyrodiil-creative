@@ -60,7 +60,7 @@ internal sealed partial class GridLines(ILocalProps props, BuildTool tool, Islan
 
         var parked = frame.ToWorld(new Vector3(0f, 0f, -ParkedDepth));
 
-        // A piece held to a surface (J) stands off the grid, as the surface has it: a level patch would say otherwise.
+        // A piece held to a surface (T) stands off the grid, as the surface has it: a level patch would say otherwise.
         if (tool.GhostFootprint is not { } footprint || tool.GhostOnSurface)
         {
             Park(parked);

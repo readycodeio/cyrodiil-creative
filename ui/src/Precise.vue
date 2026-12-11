@@ -30,8 +30,7 @@ const emit = defineEmits(["do", "save-group", "guide"]);
 const HANDLES = { x: 0, y: 1, z: 2, ring: 3 };
 const TURN_STEPS = [90, 45, 15, 5, 1];
 const LIFT_STEPS = [100, 50, 25, 10, 5, 1];
-// The grid's sizes from the coarsest to the finest, which the brackets go through, and then none: the chips of the
-// panel, each picked with a click.
+// The grid's sizes from the coarsest to the finest, and then none: the chips of the panel, each picked with a click.
 const GRID_STEPS = [...GRID_SIZES, 0];
 // The size a grid comes on at when the tool has had none yet: whole tiles, as at the crosshair.
 const FIRST_GRID = 1;
@@ -210,13 +209,6 @@ function toggleGrid() {
   emit("do", "set", ["grid", String(props.state.grid === 0 ? lastGrid.value : 0)]);
 }
 
-// A grid a size finer (1) or coarser (-1), no farther than the ends. A grid that is off comes back at the size it had.
-function gridSize(direction) {
-  const at = GRID_SIZES.indexOf(props.state.grid);
-  const to = at < 0 ? GRID_SIZES.indexOf(lastGrid.value) : Math.min(Math.max(at + direction, 0), GRID_SIZES.length - 1);
-  if (GRID_SIZES[to] !== props.state.grid) emit("do", "set", ["grid", String(GRID_SIZES[to])]);
-}
-
 // What each key does: by the key's own name, lowered. With Ctrl held, the keys under "ctrl".
 const KEYS = {
   tab: () => act("look", 0),
@@ -236,8 +228,6 @@ const KEYS = {
   x: () => act("size", -1),
   c: () => act("size", 1),
   g: toggleGrid,
-  "[": () => gridSize(1),
-  "]": () => gridSize(-1),
   t: () => emit("do", "set", ["gizmo", props.state.gizmo === "turn" ? "0" : "1"]),
   r: () => emit("do", "set", ["along", props.state.along ? "0" : "1"]),
   " ": () => act("floor"),

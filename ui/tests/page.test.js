@@ -119,7 +119,7 @@ describe("the bar over the game", () => {
     await open();
 
     expect(chipIds()).toEqual(["grid", "snap", "height", "size"]);
-    expect([chipKeys("grid"), chipKeys("snap"), chipKeys("height"), chipKeys("size")]).toEqual([["G"], ["J"], ["F", "V"], ["X", "C"]]);
+    expect([chipKeys("grid"), chipKeys("snap"), chipKeys("height"), chipKeys("size")]).toEqual([["G"], ["T"], ["F", "V"], ["X", "C"]]);
     expect(page.findAll('[data-test="chips"] .hand-chip-name').map((each) => each.text())).toEqual(["Grid", "Snap", "Height", "Size"]);
     expect([chipValue("grid"), chipValue("snap"), chipValue("height"), chipValue("size")]).toEqual(["1.8 m", "off", "0", "1x"]);
     expect(page.findAll('[data-test="chips"] .hand-chip.lit')).toHaveLength(0);
@@ -176,17 +176,21 @@ describe("the bar over the game", () => {
     expect(page.find('[data-test="reset-piece"]').exists()).toBe(false);
   });
 
-  it("offers no key for the last piece placed, on the screen or on the card: the middle button on it does the same", async () => {
+  // T was the last piece placed until 2026-12-10, and J the snap until the day after: J on its plate read as a bracket.
+  it("offers T for the snap to a surface alone, on its chip and on the card, and J for nothing", async () => {
     await open();
     const keys = () => page.findAll('[data-test="hints"] kbd, [data-test="chips"] kbd, [data-test="keys-card"] kbd').map((each) => each.text());
     game.emit("ToggleKeys");
     await flushPromises();
-    expect(keys()).not.toContain("T");
+    expect(keys()).not.toContain("J");
+    expect(keys().filter((key) => key === "T")).toHaveLength(2);
+    expect(page.get('[data-test="chips"] [data-chip="snap"]').findAll("kbd").map((each) => each.text())).toEqual(["T"]);
+    expect(page.get('[data-test="keys-card"]').text()).toContain(TEXTS.keyCard.rows.snap.does);
     expect(page.get('[data-test="keys-card"]').text()).toContain(TEXTS.keyCard.rows.grid.note);
 
     game.emit("Hud", JSON.stringify({ ...HUD, overview: true, flying: false }));
     await flushPromises();
-    expect(keys()).not.toContain("T");
+    expect(keys()).not.toContain("J");
     expect(page.get('[data-test="keys-card"]').text()).toContain(TEXTS.keyCard.rows.grid.note);
   });
 
@@ -843,7 +847,7 @@ describe("the precise tool", () => {
   });
 
   // One key does one act in every view: G at the crosshair turns the grid off and on too.
-  it("turns the grid off on G and on again at the size it had, which a bracket brings back as well", async () => {
+  it("turns the grid off on G and on again at the size it had, and leaves the brackets alone", async () => {
     await openPrecise({ ...PRECISE, grid: 4 });
     const key = (name) => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: name }));
@@ -857,7 +861,8 @@ describe("the precise tool", () => {
     await flushPromises();
     key("g");
     key("[");
-    expect(did().slice(1)).toEqual([["set", "grid,4"], ["set", "grid,4"]]);
+    key("]");
+    expect(did().slice(1)).toEqual([["set", "grid,4"]]);
   });
 
   // A tool opened with the grid off has had no size yet: whole tiles, as at the crosshair.
@@ -868,15 +873,14 @@ describe("the precise tool", () => {
     expect(did()).toEqual([["set", "grid,1"]]);
   });
 
-  it("goes a grid finer and coarser on the brackets, as far as two tiles, and shows every size as a chip", async () => {
+  it("shows every size of the grid as a chip, and picks the one clicked", async () => {
     await openPrecise();
-
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "[" }));
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "]" }));
-    expect(did()).toEqual([["set", "grid,2"], ["set", "grid,0.5"]]);
 
     const chips = page.findAll(".chip-button").map((chip) => chip.text());
     for (const size of Object.values(TEXTS.precise.gridSteps)) expect(chips).toContain(size);
+
+    await page.findAll(".chip-button").find((chip) => chip.text() === TEXTS.precise.gridSteps[4]).trigger("click");
+    expect(did()).toEqual([["set", "grid,4"]]);
   });
 
   it("keeps its own key hints up: H does nothing there, and the card of all keys goes as the tool comes on", async () => {
@@ -3160,16 +3164,15 @@ describe("the view from above", () => {
     expect(did()).toEqual(["grid", "grid-lines"]);
   });
 
-  it("goes a grid finer and coarser on the brackets, and leaves the timing of G to the game, which reads the key itself", async () => {
+  it("does nothing on the brackets, and leaves the timing of G to the game, which reads the key itself", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await openAbove();
 
     key("keydown", "[");
-    key("keydown", "[");
     key("keyup", "[");
     key("keydown", "]");
     key("keyup", "]");
-    expect(did()).toEqual(["grid-size 1", "grid-size -1"]);
+    expect(did()).toEqual([]);
 
     // A tap of G and a hold are each said once, as the key goes down: held, it is said down again and again, and
     // the game tells the two apart (the grid on or off, or its sizes shown)
@@ -3183,21 +3186,24 @@ describe("the view from above", () => {
     vi.advanceTimersByTime(1000);
     key("keyup", "g");
     vi.advanceTimersByTime(1000);
-    expect(did().slice(2)).toEqual(["grid", "grid"]);
+    expect(did()).toEqual(["grid", "grid"]);
   });
 
-  it("has no key for the last piece placed, and says the wheel to the game whatever shows: the game takes it for the grid's sizes while they do", async () => {
+  it("says T as the snap to a surface and J as nothing, and the wheel to the game whatever shows: the game takes it for the grid's sizes while they do", async () => {
     await openAbove();
 
+    key("keydown", "j");
+    key("keyup", "j");
+    expect(did()).toEqual([]);
     key("keydown", "t");
     key("keyup", "t");
-    expect(did()).toEqual([]);
+    expect(did()).toEqual(["surface"]);
 
     game.emit("Hud", JSON.stringify({ ...ABOVE, gridPicker: true }));
     await flushPromises();
     await layer().trigger("wheel", { deltaY: 120 });
     await layer().trigger("wheel", { deltaY: -120 });
-    expect(did()).toEqual(["zoom 1", "zoom -1"]);
+    expect(did().slice(1)).toEqual(["zoom 1", "zoom -1"]);
   });
 
   it("keeps a drag going where the game's browser says no button on a move, and ends one it saw go up unsaid", async () => {

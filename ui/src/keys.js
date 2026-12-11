@@ -16,7 +16,7 @@ export function keyCard(mode, own) {
   const { titles, rows } = TEXTS.keyCard;
   const island = own ? rows.island : rows.islandAway;
   const piece = { title: titles.piece, rows: [rows.rotate, rows.tilt, rows.size, rows.height, rows.keepHeight] };
-  const grid = { title: titles.grid, rows: [rows.grid, rows.gridStep, rows.gridLines, rows.snap] };
+  const grid = { title: titles.grid, rows: [rows.grid, rows.gridLines, rows.snap] };
 
   if (mode === "building") {
     return [

@@ -49,7 +49,7 @@ public sealed class GridChoiceTests
 
         Assert.Equal(8f, finest.StepsPerTile);
 
-        // Off at the finest: either bracket brings the eighths back, and steps from there after
+        // Off at the finest: a step either way brings the eighths back, and steps from there after
         var off = finest.Toggle();
         Assert.Equal(BuildGrid.NoGrid, off.StepsPerTile);
         Assert.Equal(8f, off.Step(1).StepsPerTile);

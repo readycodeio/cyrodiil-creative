@@ -245,10 +245,8 @@ const KEYS = {
   v: () => act("raise", -1),
   // G is said once as it goes down: the game reads the key itself from there, a tap from a hold (BuildTool.PressGridKey).
   g: () => act("grid"),
-  "[": () => act("grid-size", 1),
-  "]": () => act("grid-size", -1),
   l: () => act("grid-lines"),
-  j: () => act("surface"),
+  t: () => act("surface"),
   n: () => act("row"),
   tab: () => openOver("tab", "pieces"),
   o: () => openOver("o", "island"),
@@ -267,7 +265,7 @@ const CTRL_SHIFT_KEYS = { z: () => act("redo") };
 
 // The keys that switch or open something, and N, which stands a piece: held down, such a key would do it again and
 // again as it repeats. Q and E are said once too: the game reads the key itself and goes on turning at its own pace while it is down.
-const ONCE = new Set(["tab", "o", "u", "escape", "h", "l", "g", "[", "]", "j", "r", "m", "n", "q", "e"]);
+const ONCE = new Set(["tab", "o", "u", "escape", "h", "l", "g", "t", "r", "m", "n", "q", "e"]);
 const down = new Set();
 
 // The keys that are not this view's until they come up: one heard down under a window was the window's (the Tab or

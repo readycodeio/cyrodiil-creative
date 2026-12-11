@@ -30,10 +30,10 @@ namespace CyrodiilCreative.Client.Building;
 //
 // G tapped turns the grid on and off: off is no grid, and on again is the size it had. Held past a moment, the page
 // shows the grid's five sizes side by side for as long as the key stays down, and the mouse wheel goes through them
-// and not through the bar (BuildTool.Wheel): letting G go keeps the size, and a hold never turns the grid off. The
-// brackets go a size finer ([) and coarser (]) at any time and stop at the ends. L shows and hides the grid's lines.
+// and not through the bar (BuildTool.Wheel): letting G go keeps the size, and a hold never turns the grid off. No other
+// key changes the size. L shows and hides the grid's lines.
 //
-// Q and E turn the piece in hand a step, and held, on and on. With Ctrl held the step is one degree. J sets how the
+// Q and E turn the piece in hand a step, and held, on and on. With Ctrl held the step is one degree. T sets how the
 // piece holds to the surface the aim is on: not at all, standing on it (a candle out from a wall), or with its back to
 // it (a torch in its holder).
 //
@@ -257,11 +257,8 @@ internal sealed partial class BuildKeys(
         Bind(Key.V, () => tool.Raise(-1));
         Bind(Key.G, () => tool.PressGridKey(Time.Elapsed));
 
-        // The brackets, as in an editor: [ a finer grid, ] a coarser one.
-        Bind(Key.OEM_FOUR, () => tool.StepGrid(1));
-        Bind(Key.OEM_SIX, () => tool.StepGrid(-1));
         Bind(Key.L, tool.ToggleGridLines);
-        Bind(Key.J, tool.NextSurface);
+        Bind(Key.T, tool.NextSurface);
         Bind(Key.M, tool.Grab);
         Bind(Key.N, OnRowKey);
         Bind(Key.F1, overlay.ToggleHidden);

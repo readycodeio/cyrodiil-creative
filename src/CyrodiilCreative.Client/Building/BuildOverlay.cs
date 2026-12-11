@@ -854,9 +854,6 @@ internal sealed partial class BuildOverlay(
             case "grid":
                 tool.PressGridKey(Time.Elapsed);
                 break;
-            case "grid-size":
-                tool.StepGrid(Whole(0));
-                break;
             case "grid-lines":
                 tool.ToggleGridLines();
                 break;

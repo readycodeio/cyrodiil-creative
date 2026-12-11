@@ -688,7 +688,7 @@ describe("the card of all keys", () => {
     // Y is Ctrl+Y, which the note beside Undo says
     expect(said).toEqual([...new Set(taken)].filter((key) => key !== "Y").sort());
     expect(rowsOf("building").find((row) => row.keys.includes("Z")).note).toContain("Ctrl+Y");
-    for (const key of ["lmb", "rmb", "mmb", "Tab", "Alt", "F1", "F5", "F10", "[", "]", "1", "9", "2x", "Space"]) expect(keysOf("building")).toContain(key);
+    for (const key of ["lmb", "rmb", "mmb", "Tab", "Alt", "F1", "F5", "F10", "1", "9", "2x", "Space"]) expect(keysOf("building")).toContain(key);
   });
 
   it("lists for the view from above every letter key that view hears, and none that waits until one is down", () => {

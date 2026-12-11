@@ -91,17 +91,17 @@ What is in:
   from the builder and Q toward them. Sideways, E tips its top to their right and Q to their left. The piece turns in
   the world round a level line, the builder's right for forward and the way they look for sideways, and the view
   counts as the nearest of the piece's own four sides: a builder who stands a little off a wall's front still tips
-  it round its own edge. In the view from above, forward is up the screen. A piece with its back to a wall (J) goes
-  by the side it shows. A piece that stands on a surface (J) is tilted as it would be on a floor, and the surface's
+  it round its own edge. In the view from above, forward is up the screen. A piece with its back to a wall (T) goes
+  by the side it shows. A piece that stands on a surface (T) is tilted as it would be on a floor, and the surface's
   own lean comes on top. The hand keeps the yaw the builder gave the piece as the frame for this (the heading),
   since a piece tipped round both lines has another yaw in its numbers: so a step back undoes a step, and a piece
   brought back upright reads as upright. What is saved of a piece is its pitch, yaw and roll as before.
-- **Holding to a surface.** J sets how the piece in hand holds to what the aim is on: not at all, standing on it
+- **Holding to a surface.** T sets how the piece in hand holds to what the aim is on: not at all, standing on it
   (its own up is the way the surface faces: a candle stands out from a wall, a crate lies on a slope), or with its
   back to it (upright and turned to face away from a wall, as a torch in its holder). The builder's own turn is added
   to it. Such a piece stands where the aim is and not on the grid, and a saved group never holds to a surface. A
   piece taken into the hand as one stands (a copy, a piece being moved) has its turn already, so the hold goes off
-  with it: J holds it to a surface again.
+  with it: T holds it to a surface again.
 - **Past the island's edge** a piece aimed at the open sea slides out on the height of the island's ground and shows
   that it may not stand there. It does not jump back before the builder's face: only a look that is level or up, at
   the open air, has the piece hang a fixed way ahead, for a floor over nothing.
@@ -284,7 +284,7 @@ What is in:
     the pieces stands on a plate of its own at the bar's left. With a saved group in hand or a piece being moved the
     row says what the same buttons do then, and with an empty hand placing and rotating are dimmed;
   - over the bar, what the hand holds: its name on a line of its own, which does not move sideways, and under it a
-    chip for each setting, the key or keys, the setting's name and its value: `G Grid 0.9 m`, `J Snap off`,
+    chip for each setting, the key or keys, the setting's name and its value: `G Grid 0.9 m`, `T Snap off`,
     `F V Height 0`, `X C Size 1x`. A setting that differs from plain is lit. `R Tilt` comes only while Q and E turn
     the piece round another line than the upright one or the piece leans, and while anything of the piece differs
     (height, size, tilt) the chips end with `R hold Reset piece`: R held sets the piece's turn, size and height plain
@@ -345,9 +345,8 @@ round any axis but the upright one.
 | F, V | Raise, lower |
 | Alt (held) | Keep the piece at the height it has |
 | G | Tapped: the grid off, and on again at the size it had (whole tiles the first time). It acts as the key comes up. Held 0.3 s: the five sizes show over the bar (two tiles, a tile, half, quarter, eighth, each with its step in metres), the one in force lit, and the mouse wheel goes through them. Letting go keeps the size. A hold never turns the grid off, and a size picked with the grid off turns it on |
-| [, ] | A grid a size finer, coarser, at any time. They stop at the eighth and at two tiles, and bring a grid that is off back at the size it had |
 | L | The grid round the piece in hand, its pad and its lines, shown or not |
-| J | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
+| T | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | F5 | The game's view: first person, third person, third person further back |
 | F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone |
@@ -387,7 +386,7 @@ In the view from above the page has the mouse and the keys, and says to the game
 | Mouse wheel | Nearer, farther. While G is held and the grid's sizes show: a size finer or coarser, and the view stays |
 | W A S D; Shift | Move the view over the island; faster |
 | Arrows | Turn the view to the left and right, tilt it up and down |
-| M, Q, E, R, X, C, F, V, G, J, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, R held sets the piece straight, and G held shows the grid's sizes, as there. N stands the next piece the way the row goes: it is not aimed here |
+| M, Q, E, R, X, C, F, V, G, T, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, R held sets the piece straight, and G held shows the grid's sizes, as there. N stands the next piece the way the row goes: it is not aimed here |
 | Alt (held) | Keep the piece at the height it has, as at the crosshair |
 | Tab, O | The Pieces window, the island's panel |
 | H | The card of all keys, with this view's own |
@@ -405,7 +404,7 @@ In the precise tool the page has the mouse and the keys:
 | Q, E, mouse wheel | Turn what is picked together, round its middle |
 | X, C | Smaller, bigger |
 | T, R | The gizmo: move or turn. Its axes: the world's or the piece's own |
-| G, [, ] | The grid off, and on again at the size it had, as at the crosshair. [ and ] take it a size finer and coarser, and a click on a size in the panel picks that one |
+| G | The grid off, and on again at the size it had, as at the crosshair. A click on a size in the panel picks that one |
 | Space | Let the one picked piece fall onto what is under it |
 | K | Walked through, or blocking the way |
 | Ctrl+D, Ctrl+A, Delete | Duplicate, pick all, remove |
@@ -664,9 +663,7 @@ Then what the round of 2026-12-04 changed after the first session with those con
   thin a 2 cm line reads from afar, that they lie on the floor the piece stands on without flickering in it, that
   they follow the piece and the height of its foot, that L takes them away and brings them back, and that they wait
   out of sight, not drawn anew, while a window is open;
-- the grid's sizes: that [ and ] reach the mod at all (at the crosshair as the platform's `OEM_FOUR` and `OEM_SIX`,
-  in the page as the keys "[" and "]"), that a piece stands on two tiles a step and on an eighth, that the lines
-  follow the size;
+- the grid's sizes: that a piece stands on two tiles a step and on an eighth, and that the lines follow the size;
 - G since 2026-12-10: that a tap turns the grid off and on at the size it had and does not feel late (it acts as the
   key comes up), that G held 0.3 s shows the sizes over the bar and the wheel then steps the size and not the bar,
   that the same holds in the view from above, where the page says the press and the game reads the key itself
@@ -695,7 +692,7 @@ Then what the round of 2026-12-04 changed after the first session with those con
   to their right and Q to their left, from each of a wall's four sides, in first and third person and in the view
   from above (up the screen); that the line through the crosshair is the way the builder looks closely enough,
   also looking steeply down at a piece at their feet; that the side the view counts as changes where a builder
-  expects it, at 45 degrees off a wall's face; that a torch with its back to a wall (J) tips by the side it shows;
+  expects it, at 45 degrees off a wall's face; that a torch with its back to a wall (T) tips by the side it shows;
   and how a piece tipped round both lines feels to bring back;
 - the grid round the piece (`GridPatch`, drawn since 2026-12-09 as a pad and lines in a circle): how the pad (the
   platform's `PlaceFill`, gold at 0.28) reads on a sunlit ground, in shadow and at night, whether the 1.2 cm lines of a
@@ -705,7 +702,7 @@ Then what the round of 2026-12-04 changed after the first session with those con
 - Tab on an island the player may not build on opens the island's panel and not the game's menu;
 - a drag that turns the view from above needs the platform to say the held button on every mouse move (new in the
   platform beside this build: without it the page never saw a button on a move, and no drag turned the view);
-- J and a piece aimed at a wall: standing on it, the piece sticks out from the wall with its foot on it, and with its
+- T and a piece aimed at a wall: standing on it, the piece sticks out from the wall with its foot on it, and with its
   back to it, it stays upright and turns as the wall turns; on a slope it lies on the slope. That rests on the
   normal the game's line gives (`ScreenTrace.Normal`), which nothing here has read before: whether it is the face
   of a piece's simple collision or of its mesh, and that it points out of the wall and not into it;
@@ -714,7 +711,7 @@ Then what the round of 2026-12-04 changed after the first session with those con
   which is taken to reach every game with its `IsFrozen` and `IgnoresCollision`; only one seen on foot for a second
   counts as taking off, which is taken to be longer than an arriving character is on foot before the server holds
   it; the feet are taken to be 90 cm under a character's place);
-- with J on, a piece copied from a wall or moved (the middle button, M) comes into the hand with the hold off and
+- with T on, a piece copied from a wall or moved (the middle button, M) comes into the hand with the hold off and
   is not tipped a second time;
 - Tab opens the pieces as they were left: the set, the search, the chips, the order and the place scrolled to, that last one
   in the game's browser too (in a browser it is seen to work);

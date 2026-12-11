@@ -163,7 +163,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     public float StepsPerTile => _grid.StepsPerTile;
 
     // Whether the grid's lines are drawn round the piece in hand (GridLines), that piece's ground plan now, in the
-    // island's own measures (null with nothing shown), and whether it stands as a surface has it (J) and not on the
+    // island's own measures (null with nothing shown), and whether it stands as a surface has it (T) and not on the
     // grid.
     public bool ShowsGridLines { get; private set; } = true;
 
@@ -403,7 +403,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     }
 
     // Where the builder looks, for a tilt of the piece in hand: along the line through the crosshair, or in the view
-    // from above the way that view looks (up the screen). A piece with its back to a wall (J) shows turned by the
+    // from above the way that view looks (up the screen). A piece with its back to a wall (T) shows turned by the
     // wall's facing on top of the hand's own turn: the view is turned back by as much, so the tilt is right for the
     // piece as it shows.
     private Vector3 TiltView => PreciseMove.TurnRound(_fromAbove ? _aheadFromAbove : _view, Vector3.Zero, -_wallTurn);
@@ -445,7 +445,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
-    // J: the next way the piece in hand holds to the surface the aim is on (SurfaceHold), round. A group in hand
+    // T: the next way the piece in hand holds to the surface the aim is on (SurfaceHold), round. A group in hand
     // stands upright whatever is set.
     public void NextSurface()
     {
@@ -500,7 +500,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
-    // The brackets, and the wheel while the grid's sizes show: a grid a size finer (1) or coarser (-1). At the finest
+    // The wheel while the grid's sizes show (G held): a grid a size finer (1) or coarser (-1). At the finest
     // and the coarsest it stays, without a sound. A grid that is off comes back at the size it had.
     public void StepGrid(int direction)
     {
@@ -971,7 +971,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
         PieceBox? box = island.Measures.TryMeasure(key, _scale, out var measured) ? measured : null;
         HoldHeight(input.IsKeyDown(ModifierKeys.Alt));
-        // Held to the surface (J), the piece stands on what the line itself hit, the way that surface faces. On the
+        // Held to the surface (T), the piece stands on what the line itself hit, the way that surface faces. On the
         // ground carried on, in the open air, and where the hold does not apply, it stands as it always does.
         var onSurface = Surface != SurfaceHold.Off && trace.Hit != ScreenHit.Nothing && hit == frame.ToLocal(trace.Location)
             ? BuildSurface.Find(hit.Value, trace.Normal, box ?? default, _rotation, _scale, _lift, Surface)
@@ -1152,7 +1152,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     // A piece into the hand turned as one that stands is turned (a copy, a piece being moved).
     // What a surface gave that one is in its turn already, so the hold to a surface goes off: held on, it would tip
-    // the piece a second time. J holds it to a surface again, from the turn it has.
+    // the piece a second time. T holds it to a surface again, from the turn it has.
     private void TakeAsItStands(string key, Vector3 rotation, float scale)
     {
         Take(key, rotation, scale);
