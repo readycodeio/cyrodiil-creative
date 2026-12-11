@@ -128,7 +128,7 @@ public sealed class IslandWorldsTests
 
     private const uint Gate = 0x0001E8A3;
     private const uint Rock = 0x000250A2;
-    private const uint Ruin = 0x00028F66;
+    private const uint Ruin = 0x00028F67;
 
     // The platform keeps what is hidden only while the dimension lives: every world made for an island is made without
     // what its location names and what its builders cleared there, before anyone is put in it.

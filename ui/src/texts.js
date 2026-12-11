@@ -332,9 +332,9 @@ export const TEXTS = {
         around: "Open sea and sky.",
       },
       kvatch: {
-        line: "The hilltop before the ruined city's gate: ash, dead trees and a broken wall.",
+        line: "The burnt hilltop where the ruined city's gate stood: ash and dead trees.",
         ground: "The burnt hilltop, as it lies.",
-        around: "Kvatch's wall behind you. The gate to Oblivion is gone here.",
+        around: "The ruins of Kvatch behind you. Its wall and the gate to Oblivion are gone here.",
       },
       "anvil-lighthouse": {
         line: "A rocky headland at the mouth of Anvil's harbour, with the sea on three sides.",

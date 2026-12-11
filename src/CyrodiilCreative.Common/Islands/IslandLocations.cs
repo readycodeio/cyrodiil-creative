@@ -20,8 +20,8 @@ public sealed record IslandLocation(string Key, string Area, Vector3 Spot, float
 // knows every key a game can send.
 //
 // A location may name references of the game's own world it stands without (WorldRefs says what a reference is): on
-// this server Kvatch stands without its gate to Oblivion. They are written by hand in without.tsv, built into this
-// assembly too, and the server takes them out of the world of every island that stands there.
+// this server Kvatch stands without its gate to Oblivion and its wall. They are written by hand in without.tsv, built
+// into this assembly too, and the server takes them out of the world of every island that stands there.
 public static class IslandLocations
 {
     public const string Scratch = "";

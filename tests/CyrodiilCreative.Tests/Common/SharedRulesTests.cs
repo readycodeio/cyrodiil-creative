@@ -446,18 +446,23 @@ public sealed class SharedRulesTests
     }
 
     // What a location stands without is written by hand (without.tsv). Kvatch stands without its gate to Oblivion, whose
-    // map marker follows it, and without what the gate brought: rocks and blades of the planes of Oblivion, the broken
-    // ends of the road's wall beside it, and a stump.
+    // map marker follows it, without what the gate brought (rocks and blades of the planes of Oblivion, a stump), and
+    // without the city itself as far as it is references of the game's files: its wall with the towers and the gate,
+    // the door in that gate, the road's wall and the guards' barricade.
     [Fact]
-    public void Kvatch_stands_without_its_gate_to_oblivion_and_most_places_without_nothing()
+    public void Kvatch_stands_without_its_gate_to_oblivion_and_its_wall_and_most_places_without_nothing()
     {
+        const uint cityGate = 0x0011947A;
+        const uint doorInTheCityGate = 0x000147DB;
         var kvatch = IslandLocations.Without("kvatch");
 
         Assert.Equal(0x0001E8A3u, kvatch[0]);
         Assert.Contains(0x0000CEF7u, kvatch);
         Assert.Contains(0x00064D52u, kvatch);
         Assert.Contains(0x00064D45u, kvatch);
-        Assert.Equal(43, kvatch.Count);
+        Assert.Contains(cityGate, kvatch);
+        Assert.Contains(doorInTheCityGate, kvatch);
+        Assert.Equal(270, kvatch.Count);
         Assert.Equal(kvatch.Count, kvatch.Distinct().Count());
         Assert.All(kvatch, refId => Assert.True(WorldRefs.IsOfTheGamesFiles(refId)));
         Assert.True(kvatch.Count < WorldRefs.MostCleared);

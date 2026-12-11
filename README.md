@@ -45,13 +45,19 @@ What is in:
   only the arrival point ("Set arrival point here") is the place's own again. Everyone on the island goes along
   through a load, and as anyone arrives at a place its name stands over the game for a moment. The panel's Visit tab says where
   each island stands and shows the place.
-- **Kvatch without its gate.** A location may name things of the game's own world it stands without
+- **Kvatch without its gate and its wall.** A location may name things of the game's own world it stands without
   (`IslandLocations.Without`, written by hand in `Islands/without.tsv`): the server takes them out of the world of
   every island that stands there, as it makes that world (the platform's `IHiddenReferences`). Kvatch stands without
-  its gate to Oblivion and what came with it, 43 references read from the game's plugins: the gate, its map marker,
-  36 rocks and blades of the planes of Oblivion strewn down the road, the four broken ends of the road's wall beside
-  the gate and a stump. Of those rocks the 14 talon rocks are probably drawn by the Remaster as foliage, which a
-  hidden reference does not take: they may stay. Nobody brings any of it back.
+  270 references read from the game's plugins. Its gate to Oblivion and what came with it: the gate, its map marker,
+  39 rocks and blades of the planes of Oblivion strewn down the road and inside the wall, and a stump. And the city
+  as far as it is references: the 88 pieces of its wall, with the towers, the gate and the door in it, the 59
+  pieces of the road's wall, the guards' barricade (20 spiked walls and the 36 unseen boxes that block the way
+  round it), 10 posts, the vines and the two fires on the wall, a burnt body and the four rocks on top of the gate.
+  Of the rocks of Oblivion the 14 talon rocks are probably drawn by the Remaster as foliage, which a hidden
+  reference does not take: they may stay. Nobody brings any of it back. What stays at Kvatch: the buildings inside
+  the wall, which are no references (the Remaster draws the city from outside as one actor of merged meshes,
+  `BP_CVista_Kvatch_Large`, that nothing of the platform's hides yet), the burnt trees, stumps and logs, the
+  hill's own rocks, the three guards, and the scorched ground where the gate stood, which is the land's own.
 - **The game's own things removed.** At a location the place comes with what the game stands there: rocks, walls,
   ruins, houses. A builder takes one away with the hold that takes a piece away: the right mouse button held for
   half a second with the crosshair on it. The game outlines none of its own things, so the page says it: a plate
@@ -480,9 +486,14 @@ The weather is an area's, and each island's world has its own area, so each isla
 own (`IslandSkies`): put on the area as it comes into use and as the owner changes it. The platform keeps it in the
 game's weather override and yields to an override the game sets itself. Kvatch's red sky was one: the gate's own
 script holds a storm of Oblivion there while the gate is enabled and the player within 114 m of it, so an island at
-Kvatch had the red sky whatever weather it was held in. With the gate hidden the script does nothing, the island's
-weather holds, and the game's own is the region's, a thunderstorm always. But the script no longer releases its storm
-either: where it ran once before the gate was hidden, the red sky stays until the next load. A game applies the area's
+Kvatch had the red sky whatever weather it was held in. With the gate hidden the script does nothing, and the game's
+own weather there is the region's, a thunderstorm always. But the script no longer releases its storm either, and
+it runs before the gate is hidden: a game learns what is hidden once it is in the island's world, and runs the
+gate's script while it loads into it (seen in the game on 2026-12-09 and 2026-12-11: the gate gone, the red sky
+over the island for the whole stay). The SDK this mod is built with (`1.3.0-rp.252c4141`) leaves it so. The fix is
+the platform's, written for oblivion-mod's `rp-framework` and in no SDK, server or game yet: the server tells a
+game what is hidden as its player connects and is put in a world, before the game loads it, and the game runs no
+script of a hidden reference. A game applies the area's
 weather over its sky and rolls no other while it holds it. The game of the area's master client still says what its
 sky shows whenever that differs, and says the weather before for a moment after a change: a report of another weather
 than the island's is refused. Given back to the game's own, the weather already set stays until the island's world is
@@ -612,8 +623,10 @@ after a new bundle. Which places stand on the first screen is the page's to say 
 What a location stands without of the game's own world is no part of the tool's files: it is written by hand in
 `src/CyrodiilCreative.Common/Islands/without.tsv`, a line a reference (the location's key, the ref id as eight
 hexadecimal digits, and what it is, for whoever reads the file), and built into Common too. A line that does not
-read, a key that is no location's and a reference named twice stop the mod as it starts, and a test says so first. Kvatch's 43 were read from the game's plugins: how is in the notes beside the repository
-(`cyrodiil-creative-notes/remove-game-objects-2026-12-08.md`).
+read, a key that is no location's and a reference named twice stop the mod as it starts, and a test says so first.
+Kvatch's 270 were read from the game's plugins: how is in the notes beside the repository
+(`cyrodiil-creative-notes/remove-game-objects-2026-12-08.md` and `kvatch-whole-2026-12-11.md`, with the script that
+writes the list beside the second).
 
 ## Configuration
 
@@ -856,7 +869,7 @@ Then what 2026-12-08 added, none of it run in the game:
     animals, and whether any of them attack (nobody takes harm with `noHarm`);
   - a piece aimed at the land stands on it, the grid's lines lie on it, the view from above works over a hillside, a
     flyer lands on the land and on a piece, and past the room's edge a piece shows that it may not stand;
-  - a player who walks through a door of the game's at a place (an inn, Kvatch's gate, the strange door) is brought
+  - a player who walks through a door of the game's at a place (an inn, a city's gate, the strange door) is brought
     back to the island by the platform after the load, once, and is told the island is out of reach only where that
     failed;
   - a player whose character was saved inside a house, or in another world space, starts on their island after
@@ -867,20 +880,25 @@ Then what 2026-12-08 added, none of it run in the game:
     of Cyrodiil on the More places tile, load in the game's browser as its pictures of pieces do;
   - the server's log has `Spawn point of ...` at every going, `Island #... stands at '...'` at a move, and no error.
 
-- **the game's own world** (Kvatch without its gate, and the things a builder removes), nothing of which has run in
-  the game. It stands on a part of the platform that has not run there either (`IHiddenReferences`, and the ref id
-  in `ILocalProps.TryTraceScreen`'s answer), whose own manual lists what of it is unseen: above all that a static
-  the game has disabled leaves sight and the way at all, and that the line through the screen names the reference
-  of a static it hits. To see:
-  - at Kvatch: that the gate is gone with its fire, sound and glow, and does not show for a frame after a load;
-    that the rounded rocks and the blades of Oblivion, the four broken wall ends and the stump are gone; whether
-    the 14 talon rocks stay (the asset catalog lists them as foliage of the Remaster's map, which no hidden
-    reference takes); whether any of it still shows from afar (the game draws distant things from meshes of their
-    own); that no map marker of the gate is on the compass or the map;
-  - **Kvatch's sky**: whether it is red at all without the gate, held in a weather and left to the game's own (the
-    gate's script, which sets the storm, returns at once for a disabled gate, and may run a frame before the gate
-    is hidden: then the storm stays, with nothing to release it); and whether the gate's script still spawns a
-    creature in that frame;
+- **the game's own world** (Kvatch without its gate and its wall, and the things a builder removes). Seen in the
+  game on 2026-12-11, by the user: at Kvatch the gate to Oblivion is gone, and the red sky stays (see the weather,
+  under "How an island reaches a game"). Nothing else of it was seen. It stands on a part of the platform
+  (`IHiddenReferences`, and the ref id in `ILocalProps.TryTraceScreen`'s answer) whose own manual lists what of it
+  is unseen: above all that a static the game has disabled leaves sight and the way at all, and that the line
+  through the screen names the reference of a static it hits. To see:
+  - at Kvatch: that the gate went with its fire, sound and glow, and does not show for a frame after a load;
+    that the rounded rocks and the blades of Oblivion and the stump are gone; whether the 14 talon rocks stay (the
+    asset catalog lists them as foliage of the Remaster's map, which no hidden reference takes); that no map
+    marker of the gate is on the compass or the map;
+  - **Kvatch's wall**, which has not run in the game since it was put on the list: that the city's wall, its
+    towers, its gate and the door in it are gone from sight and from the way, with the road's wall and the
+    barricade; that nothing unseen blocks the way where the barricade stood; whether the wall still shows from
+    afar (the Remaster draws the city from a distance from merged meshes of its own, `BP_CVista_Kvatch` for the
+    wall and `BP_CVista_Kvatch_Large` for the buildings inside it); how the buildings inside the wall look with
+    no wall round them, which stay and are walked through; and what hangs in the air where the wall carried it;
+  - **Kvatch's sky** with a platform that has the fix: that no red sky comes at all, at a first connection onto
+    the island and at a visit or a move to it, held in a weather and left to the game's own, and that the game's
+    log has `Skipped script 0x001778C5 on 0x0001E8A3, the server hides that reference here`;
   - with an empty hand at any location, the crosshair on a rock or a wall of the game's: that the plate
     "Surroundings" shows under it, and not over the terrain, a tree, a piece, a person or the sky; that the right
     button held half a second takes it, the ring amber, with the sound of a removal, and that it is gone a moment
