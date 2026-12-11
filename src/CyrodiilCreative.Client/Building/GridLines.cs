@@ -25,9 +25,12 @@ internal sealed partial class GridLines(ILocalProps props, BuildTool tool, Islan
 
     private const float PadOpacity = 0.28f;
 
-    // The lines' colours, light on darker grounds and dark on lighter (GridPatch.DarkLinesOn), and the pad's gold.
+    // The lines' colours, light on darker grounds and dark on lighter (GridPatch.DarkLinesOn), and the pad's gold. The
+    // step's own lines are of the same colour taken half way to a middling grey: plainly the lesser lines on any ground.
     private static readonly Colour Light = new(234, 228, 211);
     private static readonly Colour Dark = new(43, 40, 35);
+    private static readonly Colour FineLight = new(162, 158, 147);
+    private static readonly Colour FineDark = new(88, 84, 77);
     private static readonly Colour PadColour = new(232, 184, 75);
 
     private readonly List<LocalPropHandle> _lines = [];
@@ -115,11 +118,11 @@ internal sealed partial class GridLines(ILocalProps props, BuildTool tool, Islan
         }
 
         RemoveLines();
-        var colour = dark ? Dark : Light;
         foreach (var line in patch)
         {
             var ends = EndsOf(line, frame, parked);
             var thickness = line.Wide ? GridPatch.WideThickness : GridPatch.FineThickness;
+            var colour = line.Wide ? (dark ? Dark : Light) : dark ? FineDark : FineLight;
             _lines.Add(props.PlaceLine(new PropLine(ends.From, ends.To, colour.Red, colour.Green, colour.Blue, thickness)));
             _ends.Add(ends);
         }

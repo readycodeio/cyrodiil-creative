@@ -97,7 +97,7 @@ public sealed class GridPatchTests
     }
 
     [Fact]
-    public void At_a_fine_step_its_own_lines_cross_the_plan_and_two_steps_past_it_and_no_further()
+    public void At_a_fine_step_its_own_lines_cross_the_plan_and_a_step_past_it_and_no_further()
     {
         const float eighth = Tile / 8f;
         var plan = new Footprint(new Vector3(Tile * 3f + eighth * 3f, Tile * 0.5f, 40f), new Vector2(30f, 20f), 0f);
@@ -105,7 +105,7 @@ public sealed class GridPatchTests
         var alongY = fine.Where(line => line.From.X == line.To.X).ToArray();
         var alongX = fine.Where(line => line.From.Y == line.To.Y).ToArray();
 
-        // Every line of the step across the plan and two steps past it, off the tile lines
+        // Every line of the step across the plan and a step past it, off the tile lines
         var expected = Enumerable.Range(-20, 41)
             .Select(steps => BuildGrid.SnapTo(plan.Center.X, eighth) + steps * eighth)
             .Where(x => MathF.Abs(x - plan.Center.X) <= plan.Half.X + GridPatch.StepsPast * eighth + 0.1f)
@@ -113,7 +113,7 @@ public sealed class GridPatchTests
             .ToArray();
         Assert.Equal(expected.Length, alongY.Length);
         Assert.All(expected, x => Assert.Contains(alongY, line => MathF.Abs(line.From.X - x) < 0.1f));
-        // As long as the plan is deep and two steps past it each way
+        // As long as the plan is deep and a step past it each way
         Assert.All(alongY, line =>
         {
             Assert.Equal(plan.Center.Y - plan.Half.Y - GridPatch.StepsPast * eighth, line.From.Y, 1);

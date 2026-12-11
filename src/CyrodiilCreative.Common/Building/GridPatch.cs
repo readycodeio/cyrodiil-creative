@@ -13,9 +13,10 @@ namespace CyrodiilCreative.Common.Building;
 // - the wide lines, of whole tiles (of the step, at two tiles a step), in a circle round the plan's middle, each as long
 //   as the circle is wide where it crosses: the patch thins out at its edge by its shape. A line has one colour, and no
 //   colour fades on every ground: lines darker outward, which fade on black, stand out on snow;
-// - at a finer step, its own thinner lines across the plan and two steps past it, where the builder fits the piece,
-//   never over the floor round it.
-// The lines are all of one colour, light or dark by the island's ground.
+// - at a finer step, its own lines across the plan and a step past it, where the builder fits the piece, never over
+//   the floor round it. They are a third as thick as the wide ones and of a quieter colour (GridLines), so the two
+//   read as one grid with its divisions, as squared paper does, and not as a second grid laid over the first.
+// The wide lines are of one colour, light or dark by the island's ground, and the step's own of a duller one of it.
 //
 // The lines keep their number and their order from one patch to the next, so a patch moves by moving its lines: the
 // wide ones, in pairs along Y then along X, then the step's own along Y, then along X. A line the patch has no use for
@@ -28,7 +29,7 @@ public static class GridPatch
     private const float WideStepsRound = 1.5f;
 
     // How far past the plan the step's own lines go, in steps.
-    public const int StepsPast = 2;
+    public const int StepsPast = 1;
 
     // The wide lines to each side of the one nearest the plan's middle, along each axis: enough for the circle at every
     // size.
@@ -44,7 +45,7 @@ public static class GridPatch
 
     public const float WideThickness = 2.2f;
 
-    public const float FineThickness = 1.2f;
+    public const float FineThickness = 0.7f;
 
     // Over the height the plan stands at, in centimetres: the lines over the pad, and the pad over the floor, so none
     // flickers in another.

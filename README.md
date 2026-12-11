@@ -82,8 +82,8 @@ What is in:
   G tapped turns the grid off and on again at the size it had. G held shows the five sizes side by side over the bar,
   each by the length of its step (3.7 m down to 0.23 m), and the mouse wheel picks one while the key is down.
   Round the piece in hand: a see-through gold pad on its ground plan, and with the grid on its tile lines in a circle
-  about 4.6 m round (each as long as the circle is wide there), with a finer step's own thinner lines across the plan
-  and two steps past it. The lines are dark on snow and the plain slab, light on the other grounds.
+  about 4.6 m round (each as long as the circle is wide there), with a finer step's own lines across the plan
+  and a step past it, a third as thick and of a duller colour, so the two read as one grid with its divisions. The lines are dark on snow and the plain slab, light on the other grounds.
 - **Turn, size, raise.** Round the upright line or tipped, sizes from 0.1x to 10x, a height that can be held while a
   row is laid. Q or E held goes on turning by itself, and with Ctrl a turn is one degree.
 - **A tilt goes by where the builder looks** (`BuildTilt`), whatever way the piece was turned before. R picks what Q
