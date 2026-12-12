@@ -159,15 +159,15 @@ onBeforeUnmount(() => {
               <button type="button" class="backup-button main" data-test="backup-confirm" @click="save(slot.slot)">
                 {{ asking.what === "replace" ? TEXTS.backups.replaceButton : TEXTS.backups.save }}
               </button>
-              <button type="button" class="backup-button" data-test="backup-keep" @click="cancel">{{ TEXTS.backups.keep }}</button>
+              <button type="button" class="backup-button" data-test="backup-keep" @click="cancel">{{ TEXTS.backups.cancel }}</button>
             </div>
           </template>
 
           <template v-else-if="asking.slot === slot.slot">
-            <p class="backup-question" data-test="backup-question">{{ TEXTS.backups.emptyQuestion(namedOf(slot), TEXTS.backups.pieces(slot.pieces)) }}</p>
+            <p class="backup-question" data-test="backup-question">{{ TEXTS.backups.deleteQuestion(namedOf(slot), TEXTS.backups.pieces(slot.pieces)) }}</p>
             <div class="backup-actions">
-              <button type="button" class="backup-button danger" data-test="backup-confirm" @click="clear(slot.slot)">{{ TEXTS.backups.emptyButton }}</button>
-              <button type="button" class="backup-button" data-test="backup-keep" @click="cancel">{{ TEXTS.backups.keep }}</button>
+              <button type="button" class="backup-button danger" data-test="backup-confirm" @click="clear(slot.slot)">{{ TEXTS.backups.deleteButton }}</button>
+              <button type="button" class="backup-button" data-test="backup-keep" @click="cancel">{{ TEXTS.backups.cancel }}</button>
             </div>
           </template>
 
@@ -209,8 +209,8 @@ onBeforeUnmount(() => {
           v-if="slot.saved && asking.slot !== slot.slot"
           type="button"
           class="backup-clear"
-          :title="TEXTS.backups.empty"
-          :aria-label="TEXTS.backups.empty"
+          :title="TEXTS.backups.delete"
+          :aria-label="TEXTS.backups.delete"
           data-test="backup-clear"
           @click="ask(slot.slot, 'empty')"
         >

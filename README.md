@@ -37,8 +37,9 @@ What is in:
   region or kind, chips for the ten regions and the ten kinds, the place picked large beside them as on the first
   screen, the arrows from card to card, and Esc back. A place's picture is the catalog site's still of it; from
   scratch's is drawn by the page. The first time an
-  owner stands on an island with no pieces, "Where will you build?" is asked over the game, before the welcome, with
-  from scratch picked. Later the island's panel has it under Location: the section shows the place the island stands
+  owner stands on an island with no pieces, "Where will you build?" is asked over the game, with from scratch picked:
+  a moment after the welcome is closed, or a moment after the island stands for an account that saw the welcome
+  earlier. Later the island's panel has it under Location: the section shows the place the island stands
   at, and Change location opens the places wide over the game, with Back or Esc to the narrow panel. A move
   of an island with pieces or guests asks first, and the question says so where the owner's arrival point goes back. A move changes nothing of the pieces, which are measured from the
   island's middle and stand the same way round it on the other ground, nor the weather, the backups or who may come;
@@ -246,7 +247,7 @@ What is in:
   hangs at the crosshair whole, turns with Q and E round the upright line, raises with F and V, and a click stands all
   of it as one placing, one step of undo, or nothing when the island has no room or a piece would stand outside it. It
   stays in hand for the next one. P right after a stamp picks its pieces.
-- **Who may come.** In the island's panel's Access the island is private (as a new one is), by invitation (those asked,
+- **Who may come.** In the island's panel's Access the island is private (as a new one is), invite only (those asked,
   while the owner is there) or public. Anyone else on it is sent home with Kick in their row, or banned with Ban after a
   question, which keeps their account out until Unban in the list of the banned. A change that would send people home
   asks first, and the question goes once they have all gone. "Set arrival point here" has everyone who comes from
@@ -259,29 +260,31 @@ What is in:
   the picture of the place it stands at (its weather's, for an island from scratch), who is on it (its owner here, away on another island, or offline, and how many others), where it stands, its pieces and Visit, and a box of its own narrows them by the owner's name. A private island is never listed. Visit loads the island,
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
   "Valen's island"; O (and B, and Tab) opens the same panel with no tabs: Go home first and largest, then who is on the island, then the islands to visit. Eight at most on an island: the
-  owner's place is always kept. Under the island card, "Martin came" as someone comes.
+  owner's place is always kept. Under the island card, "Martin joined" as someone comes.
 - **Inviting.** The owner invites a connected player from the access card, which lists the players connected with a
   button each, and says so in one line when nobody is. A button pressed says "Invited, 5 min". The invited player's line says so at the top
   of the screen for twenty seconds, and the invitation waits in their Visit tab for five minutes, letting them on
-  an island by invitation while the owner is there. Never onto a private island. One still on the island as it ends
+  an invite-only island while the owner is there. Never onto a private island. One still on the island as it ends
   stays until they leave; after that only a new invitation lets them on.
 - **Co-builders.** The owner lets someone on the island build (Co-builder in their row), up to 16, kept with the island
   and listed on the access card. A co-builder builds with their own bar, favourites, saved groups and undo; the owner's
   undo never takes their change back, and nobody's undo takes away or moves a piece another builder moved since. They
-  move or remove 20 pieces at most at once, have no Pick all, and never change the weather, backups or access. They
-  come and build while the owner is away too, also on an island by invitation (never on a private one), unless the
+  move or remove 20 pieces at most at once, have no Select all, and never change the weather, backups or access. They
+  come and build while the owner is away too, also on an invite-only island (never on a private one), unless the
   owner turns "Co-builders build while you are away" off on the access card, a switch that says On or Off (`Island.CoBuildersAlone`, kept with the island, on for
   every island there was before it). Off, a co-builder builds only while the owner is on the island: as the owner
   leaves, their building ends, what they held is let go, and a line says why; another says when they may build again. Visit and Go home end building at once, and nothing is
   built until the other island has loaded: a piece is placed in an island's own measures, so a click before the load
   would be a piece on the other island.
 - **First steps** ([plan](docs/plans/07-first-steps.md)). The first time an owner arrives on their own island, after a
-  moment of open sky (and, on an island with no pieces, after the choice of where to build, which comes first and is
-  the account's fourth guide, `location`), black bands slide in, the game darkens, and a guide of four pages says what the island is, how
+  moment of open sky, black bands slide in, the game darkens, and a guide of four pages says what the island is, how
   to build on it (Tab opens the pieces, a click places, the right button held removes), how to get round it (on foot, Space twice
-  flies) and what else there is (the island's own panel on O, visiting, the precise tool). Then, on an island with no pieces, a
+  flies) and what else there is (the island's own panel on O, visiting, the precise tool). Then, on an island with no pieces,
+  a moment after the welcome is closed, the choice of where to build (the account's fourth guide, `location`), and
+  once that is made or let go a
   small checklist under the island card ticks itself off: a piece placed, turned, the Catalogue opened; done, it glows
-  and goes, once the HUD shows it. The first time the precise tool opens, a card of its own. Each once an account, kept
+  and goes, once the HUD shows it. For a place chosen the checklist begins there, after the game's load, and not on
+  the island it leaves. An owner who has built is asked for no place. The first time the precise tool opens, a card of its own. Each once an account, kept
   on the server, so never again on another machine; an owner who has built already sees the welcome once as well (whether it was seen is the account's, kept on the
   server, and no guess from the island's pieces), and is spared the checklist, which is a new island's. Space, Enter, the right arrow or a click turns to the next page and closes the guide after the last, the
   left arrow turns back, Esc closes it from any page, each only as the key comes up again, so nothing of it reaches the
@@ -357,7 +360,7 @@ round any axis but the upright one.
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up. Pressed with the crosshair on a thing of the game's own (a rock, a wall, a ruin of the island's location): that goes instead, its ring amber, and held on, the next such thing, never a piece |
-| Right mouse | Let go of what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
+| Right mouse | Cancel what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
 | Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands |
 | Mouse wheel | The next or the last slot of the bar, round. While G is held and the grid's sizes show: a size finer (down) or coarser (up), no farther than the ends, and the bar stays as it is |
 | M | Take the piece at the crosshair into the hand as itself, to put it down somewhere else. Again, or right mouse: back where it stood |
@@ -407,14 +410,14 @@ In the view from above the page has the mouse and the keys, and says to the game
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Middle mouse | Clicked: take the like of the piece under the cursor into the hand. Held and dragged: turn and tilt the view |
 | Right mouse | Held 0.5 s on a piece, the mouse still: remove it, and held on, the next under the cursor. On a thing of the game's own: that, as at the crosshair. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
-| Mouse wheel | Nearer, farther. While G is held and the grid's sizes show: a size finer or coarser, and the view stays |
+| Mouse wheel | Zoom: nearer, farther. While G is held and the grid's sizes show: a size finer or coarser, and the view stays |
 | W A S D; Shift | Move the view over the island; faster |
 | Arrows | Turn the view to the left and right, tilt it up and down |
 | M, Q, E, R, X, C, F, V, G, T, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, R held sets the piece straight, and G held shows the grid's sizes, as there. N stands the next piece the way the row goes: it is not aimed here |
 | Alt (held) | Keep the piece at the height it has, as at the crosshair |
 | Tab, O | The Pieces window, the island's panel |
 | H | The card of all keys, with this view's own |
-| U, Esc | Back down to the game's own view |
+| U, Esc | Exit the overview, back to the game's own view |
 
 In the precise tool the page has the mouse and the keys:
 
@@ -669,7 +672,7 @@ well as the server its SDK:
   whose own manual lists what of it is unseen). What of this list was seen then is not written down, so all of it
   stays here. To see: that the sky and the
   light go to the time picked at once, for the owner and for a guest; that the island's time shows from the first
-  moment after a load onto it; that two games on one island show the same sky; that "The world's time" brings the
+  moment after a load onto it; that two games on one island show the same sky; that "World time" brings the
   world's sky back at once; what a weather that is changing does as a time is picked; and the light of each of the
   six times, whose hours are guesses (6:00 for dawn, 19:00 for dusk);
 
@@ -858,8 +861,10 @@ Then what 2026-12-08 added, none of it run in the game:
 - **the island's location**, nothing of which has run in the game. It stands on three parts of the platform this mod
   had not used: the spawn point (`SpawnPoints.Set`, read by the game's load in place of the saved place), the move of
   a player to another area (`PlayerTeleportEvent`) and the terrain's height (`ILocalProps.TryFindGround`). To see:
-  - a new owner is asked where to build before the welcome, the arrows and Enter pick a place, and Esc or Enter with
-    from scratch picked leaves the island on its slab with no load; the keys of that card do not reach the game;
+  - a new owner is asked where to build a moment after closing the welcome (the order since 2026-12-11, seen in the
+    page's tests and pictures only), the arrows and Enter pick a place, and Esc or Enter with
+    from scratch picked leaves the island on its slab with no load; the keys of that card do not reach the game; the
+    first steps begin only once that choice is made, and for a place chosen only there, after the load;
   - More places, over the game and in the wide view of the island's panel: that its 301 cards scroll smoothly in the game's browser
     with the pictures coming as they near the view, that the wheel scrolls them, that words typed reach the search
     box (over the game the page has to have the keyboard for it), that an arrow held goes on from card to card, and
@@ -1089,7 +1094,7 @@ Still open, in the order to check them:
     whole, and Go home the same at home; that the other players on it see each other and every change at
     once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O, B and Tab open the island's panel
     for a visitor, the game's own menu staying shut on Tab, and the row at the foot of the screen says "Island, go home" there; that an invitation's line shows for twenty seconds
-    and the island waits in the Visit tab; that "Martin came" shows as someone comes; that a co-builder builds while
+    and the island waits in the Visit tab; that "Martin joined" shows as someone comes; that a co-builder builds while
     the owner is there, each one's Ctrl+Z takes back only their own; that with "Build while you are away" on (as it is
     for every island since 2026-12-08) a co-builder finds the island of an owner not connected in the Visit tab, comes
     and builds there, and goes on building as the owner leaves, and with it off building ends with a line as the owner

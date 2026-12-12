@@ -85,5 +85,5 @@ could be built on the same part of the platform later, once it is seen in the ga
 - that two games on one island show the same sky;
 - whether lamps and lit windows go with the island's sky or with the world's clock;
 - what a weather that is changing does as a time is picked: by the game's code it may fade in again;
-- that "The world's time" brings the world's sky back at once;
+- that "World time" brings the world's sky back at once;
 - the light of each of the six: whether 6:00 is a dawn and 19:00 a dusk at the places islands stand.

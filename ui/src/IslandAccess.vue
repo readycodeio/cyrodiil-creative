@@ -7,7 +7,7 @@ import { TEXTS } from "./texts.js";
 import { INVITATION_MINUTES, MOST_CO_BUILDERS } from "./visits.js";
 
 // Who may come to the island, a section of the island's panel for its owner, in one column: a line that says what the
-// mode picked lets in, the three modes (private, by invitation, public), who else is on the island (each let build by
+// mode picked lets in, the three modes (private, invite only, public), who else is on the island (each let build by
 // a box that is ticked or not, kicked, or banned after a question in their row), the accounts banned and those who
 // build there under two short lists with how many an island keeps, whom to invite of the players connected, a button
 // each, a switch that says On or Off for whether co-builders build while the owner is away, and where arrivals stand.
@@ -214,8 +214,8 @@ watch(
               {{ nameOf(each.name) }}<span v-if="!each.online" class="access-offline">{{ TEXTS.access.offline }}</span>
             </span>
             <span class="access-buttons">
-              <button type="button" class="backup-button" data-test="access-take-off" @click="emit('access', 'co-builder-remove', each.account)">
-                {{ TEXTS.access.takeOff }}
+              <button type="button" class="backup-button" data-test="access-remove" @click="emit('access', 'co-builder-remove', each.account)">
+                {{ TEXTS.access.remove }}
               </button>
             </span>
           </li>

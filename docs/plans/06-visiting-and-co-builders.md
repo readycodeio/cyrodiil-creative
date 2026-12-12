@@ -15,14 +15,14 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   instead. Nothing else would reach the way home: the game's Tab is its own menu while not building, and is the mode's
   only while building. The key hints say "B islands". The invitation's line names the keys that reach the list from
   where the player is: B, or Tab while building, or B then Tab.
-- **Visit islands** lists as planned. A card has the weather's render as its banner, "Valen is here, 3 on it", "Valen
+- **Visit islands** lists as planned. A card has the weather's render as its banner, "Valen is here, 3 on the island", "Valen
   is away" (connected, on another island) or "Valen is offline", the pieces, a tag (Invited, or You build here) and Visit, or Full with seven others on it. The catalogue's
   search box narrows the cards by the owner's name while the section shows, and Refresh (the plan's Look again) asks
   anew. The store reads
   every island that is not private, the most pieces first and at most 500, with its owner's last nickname, co-builders
   and bars (`IslandStore.LoadListed`), without the update thread waiting; one read answers everyone who asks within five
   seconds, and the islands in use lie over it as they are now (`IslandDirectory`). A private island, one that bars the
-  player and their own are never listed; one by invitation only for those invited and its co-builders. The read counts
+  player and their own are never listed; an invite-only one only for those invited and its co-builders. The read counts
   no piece: each island keeps its count (`islands.piece_count`, the seventh migration, `PieceCounts`, which counts the
   islands kept before it once), written with every change of its pieces in the same transaction, and the read's query
   is made as the store opens, so an island's read the update thread waits for never waits long behind it. On a file of
@@ -40,11 +40,11 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   reconnect, and they come back only as anyone may.
 - **An invitation takes back a bar** of that account: the owner named them. One let build is on the island already, so
   never barred.
-- **The owner's leaving sends nobody home.** By invitation lets on only while the owner is there, as planned, but one on
+- **The owner's leaving sends nobody home.** Invite only lets on only while the owner is there, as planned, but one on
   the island stays on it as the owner leaves, and their next load does not send them home (`IslandSession.Keeps`). A
-  co-builder taken off while on the island stays as one invited, until they leave it.
+  co-builder removed while on the island stays as one invited, until they leave it.
 - **Co-builders** are let build by the Co-builder toggle in the row of someone on the island, and listed under
-  "Co-builders (2)", greyed with "not connected" while away, each with Take off. Letting build, or no longer, names a
+  "Co-builders (2)", greyed with "offline" while not connected, each with Remove. Letting build, or no longer, names a
   player on the island by their number, as a bar does (`NotOnIsland` for anyone else), so a game cannot name an account
   it made up; taking off names the account. Not from the invite list, which the plan offered as well: a player is let
   build once they came. Kept in `island_builders` (the sixth migration, `CoBuilders`), each by the nickname its account
@@ -53,7 +53,7 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   Undo was each builder's own already; an undo or a redo takes a piece away or moves it only where it stands as the
   change left it, so a co-builder's Ctrl+Z leaves a wall the owner moved since, and the owner's undo of the move still
   works. A co-builder moves or removes at most 20 pieces in one change, held by the server too (`TooMany`), so their
-  precise tool picks 20 and has no Pick all; placing is not held to it, so a saved group of theirs stands whole.
+  precise tool picks 20 and has no Select all; placing is not held to it, so a saved group of theirs stands whole.
   Weather, backups and access stay the owner's (`NotYours`, "You may not change that here."). The game knows its role
   from the island's beginning (`IslandBegin` carries it), so a co-builder's is never taken for the owner's. As the owner
   leaves or drops, each co-builder's game hears it (`RoleOnIsland`, compared every tick) and ends building: a group or a
@@ -79,7 +79,7 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   visit to an island nobody is on reads what its gate asks (its owner, access, bars and co-builders) first and its
   pieces only for one it lets on, in the one wait (`IslandStore.Load`). The list: three asks at once, then one a second
   (`TooFast`), and the store read once in five seconds for everyone.
-- **"Martin came"** shows under the island card for four seconds, for everyone on the island; nothing for the first
+- **"Martin joined"** shows under the island card for four seconds, for everyone on the island; nothing for the first
   list after a load. The HUD's card is "Valen's island" by the nickname the server knows: "An island" until it does.
 - **Not built:** the sounds (no chime of the game's was tried).
 
@@ -113,7 +113,7 @@ follows with a reload of the player's game.
 
 **Visit islands** (Islands tab) lists, in this order: invitations to you; islands where you are a co-builder whose
 owner is online; public islands (those of offline owners only with at least 10 pieces, at most 50 shown, the ones
-with people on them first). Each is a card: "Valen's island", "Valen is here, 3 on it" or "Valen is away", "1,420
+with people on them first). Each is a card: "Valen's island", "Valen is here, 3 on the island" or "Valen is away", "1,420
 pieces", the island's weather as its banner (the catalog site's render) and **Visit**. A search by name narrows it.
 Empty: its icon (below) and "No islands are open right now. Invite someone to yours from Your island."
 
@@ -123,7 +123,7 @@ No new key: they accept from Visit islands (the line says "Tab, Islands").
 
 **Arriving.** Visit closes the window; the game reloads into the other island; the visitor arrives at the owner's
 arrival spot, in flight. The HUD's chip says **VISITING** (or **CO-BUILDER**) and the island card **VALEN'S
-ISLAND 1,420 / 2,000**. Those already on the island see "Martin came" under the island card for a moment.
+ISLAND 1,420 / 2,000**. Those already on the island see "Martin joined" under the island card for a moment.
 **Back to your island** sits at the top of the Islands tab whenever one is away from home.
 
 **Co-builders.** The owner turns **Co-builder** on for someone in ON YOUR ISLAND (or for an online player from the
@@ -136,7 +136,7 @@ they held is let go, the precise tool closes) with "Valen left: building waits u
 
 - At most 8 on an island: 7 others and the owner's place, which is always kept.
 - A co-builder builds only while the owner is on the island; cannot open the owner's settings (weather, access,
-  backups, co-builders); picks at most 20 pieces in the precise tool (so no Pick all); is held to the server's pace of
+  backups, co-builders); picks at most 20 pieces in the precise tool (so no Select all); is held to the server's pace of
   changes. Their undo is their own; the owner's Ctrl+Z does not take a co-builder's change back, which is why backups
   come first.
 - Access decides who may come ([Access](05-access.md)); a bar overrides everything.

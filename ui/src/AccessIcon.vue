@@ -2,7 +2,7 @@
 import { computed } from "vue";
 
 // Who may come to the island, drawn in lines of the text's colour, as the weather is: a lock for private, a letter
-// under a seal for by invitation, a gate standing open for public.
+// under a seal for invite only, a gate standing open for public.
 const props = defineProps({
   access: { type: String, required: true },
 });

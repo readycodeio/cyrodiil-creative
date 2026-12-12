@@ -6,7 +6,7 @@ import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
 import { GROUNDS } from "../src/grounds.js";
 import { HOURS } from "../src/hours.js";
 import { keyCard } from "../src/keys.js";
-import { FIRST, PLACES } from "../src/locations.js";
+import { FIRST, MOVING_MS, PLACES } from "../src/locations.js";
 import { HELD_FROM_BEFORE_MS, PANEL_SIDE, SECTIONS } from "../src/panel.js";
 import { TEXTS } from "../src/texts.js";
 import { HUD, createGame } from "./readym.js";
@@ -251,7 +251,7 @@ describe("the bar over the game", () => {
     await open({ ...HUD, scale: 2.5, lift: -46, locked: true, grid: 0, axis: "Roll" });
 
     expect(chipIds()).toEqual(["grid", "snap", "height", "size", "tilt"]);
-    expect([chipValue("grid"), chipValue("height"), chipValue("size"), chipValue("tilt")]).toEqual(["off", "-46 cm, kept", "2.5x", "sideways"]);
+    expect([chipValue("grid"), chipValue("height"), chipValue("size"), chipValue("tilt")]).toEqual(["off", "-46 cm, locked", "2.5x", "sideways"]);
     expect(chipIds().filter((id) => chip(id).classes("lit"))).toEqual(["height", "size", "tilt"]);
     // The grid's chip has no frame to light, and a rule parts it from the chips that have one
     expect(chip("grid").classes()).toContain("plain");
@@ -570,7 +570,7 @@ describe("the bar over the game", () => {
     const does = () => page.findAll('[data-test="keys-card"] .keys-row-does').map((each) => each.text());
     const rows = TEXTS.keyCard.rows;
     expect(does()).toEqual(keyCard("building", true).flatMap((section) => section.rows.map((row) => row.does)));
-    expect(does()).toEqual(expect.arrayContaining([rows.stop.does, rows.precise.does, rows.gridLines.does, rows.keepHeight.does, rows.island.does]));
+    expect(does()).toEqual(expect.arrayContaining([rows.stop.does, rows.precise.does, rows.gridLines.does, rows.lockHeight.does, rows.island.does]));
 
     // Not building, the tool's keys are the game's again: the card is short, in one column
     game.emit("Hud", JSON.stringify({ ...HUD, building: false }));
@@ -1323,7 +1323,7 @@ describe("the island's sections", () => {
       TEXTS.islandSettings.grounds[""],
       TEXTS.surroundings.none,
       TEXTS.backups.count(1, 3),
-      "By invitation",
+      "Invite only",
     ]);
     expect(page.find('[data-test="go-home"]').exists()).toBe(false);
     expect(page.get('[data-section="access"] .access-icon').attributes("data-icon")).toBe("invited");
@@ -1430,7 +1430,7 @@ describe("the island's sections", () => {
     await open({ ...HUD, hourShift: 0 });
     await openIsland();
 
-    expect(page.get('[data-section="hour"] .panel-row-state').text()).toBe(TEXTS.islandSettings.hourStates.worlds);
+    expect(page.get('[data-section="hour"] .panel-row-state').text()).toBe("World time");
     await openSection("hour");
 
     expect(shown()).toEqual(["hour-section"]);
@@ -1457,7 +1457,7 @@ describe("the island's sections", () => {
     await flushPromises();
 
     expect(picked()).toEqual([]);
-    expect(page.get('[data-section="hour"] .panel-row-state').text()).toBe(TEXTS.islandSettings.hourStates.own);
+    expect(page.get('[data-section="hour"] .panel-row-state').text()).toBe("Custom");
 
     await page.get('[data-hour=""]').trigger("click");
     expect(game.readSent("CreativeHour")).toEqual([["noon"], [""]]);
@@ -1570,7 +1570,7 @@ describe("the island's backups", () => {
     expect(page.findAll('[data-test="backup-slot"]').map((each) => each.find(".backup-numeral").text())).toEqual(["I", "II", "III"]);
     expect(slot(1).get('[data-test="backup-note"]').text()).toBe("Walls finished");
     expect(slot(1).get('[data-test="backup-meta"]').text()).toBe("940 pieces, Clear, 2 days ago");
-    expect(slot(1).get('[data-test="backup-difference"]').text()).toBe("480 pieces fewer than now");
+    expect(slot(1).get('[data-test="backup-difference"]').text()).toBe("480 fewer pieces than now");
     expect(slot(2).get('[data-test="backup-meta"]').text()).toBe(`1,420 pieces, ${TEXTS.backups.gamesWeather}, ${TEXTS.backups.justNow}`);
     expect(slot(2).get('[data-test="backup-difference"]').text()).toBe(TEXTS.backups.same);
     expect(slot(3).text()).toContain(TEXTS.backups.nothing);
@@ -1635,20 +1635,30 @@ describe("the island's backups", () => {
     expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
   });
 
-  it("ask in the slot before saving over it, and before emptying it", async () => {
+  it("ask in the slot before saving over it, and before deleting its backup, with Cancel to leave it", async () => {
     await openBackups();
 
     await slot(1).get('[data-test="backup-save-over"]').trigger("click");
     expect(slot(1).get('[data-test="backup-question"]').text()).toBe(
-      TEXTS.backups.replace('"Walls finished"', "940 pieces", "2 days ago", "1,420 pieces"),
+      'Overwrite "Walls finished" (940 pieces, 2 days ago) with the island as it is now (1,420 pieces)?',
     );
+    expect(slot(1).get('[data-test="backup-confirm"]').text()).toBe("Overwrite");
+    expect(slot(1).get('[data-test="backup-keep"]').text()).toBe("Cancel");
     await slot(1).get('[data-test="backup-keep"]').trigger("click");
     expect(sent()).toEqual([]);
 
     await slot(1).get('[data-test="backup-save-over"]').trigger("click");
     await slot(1).get('[data-test="backup-confirm"]').trigger("click");
+    expect(slot(2).get('[data-test="backup-clear"]').attributes("title")).toBe("Delete this backup");
     await slot(2).get('[data-test="backup-clear"]').trigger("click");
-    expect(slot(2).get('[data-test="backup-question"]').text()).toBe(TEXTS.backups.emptyQuestion("slot II", "1,420 pieces"));
+    // A slot with no note is named by its numeral
+    expect(slot(2).get('[data-test="backup-question"]').text()).toBe("Delete slot II (1,420 pieces)? It will be gone for good.");
+    expect(slot(2).get('[data-test="backup-confirm"]').text()).toBe("Delete");
+    expect(slot(2).get('[data-test="backup-keep"]').text()).toBe("Cancel");
+    await slot(2).get('[data-test="backup-keep"]').trigger("click");
+    expect(sent()).toEqual([["save", 1, "1,420 pieces, Changing weather"]]);
+
+    await slot(2).get('[data-test="backup-clear"]').trigger("click");
     await slot(2).get('[data-test="backup-confirm"]').trigger("click");
 
     expect(sent()).toEqual([
@@ -1768,7 +1778,7 @@ describe("who may come to the island", () => {
     await flushPromises();
 
     const modes = page.findAll('[data-test="access-mode"]');
-    expect(modes.map((each) => each.text())).toEqual(["Private", "By invitation", "Public"]);
+    expect(modes.map((each) => each.text())).toEqual(["Private", "Invite only", "Public"]);
     expect(modes.filter((each) => each.classes("picked")).map((each) => each.attributes("data-access"))).toEqual(["invited"]);
     expect(page.get('[data-test="access-note"]').text()).toBe(TEXTS.access.modes.invited.line);
     expect(page.get('[data-test="access-nobody"]').text()).toBe(TEXTS.access.nobody);
@@ -1804,7 +1814,9 @@ describe("who may come to the island", () => {
     expect(sent()).toEqual([]);
 
     await page.get('[data-access="invited"]').trigger("click");
-    expect(page.get('[data-test="access-question"]').text()).toContain(TEXTS.access.modeQuestion.invited(3));
+    expect(page.get('[data-test="access-question"]').text()).toContain("3 people are on your island. Invite only sends home everyone you did not invite.");
+    // The button names the act, as Make private does
+    expect(page.get('[data-test="access-confirm"]').text()).toBe("Make invite only");
     await page.get('[data-test="access-confirm"]').trigger("click");
 
     expect(sent()).toEqual([["access", "invited"]]);
@@ -1995,7 +2007,7 @@ describe("going to other islands", () => {
     await flushPromises();
 
     expect(cards().map((each) => each.get('[data-test="visit-name"]').text())).toEqual(["Valen's island", "Martin's island", "Jauffre's island"]);
-    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on it", "Martin is away", "Jauffre is offline, 7 on it"]);
+    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on the island", "Martin is away", "Jauffre is offline, 7 on the island"]);
     expect(cards()[0].text()).toContain("1,420 pieces");
     expect(cards()[0].find('[data-test="visit-invited"]').exists()).toBe(true);
     expect(cards()[1].find('[data-test="visit-co-builder"]').exists()).toBe(true);
@@ -2178,7 +2190,7 @@ describe("going to other islands", () => {
 
     people([{ id: 4, name: "Martin", role: "guest" }, { id: 7, name: "Jauffre", role: "guest" }]);
     await flushPromises();
-    expect(page.get('[data-test="came"]').text()).toBe(TEXTS.came("Jauffre"));
+    expect(page.get('[data-test="came"]').text()).toBe("Jauffre joined");
 
     vi.advanceTimersByTime(4000);
     await flushPromises();
@@ -2191,11 +2203,11 @@ describe("going to other islands", () => {
     game.emit("Toast", "OwnerLeft", "Valen");
     await flushPromises();
 
-    expect(page.get('[data-test="toast"]').text()).toBe("Valen left: building waits until they return.");
+    expect(page.get('[data-test="toast"]').text()).toBe("Valen left. You can build again when they return.");
   });
 
   // A co-builder picks too few pieces for it.
-  it("offers no Pick all in the precise tool to one who picks fewer than a message carries", async () => {
+  it("offers no Select all in the precise tool to one who picks fewer than a message carries", async () => {
     await open();
     const precise = (most) => game.emit("Precise", JSON.stringify({ on: true, looking: false, most, picked: [], primary: "", gizmo: "move", grid: 1, turn: 15, lift: 25 }));
 
@@ -2254,7 +2266,7 @@ describe("co-builders and invitations on the access card", () => {
     ]);
   });
 
-  it("keeps the co-builders under a short list, those not connected greyed, and takes one off", async () => {
+  it("keeps the co-builders under a short list, those offline greyed, and removes one by its Remove button", async () => {
     await openAccess({
       coBuilders: [
         { account: "a1", name: "Jauffre", online: true },
@@ -2266,10 +2278,11 @@ describe("co-builders and invitations on the access card", () => {
     const rows = page.findAll('[data-test="access-co-builder-row"]');
     expect(page.get('[data-test="access-co-builders"]').text()).toBe(TEXTS.access.coBuilders(2, 16));
     expect(page.get('[data-test="access-co-builders"]').text()).toContain("2 of 16");
-    expect(rows[1].text()).toContain(TEXTS.access.offline);
+    expect(rows[1].text()).toContain("offline");
     expect(rows[1].get(".access-name").classes()).toContain("quiet");
 
-    await rows[1].get('[data-test="access-take-off"]').trigger("click");
+    expect(rows[1].get('[data-test="access-remove"]').text()).toBe("Remove");
+    await rows[1].get('[data-test="access-remove"]').trigger("click");
 
     expect(sent()).toEqual([["co-builder-remove", "b2"]]);
   });
@@ -2592,6 +2605,9 @@ describe("the saved groups", () => {
     expect(page.get('[data-test="hand-name"]').text()).toBe("Castle Interior 4 Way");
     const acts = TEXTS.acts;
     expect(page.findAll('[data-test="hints"] .hint-does').map((each) => each.text())).toEqual([acts.putDown, acts.putBack, acts.rotate, acts.undo, acts.allKeys].map((act) => act.does));
+    // The left click places the piece where it hangs, the right one cancels the move: the words of the card of all keys
+    expect([acts.putDown.does, acts.putBack.does, acts.letGo.does]).toEqual(["Place", "Cancel", "Cancel"]);
+    expect([TEXTS.keyCard.rows.place.does, TEXTS.keyCard.rows.letGo.does]).toEqual(["Place", "Cancel"]);
     expect(page.findAll('[data-test="chips"] .hand-chip').map((each) => each.attributes("data-chip"))).toEqual(["grid", "snap", "height", "size"]);
   });
 
@@ -3190,6 +3206,7 @@ describe("the view from above", () => {
     expect(page.findAll('[data-test="hints"] .hint-does').map((each) => each.text())).toEqual(
       [acts.place, acts.remove, acts.rotate, acts.undo, acts.backDown, acts.allKeys].map((act) => act.does),
     );
+    expect(acts.backDown.does).toBe("Exit overview");
     expect(page.find('[data-test="keys-card"]').exists()).toBe(false);
 
     // H is the page's to hear here: the card of this view, with the camera's keys and none that wait until one is down
@@ -3395,7 +3412,7 @@ describe("the view from above", () => {
     expect(did()).toEqual([]);
     expect(pressed.defaultPrevented).toBe(true);
     // On foot, the card of all keys names the view from above by its own key
-    expect(keyCard("building", true).flatMap((section) => section.rows).find((row) => row.keys[0] === "U").does).toContain("above");
+    expect(keyCard("building", true).flatMap((section) => section.rows).find((row) => row.keys[0] === "U").does).toBe("Overview");
   });
 
   it("works with Alt held, which keeps the piece's height: the keys and the clicks are the same", async () => {
@@ -3660,8 +3677,8 @@ describe("the guides", () => {
   const PRECISE = { on: true, looking: false, picked: [], primary: "", collides: true, gizmo: "move", along: false, grid: 1, turn: 15, lift: 25 };
   const guide = () => page.find('[data-test="guide"]');
 
-  // Where to build was chosen before, unless a test says otherwise: on an island with no pieces that comes first
-  // (the island's location, below).
+  // Where to build was asked before, unless a test says otherwise: on an island with no pieces it follows the
+  // welcome (the island's location, below), and these are the welcome's own.
   async function arrive(hud = NEW, seen = ["location"]) {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await open(hud);
@@ -3706,6 +3723,15 @@ describe("the guides", () => {
     expect(guide().get('[data-test="guide-count"]').text()).toBe(TEXTS.guides.page(1, PAGES));
     expect(guide().findAll('[data-test="guide-dot"]')).toHaveLength(PAGES);
     expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.next);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false]]);
+  });
+
+  it("rise first for an account that has seen nothing, where to build not asked yet", async () => {
+    await arrive(NEW, []);
+    await wait(1000);
+
+    expect(guide().attributes("data-guide")).toBe("welcome");
+    expect(page.find('[data-test="location-chooser"]').exists()).toBe(false);
     expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false]]);
   });
 
@@ -4097,11 +4123,11 @@ describe("the checklist", () => {
     expect(page.find('[data-test="checklist"]').exists()).toBe(false);
   });
 
-  it("never shows on an island with pieces, before the welcome, nor once done", async () => {
+  it("never shows on an island with pieces, before the welcome, before where to build was asked, nor once done", async () => {
     await arrive({ ...NEW, count: 3 });
     expect(page.find('[data-test="checklist"]').exists()).toBe(false);
 
-    for (const seen of [[], ["welcome", "checklist"]]) {
+    for (const seen of [[], ["welcome"], ["location"], ["location", "welcome", "checklist"]]) {
       page.unmount();
       await arrive({ ...NEW, building: false }, seen);
       expect(page.find('[data-test="checklist"]').exists()).toBe(false);
@@ -4148,12 +4174,16 @@ describe("the island's location", () => {
     await page.get('[data-test="location-change"]').trigger("click");
   }
 
-  async function arrive(hud = NEW, seen = []) {
+  // The account saw the welcome earlier, unless a test says otherwise: where to build is asked after it.
+  async function arrive(hud = NEW, seen = ["welcome"]) {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await open(hud);
     game.emit("Guides", JSON.stringify({ ready: true, seen }));
     await flushPromises();
   }
+
+  const checklist = () => page.find('[data-test="checklist"]');
+  const welcome = () => page.find('[data-test="guide"]');
 
   async function wait(ms) {
     await flushPromises();
@@ -4459,14 +4489,83 @@ describe("the island's location", () => {
     expect(page.get('[data-test="ground-line"]').text()).toContain("Bruma has its own land");
   });
 
-  it("asks a new owner where to build before the welcome, with from scratch picked, and builds at the place chosen with the arrows and Enter", async () => {
+  it("welcomes a new owner first, asks where to build a moment after the welcome is closed, and begins the first steps at the place chosen once the game shows the island there", async () => {
+    await arrive(NEW, []);
+    await wait(1000);
+
+    // The welcome, and for as long as it is up nothing else
+    expect(welcome().attributes("data-guide")).toBe("welcome");
+    expect(chooser().exists()).toBe(false);
+    await wait(5000);
+    expect(chooser().exists()).toBe(false);
+    expect(checklist().exists()).toBe(false);
+
+    await pressAndRelease("Escape");
+
+    // Closed: where to build is not asked in the same frame, and the first steps wait for the answer
+    expect(welcome().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+    expect(chooser().exists()).toBe(false);
+    expect(checklist().exists()).toBe(false);
+    await wait(999);
+    expect(chooser().exists()).toBe(false);
+    await wait(1);
+    expect(chooser().exists()).toBe(true);
+    expect(checklist().exists()).toBe(false);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false], ["welcome", false, false], ["location", true, false]]);
+
+    await wait(600);
+    await page.get('[data-location="kvatch"]').trigger("click");
+    await page.get('[data-test="location-build"]').trigger("click");
+
+    expect(chooser().exists()).toBe(false);
+    expect(moves()).toEqual([["kvatch"]]);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"], ["location"]]);
+
+    // On its way: the game is about to load, and nothing begins on the island it leaves
+    expect(checklist().exists()).toBe(false);
+    await wait(5000);
+    expect(checklist().exists()).toBe(false);
+
+    // The game loads: it asks for its guides anew, and the island rises at the place
+    game.emit("Guides", JSON.stringify({ ready: false, seen: ["location", "welcome"] }));
+    game.emit("Hud", JSON.stringify({ ...NEW, location: "kvatch", rising: true }));
+    await flushPromises();
+    expect(checklist().exists()).toBe(false);
+
+    // There, the first steps, and no card again
+    game.emit("Guides", JSON.stringify({ ready: true, seen: ["location", "welcome"] }));
+    game.emit("Hud", JSON.stringify({ ...NEW, location: "kvatch" }));
+    await flushPromises();
+    expect(checklist().exists()).toBe(true);
+    await wait(5000);
+    expect(welcome().exists()).toBe(false);
+    expect(chooser().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"], ["location"]]);
+  });
+
+  it("begins the first steps on the island from scratch when a move chosen never comes: the wait ends by itself", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+    await page.get('[data-location="kvatch"]').trigger("click");
+    await page.get('[data-test="location-build"]').trigger("click");
+
+    await wait(MOVING_MS - 1);
+    expect(checklist().exists()).toBe(false);
+    await wait(1);
+    expect(checklist().exists()).toBe(true);
+  });
+
+  it("asks an owner who saw the welcome earlier where to build a moment after their empty island stands, with from scratch picked, and builds at the place chosen with the arrows and Enter", async () => {
     await arrive();
     await wait(999);
     expect(chooser().exists()).toBe(false);
     await wait(1);
 
     expect(chooser().exists()).toBe(true);
-    expect(page.find('[data-test="guide"]').exists()).toBe(false);
+    expect(welcome().exists()).toBe(false);
+    expect(checklist().exists()).toBe(false);
     expect(chooser().text()).toContain(TEXTS.locations.ask);
     expect(picked()).toEqual([""]);
     expect(page.find('[data-test="location-here"]').exists()).toBe(false);
@@ -4494,29 +4593,33 @@ describe("the island's location", () => {
     expect(game.readSent("CreativeGuide")).toEqual([["location"]]);
     expect(game.readSent("CreativeCard")).toEqual([["location", true, false], ["location", false, false]]);
 
-    // Nothing rises while the island is on its way: the game is about to load
+    // Nothing rises or begins while the island is on its way: the game is about to load
     await wait(5000);
-    expect(page.find('[data-test="guide"]').exists()).toBe(false);
+    expect(welcome().exists()).toBe(false);
+    expect(checklist().exists()).toBe(false);
 
-    // There, the welcome
+    // There, the first steps
     game.emit("Hud", JSON.stringify({ ...NEW, location: "kvatch" }));
-    game.emit("Guides", JSON.stringify({ ready: true, seen: ["location"] }));
-    await wait(1000);
-    expect(page.get('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+    await flushPromises();
+    expect(checklist().exists()).toBe(true);
+    await wait(5000);
+    expect(welcome().exists()).toBe(false);
   });
 
-  it("keeps the island from scratch on Esc and on Build here with from scratch picked, moves nothing, and the welcome follows", async () => {
+  it("keeps the island from scratch on Esc and on Build here with from scratch picked, moves nothing, and the first steps begin where the builder stands", async () => {
     await arrive();
     await wait(1000);
     await wait(600);
+    expect(checklist().exists()).toBe(false);
 
     await pressAndRelease("Escape");
 
     expect(chooser().exists()).toBe(false);
     expect(moves()).toEqual([]);
     expect(game.readSent("CreativeGuide")).toEqual([["location"]]);
-    await wait(1000);
-    expect(page.get('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+    expect(checklist().exists()).toBe(true);
+    await wait(5000);
+    expect(welcome().exists()).toBe(false);
 
     page.unmount();
     await arrive();
@@ -4528,6 +4631,57 @@ describe("the island's location", () => {
 
     expect(chooser().exists()).toBe(false);
     expect(moves()).toEqual([]);
+    expect(checklist().exists()).toBe(true);
+  });
+
+  it("asks where to build once the island's panel is closed, for a welcome read from its ? before it rose", async () => {
+    await arrive(NEW, []);
+    game.emit("Catalogue", true, "island");
+    await flushPromises();
+    await page.get('[data-test="island-guide"]').trigger("click");
+    await wait(600);
+    await pressAndRelease("Escape");
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+
+    // The panel is still open: the choice waits for it
+    await wait(5000);
+    expect(chooser().exists()).toBe(false);
+
+    await closeSurface();
+    await wait(1000);
+    expect(chooser().exists()).toBe(true);
+  });
+
+  it("asks nothing and begins nothing over a piece placed in the moment after the welcome, until the island is undone to no pieces", async () => {
+    await arrive(NEW, []);
+    await wait(1000);
+    await wait(600);
+    await pressAndRelease("Escape");
+    game.emit("Hud", JSON.stringify({ ...NEW, building: true, count: 1, standing: 1, placings: 1 }));
+
+    await wait(5000);
+    expect(chooser().exists()).toBe(false);
+    expect(checklist().exists()).toBe(false);
+    expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+
+    game.emit("Hud", JSON.stringify({ ...NEW, building: true, placings: 1 }));
+    await wait(1000);
+    expect(chooser().exists()).toBe(true);
+    await wait(600);
+    await pressAndRelease("Escape");
+    expect(checklist().exists()).toBe(true);
+  });
+
+  it("never asks an owner who has built, also after the welcome they read over what they built", async () => {
+    await arrive({ ...NEW, count: 3 }, []);
+    await wait(1000);
+    expect(welcome().attributes("data-guide")).toBe("welcome");
+    await wait(600);
+    await pressAndRelease("Escape");
+
+    await wait(5000);
+    expect(chooser().exists()).toBe(false);
+    expect(game.readSent("CreativeCard")).toEqual([["welcome", true, false], ["welcome", false, false]]);
   });
 
   it("builds at a card clicked and then Build here", async () => {

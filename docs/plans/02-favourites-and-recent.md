@@ -45,10 +45,10 @@ build sees only Islands. Tab opens the window on the tab it was last on.
   one entry. Undo leaves it in the list.
 - The search, the kind and size chips work inside both, and "Most used in the game first" too. A search that finds
   nothing in Favourites offers "Search all 9,033 pieces".
-- Empty: Favourites shows its icon (below) and "Click a piece's star to keep it here." Recently used shows one line,
-  "Pieces you place show up here, the last first."
+- Empty: Favourites shows its icon (below) and "Click a piece's star to add it here." Recently used shows one line,
+  "Pieces you place show up here, most recent first."
 - Full: Recently used drops its oldest silently. A 201st favourite is refused with a line over the grid:
-  "Favourites are full (200). Take one away to make room."
+  "Favourites are full (200). Remove one to make room."
 
 ## Rules
 

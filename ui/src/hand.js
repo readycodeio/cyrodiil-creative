@@ -31,7 +31,7 @@ export function handChips(hud) {
   if (kind === "empty") return chips;
 
   const lifted = height.value(hud.lift);
-  const heightChip = { id: "height", keys: height.keys, name: height.name, value: hud.locked ? height.kept(lifted) : lifted, lit: hud.lift !== 0 || Boolean(hud.locked) };
+  const heightChip = { id: "height", keys: height.keys, name: height.name, value: hud.locked ? height.locked(lifted) : lifted, lit: hud.lift !== 0 || Boolean(hud.locked) };
   if (kind === "group") return [...chips, heightChip];
 
   const surface = snap.values[hud.surface] ? hud.surface : "Off";

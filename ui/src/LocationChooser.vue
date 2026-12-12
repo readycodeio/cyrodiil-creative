@@ -5,15 +5,15 @@ import LocationPicker from "./LocationPicker.vue";
 import { MORE, SCRATCH } from "./locations.js";
 import { TEXTS } from "./texts.js";
 
-// Where will you build: the choice an owner makes the first time they stand on an island with no pieces, over the
-// darkened game, between the bands a guide's card has (GuideCard.vue). From scratch is picked as it rises, the place
-// every island starts at, so Enter at once changes nothing. The arrows move from card to card, a click picks one, and
-// Enter or the button builds there; Esc keeps the island where it stands. On the ninth tile, "More places", Enter and
-// the button open every place instead, and from there Esc comes back to the first screen (LocationPicker.vue, which
-// moves the pick). Words typed while every place shows are its search box's. As on a guide's card, every key and
-// click is this card's while it is up, and Enter and Esc act only as the key comes up again, so nothing of the press
-// reaches the game once the page lets go; a key heard down in the first moment is the hand still on it from before
-// the card.
+// Where will you build: the choice an owner makes the first time they stand on an island with no pieces, after the
+// welcome (guides.js), over the darkened game, between the bands a guide's card has (GuideCard.vue). From scratch is
+// picked as it rises, the place every island starts at, so Enter at once changes nothing. The arrows move from card
+// to card, a click picks one, and Enter or the button builds there; Esc keeps the island where it stands. On the
+// ninth tile, "More places", Enter and the button open every place instead, and from there Esc comes back to the
+// first screen (LocationPicker.vue, which moves the pick). Words typed while every place shows are its search box's.
+// As on a guide's card, every key and click is this card's while it is up, and Enter and Esc act only as the key
+// comes up again, so nothing of the press reaches the game once the page lets go; a key heard down in the first
+// moment is the hand still on it from before the card.
 const props = defineProps({
   // Where the island stands now, by the server's key: the card picked as the chooser rises.
   location: { type: String, default: SCRATCH },

@@ -11,7 +11,7 @@ the build differs from it.
 | 2 | [Favourites and recent](02-favourites-and-recent.md) | Starred pieces and the last ones placed, in the Catalogue; with it the Catalogue's two tabs and the per-account data on the server |
 | 3 | [Backups](03-backups.md) | Three saved states of an island; one brought back changes only what differs |
 | 4 | [Saved groups](04-saved-groups.md) | A group of standing pieces saved under a name and stamped again |
-| 5 | [Access](05-access.md) | Private, by invitation or public; send home, bar; the arrival spot |
+| 5 | [Access](05-access.md) | Private, invite only or public; send home, bar; the arrival spot |
 | 6 | [Visiting and co-builders](06-visiting-and-co-builders.md) | Going to another player's island, and letting chosen players build on yours |
 | 7 | [First steps](07-first-steps.md) | Two guide cards and a quiet checklist for a new builder |
 
@@ -42,7 +42,7 @@ is ever open before its owner can close it. The guides come last, when the scree
   off a mod whose pictures look like AI slop. The user judges every made picture before it stays. The first five were
   taken out on 2026-12-08 for that look. An empty list shows its own icon from the left column, drawn large
   (`EmptyIcon.vue`).
-- **Copy** keeps the mode's plain voice ("pieces", "picked", "let go"); never "snapshot", "instance", "permission".
+- **Copy** keeps the mode's plain voice ("pieces", "saved groups", "let go"); never "snapshot", "instance", "permission".
 
 The raw answers of both rounds were kept only in the session's scratchpad; what was taken from them, and what was
 refused with the reason, is in each plan.

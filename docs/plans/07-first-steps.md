@@ -16,9 +16,21 @@ the key hints in a column at the right (F1 hides them). It differs from the plan
   owner whatever their island holds, and one who reads it over an island they built on is marked for the checklist
   too, which stays a new island's.
 - **A fourth guide, `location`** (2026-12-08): where to build, asked of an owner the first time they stand on their
-  island with no pieces on it, before the welcome (`LocationChooser.vue`, `guides.js` `locationNow`). It needs no
+  island with no pieces on it (`LocationChooser.vue`, `guides.js` `locationNow`). It needs no
   migration: an account that never saw it and has an island with pieces is never asked, and finds the locations in the
-  island's window.
+  island's panel.
+- **The order: the welcome, then where to build, then the checklist.** As built on 2026-12-08 the choice of where to
+  build came before the welcome. Changed on 2026-12-11 at the owner's word, after playing it as a new player: the
+  welcome rises first and waits for nothing of the choice (`welcomeNow`). The choice rises only once the account has
+  seen the welcome, a moment (`WELCOME_AFTER_MS`) after the welcome is closed and never in the same frame, under the
+  conditions it had: the owner's own island as it stands, no pieces, from scratch, nothing else up, not asked yet. An
+  account that saw the welcome earlier and stands on an empty island is asked a moment after the island stands, as
+  before. The checklist begins only once the choice is made or let go (Esc, or from scratch), and not while the
+  island is on its way to a place chosen (`checklistBegins`): it begins at the place, once the game has loaded and
+  shows the island there, or on the island from scratch if the move never comes and the page's wait for it ends
+  (`MOVING_MS`). The page is the same one after that load (the game half makes it once), so a checklist begun earlier
+  stays through a later move. One who places a piece in the moment between the welcome and the choice is not asked
+  and gets no checklist while the piece stands: both come once the island is undone to no pieces.
 - **Messages.** `GuidesSeen(guides)` goes to the game every time it asks for its island, once the server has read them,
   not once a join: the game counts what it was told as unread after every new pawn (`GuidesCopy`), as it does the saved
   groups. `SeenGuide(guide)` as planned. The guides are read as the player joins without the update thread waiting
@@ -27,10 +39,11 @@ the key hints in a column at the right (F1 hides them). It differs from the plan
   the page keep what they marked whatever answer comes after, so an answer on its way as a card closed never shows the
   card again. `SeenGuide` spends nothing of the budget of changes (a player closing a card is never told "Too fast"):
   each guide is written once a connection at most, and a name not of `Guides` is passed over.
-- **When the welcome rises:** on the owner's own island once it stands, with nothing else up (the catalogue, the precise
-  tool, L, a menu of the game's own or the chat's line, which the HUD now says as `menu`), after a second of that. Also
-  while building, as long as nothing is placed yet. "128 by 128 metres" is the island's own side (the HUD's `side`), the
-  pieces its most. A visitor or a co-builder on another's island waits until they are home.
+- **When the welcome rises:** on the owner's own island once it stands, with nothing else up (the Pieces window or
+  the island's panel, the precise tool, the photo mode, another card, the page hidden with F1, a move of the island
+  under way, a menu of the game's own or the chat's line, which the HUD says as `menu`), after a second of that
+  (`WELCOME_AFTER_MS`, `welcomeNow` in `guides.js`). Building or not, and whatever the island holds: since 2026-12-04
+  pieces on it do not keep the welcome away. A visitor or a co-builder on another's island waits until they are home.
 - **Closing never leaks.** While a card is up the game holds the mouse and keys for the page (`CreativeCard`), as for
   the catalogue, so B, H, the tool's keys, the flight and the mouse buttons do nothing. The card takes every key before
   anything else of the page hears it (the catalogue's Esc and Tab, the precise tool's keys) and closes on the release of
@@ -79,9 +92,11 @@ the first time only), `IslandModelTests` (placings) and `BuildToolTests` (turns)
 rises and waits, closing on a key's release with no key reaching the page under it, a key held from before the card said
 down again and again with no repeat flag, the "?" and a welcome read there before it rose, `CardAway`, an owner who
 built first undoing to no pieces, the checklist's ticks, its end, and its glow waiting for the catalogue and the precise
-tool to close) and pictures (`#welcome`, `#guideagain`, `#preciseguide`, `#checklist`). Not run anywhere: the game
-holding the mouse and keys for a card, a key's release not reaching the game, the sound, and the game's menu sending a
-card back.
+tool to close, the welcome before the choice of where to build, the choice a moment after the welcome closes, and
+the checklist waiting for the choice and for the island's move) and pictures (`#welcome`, `#guideagain`,
+`#preciseguide`, `#checklist`, `#choose`). Not run anywhere: the game holding the mouse and keys for a card, a key's
+release not reaching the game, the sound, the game's menu sending a card back, and the order of 2026-12-11 across a
+real load of the game.
 
 What a new builder meets: one welcome, one card for the precise tool, and a quiet checklist that ticks itself off.
 Five full-screen cards in the first minute (welcome, building, catalogue, precise tool, Your island) were cut: nobody

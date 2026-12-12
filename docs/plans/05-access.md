@@ -14,7 +14,7 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   visit changes it; `IslandGate`, which puts a player on an island and sends one home, and `IslandSessions.TryEnter`
   under it, which asks `IslandSession.Admits` at both ways onto an island the server has (as a player connects, and as
   their game asks for its island); each visitor's account in their session; `IslandSession.Asked`, the accounts asked
-  onto an island by invitation, which invitations fill; and `IslandPeople`, which this build sent to the owner alone and
+  onto an invite-only island, which invitations fill; and `IslandPeople`, which this build sent to the owner alone and
   visiting sends to everyone on the island. `TryEnter` reads another's island without making it
   (`IslandStore.Load` in place of `LoadOrCreate`, still the one read the update thread waits for): the island of an
   account that never played is refused with nothing made, and a refused island is not taken into use nor its backups
@@ -45,7 +45,7 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   compares every tick, and sends it only when it changed; visiting added each one's role and sends it to everyone on
   the island), and `SentHome(owner, reason)` to the guest. New refusals: `ArrivalOutside`, `BarsFull`, `NotOnIsland`.
 - A guest sent home hears "Valen sent you home." for Send home and for a bar alike (a bar "does the same"), and "Valen
-  made their island private, so you are home." or "... by invitation, so you are home." for a change of access. The
+  made their island private, so you are home." or "... invite only, so you are home." for a change of access. The
   server holds the line until the guest's game has a new pawn on their own island, and the game holds it until the
   page shows over it, so it is not lost in the load.
 - A player put in another island's world (sent home now, visiting later) arrives where that island's arrivals stand,
@@ -58,9 +58,9 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
 - The arrival spot is where everyone arrives who comes from elsewhere, the owner too: one rule, and one a single
   player can try in the game. The button, the plan's "Guests arrive here", is named "Set arrival point here" since
   2026-12-10, and its line says so of the owner.
-- By invitation lets on those asked only while the owner is on the island, as its line says; one asked is not sent home
+- Invite only lets on those asked only while the owner is on the island, as its line says; one asked is not sent home
   as the owner leaves, and visiting kept it so (`IslandSession.Keeps`). A bar takes the account off those asked.
-- The question in the card comes before By invitation as well as before Private, whenever anyone else is on the island:
+- The question in the card comes before Invite only as well as before Private, whenever anyone else is on the island:
   the page cannot tell an invited guest from another.
 - Not built here: the Co-builder toggle in ON YOUR ISLAND, which came with visiting.
 - Limits: an island keeps at most 100 bars (`AccessWire.MostBars`, `BarsFull`); each ask spends of the builder's budget
@@ -89,9 +89,9 @@ In the Islands tab, Your island gets an **ACCESS** card under the weather, three
 a line icon:
 
 - **Private** ("Only you."): listed nowhere, nobody comes, co-builders neither.
-- **By invitation** ("Co-builders, and those you invite, while you are here."): listed only for co-builders and the
+- **Invite only** ("Co-builders, and those you invite, while you are here."): listed only for co-builders and the
   invited.
-- **Public** ("Anyone may come and look around, also while you are away."): listed in Visit islands.
+- **Public** ("Anyone can come and look around, even while you are away."): listed in Visit islands.
 
 A new island is Private. The card's line changes with the choice. Choosing Private while guests are on the island asks
 first, in the card: "3 people are on your island. Making it private sends them home." with "Make private" and
@@ -110,7 +110,7 @@ private.
 ## Rules
 
 - Only the owner changes access, sends home, bars and sets the arrival spot.
-- Private sends everyone else home. By invitation sends home those who came while it was public, unless they are
+- Private sends everyone else home. Invite only sends home those who came while it was public, unless they are
   co-builders or invited.
 - A barred player cannot come by any way: public, invitation or a stale card in the list.
 - A backup never changes access, bars or the arrival spot.

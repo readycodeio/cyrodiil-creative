@@ -67,7 +67,7 @@ a name, and stamps it again anywhere, on this island and later.
 **Saving.** In the precise tool, with 2 to 250 pieces picked, the panel's actions get **Save as group** (and
 Ctrl+G, the page owns the keys there). A small card opens beside the panel: a name (filled with "Group 4", selected
 for typing, 40 characters), "14 pieces, 6.2 x 4.0 x 5.5 m", Save and Cancel. With 1 piece, or more than 250, the
-button stays and says why: "Pick 2 to 250 pieces" or "312 picked, a group holds 250".
+button stays and says why: "Select 2 to 250 pieces" or "312 selected, a group holds 250".
 
 **Finding.** In the Catalogue tab, YOURS has **Saved groups** with its count. Its view is a grid of wider cards: the
 catalog picture of the group's largest piece, its name, its size in metres and "14 pieces". Hover shows Rename and
@@ -85,7 +85,7 @@ opens the precise tool with the whole group picked, for fine nudging.
 "Needs 14, room for 9" and a click places nothing: never half a group. A piece of the group outside the island makes
 the whole group refused the same way.
 
-**Empty.** Its icon (below) and "Pick 2 to 250 pieces in the precise tool (P) and save them as a group."
+**Empty.** Its icon (below) and "Select 2 to 250 pieces in the precise tool (P) and save them as a group."
 
 ## Rules
 

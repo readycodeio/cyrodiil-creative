@@ -316,8 +316,23 @@ const busy = computed(() => ({
   photoOn: Boolean(photo.value.on),
 }));
 
-// Where to build, the first thing an owner is asked on an island with no pieces, after a moment of open sky: before
-// the welcome, which then rises where they chose to be. From scratch, or Esc, leaves the island where it stands.
+// The welcome, after a moment of open sky on the owner's own island as it stands, the first time for the account,
+// whether the island is new or built on. It is the first thing a new owner meets.
+const welcome = computed(() => welcomeNow({ ready: guides.ready, seen: seen.value, hud, ...busy.value }));
+let welcomeTimer = 0;
+watch(
+  welcome,
+  (now) => {
+    clearTimeout(welcomeTimer);
+    if (now === "show") welcomeTimer = setTimeout(() => welcome.value === "show" && raiseCard(GUIDES.welcome, false), WELCOME_AFTER_MS);
+  },
+  { immediate: true },
+);
+
+// Where to build, asked of an owner on an island with no pieces once the account has seen the welcome: a moment after
+// the welcome is closed, as long as the welcome itself waits for open sky, and never in the frame it closes in. An
+// account that saw the welcome earlier is asked a moment after the island stands. From scratch, or Esc, leaves the
+// island where it stands; a place chosen moves it there, through a load of the game.
 const locationCard = computed(() => locationNow({ ready: guides.ready, seen: seen.value, hud, ...busy.value }));
 let locationTimer = 0;
 watch(
@@ -329,23 +344,12 @@ watch(
   { immediate: true },
 );
 
+// The card closes and the island sets out in one step, so the checklist never sees the choice made and the island
+// not yet on its way.
 function chooseLocation(location) {
   closeCard();
   moveIsland(location);
 }
-
-// The welcome, after a moment of open sky on the owner's own island as it stands, the first time for the account,
-// whether the island is new or built on.
-const welcome = computed(() => welcomeNow({ ready: guides.ready, seen: seen.value, hud, ...busy.value }));
-let welcomeTimer = 0;
-watch(
-  welcome,
-  (now) => {
-    clearTimeout(welcomeTimer);
-    if (now === "show") welcomeTimer = setTimeout(() => welcome.value === "show" && raiseCard(GUIDES.welcome, false), WELCOME_AFTER_MS);
-  },
-  { immediate: true },
-);
 
 // The precise tool's card, as the tool first opens with the page holding the mouse.
 const preciseCardDue = computed(
@@ -358,10 +362,15 @@ watch(
 );
 
 // The checklist: where the game's counts stood as it began, whether the catalogue opened since, whether all of it is
-// done (seen for good then), and whether it glows on its way out.
+// done (seen for good then), and whether it glows on its way out. It begins once where to build is settled: at once
+// on Esc or from scratch, and for a place chosen once the game shows the island there, after its load. The game half
+// makes the page once (BuildOverlay), so the page is the same after a load, and a checklist begun before a later
+// move of the island stays as it was.
 const checklist = reactive({ begun: null, catalogue: false, finished: false, glowing: false });
 let checklistTimer = 0;
-const checklistDue = computed(() => checklistBegins({ ready: guides.ready, seen: seen.value, hud, cardUp: card.value !== null }));
+const checklistDue = computed(() =>
+  checklistBegins({ ready: guides.ready, seen: seen.value, hud, cardUp: card.value !== null, moving: moving.value !== null }),
+);
 watch(
   checklistDue,
   (due) => {

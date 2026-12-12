@@ -47,7 +47,7 @@
 //   #beside     the panel open on a new island with the HUD's own parts round it: the island card over it, the first
 //               steps and who came beside it, an invitation in the middle of what is left of the screen, and the card
 //               of all keys asked for and not shown
-//   #choose     a new owner on an island with no pieces: where to build is asked first, over the game
+//   #choose     a new owner on an island with no pieces, the welcome read: where to build is asked, over the game
 //   #chooseall  the same, "More places" opened: every place there is, over the game
 //   #arrived    a moment after a load onto Valen's island at Kvatch: the place is named over the game
 //   #rising     the island still rising after a load
@@ -225,7 +225,7 @@ const SCENARIOS = {
 };
 
 // The guides the account has seen, as the server would say them: all of them, but where a scenario shows one.
-const SEEN = { welcome: ["location"], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], beside: ["welcome", "location"], choose: [], chooseall: [] };
+const SEEN = { welcome: [], preciseguide: ["welcome", "checklist", "location"], checklist: ["welcome", "location"], beside: ["welcome", "location"], choose: ["welcome"], chooseall: ["welcome"] };
 
 // Who may come to the island as the server would tell its owner: public, three others on it, the last not named yet,
 // one of them a co-builder, and another co-builder not connected.
@@ -491,7 +491,7 @@ export function pretendGame(readym) {
     }
   }
 
-  // As the server answers what the owner does on the access card. Nobody here is invited, so By invitation sends
+  // As the server answers what the owner does on the access card. Nobody here is invited, so Invite only sends
   // everyone home as Private does.
   function onAccess(action, value) {
     const id = Number(value);

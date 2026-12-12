@@ -19,8 +19,8 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   slots stay as they are on disk.
 - How a slot differs from the island: the server counts the pieces bringing it back would take away, stand again or
   move (`IslandBackup.ChangeFrom`, the same work a bringing back does) and sends it with each slot (`BackupWire`). The
-  page says "480 pieces fewer than now" or "35 pieces more than now" where the counts differ, "12 pieces differ from
-  now" where they do not, "The same as now", or "The same pieces as now, another weather". The game asks for the
+  page says "480 fewer pieces than now" or "35 more pieces than now" where the counts differ, "12 pieces differ from
+  now" where they do not, "The same as now", or "The same pieces as now, different weather". The game asks for the
   backups again each time the catalogue opens (`AskBackups`), so the words are as of then; the server sends them
   otherwise with the island and after a save, an emptying or a bringing back.
 - An age goes as seconds since the save, from the server's clock: the page says "Just now", "5 minutes ago", "Yesterday",
@@ -45,9 +45,9 @@ Built on 2026-12-02, run in no game. It differs from the plan below in these way
   the island card says RAISING ISLAND while it takes long, and "Island restored" until 4 s after the last piece
   stands. Walking waits too, in the game (H refuses while the island rises); the server's own rule, which lets a pawn
   walk once its game said the ground stands, is not set back.
-- The x asks in the slot before it empties it ("Empty this slot? "Walls finished" (940 pieces) is gone for good."):
-  the plan gave it no question, and an emptied slot cannot be had back.
-- Save over's question holds the note, filled with the island now as for a new save, so it is one step.
+- The x (Delete this backup) asks in the slot before it empties it ("Delete "Walls finished" (940 pieces)? It will
+  be gone for good.", with Delete and Cancel): the plan gave it no question, and an emptied slot cannot be had back.
+- Overwrite's question holds the note, filled with the island now as for a new save, so it is one step.
 - The button is named Restore since 2026-12-10 (the plan's Bring back), and the line under it begins "Hold to
   restore.": a click alone does nothing.
 - Sound: a save the server made plays the game's own `ui_itm_pickup_book_down` (a book put down, which Cyrodiil
@@ -68,11 +68,11 @@ III, and "2 of 3 saved" in its header.
   "1,420 pieces, Clear" and editable (32 characters); Enter saves. The slot stamps (a short scale-down and the game's
   own sound of a book closing, if one fits) and shows the note, the pieces, the weather and "Just now" (the exact time
   on hover).
-- **A saved slot** shows its note, "940 pieces, Clear, 2 days ago" and how it differs from the island now: "480 pieces
-  fewer than now" or "The same as now". Its buttons: **Bring back** (the main one), **Save over** and a small x to
+- **A saved slot** shows its note, "940 pieces, Clear, 2 days ago" and how it differs from the island now: "480 fewer
+  pieces than now" or "The same as now". Its buttons: **Bring back** (the main one), **Overwrite** and a small x to
   empty it.
-- **Save over** asks in the slot: "Replace "Walls finished" (940 pieces, 2 days ago) with the island now (1,420
-  pieces)?" with Replace and Keep.
+- **Overwrite** asks in the slot: "Overwrite "Walls finished" (940 pieces, 2 days ago) with the island as it is now
+  (1,420 pieces)?" with Overwrite and Cancel.
 - **Bring back** is held for 1.2 s; a gold rim fills while it is held, and letting go early does nothing. Under it one
   line: "Changes the island for everyone on it and clears everyone's undo." When it fills, the Catalogue closes, so
   the owner sees the island change: pieces that differ come down or rise through the island loading's budget, the

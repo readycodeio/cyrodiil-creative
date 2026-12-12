@@ -558,8 +558,8 @@ describe("the page beside the server", () => {
 
     expect(TEXTS.toasts.GroupsFull).toContain(`(${most(groupWire, "MostGroups")})`);
     expect(TEXTS.toasts.CoBuildersFull).toContain(`(${most(visitWire, "MostCoBuilders")})`);
-    expect(TEXTS.toasts.ClearedFull).toContain(`(${most(worldRefs, "MostCleared").toLocaleString("en")})`);
-    expect(TEXTS.groups.empty).toContain(`Pick ${most(groupWire, "LeastPieces")} to ${most(pieceWire, "MostPerMessage")} pieces`);
+    expect(TEXTS.toasts.ClearedFull).toContain(`(${most(worldRefs, "MostCleared").toLocaleString("en")} at most)`);
+    expect(TEXTS.groups.empty).toContain(`Select ${most(groupWire, "LeastPieces")} to ${most(pieceWire, "MostPerMessage")} pieces`);
   });
 
   // By the server's keys, the world's own time first, each at the hour the server sets the island's sky to: a key
@@ -691,11 +691,11 @@ describe("what the hand holds, in chips", () => {
     expect(values({ ...PLAIN, grid: 2, gridLines: false }).grid).toBe("0.9 m, lines hidden");
   });
 
-  it("say the height with its sign, and that Alt keeps it", () => {
+  it("say the height with its sign, and that Alt locks it", () => {
     expect(values({ ...PLAIN, lift: -46 }).height).toBe("-46 cm");
-    expect(values({ ...PLAIN, locked: true }).height).toBe("0, kept");
+    expect(values({ ...PLAIN, locked: true }).height).toBe("0, locked");
     expect(lit({ ...PLAIN, locked: true })).toEqual(["height"]);
-    expect(values({ ...PLAIN, lift: 91, locked: true }).height).toBe("+91 cm, kept");
+    expect(values({ ...PLAIN, lift: 91, locked: true }).height).toBe("+91 cm, locked");
   });
 
   it("say a piece that leans by a chip of the word alone, once Q and E turn it round the upright line again", () => {
@@ -949,11 +949,13 @@ describe("a backup in words", () => {
   it("says how a slot differs from the island now: by its count, else by its changes, else by its weather", () => {
     const slot = { pieces: 940, weather: "clear", changes: 612 };
 
-    expect(backups.difference(slot, 1420, "clear")).toBe("480 pieces fewer than now");
-    expect(backups.difference(slot, 939, "clear")).toBe("1 piece more than now");
+    expect(backups.difference(slot, 1420, "clear")).toBe("480 fewer pieces than now");
+    expect(backups.difference(slot, 941, "clear")).toBe("1 fewer piece than now");
+    expect(backups.difference(slot, 939, "clear")).toBe("1 more piece than now");
+    expect(backups.difference(slot, 900, "clear")).toBe("40 more pieces than now");
     expect(backups.difference({ ...slot, changes: 3 }, 940, "clear")).toBe("3 pieces differ from now");
     expect(backups.difference({ ...slot, changes: 0 }, 940, "clear")).toBe(TEXTS.backups.same);
-    expect(backups.difference({ ...slot, changes: 0 }, 940, "fog")).toBe(TEXTS.backups.samePieces);
+    expect(backups.difference({ ...slot, changes: 0 }, 940, "fog")).toBe("The same pieces as now, different weather");
   });
 });
 
@@ -981,7 +983,7 @@ describe("who may come, in words", () => {
   it("cuts a long name of the owner who sent one home to 24 letters with an ellipsis, never between a letter's halves", () => {
     expect(TEXTS.toasts.SentHome("A".repeat(24))).toBe(`${"A".repeat(24)} sent you home.`);
     expect(TEXTS.toasts.SentHome("A".repeat(32))).toBe(`${"A".repeat(23)}… sent you home.`);
-    expect(TEXTS.toasts.MadeInvited("Jauffre of Cloud Ruler Grandmaster")).toBe("Jauffre of Cloud Ruler… made their island by invitation, so you are home.");
+    expect(TEXTS.toasts.MadeInvited("Jauffre of Cloud Ruler Grandmaster")).toBe("Jauffre of Cloud Ruler… made their island invite only, so you are home.");
     expect(TEXTS.toasts.MadePrivate(`${"B".repeat(22)}😀😀😀`)).toBe(`${"B".repeat(22)}😀… made their island private, so you are home.`);
   });
 });
@@ -995,13 +997,13 @@ describe("a saved group in words", () => {
     expect(groups.defaultName([group("Group 2"), group("Group 3")])).toBe("Group 4");
   });
 
-  it("says why what is picked is no group: too few, too many, groups not here yet, or full", () => {
+  it("says why what is selected is no group: too few, too many, groups not here yet, or full", () => {
     const ready = { ready: true, groups: [] };
 
     expect(groups.whyNotSave(2, ready)).toBe("");
     expect(groups.whyNotSave(250, ready)).toBe("");
-    expect(groups.whyNotSave(1, ready)).toBe("Pick 2 to 250 pieces");
-    expect(groups.whyNotSave(312, ready)).toBe("312 picked, a group holds 250");
+    expect(groups.whyNotSave(1, ready)).toBe("Select 2 to 250 pieces");
+    expect(groups.whyNotSave(312, ready)).toBe("312 selected, a group holds 250");
     expect(groups.whyNotSave(14, { ready: false, groups: [] })).toBe(TEXTS.precise.groupsUnread);
     expect(groups.whyNotSave(14, { ready: true, groups: Array.from({ length: 50 }, () => group("A")) })).toBe(TEXTS.precise.groupsFull(50));
   });
@@ -1179,11 +1181,11 @@ describe("the islands to visit, in words", () => {
 
   it("say who is on an island: the owner here, away on another island or offline, and how many with them", () => {
     expect(visits.whoIsThere(card({ ownerHere: true, ownerOnline: true, people: 1 }))).toBe("Valen is here");
-    expect(visits.whoIsThere(card({ ownerHere: true, ownerOnline: true, people: 3 }))).toBe("Valen is here, 3 on it");
+    expect(visits.whoIsThere(card({ ownerHere: true, ownerOnline: true, people: 3 }))).toBe("Valen is here, 3 on the island");
     expect(visits.whoIsThere(card({ ownerOnline: true }))).toBe("Valen is away");
-    expect(visits.whoIsThere(card({ ownerOnline: true, people: 2 }))).toBe("Valen is away, 2 on it");
+    expect(visits.whoIsThere(card({ ownerOnline: true, people: 2 }))).toBe("Valen is away, 2 on the island");
     expect(visits.whoIsThere(card({}))).toBe("Valen is offline");
-    expect(visits.whoIsThere(card({ people: 2 }))).toBe("Valen is offline, 2 on it");
+    expect(visits.whoIsThere(card({ people: 2 }))).toBe("Valen is offline, 2 on the island");
     expect(visits.whoIsThere(card({ name: "" }))).toBe("The owner is offline");
   });
 
@@ -1218,34 +1220,38 @@ describe("the islands to visit, in words", () => {
 describe("the guides' moments", () => {
   // A new owner on their own island as it stands, empty, with nothing else up.
   const HUD = { onIsland: true, rising: false, role: "owner", mayBuild: true, count: 0, menu: false, hidden: false, placings: 3, turns: 1 };
-  // Where to build was chosen before: on an island with no pieces that comes first.
-  const welcome = (change = {}) => guides.welcomeNow({ ready: true, seen: ["location"], hud: HUD, ...change });
+  // Nothing seen yet: the welcome is the first of the guides, and waits for none of them.
+  const welcome = (change = {}) => guides.welcomeNow({ ready: true, seen: [], hud: HUD, ...change });
 
-  it("bring the welcome to an owner on their own island who has not seen it, built on or not", () => {
+  it("bring the welcome to an owner on their own island who has not seen it, built on or not, before the choice of where to build", () => {
     expect(welcome()).toBe("show");
     expect(welcome({ hud: { ...HUD, count: 1 } })).toBe("show");
     expect(welcome({ hud: { ...HUD, count: 1842 } })).toBe("show");
     expect(welcome({ seen: ["welcome"] })).toBe("");
     expect(welcome({ ready: false })).toBe("");
+    // Whether where to build was asked changes nothing of it
+    expect(welcome({ seen: ["location"] })).toBe("show");
+    expect(welcome({ seen: ["location"], hud: { ...HUD, location: "kvatch" } })).toBe("show");
   });
 
-  it("ask where to build first, on the owner's own island with no pieces that stands from scratch, and never over what was built", () => {
-    const location = (change = {}) => guides.locationNow({ ready: true, seen: [], hud: HUD, ...change });
+  it("ask where to build once the welcome was seen, on the owner's own island with no pieces that stands from scratch, and never over what was built", () => {
+    const location = (change = {}) => guides.locationNow({ ready: true, seen: ["welcome"], hud: HUD, ...change });
 
     expect(location()).toBe("show");
-    expect(guides.welcomeNow({ ready: true, seen: [], hud: HUD })).toBe("wait");
-    expect(location({ seen: ["location"] })).toBe("");
+    // Before the welcome it waits, and the welcome shows
+    expect(location({ seen: [] })).toBe("wait");
+    expect(guides.welcomeNow({ ready: true, seen: [], hud: HUD })).toBe("show");
+    expect(location({ seen: ["welcome", "location"] })).toBe("");
     expect(location({ ready: false })).toBe("");
-    expect(location({ hud: { ...HUD, count: 1 } })).toBe("");
-    expect(location({ hud: { ...HUD, location: "kvatch" } })).toBe("");
-    // One who built before the choice was is welcomed without it
-    expect(guides.welcomeNow({ ready: true, seen: [], hud: { ...HUD, count: 1 } })).toBe("show");
+    // One who built, or whose island stands at a place, is never asked, the welcome seen or not
+    for (const seen of [[], ["welcome"]]) {
+      expect(location({ seen, hud: { ...HUD, count: 1 } })).toBe("");
+      expect(location({ seen, hud: { ...HUD, location: "kvatch" } })).toBe("");
+    }
     for (const hud of [{ onIsland: false }, { rising: true }, { role: "guest", mayBuild: false }, { menu: true }, { hidden: true }]) {
       expect(location({ hud: { ...HUD, ...hud } })).toBe("wait");
     }
     for (const up of ["catalogueOpen", "preciseOn", "cardUp", "moving", "photoOn"]) expect(location({ [up]: true })).toBe("wait");
-    // The welcome waits too while the island is on its way to the place chosen
-    expect(guides.welcomeNow({ ready: true, seen: ["location"], hud: HUD, moving: true })).toBe("wait");
   });
 
   it("hold the welcome while the island is not there, not theirs, or something else is up", () => {
@@ -1256,20 +1262,37 @@ describe("the guides' moments", () => {
     expect(welcome({ preciseOn: true })).toBe("wait");
     expect(welcome({ cardUp: true })).toBe("wait");
     expect(welcome({ photoOn: true })).toBe("wait");
+    // An island moved from its panel is on its way: the game is about to load
+    expect(welcome({ moving: true })).toBe("wait");
     // An island with pieces that is not theirs says nothing of what they built
     expect(welcome({ hud: { ...HUD, role: "guest", mayBuild: false, count: 400 } })).toBe("wait");
   });
 
-  it("begin the checklist after the welcome, on the owner's own empty island, once", () => {
-    const begins = (change = {}) => guides.checklistBegins({ ready: true, seen: ["welcome"], hud: HUD, ...change });
+  it("begin the checklist after the welcome and the choice of where to build, on the owner's own empty island, once", () => {
+    const begins = (change = {}) => guides.checklistBegins({ ready: true, seen: ["welcome", "location"], hud: HUD, ...change });
 
     expect(begins()).toBe(true);
     expect(begins({ seen: [] })).toBe(false);
-    expect(begins({ seen: ["welcome", "checklist"] })).toBe(false);
+    expect(begins({ seen: ["location"] })).toBe(false);
+    expect(begins({ seen: ["welcome", "location", "checklist"] })).toBe(false);
     expect(begins({ hud: { ...HUD, count: 2 } })).toBe(false);
     expect(begins({ hud: { ...HUD, role: "guest" } })).toBe(false);
     expect(begins({ cardUp: true })).toBe(false);
     expect(begins({ ready: false })).toBe(false);
+  });
+
+  it("hold the checklist while where to build is still to be asked, and while the island is on its way to the place chosen", () => {
+    const begins = (change = {}) => guides.checklistBegins({ ready: true, seen: ["welcome"], hud: HUD, ...change });
+
+    // The welcome is closed and the choice not made yet
+    expect(begins()).toBe(false);
+    // Made, or let go: where the builder stands
+    expect(begins({ seen: ["welcome", "location"] })).toBe(true);
+    // A place chosen: not before the game shows the island there
+    expect(begins({ seen: ["welcome", "location"], moving: true })).toBe(false);
+    expect(begins({ seen: ["welcome", "location"], hud: { ...HUD, location: "kvatch" } })).toBe(true);
+    // An island that was given a place and never asked has nothing to wait for
+    expect(begins({ hud: { ...HUD, location: "kvatch" } })).toBe(true);
   });
 
   it("tick a step on what was done since the checklist began", () => {

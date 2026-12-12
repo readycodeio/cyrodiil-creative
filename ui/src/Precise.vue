@@ -14,7 +14,7 @@ import { TEXTS } from "./texts.js";
 const props = defineProps({
   // {on, looking, most, picked: [ids], primary: key, collides, gizmo: "move"|"turn", along, grid, turn, lift,
   //  shape: {c, x, y, z, ring} in shares of the screen, or absent, size: [x, y, z] of what is picked in cm}: most, how
-  //  many pieces may be picked at once, fewer for a co-builder, who has no Pick all
+  //  many pieces may be picked at once, fewer for a co-builder, who has no Select all
   state: { type: Object, required: true },
   // The island's pieces: [[id, key], ...].
   pieces: { type: Array, required: true },
@@ -55,7 +55,7 @@ const picked = computed(() => new Set(props.state.picked ?? []));
 
 const pickedCount = computed(() => props.state.picked?.length ?? 0);
 
-// A co-builder picks fewer pieces than a message carries, so Pick all is not theirs.
+// A co-builder picks fewer pieces than a message carries, so Select all is not theirs.
 const mayPickAll = computed(() => !(props.state.most < MOST_PIECES));
 
 // Why what is picked cannot be saved as a group, "" when it can, and the card that saves it while it is open.

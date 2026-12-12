@@ -96,7 +96,7 @@ function take(group) {
           >
           <div class="group-actions">
             <button type="button" class="backup-button main" data-test="group-confirm" @click.stop="rename(group)">{{ TEXTS.groups.save }}</button>
-            <button type="button" class="backup-button" data-test="group-keep" @click.stop="cancel">{{ TEXTS.groups.keep }}</button>
+            <button type="button" class="backup-button" data-test="group-keep" @click.stop="cancel">{{ TEXTS.groups.cancel }}</button>
           </div>
         </div>
 
@@ -104,7 +104,7 @@ function take(group) {
           <p class="group-question" data-test="group-question">{{ TEXTS.groups.deleteQuestion(group.name) }}</p>
           <div class="group-actions">
             <button type="button" class="backup-button danger" data-test="group-confirm" @click.stop="remove(group)">{{ TEXTS.groups.delete }}</button>
-            <button type="button" class="backup-button" data-test="group-keep" @click.stop="cancel">{{ TEXTS.groups.keep }}</button>
+            <button type="button" class="backup-button" data-test="group-keep" @click.stop="cancel">{{ TEXTS.groups.cancel }}</button>
           </div>
         </div>
 
