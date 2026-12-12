@@ -499,8 +499,8 @@ Kvatch had the red sky whatever weather it was held in. With the gate hidden the
 own weather there is the region's, a thunderstorm always. But the script no longer releases its storm either, and
 it runs before the gate is hidden: a game learns what is hidden once it is in the island's world, and runs the
 gate's script while it loads into it (seen in the game on 2026-12-09 and 2026-12-11: the gate gone, the red sky
-over the island for the whole stay). The fix is the platform's and came with the SDK this mod is built with
-(`1.3.0-rp.fbd8b38a`), not seen in the game yet: the server tells a
+over the island for the whole stay). The fix is the platform's and came with SDK `1.3.0-rp.fbd8b38a`,
+not seen in the game yet: the server tells a
 game what is hidden as its player connects and is put in a world, before the game loads it, and the game runs no
 script of a hidden reference. A game applies the area's
 weather over its sky and rolls no other while it holds it. The game of the area's master client still says what its
@@ -661,12 +661,13 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.fbd8b38a`, built by
-oblivion-mod's CI from `rp-framework` at `fbd8b38a`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.101c400d`, built by
+oblivion-mod's CI from `rp-framework` at `101c400d`, and the game needs that build's mod as
 well as the server its SDK:
 
-- **the island's time of day**, nothing of which has run in the game, and it stands on a part of the platform that
-  has not run there either (`ILocalSky`, whose own manual lists what of it is unseen). To see: that the sky and the
+- **the island's time of day**, which the user saw work in the game on 2026-12-11 (on the platform's `ILocalSky`,
+  whose own manual lists what of it is unseen). What of this list was seen then is not written down, so all of it
+  stays here. To see: that the sky and the
   light go to the time picked at once, for the owner and for a guest; that the island's time shows from the first
   moment after a load onto it; that two games on one island show the same sky; that "The world's time" brings the
   world's sky back at once; what a weather that is changing does as a time is picked; and the light of each of the
@@ -906,7 +907,16 @@ Then what 2026-12-08 added, none of it run in the game:
     that the rounded rocks and the blades of Oblivion and the stump are gone; whether the 14 talon rocks stay (the
     asset catalog lists them as foliage of the Remaster's map, which no hidden reference takes); that no map
     marker of the gate is on the compass or the map;
-  - **Kvatch's wall**, which has not run in the game since it was put on the list: that the city's wall, its
+  - **Kvatch's wall**, which stood whole and solid in the game on 2026-12-11, by the user, on SDK
+    `1.3.0-rp.fbd8b38a`: the game's log said `the server hides 270 reference(s) here, 270 known` before the load and no
+    failure, and the player stood on the city's wall. The cause read in the game's code is the platform's: the
+    game hides a disabled reference's actor only if the actor is paired as the reference is disabled, and here
+    the list comes before the load. A fix for it (oblivion-mod, "Tell the game again when a hidden reference's actor
+    shows") is in the SDK this mod is built with since `1.3.0-rp.bc3c4ef9`, and has not run in the game. A review of it read further in the game's
+    code: a cell that attaches skips a reference that is already disabled and pairs no actor with it, which that
+    fix does not reach, so the wall may stand with it too. In the same session coarse rocks stood
+    inside the wall ring that one walks through: the Remaster's merged meshes, most likely. To see with a
+    platform that has the fix: that the city's wall, its
     towers, its gate and the door in it are gone from sight and from the way, with the road's wall and the
     barricade; that nothing unseen blocks the way where the barricade stood; whether the wall still shows from
     afar (the Remaster draws the city from a distance from merged meshes of its own, `BP_CVista_Kvatch` for the
@@ -935,8 +945,15 @@ Then what 2026-12-08 added, none of it run in the game:
   - the server's log has `Island #... stands without ... reference(s) of the game's world at '...'` at each
     change, and no line saying references could not be hidden.
 
-- **the photo mode**, nothing of which has run in the game, and it stands on a part of the platform that has not
-  run there either (`IScreenFilter`, whose own manual lists what of it is unseen). To see:
+- **the photo mode**, played by the user on 2026-12-11 (on the platform's `IScreenFilter`, whose own manual lists
+  what of it is unseen). On the SDK before `1.3.0-rp.bc3c4ef9` a look stayed over the picture for good. On that
+  SDK the looks change the picture, Natural gives the game's picture back and the game's log no longer says a
+  filter every frame, but Portrait looked the same as Natural, a focus at 0.75 m blurred nothing and one at 0.5 m
+  blurred everything. Read in the game's code since: the engine's own lens is weak at the game's wide view, and at
+  the user's graphics settings the engine draws a blur only in a narrow band of sizes. The SDK this mod is built
+  with now (`1.3.0-rp.101c400d`) gives a focus a longer lens (the platform's manual has the numbers), not seen in
+  the game: at low post-process quality a focus should blur what is far by about one amount or not at all.
+  What else of this list was seen is not written down, so all of it stays here. To see:
   - F10 brings the panel and takes the HUD, the piece in hand and the grid's lines away, on one's own island and as
     a guest on another's, on foot and in flight; F10 or Esc brings all of it back and the game's picture with it,
     exactly as it was, and Esc opens no menu of the game's on the way;
