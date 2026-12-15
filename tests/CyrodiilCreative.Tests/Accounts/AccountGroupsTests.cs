@@ -94,6 +94,10 @@ public sealed class AccountGroupsTests : IDisposable, IGroupAnswers, IBuildAnswe
     {
     }
 
+    void IBuildAnswers.SizeSet(IslandSession session)
+    {
+    }
+
     void IBuildAnswers.HourSet(IslandSession session)
     {
     }

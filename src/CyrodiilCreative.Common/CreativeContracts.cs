@@ -96,6 +96,17 @@ public static partial class CreativeContracts
     [ServerToClient]
     public static partial void IslandCleared(long island, int count);
 
+    // How big the island is, by its key (IslandSizes), and its frame at that size (IslandFrame says which numbers): sent
+    // after IslandCleared, and to everyone on the island when its owner changes it. The island keeps its middle and its
+    // pieces, so a game that shows it lays another slab under them and takes nothing down.
+    [ServerToClient]
+    public static partial void IslandSized(long island, string size, float[] frame);
+
+    // The owner makes the island smaller or larger, by a key. Refused to anyone else (NotYours), for a key the server
+    // does not know (Malformed), and for a size some piece of the island would stand outside of (PiecesOutside).
+    [ClientToServer]
+    public static partial void SetSize(string size);
+
     // The island stands in an area the character is not in, and the platform's move of the player there did not bring
     // them: the player has to walk out into the open world, where the game asks again.
     [ServerToClient]
@@ -205,7 +216,8 @@ public static partial class CreativeContracts
     // The island as a slot holds it: what it does not hold is taken away, what it holds stands again where it stood,
     // and the weather is its own again. Everyone on the island is put in flight first, then hears it as PiecesRemoved,
     // PiecesPlaced and PiecesMoved with tag 0 and IslandBroughtBack last. Every builder's undo and redo end. Refused
-    // within ten seconds of the last one on the island (TooSoon).
+    // within ten seconds of the last one on the island (TooSoon), and for a slot with a piece where the island, made
+    // smaller since, has no room (BackupOutside).
     [ClientToServer]
     public static partial void BringBackBackup(int slot);
 

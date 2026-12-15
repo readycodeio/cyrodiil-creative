@@ -43,6 +43,12 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
     private LocalPropHandle? _slab;
 
+    // The slab of the island's size before, until the one of its size now stands in this game.
+    private LocalPropHandle? _leavingSlab;
+
+    // What each size would make of the island (Sizes), null once its pieces or its size changed.
+    private IslandSizeRoom[]? _sizes;
+
     public long IslandId { get; private set; }
 
     public IslandFrame? Frame { get; private set; }
@@ -63,6 +69,12 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
     // The ground the island's slab is laid with, by its key (IslandGrounds): empty for the plain slab.
     public string Ground { get; private set; } = IslandGrounds.Plain;
+
+    // How big the island is, by its key (IslandSizes): empty for the usual size.
+    public string Size { get; private set; } = IslandSizes.Usual;
+
+    // Every size the island can have, with how many of its pieces would stand outside of it. None before it has a frame.
+    public IReadOnlyList<IslandSizeRoom> Sizes => _sizes ??= FindSizes();
 
     // How many hours the island's sky is ahead of the world's clock (IslandHours): none for the world's own time.
     public float HourShift { get; private set; } = IslandHours.NoShift;
@@ -275,8 +287,9 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         MayBuild = mayBuild;
         IsComplete = false;
         _arriving = [];
+        _sizes = null;
         if (HasSlab)
-            _slab ??= props.Place(new Prop(IslandShape.SlabAsset, frame.ToWorld(frame.Shape.SlabCenter), Vector3.Zero, frame.Shape.SlabScale), collides: true);
+            _slab ??= PlaceSlab(frame);
     }
 
     public void AddArriving(long island, long[] ids, string[] keys, PieceSpot[] spots)
@@ -316,6 +329,61 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
 
         Ground = known;
         LayGround();
+    }
+
+    // How big the server says this island is now, and its frame so. The island keeps its middle and its pieces: a new slab
+    // is laid, and the old one goes once that stands (SettleSlab), so nobody on it falls between the two. A key this
+    // build does not know is the usual size's: the frame is what counts.
+    public void SetSize(long island, string size, IslandFrame frame)
+    {
+        if (island != IslandId || Frame is null)
+            return;
+
+        Size = IslandSizes.IsKnown(size) ? size : IslandSizes.Usual;
+        _sizes = null;
+        if (frame == Frame)
+            return;
+
+        Frame = frame;
+        if (_slab is { } slab)
+        {
+            // Changed again before the last one's slab stood: that one never carried anybody, and the one that does stays.
+            if (_leavingSlab is null)
+                _leavingSlab = slab;
+            else
+                props.Remove(slab);
+
+            _slab = PlaceSlab(frame);
+            LayGround();
+        }
+
+        Changed?.Invoke();
+    }
+
+    // Every frame: the slab of the size before goes as the new one stands.
+    public void SettleSlab()
+    {
+        if (_leavingSlab is not { } leaving || _slab is not { } slab || !props.TryLocate(slab, out _, out _))
+            return;
+
+        props.Remove(leaving);
+        _leavingSlab = null;
+    }
+
+    private LocalPropHandle PlaceSlab(IslandFrame frame) =>
+        props.Place(new Prop(IslandShape.SlabAsset, frame.ToWorld(frame.Shape.SlabCenter), Vector3.Zero, frame.Shape.SlabScale), collides: true);
+
+    private IslandSizeRoom[] FindSizes()
+    {
+        if (Frame is not { } frame)
+            return [];
+
+        var usual = IslandSizes.UsualOf(frame.Shape, Size);
+        return [.. IslandSizes.All.Select(size =>
+        {
+            var shape = IslandSizes.Of(usual, size.Key);
+            return new IslandSizeRoom(size.Key, shape.Side, IslandSizes.CountOutside(shape, _pieces.Values.Select(piece => piece.Spot.Position)));
+        })];
     }
 
     // How far ahead of the world's clock the server says this island's sky is: this game shows its sky so from now.
@@ -445,7 +513,12 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
         if (_slab is { } slab)
             props.Remove(slab);
 
+        if (_leavingSlab is { } leaving)
+            props.Remove(leaving);
+
         _slab = null;
+        _leavingSlab = null;
+        Size = IslandSizes.Usual;
         Apply(_draft.Reset([]));
     }
 
@@ -537,6 +610,7 @@ internal sealed class IslandModel(ILocalProps props, PieceCatalogue catalogue, P
     // The meshes follow the draft, the server is asked what the draft has to ask, and then whoever listens is told.
     private void Apply(DraftOutcome outcome)
     {
+        _sizes = null;
         foreach (var (was, now) in outcome.Renamed)
             Rename(was, now);
 

@@ -481,6 +481,20 @@ internal sealed partial class BuildOverlay(
         json.WriteString("ground", model.Ground);
         json.WriteNumber("hourShift", model.HourShift);
         json.WriteString("location", model.Location);
+
+        // How big the island is, and each size it can have: its side in metres, and how many pieces would stand outside.
+        json.WriteString("size", model.Size);
+        json.WriteStartArray("sizes");
+        foreach (var size in model.Sizes)
+        {
+            json.WriteStartObject();
+            json.WriteString("key", size.Key);
+            json.WriteNumber("side", MathF.Round(size.Side / 100f));
+            json.WriteNumber("outside", size.Outside);
+            json.WriteEndObject();
+        }
+
+        json.WriteEndArray();
         json.WriteBoolean("overview", overview.IsOn);
         json.WriteBoolean("flying", flight.IsAloft);
         json.WriteBoolean("arriving", flight.IsArriving);
@@ -927,6 +941,14 @@ internal sealed partial class BuildOverlay(
     {
         if (island.Model.Role == IslandRole.Owner)
             island.SetHour(hour);
+    }
+
+    // The owner picked a size for the island in the island's panel: a key, empty for the usual one.
+    [ReceiveFromCef]
+    private void OnCreativeSize(BrowserHandle browser, string size)
+    {
+        if (island.Model.Role == IslandRole.Owner)
+            island.SetSize(size);
     }
 
     // The owner picked a location for the island, in the island's panel or as they first arrived: a key, empty for

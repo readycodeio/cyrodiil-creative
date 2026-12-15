@@ -329,6 +329,13 @@ namespace CyrodiilCreative.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("piece_count");
 
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("")
+                        .HasColumnName("size");
+
                     b.Property<string>("Weather")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

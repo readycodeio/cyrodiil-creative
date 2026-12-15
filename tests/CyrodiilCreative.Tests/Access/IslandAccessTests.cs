@@ -380,6 +380,24 @@ public sealed class IslandAccessTests : IDisposable, IAccessAnswers
     }
 
     [Fact]
+    public void An_arrival_point_the_island_is_too_small_for_now_is_put_back_and_the_owner_told()
+    {
+        _access.SetArrival(Ann, Owner, new Vector3(5_000f, 0f, 0f), 0f);
+        Assert.True(_shown[Ann].Arrival);
+        Assert.True(_sessions.TryFind(Ann, out var session));
+
+        Island.Size = "large";
+        _access.Resized(session);
+        Assert.NotNull(Island.Arrival);
+
+        Island.Size = "small";
+        _access.Resized(session);
+        Assert.Null(Island.Arrival);
+        Assert.False(_shown[Ann].Arrival);
+        Assert.Null(_store.LoadOrCreate(Owner).Arrival);
+    }
+
+    [Fact]
     public void Arrivals_stand_where_the_owner_stands_looking_their_way_after_a_restart_too_until_reset()
     {
         _access.SetArrival(Ann, Owner, new Vector3(320f, -640f, 450f), -90f);

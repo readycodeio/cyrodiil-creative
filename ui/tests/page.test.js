@@ -1345,9 +1345,10 @@ describe("the island's sections", () => {
 
     // Two tabs: the island and the islands to visit
     expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.island, TEXTS.tabs.visit]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "hour", "ground", "surroundings", "backups", "access", "clear"]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "size", "weather", "hour", "ground", "surroundings", "backups", "access", "clear"]);
     expect(sections().map((each) => each.find(".panel-row-name").text())).toEqual([
       TEXTS.locations.title,
+      TEXTS.islandSize.title,
       TEXTS.islandSettings.weather,
       TEXTS.islandSettings.hour,
       TEXTS.islandSettings.ground,
@@ -1358,6 +1359,7 @@ describe("the island's sections", () => {
     ]);
     expect(sections().map((each) => each.find(".panel-row-state").text())).toEqual([
       TEXTS.locations.places[""].short,
+      "128 m",
       "Fog",
       TEXTS.islandSettings.hourStates.worlds,
       TEXTS.islandSettings.grounds[""],
@@ -1399,6 +1401,7 @@ describe("the island's sections", () => {
 
     const lines = {
       location: TEXTS.locations.line,
+      size: TEXTS.islandSize.line(2000),
       weather: TEXTS.islandSettings.weatherLine,
       hour: TEXTS.islandSettings.hourLine,
       ground: TEXTS.islandSettings.groundLine,
@@ -5077,6 +5080,30 @@ describe("the photo mode", () => {
     await flushPromises();
 
     expect(page.find('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+  });
+});
+
+describe("the island's size", () => {
+  const tiles = () => page.findAll('[data-test="size"]');
+
+  it("is picked by a tile of the panel, and the one the island has is marked", async () => {
+    await open();
+    await openIsland();
+    await openSection("size");
+    expect(tiles().map((tile) => tile.find(".weather-name").text())).toEqual(["Small", "Medium", "Large"]);
+    expect(tiles().map((tile) => tile.classes("picked"))).toEqual([false, true, false]);
+
+    await tiles()[2].trigger("click");
+    expect(game.readSent("CreativeSize")).toEqual([["large"]]);
+  });
+
+  it("cannot be one that pieces are in the way of, and says how many", async () => {
+    await open({ ...HUD, sizes: [{ key: "small", side: 64, outside: 38 }, { key: "", side: 128, outside: 0 }] });
+    await openIsland();
+    await openSection("size");
+    expect(tiles()[0].attributes("disabled")).toBeDefined();
+    expect(tiles()[0].get('[data-test="size-side"]').text()).toBe("38 pieces outside");
+    expect(tiles()[1].get('[data-test="size-side"]').text()).toBe("128 x 128 m");
   });
 });
 

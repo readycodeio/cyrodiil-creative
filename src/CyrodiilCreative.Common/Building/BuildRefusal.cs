@@ -108,4 +108,10 @@ public enum BuildRefusal
     // The island stands without as many references of the game's world as it may at its location
     // (WorldRefs.MostCleared).
     ClearedFull = 32,
+
+    // Pieces stand outside the size the island was to have (IslandSizes): they are never taken away for it.
+    PiecesOutside = 33,
+
+    // Pieces of the backup to bring back stood where the island, smaller since, has no room now.
+    BackupOutside = 34,
 }

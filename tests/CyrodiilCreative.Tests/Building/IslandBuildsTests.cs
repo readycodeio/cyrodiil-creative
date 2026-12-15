@@ -38,6 +38,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     private readonly List<float> _savedHourShifts = [];
 
+    private readonly List<string> _savedSizes = [];
+
     // The hour of the day the world's clock says: ten in the morning until a test says otherwise.
     private float _worldHour = 10f;
 
@@ -58,7 +60,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 10, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
             id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add(new Built(builder, placed, removed)),
-            (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears), (_, shift) => _savedHourShifts.Add(shift), () => _worldHour);
+            (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears), (_, shift) => _savedHourShifts.Add(shift), () => _worldHour,
+            (_, size) => _savedSizes.Add(size));
         _sessions.Enter(Ann, Owner);
     }
 
@@ -79,6 +82,8 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
     void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add(new Answer(default, session.Island.Weather, IslandBuilds.NoTag, []));
 
     void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add(new Answer(default, $"Ground {session.Island.Ground}", IslandBuilds.NoTag, []));
+
+    void IBuildAnswers.SizeSet(IslandSession session) => _answers.Add(new Answer(default, $"Size {session.Island.Size}", 0, []));
 
     void IBuildAnswers.HourSet(IslandSession session) => _answers.Add(new Answer(default, $"Hour {session.Island.HourShift}", IslandBuilds.NoTag, []));
 
@@ -394,6 +399,62 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal(Ann, _answers.Single().To);
         Assert.Equal(nameof(BuildRefusal.Malformed), _answers.Single().What);
         Assert.Empty(_savedGrounds);
+    }
+
+    // -- the size -----------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_owner_makes_the_island_larger_and_builds_where_there_was_no_room()
+    {
+        const float Beyond = 8_500f;
+        _builds.Place(Ann, Owner, tag: 1, [Wall], At(Beyond));
+        Assert.Equal(nameof(BuildRefusal.OutsideIsland), _answers.Single().What);
+        _answers.Clear();
+
+        _builds.SetSize(Ann, Owner, "large");
+        _builds.SetSize(Ann, Owner, "large");
+        Assert.Equal(["large"], _savedSizes);
+        Assert.Equal("Size large", _answers.Single().What);
+
+        _builds.Place(Ann, Owner, tag: 2, [Wall], At(Beyond));
+        Assert.Equal(1, Session.Island.Count);
+    }
+
+    // No piece is ever taken away for a size: the owner moves or removes it first.
+    [Fact]
+    public void A_size_some_piece_would_stand_outside_of_is_refused_and_taken_once_the_piece_is_gone()
+    {
+        PlaceOne(5_000f);
+
+        _builds.SetSize(Ann, Owner, "small");
+        Assert.Equal(nameof(BuildRefusal.PiecesOutside), _answers.Single().What);
+        Assert.Equal(IslandSizes.Usual, Session.Island.Size);
+        Assert.Empty(_savedSizes);
+
+        _answers.Clear();
+        _builds.RemoveAll(Ann, Owner);
+        _builds.SetSize(Ann, Owner, "small");
+        Assert.Equal("small", Session.Island.Size);
+
+        // The undo of the removal would stand the piece in the water
+        _answers.Clear();
+        _builds.Undo(Ann, Owner);
+        Assert.Equal(nameof(BuildRefusal.NothingToUndo), _answers.Single().What);
+        Assert.Equal(0, Session.Island.Count);
+    }
+
+    [Fact]
+    public void Nobody_but_the_owner_sets_the_size_and_no_size_the_server_does_not_know()
+    {
+        _builds.SetSize(Ann, Owner, "huge");
+        _builds.SetSize(Ann, Owner, null);
+        var bobs = Guid.NewGuid();
+        Session.Island.CoBuilders[bobs] = new IslandCoBuilder(bobs, "Martin", DateTimeOffset.UnixEpoch);
+        _sessions.Enter(Bob, bobs, Owner);
+        _builds.SetSize(Bob, bobs, "large");
+
+        Assert.Equal([nameof(BuildRefusal.Malformed), nameof(BuildRefusal.Malformed), nameof(BuildRefusal.NotYours)], _answers.Select(answer => answer.What));
+        Assert.Empty(_savedSizes);
     }
 
     // -- the time of day ----------------------------------------------------------------------------------------------

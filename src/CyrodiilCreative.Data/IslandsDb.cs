@@ -47,6 +47,8 @@ public sealed class IslandsDb(DbContextOptions<IslandsDb> options) : DbContext(o
             island.Property(row => row.Ground).HasDefaultValue("");
             // An island made before times of day were goes by the world's own time.
             island.Property(row => row.HourShift).HasDefaultValue(0f);
+            // An island made before sizes were is as big as every island was.
+            island.Property(row => row.Size).HasDefaultValue("");
             // An island made before locations were stands from scratch, on its slab over the sea.
             island.Property(row => row.Location).HasDefaultValue("");
             // An island made before access was is private, as a new one is.

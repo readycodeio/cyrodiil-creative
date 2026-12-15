@@ -41,6 +41,9 @@ const hud = reactive({
   ground: "",
   // The location the island stands at, by the server's key, "" for from scratch.
   location: SCRATCH,
+  // How big the island is, by the server's key, "" for the usual size, and every size it can have: {key, side, outside}.
+  size: "",
+  sizes: [],
   flying: false,
   // The player is off the island they are on, their own or another's: travelled by the game's map, or flown away.
   off: false,
@@ -661,6 +664,9 @@ onBeforeUnmount(() => {
     :ground="hud.ground ?? ''"
     :location="hud.location ?? ''"
     :pieces="hud.count ?? 0"
+    :most="hud.most ?? 0"
+    :size="hud.size ?? ''"
+    :sizes="hud.sizes ?? []"
     :cleared="hud.cleared ?? 0"
     :most-cleared="hud.mostCleared ?? 0"
     :picture-site="catalogue.thumbBase"
@@ -679,6 +685,7 @@ onBeforeUnmount(() => {
     @location="moveIsland"
     @surroundings="surroundings"
     @clear="clearIsland"
+    @size="(size) => bridge.setSize(size)"
     @backup="backup"
     @access="(action, value) => bridge.access(action, value)"
     @visit="visit"

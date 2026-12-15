@@ -57,6 +57,66 @@ public sealed class IslandModelTests
         _model.End(IslandId);
     }
 
+    // The old slab stays under whoever stands on it until the new one has its collision.
+    [Fact]
+    public void Another_size_lays_another_slab_under_the_pieces_and_the_old_one_goes_once_it_stands()
+    {
+        Arrive(Piece(1, Wall, At(100f)));
+        _model.SetGround(IslandId, "snow");
+        var larger = new IslandFrame(Frame.Origin, IslandSizes.Of(Frame.Shape, "large"));
+        _props.SolidsStand = false;
+
+        _model.SetSize(IslandId, "large", larger);
+        _model.SettleSlab();
+
+        Assert.Equal([Frame.Shape.SlabScale, larger.Shape.SlabScale], _props.StandingAs(IslandShape.SlabAsset).Select(slab => slab.Scale));
+        Assert.Equal(larger, _model.Frame);
+
+        _props.SolidsStand = true;
+        _model.SettleSlab();
+
+        var slab = Assert.Single(_props.StandingAs(IslandShape.SlabAsset));
+        Assert.Equal(larger.Shape.SlabScale, slab.Scale);
+        Assert.Equal(larger.ToWorld(larger.Shape.SlabCenter), slab.Position);
+        // Its top is where the old one's was, and it is laid with the island's ground
+        Assert.Equal(Frame.Origin.Z, slab.Position.Z + larger.Shape.HalfSide, precision: 1);
+        Assert.Single(_props.Surfaces);
+        Assert.Single(_props.StandingAs(WallAsset));
+
+        _model.Clear();
+        Assert.Empty(_props.Standing);
+    }
+
+    [Fact]
+    public void Changed_again_before_the_new_slab_stands_the_one_people_stand_on_is_the_one_that_stays()
+    {
+        Arrive();
+        _props.SolidsStand = false;
+
+        _model.SetSize(IslandId, "large", new IslandFrame(Frame.Origin, IslandSizes.Of(Frame.Shape, "large")));
+        _model.SetSize(IslandId, "small", new IslandFrame(Frame.Origin, IslandSizes.Of(Frame.Shape, "small")));
+        _model.SettleSlab();
+        Assert.Equal([128f, 64f], _props.StandingAs(IslandShape.SlabAsset).Select(slab => slab.Scale));
+
+        _props.SolidsStand = true;
+        _model.SettleSlab();
+        Assert.Equal(64f, Assert.Single(_props.StandingAs(IslandShape.SlabAsset)).Scale);
+    }
+
+    [Fact]
+    public void Every_size_says_how_many_pieces_would_stand_outside_of_it_as_they_come_and_go()
+    {
+        Arrive(Piece(1, Wall, At(100f)), Piece(2, Wall, At(5_000f)), Piece(3, Wall, At(7_900f)));
+
+        Assert.Equal([new IslandSizeRoom("small", 6_400f, 2), new IslandSizeRoom(IslandSizes.Usual, 12_800f, 0), new IslandSizeRoom("large", 19_200f, 0)], _model.Sizes);
+
+        _model.OnRemoved(IslandId, tag: 0, [2, 3]);
+        Assert.Equal(0, _model.Sizes[0].Outside);
+
+        _model.SetSize(IslandId, "small", new IslandFrame(Frame.Origin, IslandSizes.Of(Frame.Shape, "small")));
+        Assert.Equal([6_400f, 12_800f, 19_200f], _model.Sizes.Select(size => size.Side));
+    }
+
     [Fact]
     public void A_new_piece_blocks_the_way_or_not_as_the_catalogue_says_of_its_kind()
     {

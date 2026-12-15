@@ -236,6 +236,23 @@ public sealed class IslandStoreTests : IDisposable
         Assert.Equal(IslandGrounds.Plain, store.LoadOrCreate(owner).Ground);
     }
 
+    [Fact]
+    public void An_island_has_the_usual_size_until_its_owner_picks_another()
+    {
+        var owner = Guid.NewGuid();
+        using var store = Open();
+
+        var made = store.LoadOrCreate(owner);
+        Assert.Equal(IslandSizes.Usual, made.Size);
+
+        store.SaveSize(made.Id, "large");
+        Assert.Equal("large", store.LoadOrCreate(owner).Size);
+
+        // A size this build does not know reads as the usual one
+        store.SaveSize(made.Id, "endless");
+        Assert.Equal(IslandSizes.Usual, store.LoadOrCreate(owner).Size);
+    }
+
     // The builds before EF Core counted their schema in user_version: their files are not carried over.
     [Fact]
     public void A_file_made_before_the_migrations_is_refused()

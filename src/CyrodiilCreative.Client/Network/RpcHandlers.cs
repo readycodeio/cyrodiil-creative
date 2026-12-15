@@ -29,6 +29,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<long, int>? IslandClearedArrived;
 
+    public event Action<long, string, float[]>? IslandSizedArrived;
+
     public event Action<long, int, long[], string[], float[]>? PiecesPlaced;
 
     public event Action<long, int, long[], float[]>? PiecesMoved;
@@ -87,6 +89,9 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     partial void OnIslandCleared(long island, int count) =>
         Run(nameof(OnIslandCleared), () => IslandClearedArrived?.Invoke(island, count));
+
+    partial void OnIslandSized(long island, string size, float[] frame) =>
+        Run(nameof(OnIslandSized), () => IslandSizedArrived?.Invoke(island, size ?? "", frame ?? []));
 
     partial void OnIslandOutOfReach() =>
         Run(nameof(OnIslandOutOfReach), () => IslandOutOfReach?.Invoke());

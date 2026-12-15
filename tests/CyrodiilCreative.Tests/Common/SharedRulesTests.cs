@@ -501,6 +501,19 @@ public sealed class SharedRulesTests
         Assert.True(shape.IsOff(new Vector3(0f, -reach - IslandShape.OffBeyond - 1f, 0f)));
     }
 
+    // A size's key is kept with every island that has it: what one means never changes.
+    [Fact]
+    public void The_sizes_are_shares_of_the_usual_side_and_change_neither_height_nor_depth()
+    {
+        var usual = new IslandShape(12_800f, 12_800f, 1_600f);
+
+        Assert.Equal(usual with { Side = 6_400f }, IslandSizes.Of(usual, "small"));
+        Assert.Equal(usual, IslandSizes.Of(usual, IslandSizes.Usual));
+        Assert.Equal(usual with { Side = 19_200f }, IslandSizes.Of(usual, "large"));
+        Assert.Equal(usual, IslandSizes.Of(usual, "unknown"));
+        Assert.All(IslandSizes.All, size => Assert.Equal(usual, IslandSizes.UsualOf(IslandSizes.Of(usual, size.Key), size.Key)));
+    }
+
     // -- the game's own world -------------------------------------------------------------------------------------------
 
     // A ref id of the game's files is the same in every game. 0 names nothing, and from FF000000 up a game made the

@@ -19,6 +19,9 @@ public sealed class IslandRow
     // How many hours its sky is ahead of the world's clock (IslandHours), 0 for the world's own time.
     public float HourShift { get; set; }
 
+    // How big it is, by its key (IslandSizes), empty for the usual size, which every island made before sizes were has.
+    public string Size { get; set; } = "";
+
     // The location it stands at, by its key (IslandLocations), empty for from scratch: every island made before
     // locations were stands so (its migration says so).
     public string Location { get; set; } = "";

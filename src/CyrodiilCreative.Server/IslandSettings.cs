@@ -24,7 +24,8 @@ internal sealed class IslandSettings
 
     public float OriginZ { get; set; } = 250f;
 
-    // The slab's side, how high over it a piece may stand and how deep under its top.
+    // The slab's side of an island of the usual size (IslandSizes: the owner picks a share of it), how high over it a
+    // piece may stand and how deep under its top.
     public float Side { get; set; } = 12_800f;
 
     public float Height { get; set; } = 12_800f;
@@ -44,10 +45,14 @@ internal sealed class IslandSettings
 
     // Where an island at this location stands. From scratch, and at a key this build does not know: on its slab at the
     // config's origin, arrivals over the middle of it. Anywhere else: on the land at the location's spot, arrivals a
-    // step over it, looking the way the location says.
-    public IslandSite SiteOf(string location) => IslandLocations.TryFind(location, out var place)
-        ? new IslandSite(place.Area, new IslandFrame(place.Spot, Shape), new Vector3(0f, 0f, IslandLocations.ArrivalLift), place.Yaw, HasSlab: false)
-        : new IslandSite(Area, new IslandFrame(Origin, Shape), new Vector3(0f, 0f, ArrivalHeight), null, HasSlab: true);
+    // step over it, looking the way the location says. Its middle is the same at every size.
+    public IslandSite SiteOf(string location, string size = IslandSizes.Usual)
+    {
+        var shape = IslandSizes.Of(Shape, size);
+        return IslandLocations.TryFind(location, out var place)
+            ? new IslandSite(place.Area, new IslandFrame(place.Spot, shape), new Vector3(0f, 0f, IslandLocations.ArrivalLift), place.Yaw, HasSlab: false)
+            : new IslandSite(Area, new IslandFrame(Origin, shape), new Vector3(0f, 0f, ArrivalHeight), null, HasSlab: true);
+    }
 
     public void Check()
     {

@@ -26,6 +26,9 @@ internal interface IBuildAnswers
     // The island's time of day changed: its shift goes to everyone on it.
     void HourSet(IslandSession session);
 
+    // The island is smaller or larger: its size and frame go to everyone on it.
+    void SizeSet(IslandSession session);
+
     // The builder placed pieces of these keys, in this order: the account's recent pieces take them.
     void Used(PlayerId builder, string[] keys);
 }
@@ -53,7 +56,8 @@ internal sealed class IslandBuilds(
     Action<long, string>? saveGround = null,
     Action<IslandSession, IReadOnlyList<ClearEdit>>? cleared = null,
     Action<long, float>? saveHourShift = null,
-    Func<float>? worldHour = null)
+    Func<float>? worldHour = null,
+    Action<long, string>? saveSize = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
@@ -180,6 +184,40 @@ internal sealed class IslandBuilds(
         session.Island.HourShift = shift;
         saveHourShift?.Invoke(session.Island.Id, shift);
         answers.HourSet(session);
+    }
+
+    // The owner makes the island smaller or larger (IslandSizes). Never at the cost of a piece: a size some piece would
+    // stand outside of is refused. As the weather, no change of pieces, no undo, and the owner's alone.
+    public void SetSize(PlayerId builder, Guid account, string? size)
+    {
+        if (!TryFindOwn(builder, account, NoTag, out var session))
+            return;
+
+        var island = session.Island;
+        if (account != island.Owner)
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.NotYours);
+            return;
+        }
+
+        if (!IslandSizes.IsKnown(size))
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.Malformed);
+            return;
+        }
+
+        if (island.Size == size)
+            return;
+
+        if (!desk.Fits(island, size!))
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.PiecesOutside);
+            return;
+        }
+
+        island.Size = size!;
+        saveSize?.Invoke(island.Id, size!);
+        answers.SizeSet(session);
     }
 
     // A builder clears a reference of the game's own world at the location the island stands at. One it stands without

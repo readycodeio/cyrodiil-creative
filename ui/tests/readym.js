@@ -33,6 +33,12 @@ export const HUD = {
   weather: "",
   standing: 312,
   rising: false,
+  size: "",
+  sizes: [
+    { key: "small", side: 64, outside: 0 },
+    { key: "", side: 128, outside: 0 },
+    { key: "large", side: 192, outside: 0 },
+  ],
   flying: true,
   pace: 100,
   slot: 1,

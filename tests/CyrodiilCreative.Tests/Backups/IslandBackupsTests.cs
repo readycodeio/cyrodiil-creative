@@ -48,7 +48,7 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
         var catalogue = new PieceCatalogue([new PieceEntry(Wall, "/Game/Forms/worldobjects/static/StoneWall01.StoneWall01")]);
         var desk = new BuildDesk(catalogue, new IslandShape(12_800f, 12_800f, 1_600f), mostPieces: 2_000, _store.TakeNextPieceId);
         _builds = new IslandBuilds(_sessions, desk, _store.Save, _store.SaveWeather, this, saveGround: _store.SaveGround);
-        _backups = new IslandBackups(_sessions, _store, this, _log, () => _now);
+        _backups = new IslandBackups(_sessions, _store, this, _log, () => _now, shapeOf: desk.ShapeOf);
         Enter(Ann);
     }
 
@@ -71,6 +71,8 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     void IBuildAnswers.WeatherSet(IslandSession session) => _answers.Add(new Answer(default, $"Weather {session.Island.Weather}", []));
 
     void IBuildAnswers.GroundSet(IslandSession session) => _answers.Add(new Answer(default, $"Ground {session.Island.Ground}", []));
+
+    void IBuildAnswers.SizeSet(IslandSession session) => _answers.Add(new Answer(default, $"Size {session.Island.Size}", []));
 
     void IBuildAnswers.HourSet(IslandSession session) => _answers.Add(new Answer(default, $"Hour {session.Island.HourShift}", []));
 
@@ -112,6 +114,26 @@ public sealed class IslandBackupsTests : IDisposable, IBackupAnswers
     }
 
     private List<StandingPiece> PiecesNow() => [.. Island.Pieces.OrderBy(piece => piece.Id)];
+
+    // Saved while the island was larger: its pieces would stand in the water.
+    [Fact]
+    public void A_backup_with_a_piece_where_the_island_has_no_room_now_is_not_brought_back_until_it_has()
+    {
+        _builds.SetSize(Ann, Owner, "large");
+        Place(8_500f);
+        _backups.Save(Ann, Owner, 1, "");
+        _builds.RemoveAll(Ann, Owner);
+        _builds.SetSize(Ann, Owner, IslandSizes.Usual);
+        _answers.Clear();
+
+        _backups.BringBack(Ann, Owner, 1);
+        Assert.Equal(nameof(BuildRefusal.BackupOutside), Assert.Single(_answers).What);
+        Assert.Equal(0, Island.Count);
+
+        _builds.SetSize(Ann, Owner, "large");
+        _backups.BringBack(Ann, Owner, 1);
+        Assert.Equal(1, Island.Count);
+    }
 
     [Fact]
     public async Task A_save_holds_the_islands_pieces_and_weather_under_its_note_and_is_written()

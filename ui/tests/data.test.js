@@ -473,6 +473,13 @@ describe("the catalogue's names", () => {
 });
 
 describe("the page beside the server", () => {
+  it("has a name for every size an island can have, and for no other", () => {
+    const sizes = readFileSync(new URL("../../src/CyrodiilCreative.Common/Islands/IslandSizes.cs", import.meta.url), "utf8");
+    const keys = [...sizes.matchAll(/new\(("[a-z]+"|Usual), [\d.]+f\)/g)].map((match) => (match[1] === "Usual" ? "" : match[1].slice(1, -1)));
+    expect(keys).toHaveLength(3);
+    expect(Object.keys(TEXTS.islandSize.names).sort()).toEqual(keys.sort());
+  });
+
   // A guide the page names and the server does not know would never be kept, and would show at every join.
   it("names the guides as the server knows them", () => {
     const names = [...guideNames.matchAll(/public const string \w+ = "(\w+)";/g)].map((match) => match[1]);

@@ -2127,6 +2127,34 @@ kbd {
   height: 1.625rem;
 }
 
+/* A size of the island: its square drawn to one scale, inside the widest there is. */
+.size-tile {
+  flex: 1;
+  height: 6.75rem;
+}
+
+.size-square {
+  width: 2.75rem;
+  height: 2.75rem;
+  fill: currentColor;
+}
+
+.size-square .size-widest {
+  fill: none;
+  stroke: var(--line);
+}
+
+.size-tile:disabled {
+  background: none;
+  color: var(--ink-dim);
+  transform: none;
+  cursor: default;
+}
+
+.size-tile:disabled .size-square {
+  opacity: 0.45;
+}
+
 /* A held weather is its picture: the name and a small icon at the foot, over a shade that keeps them readable. */
 .weather-tile.pictured {
   flex-direction: row;

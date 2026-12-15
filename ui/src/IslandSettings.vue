@@ -9,6 +9,7 @@ import { clockOf, HOURS } from "./hours.js";
 import IslandAccess from "./IslandAccess.vue";
 import IslandBackups from "./IslandBackups.vue";
 import IslandClear from "./IslandClear.vue";
+import IslandSize from "./IslandSize.vue";
 import IslandSurroundings from "./IslandSurroundings.vue";
 import LocationPicture from "./LocationPicture.vue";
 import { SCRATCH, shortName, wordsOf } from "./locations.js";
@@ -22,7 +23,8 @@ import WeatherIcon from "./WeatherIcon.vue";
 // by its short name, the ground, how many things of the game's own are removed, how many backups are saved, who may
 // come, how many pieces stand), and nothing of what the game has not sent. A click opens a row in place, one at a time, and a click on the
 // open one closes it. Under an open row's name one line says what the section changes, then come its controls: the
-// place the island stands at with the way to another (the places themselves open wide, IslandPanel.vue), the weather
+// place the island stands at with the way to another (the places themselves open wide, IslandPanel.vue), its size
+// (IslandSize.vue), the weather
 // it is held in, a key the server knows ("" for the game's own), its time of day (hours.js: a time picked is the
 // island's now and its day goes on from there, "" gives it the world's time again), the ground its slab is laid with
 // (grounds.js, "" for the plain slab), what of the game's own things at its place is removed
@@ -41,8 +43,12 @@ const props = defineProps({
   ground: { type: String, default: "" },
   // The location the island stands at, by the server's key, "" for from scratch.
   location: { type: String, default: SCRATCH },
-  // How many pieces stand on the island.
+  // How big the island is, by the server's key, and every size it can have (IslandSize.vue).
+  size: { type: String, default: "" },
+  sizes: { type: Array, default: () => [] },
+  // How many pieces stand on the island, of how many at most.
   pieces: { type: Number, default: 0 },
+  most: { type: Number, default: 0 },
   // How many things of the game's own are removed at the place the island stands at, and how many may be.
   cleared: { type: Number, default: 0 },
   mostCleared: { type: Number, default: 0 },
@@ -58,12 +64,13 @@ const props = defineProps({
 
 // visit: "ask" for who is connected. places: the owner asks for the places an island can stand at, which open wide.
 // surroundings: "bring-back" everything removed at the island's place.
-const emit = defineEmits(["update:section", "weather", "hour", "ground", "backup", "access", "visit", "places", "surroundings", "clear"]);
+const emit = defineEmits(["update:section", "weather", "hour", "ground", "backup", "access", "visit", "places", "surroundings", "clear", "size"]);
 
 const sound = inject("sound", () => {});
 
 const NAMES = {
   location: TEXTS.locations.title,
+  size: TEXTS.islandSize.title,
   weather: TEXTS.islandSettings.weather,
   hour: TEXTS.islandSettings.hour,
   ground: TEXTS.islandSettings.ground,
@@ -77,8 +84,10 @@ const NAMES = {
 const WEATHERS = TEXTS.islandSettings.weathers;
 
 const weatherNow = computed(() => WEATHERS.find((each) => each.key === props.weather) ?? WEATHERS[0]);
+const sideNow = computed(() => props.sizes.find((each) => each.key === props.size)?.side ?? 0);
 const states = computed(() => ({
   location: shortName(props.location),
+  size: sideNow.value ? TEXTS.islandSize.state(sideNow.value) : "",
   weather: weatherNow.value.short,
   hour: props.hourShift === 0 ? TEXTS.islandSettings.hourStates.worlds : TEXTS.islandSettings.hourStates.own,
   ground: TEXTS.islandSettings.grounds[props.ground] ?? TEXTS.islandSettings.grounds[""],
@@ -151,6 +160,9 @@ defineExpose({ back });
             <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
             <circle cx="12" cy="10" r="2.25" />
           </svg>
+          <svg v-else-if="each === 'size'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5V4h5.5M20 14.5V20h-5.5M4 4l6 6M20 20l-6-6" />
+          </svg>
           <svg v-else-if="each === 'ground'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 18h18M5 21h14M7 18l1-5 1 5M11.5 18l1-7 1 7M16 18l1-4 1 4" />
           </svg>
@@ -185,6 +197,8 @@ defineExpose({ back });
             <button type="button" class="backup-button main" data-test="location-change" @click="emit('places')">{{ TEXTS.locations.change }}</button>
           </div>
         </template>
+
+        <IslandSize v-else-if="each === 'size'" :size="size" :sizes="sizes" :most="most" @size="(key) => emit('size', key)" />
 
         <template v-else-if="each === 'weather'">
           <p class="section-line" data-test="weather-line">{{ TEXTS.islandSettings.weatherLine }}</p>

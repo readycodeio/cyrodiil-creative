@@ -103,6 +103,10 @@
 // (cleared, mostCleared). To the game: CreativeSurroundings with "bring-back", once the owner held the button that
 // brings all of them back.
 //
+// The Hud says how big the island is, by the server's key (size, "" for the usual one), and every size it can have
+// (sizes: [{key, side, outside}], the side in metres and how many pieces would stand outside of it). To the game:
+// CreativeSize, with the key the owner picked.
+//
 // Every piece off the island at once: the Hud says for how many seconds Ctrl and Delete have to be held while they are
 // (clearingIsland, 0 for not), and the page draws the same ring and says how many pieces go. To the game:
 // CreativeClearIsland, once the owner held the panel's button.
@@ -139,6 +143,7 @@ export function createBridge(readym) {
     setWeather: (weather) => readym.sendCreativeWeather(weather),
     setHour: (hour) => readym.sendCreativeHour(hour),
     setGround: (ground) => readym.sendCreativeGround(ground),
+    setSize: (size) => readym.sendCreativeSize(size),
     setLocation: (location) => readym.sendCreativeLocation(location),
     clearIsland: () => readym.sendCreativeClearIsland(),
     surroundings: (action) => readym.sendCreativeSurroundings(action),

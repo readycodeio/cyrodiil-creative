@@ -9,10 +9,17 @@ namespace CyrodiilCreative.Server.Building;
 // The rules of building: what a builder asked for is checked whole, then made whole on the island, or refused and
 // nothing changes. A game checks a stance by the same rule before it asks (BuildRules), but the server is the one that
 // decides. What a game sends is taken for nothing: the platform hands over an array sent empty as none at all.
+// Usual: the shape of an island of the usual size, of which each island has its own share (IslandSizes).
 // Update thread only.
-internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int mostPieces, Func<long> takeNextId)
+internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape usual, int mostPieces, Func<long> takeNextId)
 {
     public int MostPieces => mostPieces;
+
+    // How big this island is now.
+    public IslandShape ShapeOf(Island island) => IslandSizes.Of(usual, island.Size);
+
+    // Whether every piece of the island may stand on it at another size.
+    public bool Fits(Island island, string size) => IslandSizes.CountOutside(IslandSizes.Of(usual, size), island.Pieces.Select(piece => piece.Spot.Position)) == 0;
 
     public BuildRefusal TryPlace(Island island, string[]? keys, float[]? numbers, out BuildChange change)
     {
@@ -26,6 +33,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         if (BuildRules.JudgeCount(island.Count, keys.Length, mostPieces) is var full and not BuildRefusal.None)
             return full;
 
+        var shape = ShapeOf(island);
         var normalized = new string[keys.Length];
         for (var index = 0; index < keys.Length; index++)
         {
@@ -59,6 +67,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         if (!PieceWire.TryRead(numbers, ids.Length, out var spots) || ids.Distinct().Count() != ids.Length)
             return BuildRefusal.Malformed;
 
+        var shape = ShapeOf(island);
         for (var index = 0; index < ids.Length; index++)
         {
             if (!island.TryFind(ids[index], out _))
@@ -130,7 +139,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
             return BuildRefusal.NotOfTheWorld;
         if (at is not { Length: 3 } || !at.All(float.IsFinite))
             return BuildRefusal.Malformed;
-        if (!shape.Contains(new Vector3(at[0], at[1], at[2])))
+        if (!ShapeOf(island).Contains(new Vector3(at[0], at[1], at[2])))
             return BuildRefusal.OutsideIsland;
 
         var reference = (uint)refId;
@@ -162,7 +171,8 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
     private static bool MayClear(Island island, uint reference) => !island.IsCleared(reference) && !IslandLocations.Without(island.Location).Contains(reference);
 
     // Makes a recorded change again, or with reversed takes it back, as far as the island still allows: a piece someone
-    // else removed or moved since is left out, and so is one that would stand over the island's limit. A piece is taken
+    // else removed or moved since is left out, and so is one that would stand over the island's limit, or outside the
+    // island, made smaller since. A piece is taken
     // away or moved only where it stands as the change left it: one another builder moved since is theirs to take back.
     // A reference of the game's world is cleared or brought back only at the location the change was made at: the
     // island moved since, it is not there to show it, and the change is left as it is for that place.
@@ -170,13 +180,14 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
     public BuildRefusal TryReplay(Island island, BuildChange recorded, bool reversed, out BuildChange change)
     {
         var wanted = reversed ? recorded.Reverse() : recorded;
+        var shape = ShapeOf(island);
         var edits = new List<PieceEdit>(wanted.Edits.Count);
         foreach (var edit in wanted.Edits)
         {
             switch (edit)
             {
                 case { Before: null, After: { } stood }:
-                    if (island.TryFind(stood.Id, out _) || island.Count >= mostPieces)
+                    if (island.TryFind(stood.Id, out _) || island.Count >= mostPieces || !shape.Contains(stood.Spot.Position))
                         continue;
 
                     island.Stand(stood);
@@ -192,7 +203,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
                     break;
 
                 case { Before: { } from, After: { } to }:
-                    if (!island.TryFind(from.Id, out var now) || now != from)
+                    if (!island.TryFind(from.Id, out var now) || now != from || !shape.Contains(to.Spot.Position))
                         continue;
 
                     island.Stand(to);

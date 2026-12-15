@@ -42,6 +42,9 @@ internal sealed class Island(long id, Guid owner, IEnumerable<StandingPiece> pie
     // How many hours the island's sky is ahead of the world's clock (IslandHours): none for the world's own time.
     public float HourShift { get; set; } = IslandHours.NoShift;
 
+    // An IslandSizes key: the empty one for the usual size.
+    public string Size { get; set; } = IslandSizes.Usual;
+
     // An IslandLocations key: the empty one for from scratch, on a slab over the sea.
     public string Location { get; set; } = IslandLocations.Scratch;
 

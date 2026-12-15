@@ -42,6 +42,7 @@ const SCENARIOS = [
   "weather",
   "hour",
   "ground",
+  "size",
   "location",
   "locations",
   "moving",

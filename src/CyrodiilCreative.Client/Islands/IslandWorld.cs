@@ -98,6 +98,7 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
         rpc.IslandGroundArrived += OnGround;
         rpc.IslandHourArrived += OnHour;
         rpc.IslandClearedArrived += OnCleared;
+        rpc.IslandSizedArrived += OnSized;
         rpc.PiecesPlaced += OnPlaced;
         rpc.PiecesMoved += OnMoved;
         rpc.PiecesRemoved += OnRemoved;
@@ -119,6 +120,7 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
         rpc.IslandGroundArrived -= OnGround;
         rpc.IslandHourArrived -= OnHour;
         rpc.IslandClearedArrived -= OnCleared;
+        rpc.IslandSizedArrived -= OnSized;
         rpc.PiecesPlaced -= OnPlaced;
         rpc.PiecesMoved -= OnMoved;
         rpc.PiecesRemoved -= OnRemoved;
@@ -154,6 +156,14 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
 
     private void OnCleared(long island, int count) => Model.SetCleared(island, count);
 
+    private void OnSized(long island, string size, float[] numbers)
+    {
+        if (IslandFrame.TryRead(numbers, out var frame))
+            Model.SetSize(island, size, frame);
+        else
+            logger.LogError("[CyrodiilCreative] The server sent island #{Island} at a size whose frame of {Count} numbers does not read.", island, numbers.Length);
+    }
+
     // A role this build does not know is taken for a guest's, who builds nothing.
     private void OnRole(long island, string owner, int role, bool mayBuild)
     {
@@ -167,6 +177,9 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
 
     // The owner lays the island's slab with a ground, by its key, or makes it plain again (empty).
     public void SetGround(string ground) => rpc.SendSetGround(ground);
+
+    // The owner makes the island smaller or larger, by a key (IslandSizes).
+    public void SetSize(string size) => rpc.SendSetSize(size);
 
     // The owner sets the island's time of day, by its key, or gives it the world's time again (empty).
     public void SetHour(string hour) => rpc.SendSetHour(hour);
@@ -212,6 +225,7 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
             Ask();
         }
 
+        Model.SettleSlab();
         if (Model.IsRising && Time.Elapsed - _risingCheckedAt >= RisingCheckSeconds)
         {
             _risingCheckedAt = Time.Elapsed;

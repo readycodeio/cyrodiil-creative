@@ -46,7 +46,7 @@ internal readonly record struct Invitation(Guid Owner, string OwnerName, Guid In
 // with the island and after each change; who is on the island and who builds on it is IslandPeople's to tell. A bar is
 // listed by the nickname its account was last seen with, as the store keeps it (accounts). A backup never touches any
 // of it. Update thread only.
-internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, IslandShape shape, IAccessAnswers answers, Func<DateTimeOffset>? clock = null)
+internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, IslandShape usual, IAccessAnswers answers, Func<DateTimeOffset>? clock = null)
 {
     // How long an invitation waits, and how long after the invited player was told they are not told again: their line
     // is up that long.
@@ -363,13 +363,13 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
         }
 
         var overFeet = standsAt + new Vector3(0f, 0f, FlightRules.LandingGap);
-        if (overFeet is not { } at || !shape.IsArrivalSpot(at, IslandLocations.HasSlab(session.Island.Location)))
+        var island = session.Island;
+        if (overFeet is not { } at || !IsArrivalSpot(island, at))
         {
             answers.Refused(owner, BuildRefusal.ArrivalOutside);
             return;
         }
 
-        var island = session.Island;
         island.Arrival = new ArrivalSpot(at, (yaw % 360f + 360f) % 360f);
         store.SaveArrival(island.Id, island.Arrival);
         Show(owner, island);
@@ -389,6 +389,20 @@ internal sealed class IslandAccess(IslandSessions sessions, IslandStore store, I
 
         Show(owner, island);
     }
+
+    // The island is smaller or larger: a spot the owner set that is no longer over it is put back, and the owner told.
+    public void Resized(IslandSession session)
+    {
+        var island = session.Island;
+        if (island.Arrival is not { } set || IsArrivalSpot(island, set.Position))
+            return;
+
+        island.Arrival = null;
+        store.SaveArrival(island.Id, null);
+        ShowOwner(session);
+    }
+
+    private bool IsArrivalSpot(Island island, Vector3 at) => IslandSizes.Of(usual, island.Size).IsArrivalSpot(at, IslandLocations.HasSlab(island.Location));
 
     // One on the island stays on it as one invited until they leave it.
     private void Unbuild(IslandSession session, Guid builder)

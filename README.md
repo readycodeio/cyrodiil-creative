@@ -23,6 +23,14 @@ What is in:
 
 - **An island a player.** A slab of 128 by 128 m, building room 128 m up and 16 m down, 2,000 pieces. Kept in SQLite
   through EF Core, written as each change is made.
+- **The island's size** (`IslandSizes`). In Size the owner makes the island small (64 m), medium (128 m, as every
+  island was and a new one is) or large (192 m), for everyone on it and at any location. It changes at once, with no
+  load: the island keeps its middle, and a new slab lies under the old one's pieces before the old one goes. The room
+  over it stays 128 m high, and every size holds 2,000 pieces. No piece is ever lost to it: a size some piece would
+  stand outside of lies flat and says how many are in the way. An arrival point that is no longer on the island goes
+  back to the middle. A backup does not hold the size, and one whose pieces need more room than the island has is
+  refused until it is larger. Nothing over 192 m: the slab lies off Anvil's lighthouse, and by the 2006 game's terrain
+  one of 256 m would have a corner in its headland.
 - **Where the island stands.** Its owner picks a location (`IslandLocations` in Common, a key kept with the island):
   Start from scratch, the slab over the Abecean Sea every island began on, or a place of the game's own world, where
   the land is the island's ground as it lies, with what the game stands on it, and there is no slab. There are 301
@@ -684,7 +692,7 @@ writes the list beside the second).
 | `database.path` | The SQLite file. Not absolute: from the server's own folder. Outside the mod's folder, which a deploy replaces |
 | `island.area` | The area an island from scratch stands in (`L_Tamriel`). The other locations are in the mod (`IslandLocations`), each with its area |
 | `island.originX`, `originY`, `originZ` | The middle of the top of the slab of an island from scratch, in centimetres. Shipped: over the Abecean Sea south-west of Anvil |
-| `island.side`, `height`, `depth` | The slab's side, the building room over it and under its top |
+| `island.side`, `height`, `depth` | The slab's side at the usual size (small is half of it, large one and a half), the building room over it and under its top |
 | `island.mostPieces` | The most pieces an island holds |
 | `island.arrivalHeight` | How high over the slab a player's feet arrive: 15 as shipped, a little over it. At a location with no slab: 1 m over its spot (`IslandLocations.ArrivalLift`) |
 | `noHarm` | Nobody takes harm |
@@ -1042,7 +1050,12 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
   the game's still brings one back; what riding a horse does to any of it;
 - **clearing the island**: that Ctrl+Delete is heard and taken from the game, that the ring closes in 1.5 s and a key
   let go stops it; how an island of 2,000 pieces goes, and comes back on Ctrl+Z, for everyone on it (the frame rate,
-  and how long until all of it stands); that whoever stands on a piece falls with no harm.
+  and how long until all of it stands); that whoever stands on a piece falls with no harm;
+- **the island's size**: that the slab grows and shrinks under one's feet with nobody falling or thrown up, and no
+  flicker where the two slabs lie in one plane for a moment; that the ground picked covers the new one; that a large
+  slab looks right from the air and its corner is clear of the lighthouse's rocks; that a guest sees the change too,
+  and one who stands past the edge of a smaller slab falls into the sea with no harm; a larger room at a location,
+  and whether the land under its edges has loaded; the same size after a load, a visit and a server restart.
 
 Still open, in the order to check them:
 

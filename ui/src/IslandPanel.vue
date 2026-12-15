@@ -47,9 +47,14 @@ const props = defineProps({
   hourShift: { type: Number, default: 0 },
   // The ground the island's slab is laid with, by its key, "" for the plain slab.
   ground: { type: String, default: "" },
-  // The location the island stands at, by its key, "" for from scratch, and how many pieces stand on it.
+  // The location the island stands at, by its key, "" for from scratch, and how many pieces stand on it, of how many
+  // at most.
   location: { type: String, default: SCRATCH },
   pieces: { type: Number, default: 0 },
+  most: { type: Number, default: 0 },
+  // How big the island is, by its key, and every size it can have (IslandSize.vue).
+  size: { type: String, default: "" },
+  sizes: { type: Array, default: () => [] },
   // How many things of the game's own are removed at the place the island stands at, and how many may be.
   cleared: { type: Number, default: 0 },
   mostCleared: { type: Number, default: 0 },
@@ -74,7 +79,7 @@ const props = defineProps({
 // off the island. update:wide: the places
 // show, wide over the game, or no longer do.
 const emit = defineEmits([
-  "close", "pieces", "guide", "weather", "hour", "ground", "location", "surroundings", "clear", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
+  "close", "pieces", "guide", "weather", "hour", "ground", "location", "size", "surroundings", "clear", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
 ]);
 
 const away = computed(() => props.role !== "owner");
@@ -217,7 +222,10 @@ onBeforeUnmount(() => {
           :hour-shift="hourShift"
           :ground="ground"
           :location="location"
+          :size="size"
+          :sizes="sizes"
           :pieces="pieces"
+          :most="most"
           :cleared="cleared"
           :most-cleared="mostCleared"
           :picture-site="pictureSite"
@@ -230,6 +238,7 @@ onBeforeUnmount(() => {
           @ground="(each) => emit('ground', each)"
           @surroundings="(action) => emit('surroundings', action)"
           @clear="emit('clear')"
+          @size="(each) => emit('size', each)"
           @backup="(action, slot, note) => emit('backup', action, slot, note)"
           @access="(action, value) => emit('access', action, value)"
           @visit="(action, value) => emit('visit', action, value)"

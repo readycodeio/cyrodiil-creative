@@ -39,6 +39,7 @@
 //   #island     the island's panel as O opens it the first time: every section a row with how it stands, none open
 //   #weather    the panel open at the island's weather, held in clear weather
 //   #hour       the panel open at the island's time of day, its sky nine hours ahead of the world's clock
+//   #size       the panel open at the island's size, with pieces in the way of the smallest
 //   #ground     the panel open at the island's ground, laid with snow
 //   #location   the panel open at where the island stands: at Kvatch, with the way to another place
 //   #locations  the panel wide over the game, the places an island can stand at: at Kvatch, with another place picked
@@ -116,6 +117,12 @@ const BASE = {
   arriving: false,
   pace: 100,
   overview: false,
+  size: "",
+  sizes: [
+    { key: "small", side: 64, outside: 0 },
+    { key: "", side: 128, outside: 0 },
+    { key: "large", side: 192, outside: 0 },
+  ],
   slot: 1,
   held: "StoneWall01",
   count: 312,
@@ -187,6 +194,7 @@ const SCENARIOS = {
   weather: { weather: "clear", ground: "grass" },
   hour: { weather: "clear", hourShift: 9, ground: "grass" },
   ground: { weather: "clear", ground: "snow" },
+  size: { count: 1420, weather: "clear", ground: "grass", sizes: [{ key: "small", side: 64, outside: 38 }, { key: "", side: 128, outside: 0 }, { key: "large", side: 192, outside: 0 }] },
   location: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
   locations: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
   moving: { count: 1420, weather: "clear", ground: "grass", location: "kvatch" },
@@ -379,6 +387,7 @@ const PANEL_AT = {
   weather: SECTION("weather"),
   hour: SECTION("hour"),
   ground: SECTION("ground"),
+  size: SECTION("size"),
   surroundings: SECTION("surroundings"),
   nosurroundings: SECTION("surroundings"),
   clearisland: SECTION("clear"),
@@ -678,6 +687,10 @@ export function pretendGame(readym) {
         sendHud();
         break;
       }
+      case "CreativeSize":
+        state.size = args[0];
+        sendHud();
+        break;
       case "CreativeGround":
         state.ground = args[0];
         sendHud();

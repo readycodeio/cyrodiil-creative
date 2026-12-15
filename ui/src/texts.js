@@ -354,7 +354,7 @@ export const TEXTS = {
         short: "From scratch",
         region: "The Abecean Sea",
         line: "A flat island of your own over open water. Nothing stands on it but what you build.",
-        ground: "A flat slab, 128 m a side, covered with the ground you pick.",
+        ground: "A flat slab, covered with the ground you pick.",
         around: "Open sea and sky.",
       },
       kvatch: {
@@ -544,12 +544,22 @@ export const TEXTS = {
     // At the aim, over the game, before the hold that removes it (acts.remove).
     aimed: "Surroundings",
   },
+  // How big the island is, a section of the island's panel for its owner: its line, each size's name by the server's key
+  // (IslandSizes.cs), its side, and why a smaller one cannot be picked.
+  islandSize: {
+    title: "Size",
+    line: (most) => `Changes how wide your island is. Every size holds ${most.toLocaleString("en")} pieces.`,
+    names: { small: "Small", "": "Medium", large: "Large" },
+    state: (side) => `${side} m`,
+    side: (side) => `${side} x ${side} m`,
+    outside: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"} outside`,
+  },
   // Every piece off the island at once, the last section of the island's panel for its owner: its line, the same by two
   // keys held over the game and the way back, how many pieces stand (its row), and the button, held. Over the game while
   // the two keys are held, what goes.
   clearIsland: {
     title: "Clear island",
-    line: "Removes every piece from your island. Undo brings them back until you leave.",
+    line: "Removes every piece from your island. You can undo it until you leave.",
     how: [
       { keys: ["Ctrl", "+", "Del"], how: "hold", does: "Remove all, while building" },
       { keys: ["Ctrl", "+", "Z"], does: "Undo" },
@@ -836,7 +846,9 @@ export const TEXTS = {
     OnTheWay: "Wait a moment. You are on your way to another island.",
     NotOfTheWorld: "That cannot be removed.",
     ClearedFull: "You can't remove more of the surroundings here (1,000 at most). Restore some first.",
-    IslandCleared: "Every piece is gone. Ctrl+Z, while building, brings them back.",
+    IslandCleared: "All pieces removed. Press Ctrl+Z while building to undo.",
+    PiecesOutside: "Some pieces stand outside that size. Move or remove them first.",
+    BackupOutside: "That backup needs a larger island. Change Size first.",
     WorldCleared: "Removed from the surroundings. Ctrl+Z restores it.",
     // As a co-builder: whether one may build now, by the owner's name.
     MayBuildHere: (name) => `${owner(name)} lets you build here: press B.`,

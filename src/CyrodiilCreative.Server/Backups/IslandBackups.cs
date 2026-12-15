@@ -25,8 +25,15 @@ internal interface IBackupAnswers : IBuildAnswers
 // Three saved states of each island, its owner's alone: a save copies the island's pieces and its weather into a slot,
 // and bringing a slot back changes only what differs, so a piece the same in both is never touched. That goes to
 // everyone on the island as any change does, after they are put in flight, and ends every builder's undo and redo: it
-// is no step of anyone's. Update thread only.
-internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, IBackupAnswers answers, ILogger logger, Func<DateTimeOffset>? clock = null)
+// is no step of anyone's. The island's size is no part of one: a slot with a piece where the island, made smaller since
+// (shapeOf), has no room is refused. Update thread only.
+internal sealed class IslandBackups(
+    IslandSessions sessions,
+    IslandStore store,
+    IBackupAnswers answers,
+    ILogger logger,
+    Func<DateTimeOffset>? clock = null,
+    Func<Island, IslandShape>? shapeOf = null)
 {
     // The least time between two backups brought back on one island.
     public static readonly TimeSpan BringBackWait = TimeSpan.FromSeconds(10);
@@ -132,6 +139,12 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
         if (shelf.In(slot) is not { } backup)
         {
             Refuse(owner, BuildRefusal.NoSuchBackup);
+            return;
+        }
+
+        if (shapeOf?.Invoke(session.Island) is { } shape && IslandSizes.CountOutside(shape, backup.Pieces.Select(piece => piece.Spot.Position)) > 0)
+        {
+            Refuse(owner, BuildRefusal.BackupOutside);
             return;
         }
 
