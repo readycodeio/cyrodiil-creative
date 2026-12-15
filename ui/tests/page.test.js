@@ -563,6 +563,17 @@ describe("the bar over the game", () => {
     expect(card().exists()).toBe(false);
   });
 
+  it("says one is off the island, in flight and building or not, and that O leads back", async () => {
+    await open({ ...HUD, building: false, off: true });
+    expect(page.get('[data-test="chip"]').text()).toBe(TEXTS.offIsland);
+    expect(page.get('[data-test="hints"]').text()).toContain(TEXTS.acts.islandBack.does);
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, off: false }));
+    await flushPromises();
+    expect(page.get('[data-test="chip"]').text()).toBe(TEXTS.flying);
+    expect(page.get('[data-test="hints"]').text()).not.toContain(TEXTS.acts.islandBack.does);
+  });
+
   it("says how fast one flies beside the flight's keys, building or not, and nothing of it on foot", async () => {
     await open({ ...HUD, pace: 150 });
     expect(page.get('[data-test="flight-pace"]').text()).toContain("Speed 1.5x");
@@ -1547,6 +1558,27 @@ describe("the island's sections", () => {
     game.emit("Hud", JSON.stringify({ ...HUD, weather: "snow" }));
     await flushPromises();
     expect(page.get('[data-weather="snow"]').classes()).toContain("picked");
+  });
+
+  it("has the way back onto the island at its top while one is off it, for its owner and a guest alike", async () => {
+    await open({ ...HUD, building: false, off: true });
+    await openIsland();
+    expect(page.get('[data-test="off-island"]').text()).toContain(TEXTS.visits.off(null));
+    expect(page.get('[data-test="return"]').text()).toBe(TEXTS.visits.back(null));
+
+    await page.get('[data-test="return"]').trigger("click");
+    expect(game.readSent("CreativeVisit").filter(([action]) => action !== "ask")).toEqual([["return", ""]]);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+
+    // A guest has both: the way home to their own island, and the way back to the one they are off
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, mayBuild: false, role: "guest", owner: "Valen", off: true }));
+    await flushPromises();
+    expect(page.find('[data-test="go-home"]').exists()).toBe(true);
+    expect(page.get('[data-test="return"]').text()).toBe("Back to Valen's island");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, off: false }));
+    await flushPromises();
+    expect(page.find('[data-test="off-island"]').exists()).toBe(false);
   });
 
   it("are not there away from home: the panel is the way home, who is on the island and the islands to visit, with no tabs", async () => {

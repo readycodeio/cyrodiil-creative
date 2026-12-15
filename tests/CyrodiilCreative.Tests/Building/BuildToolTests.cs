@@ -438,6 +438,30 @@ public sealed class BuildToolTests
         Assert.True(_tool.IsOn);
     }
 
+    // The game's map took the player somewhere: there is nothing to build on there, and building waits until they are
+    // back on the island.
+    [Fact]
+    public void Building_does_not_come_on_off_the_island_and_does_as_the_builder_comes_back()
+    {
+        _tool.Toggle();
+        _island.Model.Begin(7, Frame, 2000, IslandRole.Owner, mayBuild: true);
+        _island.Model.End(7);
+        _island.SeeCharacter(new Vector3(500_000f, 0f, 0f));
+        Assert.True(_island.IsOff);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.False(_tool.IsOn);
+
+        _island.SeeCharacter(Vector3.Zero);
+        Assert.False(_island.IsOff);
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.True(_tool.IsOn);
+
+        // Flown off with building on, it stays on: they may be stepping back for a look
+        _island.SeeCharacter(new Vector3(500_000f, 0f, 0f));
+        _tool.FollowIsland(inWorld: true, pawnNumber: 1);
+        Assert.True(_tool.IsOn);
+    }
+
     // A co-builder whose owner leaves stops building, and builds again by itself as the owner comes back. On an island
     // the player may not build on, building never comes on.
     [Fact]

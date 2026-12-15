@@ -30,6 +30,8 @@ namespace CyrodiilCreative.Server.Islands;
 // world as they connect, if its access lets them on it (IslandGate). Their game asks for the island each time it has
 // a new pawn (a join, the end of a load): the server sends the island whole, brings the character to it (Arrival),
 // where the island's arrivals stand, and has it fly, since the ground stands in a game only some seconds after a load.
+// A player who was on the island already and whose own travel (the game's map) took them off it is left where they
+// went, in the island's world still, and comes back as they ask (Return).
 // Where an island stands is its location's to say (IslandSettings.SiteOf), and its owner's to change (IslandMoves):
 // before a player is put in an island's world, the platform is told that their game's next load starts where the
 // island's arrivals stand (StartAt), so the load ends there and not where the character stood.
@@ -124,6 +126,7 @@ internal sealed partial class IslandHost(
         rpc.IslandAsked += OnIslandAsked;
         rpc.GroundReported += OnGroundReported;
         rpc.FlyingAsked += OnFlyingAsked;
+        rpc.ReturnAsked += id => Go(id, Return);
         rpc.PiecesPlaceAsked += (id, tag, keys, numbers) => Change(id, tag, visitor => Builds.Place(id, visitor.Account, tag, keys, numbers));
         rpc.PiecesMoveAsked += (id, tag, ids, numbers) => Change(id, tag, visitor => Builds.Move(id, visitor.Account, tag, ids, numbers));
         rpc.PiecesRemoveAsked += (id, tag, ids) => Change(id, tag, visitor => Builds.Remove(id, visitor.Account, tag, ids));
@@ -352,6 +355,7 @@ internal sealed partial class IslandHost(
         {
             case WorldEntry.Moved:
                 // The platform has the game reload into the island's world, and it asks again with its new pawn.
+                visitor.IsExpected = true;
                 return;
             case WorldEntry.Refused:
                 // In the world they are in, the player would stand where the island does with everyone else refused.
@@ -374,8 +378,10 @@ internal sealed partial class IslandHost(
             visitor.Pawn = pawn;
             visitor.HasGround = false;
             visitor.HasArrived = false;
+            visitor.IsReturning = false;
             changedIsland = visitor.ChangedIsland;
             visitor.ChangedIsland = false;
+            visitor.IsExpected |= changedIsland;
 
             // Sent home: the game says why once it has its own island, not before its load into it.
             if (visitor.SentHome is { } sent)
@@ -389,7 +395,7 @@ internal sealed partial class IslandHost(
             return;
         }
 
-        visitor.Arrival = new Arrival(moveFirst: changedIsland);
+        visitor.Arrival = new Arrival(moveFirst: changedIsland, mayStayAway: !visitor.IsExpected);
         Arrive(visitor);
     }
 
@@ -497,10 +503,12 @@ internal sealed partial class IslandHost(
         }
 
         visitor.Fetched = false;
-        if (arrival.IsNew)
+        var wasHeld = arrival.IsHeld;
+        var step = arrival.Look(site.Frame.Shape.Contains(site.Frame.ToLocal(main.Position)), Time.Elapsed);
+        if (arrival.IsHeld && !wasHeld)
             SetFlying(visitor, flying: true);
 
-        switch (arrival.Look(site.Frame.Shape.Contains(site.Frame.ToLocal(main.Position)), Time.Elapsed))
+        switch (step)
         {
             case ArrivalStep.Move:
                 main.Position = site.Frame.ToWorld(spot);
@@ -510,12 +518,43 @@ internal sealed partial class IslandHost(
             case ArrivalStep.Arrived:
                 visitor.Arrival = null;
                 visitor.HasArrived = true;
+                visitor.IsExpected = false;
+                if (visitor.IsReturning)
+                    rpc.SendReturned(visitor.Id, visitor.Pawn);
+
+                visitor.IsReturning = false;
+                break;
+            case ArrivalStep.Away:
+                // The game's own load ended there, so its land stands: the player walks and lands with no word of the
+                // island's ground.
+                visitor.Arrival = null;
+                visitor.HasArrived = true;
+                visitor.HasGround = true;
+                rpc.SendLeftAway(visitor.Id, visitor.Pawn);
+                logger.LogInformation("[CyrodiilCreative] {Player} travelled off island #{Island}, and stays there.", visitor.Id, session.Island.Id);
                 break;
             case ArrivalStep.GaveUp:
                 visitor.Arrival = null;
+                visitor.IsReturning = false;
                 logger.LogWarning("[CyrodiilCreative] {Player} did not arrive on its island after {Moves} moves.", visitor.Id, Arrival.MostMoves);
                 break;
         }
+    }
+
+    // The player goes back to where the island's arrivals stand, from wherever they are: the server writes the place, and
+    // a game that is far from it loads there. In another area (a house the platform did not bring them out of) the
+    // platform is asked again.
+    private BuildRefusal Return(Visitor visitor)
+    {
+        if (visitor.ChangedIsland)
+            return BuildRefusal.OnTheWay;
+
+        visitor.IsExpected = true;
+        visitor.IsReturning = true;
+        visitor.Fetched = false;
+        visitor.Arrival = new Arrival(moveFirst: true);
+        Arrive(visitor);
+        return BuildRefusal.None;
     }
 
     // The character stands in another area than its island: inside a house the game's own door let it into, or where
@@ -531,6 +570,7 @@ internal sealed partial class IslandHost(
         }
 
         visitor.Fetched = true;
+        visitor.IsExpected = true;
         networked.Raise(new PlayerTeleportEvent { Player = player, Area = new AreaId(site.Area), Position = site.Frame.ToWorld(spot), Rotation = yaw ?? 0f });
         logger.LogInformation("[CyrodiilCreative] {Player} stands in another area than its island, and is moved to {Area}.", visitor.Id, site.Area);
     }

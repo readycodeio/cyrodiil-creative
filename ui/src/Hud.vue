@@ -43,7 +43,7 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 // full. On another's island the card is named for its owner, and a guest, who cannot build, is shown no count. Who
 // comes onto the island is said under the card for a moment, a new builder's first steps stand under it until all are
 // done, and the card of all keys comes under those. At the top left, nothing in the usual state: one chip for a state
-// that is not (flying, arriving, the precise tool, the view from above, another's island). An invitation stands at
+// that is not (flying, arriving, the precise tool, the view from above, off the island, another's island). An invitation stands at
 // the top of the screen for twenty seconds, and as one arrives on an island that stands at a place of the game's
 // world, the place is named over the game for a moment (LocationBanner.vue).
 //
@@ -100,6 +100,7 @@ const state = computed(() => {
   if (hud.arriving) return { text: TEXTS.arriving, look: "quiet" };
   if (hud.mayBuild && hud.building && props.precise) return { text: TEXTS.precise.title, look: "on" };
   if (hud.mayBuild && hud.building && hud.overview) return { text: TEXTS.overview.title, look: "on" };
+  if (hud.off) return { text: TEXTS.offIsland, look: "away" };
   if (!own.value) return { text: hud.role === "coBuilder" ? TEXTS.coBuilding : TEXTS.visiting, look: "away" };
   return hud.flying ? { text: TEXTS.flying, look: "quiet" } : null;
 });
@@ -246,7 +247,7 @@ const flightPace = computed(() => paceHint(props.hud.pace));
 // keys while flying, and H.
 const idleActs = computed(() => {
   const all = TEXTS.acts;
-  const island = own.value ? all.island : all.islandAway;
+  const island = props.hud.off ? all.islandBack : own.value ? all.island : all.islandAway;
   const groups = [props.hud.mayBuild ? [all.build, island] : [island, all.photo]];
   if (props.hud.flying) groups.push([...TEXTS.flightHints, flightPace.value]);
   groups.push([all.allKeys]);

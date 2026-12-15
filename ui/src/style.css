@@ -3460,6 +3460,21 @@ kbd {
   color: var(--accent);
 }
 
+/* The way back onto the island, under the panel's head while one is off it. */
+.off-island {
+  flex: none;
+  padding: 0.875rem 0.375rem 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.off-island .section-line {
+  margin-bottom: 0.5rem;
+}
+
+.off-island .go-home {
+  width: 100%;
+}
+
 /* The islands to visit (IslandVisit.vue). Over them: their title where they stand under something else, the box that
    narrows them and Refresh. */
 .visit-head {

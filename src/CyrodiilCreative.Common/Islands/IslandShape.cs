@@ -28,6 +28,17 @@ public readonly record struct IslandShape(float Side, float Height, float Depth)
         return MathF.Abs(local.X) <= reach && MathF.Abs(local.Y) <= reach && local.Z >= -Depth && local.Z <= Height;
     }
 
+    // How far past the reach of its pieces one is before they count as off the island: a builder who steps back for a
+    // look, or flies round it, is not.
+    public const float OffBeyond = 3_000f;
+
+    // Whether a character here is off the island, at any height: gone somewhere by the game's own map, or flown away.
+    public bool IsOff(Vector3 local)
+    {
+        var reach = HalfSide + Overhang + OffBeyond;
+        return MathF.Abs(local.X) > reach || MathF.Abs(local.Y) > reach;
+    }
+
     // Whether a point is over the slab itself, at any height.
     public bool IsOverSlab(Vector3 local) => MathF.Abs(local.X) <= HalfSide && MathF.Abs(local.Y) <= HalfSide;
 

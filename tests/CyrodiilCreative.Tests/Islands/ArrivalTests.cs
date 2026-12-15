@@ -60,6 +60,54 @@ public sealed class ArrivalTests
         Assert.Equal(ArrivalStep.GaveUp, arrival.Look(onIsland: false, now: 100f));
     }
 
+    // The game's map took a player off the island they were on: they were brought back at once, through a second load.
+    [Fact]
+    public void One_whose_own_travel_took_them_off_the_island_stays_there_after_two_looks_and_nothing_holds_them()
+    {
+        var arrival = new Arrival(mayStayAway: true);
+
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: false, now: 0f));
+        Assert.False(arrival.IsHeld);
+        Assert.Equal(ArrivalStep.Away, arrival.Look(onIsland: false, now: 1f));
+        Assert.False(arrival.IsHeld);
+    }
+
+    [Fact]
+    public void One_whose_own_load_ended_on_the_island_arrives_as_any_other_and_is_held_from_the_first_look()
+    {
+        var arrival = new Arrival(mayStayAway: true);
+
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 0f));
+        Assert.True(arrival.IsHeld);
+        // Read off the island once it is held, it is put back: it did not travel there
+        Assert.Equal(ArrivalStep.Move, arrival.Look(onIsland: false, now: 1f));
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 2f));
+        Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 3f));
+    }
+
+    // Nothing held it while it read as off the island, and the ground may not have stood: where it is now, it may have
+    // fallen to.
+    [Fact]
+    public void One_read_off_the_island_once_and_on_it_by_the_next_look_is_put_where_arrivals_stand()
+    {
+        var arrival = new Arrival(mayStayAway: true);
+        arrival.Look(onIsland: false, now: 0f);
+
+        Assert.Equal(ArrivalStep.Move, arrival.Look(onIsland: true, now: 1f));
+        Assert.True(arrival.IsHeld);
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 2f));
+        Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 3f));
+    }
+
+    [Fact]
+    public void One_who_is_expected_on_the_island_is_held_from_the_first_look_wherever_it_is()
+    {
+        var arrival = new Arrival();
+        arrival.Look(onIsland: false, now: 0f);
+
+        Assert.True(arrival.IsHeld);
+    }
+
     [Fact]
     public void A_game_may_ask_so_much_at_once_and_so_much_more_as_time_goes()
     {

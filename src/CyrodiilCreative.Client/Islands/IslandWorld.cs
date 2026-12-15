@@ -73,8 +73,20 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
     // The server heard that the ground stands for the pawn the game has now: it lets the player walk.
     public bool HasReportedGround => _groundReportedFor == pawn.Number;
 
+    // The pawn the server left where its player's own travel took it, off the island (LeftAway), 0 for none. The game's
+    // own land is its ground there, so it walks as one whose island's ground stands.
+    public int LeftAwayFor { get; private set; }
+
+    // The player's character is off the island (IslandShape.IsOff), as the flight last saw it: they travelled by the
+    // game's map or flew away. Not while nothing says where it is.
+    public bool IsOff { get; private set; }
+
+    // Where the character stands in the world, null for none. The flight says it every frame, which reads it anyway.
+    public void SeeCharacter(Vector3? at) => IsOff = at is { } place && Model.Frame is { } frame && frame.Shape.IsOff(frame.ToLocal(place));
+
     private void Start()
     {
+        rpc.LeftAwayArrived += OnLeftAway;
         rpc.IslandBegan += OnBegan;
         rpc.IslandPiecesArrived += OnPiecesArrived;
         rpc.IslandEnded += OnEnded;
@@ -93,6 +105,7 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
 
     private void Stop()
     {
+        rpc.LeftAwayArrived -= OnLeftAway;
         rpc.RoleArrived -= OnRole;
         rpc.IslandBroughtBack -= OnBroughtBack;
         rpc.IslandBegan -= OnBegan;
@@ -119,6 +132,16 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
     }
 
     private void OnOutOfReach() => OutOfReach?.Invoke();
+
+    // Said of a pawn that is gone already (another load since), it is nothing to the one there is.
+    private void OnLeftAway(int pawnNumber)
+    {
+        if (pawnNumber != pawn.Number)
+            return;
+
+        LeftAwayFor = pawnNumber;
+        _groundReportedFor = pawnNumber;
+    }
 
     private void OnWeather(long island, string weather) => Model.SetWeather(island, weather);
 

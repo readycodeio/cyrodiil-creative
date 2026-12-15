@@ -145,6 +145,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // The arrival building last came on by itself for: the pawn's number (PawnWatch.Number) and the island's id.
     private PawnOnIsland _cameOnFor;
 
+    // The pawn left off the island (IslandWorld.LeftAwayFor) that building ended for, so that B has it on again there.
+    private int _awayFor;
+
     // The pawn's number as the last frame saw it.
     private int _pawnNumber;
 
@@ -865,7 +868,8 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     // island it shows) on an island the player may build on, once the island has come whole: B turns it off there for
     // good, and a visit asked, which ends it before the load, does not have it come back on the island the game still
     // shows, which the model keeps until the other island begins to come. A co-builder's comes back as they may build
-    // again.
+    // again. One who travelled off the island by the game's map has nothing to build on there: building ends as the
+    // server leaves them, and comes on only as they come back onto it.
     public void FollowIsland() => FollowIsland(pawn.InWorld, pawn.Number);
 
     public void FollowIsland(bool inWorld, int pawnNumber)
@@ -887,7 +891,13 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             }
         }
 
-        if (IsOn || !inWorld || island.Model is not { Frame: not null, MayBuild: true, IsComplete: true } model || new PawnOnIsland(pawnNumber, model.IslandId) == _cameOnFor)
+        if (IsOn && pawnNumber != 0 && island.LeftAwayFor == pawnNumber && _awayFor != pawnNumber)
+        {
+            _awayFor = pawnNumber;
+            Switch();
+        }
+
+        if (IsOn || !inWorld || island.IsOff || island.Model is not { Frame: not null, MayBuild: true, IsComplete: true } model || new PawnOnIsland(pawnNumber, model.IslandId) == _cameOnFor)
             return;
 
         _cameOnFor = new PawnOnIsland(pawnNumber, model.IslandId);

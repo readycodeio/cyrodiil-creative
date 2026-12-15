@@ -488,6 +488,19 @@ public sealed class SharedRulesTests
     public void A_pace_the_page_kept_is_the_step_nearest_to_it(int said, int taken) => Assert.Equal(taken, FlightPace.Nearest(said));
 
 
+    // Past the reach of its pieces and a walk beyond, at any height: a builder who flies high over the island is on it.
+    [Fact]
+    public void One_is_off_the_island_some_way_past_where_its_pieces_may_stand()
+    {
+        var shape = new IslandShape(12_800f, 12_800f, 1_600f);
+        var reach = shape.HalfSide + IslandShape.Overhang;
+
+        Assert.False(shape.IsOff(Vector3.Zero));
+        Assert.False(shape.IsOff(new Vector3(reach + IslandShape.OffBeyond - 1f, 0f, 90_000f)));
+        Assert.True(shape.IsOff(new Vector3(reach + IslandShape.OffBeyond + 1f, 0f, 0f)));
+        Assert.True(shape.IsOff(new Vector3(0f, -reach - IslandShape.OffBeyond - 1f, 0f)));
+    }
+
     // -- the game's own world -------------------------------------------------------------------------------------------
 
     // A ref id of the game's files is the same in every game. 0 names nothing, and from FF000000 up a game made the

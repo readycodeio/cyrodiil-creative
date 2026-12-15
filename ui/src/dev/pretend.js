@@ -75,6 +75,9 @@
 //               just invited
 //   #invited    on one's own island, not building, a moment after an invitation: its line at the top of the screen
 //   #visitor    on Valen's island as a guest, a moment after another player came
+//   #travelled  off one's own island after a travel by the game's map, not building: the chip and the row say so
+//   #return     the same with the panel open: the way back first
+//   #returnaway the same off Valen's island, as a guest: the way home, then the way back
 //   #away       the panel open on Valen's island, as a guest: the way home first, who is there, the islands to visit
 //   #awaybuilding  the same for a co-builder who builds there now: the way to the pieces at the panel's foot
 //   #cobuilder  on Valen's island as a co-builder, a moment after coming: the line says one may build
@@ -214,6 +217,9 @@ const SCENARIOS = {
   invite: { count: 1420, weather: "clear", ground: "grass" },
   invited: { building: false, slot: -1, held: "", count: 86 },
   visitor: { ...AWAY, building: false, mayBuild: false, role: "guest" },
+  travelled: { building: false, slot: -1, held: "", off: true },
+  return: { count: 1420, weather: "clear", ground: "grass", building: false, slot: -1, held: "", off: true },
+  returnaway: { ...AWAY, location: "kvatch", building: false, mayBuild: false, slot: -1, held: "", off: true },
   away: { ...AWAY, location: "kvatch", building: false, mayBuild: false, slot: -1, held: "" },
   awaybuilding: { ...AWAY, location: "kvatch", role: "coBuilder" },
   cobuilder: { ...AWAY, role: "coBuilder", building: false, slot: -1, held: "" },
@@ -387,6 +393,8 @@ const PANEL_AT = {
   visit: ['[data-test="tab-visit"]'],
   novisit: ['[data-test="tab-visit"]'],
   away: [],
+  return: [],
+  returnaway: [],
   awaybuilding: [],
 };
 
@@ -488,6 +496,9 @@ export function pretendGame(readym) {
       sendHud();
     } else if (action === "home") {
       Object.assign(state, { ...home, building: false });
+      sendHud();
+    } else if (action === "return") {
+      state.off = false;
       sendHud();
     }
   }

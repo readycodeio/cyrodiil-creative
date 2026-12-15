@@ -42,6 +42,8 @@ const hud = reactive({
   // The location the island stands at, by the server's key, "" for from scratch.
   location: SCRATCH,
   flying: false,
+  // The player is off the island they are on, their own or another's: travelled by the game's map, or flown away.
+  off: false,
   // How fast the player flies, in percent of the flight's own speeds (flight.js).
   pace: USUAL_PACE,
   // The view from above is on: the page has the mouse and keys, and the cursor is the tool's aim.
@@ -155,10 +157,10 @@ const access = reactive({ ...NO_ACCESS });
 const visits = reactive({ ...NO_VISITS });
 const invitation = ref({ name: "", count: 0 });
 
-// A visit and the way home close the panel: the game loads into the other island.
+// A visit, the way home and the way back onto the island one is on close the panel: the game loads there.
 function visit(action, value) {
   props.bridge.visit(action, value);
-  if (action === "visit" || action === "home") props.bridge.closeCatalogue();
+  if (action !== "ask") props.bridge.closeCatalogue();
 }
 
 // The location the owner moved the island to, by its key, from the moment they did until the game shows the island
@@ -644,6 +646,7 @@ onBeforeUnmount(() => {
     :role="hud.role"
     :owner="hud.owner"
     :may-build="hud.mayBuild"
+    :off="hud.off ?? false"
     :pieces-offered="piecesOffered"
     :weather="hud.weather"
     :hour-shift="hud.hourShift ?? 0"

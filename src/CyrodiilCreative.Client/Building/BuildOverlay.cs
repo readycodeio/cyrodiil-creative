@@ -484,6 +484,7 @@ internal sealed partial class BuildOverlay(
         json.WriteBoolean("overview", overview.IsOn);
         json.WriteBoolean("flying", flight.IsAloft);
         json.WriteBoolean("arriving", flight.IsArriving);
+        json.WriteBoolean("off", island.IsOff);
         json.WriteNumber("pace", flight.Pace);
         json.WriteNumber("slot", tool.Slot);
         json.WriteString("held", tool.Held);
@@ -1051,8 +1052,9 @@ internal sealed partial class BuildOverlay(
     }
 
     // Going to other islands from the Islands tab: "ask" for the islands to visit (as the tab shows them), "visit" one by
-    // its owner's account text, or "home". The server says whether it lets the player on. Building ends as either is
-    // asked: until the load, the island the game shows stands where the one the player goes to does.
+    // its owner's account text, "home", or "return" onto the island one is on, from wherever one went off it. The server
+    // says whether it lets the player on. Building ends as a visit or the way home is asked: until the load, the island
+    // the game shows stands where the one the player goes to does.
     [ReceiveFromCef]
     private void OnCreativeVisit(BrowserHandle browser, string action, string value)
     {
@@ -1068,6 +1070,9 @@ internal sealed partial class BuildOverlay(
             case "home":
                 tool.End();
                 visits.GoHome();
+                break;
+            case "return":
+                flight.ReturnToIsland();
                 break;
         }
     }

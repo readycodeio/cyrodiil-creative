@@ -27,6 +27,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<PlayerId, bool>? FlyingAsked;
 
+    public event Action<PlayerId>? ReturnAsked;
+
     public event Action<PlayerId, string?>? WeatherAsked;
 
     public event Action<PlayerId, string?>? GroundAsked;
@@ -104,6 +106,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
         Run(nameof(OnReportGround), () => GroundReported?.Invoke(context.Sender, pawn));
 
     partial void OnSetFlying(RpcContext context, bool flying) => Run(nameof(OnSetFlying), () => FlyingAsked?.Invoke(context.Sender, flying));
+
+    partial void OnReturnToIsland(RpcContext context) => Run(nameof(OnReturnToIsland), () => ReturnAsked?.Invoke(context.Sender));
 
     partial void OnSetWeather(RpcContext context, string weather) => Run(nameof(OnSetWeather), () => WeatherAsked?.Invoke(context.Sender, weather));
 

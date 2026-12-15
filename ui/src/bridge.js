@@ -68,7 +68,8 @@
 // access card (CreativeAccess: "access" with a mode's key, "send-home" or "bar" with a player's number, "unbar" with an
 // account, "invite", "co-builder-on" or "co-builder-off" with a player's number, "co-builder-remove" with an account,
 // "arrival" where the owner stands now, or "reset-arrival": the action and its value as text), and going to other
-// islands (CreativeVisit: "ask" for the islands to visit, "visit" with the owner's account, or "home"), and a guide's
+// islands (CreativeVisit: "ask" for the islands to visit, "visit" with the owner's account, "home", or "return" onto
+// the island one is on), and a guide's
 // card rising or going (CreativeCard: the guide's name, true or false, and whether it is shown again from a "?": the
 // game holds the mouse and keys for the page while one is up), and a guide seen for good (CreativeGuide: its name),
 // and something done on the page that is heard (CreativeSound: a sound's name, sounds.js), which the game plays.
@@ -93,7 +94,7 @@
 // Shift and the wheel. The page keeps it, and says what it kept as it loads (CreativePace).
 //
 // The Hud's flying is the player's own flight; arriving says they are held where they arrived until the island's
-// ground stands in the game.
+// ground stands in the game; off that they are off the island they are on, gone by the game's map or in flight.
 //
 // The surroundings are the game's own things at the island's place (a rock, a wall, a ruin), which the same hold of the
 // right button takes away. The Hud says whether the aim is on one the hold would take, or the button is held on one

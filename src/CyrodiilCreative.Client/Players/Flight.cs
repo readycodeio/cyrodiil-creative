@@ -3,6 +3,7 @@ using CyrodiilCreative.Client.Building;
 using CyrodiilCreative.Client.Islands;
 using CyrodiilCreative.Client.Network;
 using CyrodiilCreative.Client.Pages;
+using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Players;
 using OblivionMP.SDK;
 using OblivionMP.SDK.Common.Archetypes.Mixins;
@@ -25,6 +26,11 @@ namespace CyrodiilCreative.Client.Players;
 // arriving, and Space twice makes it a flight of their own. So a player starts on foot, as the mode's default is.
 // Where the island stands at a place of the game's world and its spot lies under the land, the one held there is
 // brought up onto the land first.
+//
+// A player off the island (the game's map took them somewhere, or they flew) asks back onto it (ReturnToIsland): the
+// server holds them in the air and writes the place, which from afar is a load of the game and a new pawn's arrival,
+// and from near by neither. Until the server says they are back (Returned) the keys move nothing, as on an arrival, and
+// then they are brought down to walk, whatever they did before they asked.
 //
 // A backup brought back puts everyone on the island in flight before its changes come, so that nobody falls through a
 // floor that goes: a flight the player did not ask for that begins after the island stood is held until the island has
@@ -57,6 +63,9 @@ internal sealed partial class Flight(
     private const float BroughtBackBeforeSeconds = 10f;
     private const float HeldForRiseMostSeconds = 30f;
 
+    // A return the server never answered is given up after this long, and the flight is the player's again.
+    private const float ReturnMostSeconds = 15f;
+
     // The player chose to fly, with this pawn: the flight is theirs until they end it.
     private bool _chosen;
 
@@ -69,6 +78,9 @@ internal sealed partial class Flight(
     private bool _sawRising;
     private float _broughtBackAt = float.MinValue;
     private bool _wasFlying;
+
+    // When the player asked back onto the island, null while they do not wait for it.
+    private float? _returnAskedAt;
 
     private readonly DownKey _down = new();
 
@@ -106,16 +118,33 @@ internal sealed partial class Flight(
     // brought back. Not an arrival's wait for the ground, and not the way down to it, begun or about to begin.
     public bool IsAloft => IsFlying && !IsArriving && !IsComingDown;
 
-    // Held where they arrived, by no choice of theirs, until the ground of this pawn's island stands in this game.
-    public bool IsArriving => IsFlying && !_chosen && !island.HasReportedGround && !_descending && _walkAskedAt is null;
+    // Held where they arrived, by no choice of theirs, until the ground of this pawn's island stands in this game, or on
+    // the way back onto the island.
+    public bool IsArriving => IsFlying && (IsReturning || (!_chosen && !island.HasReportedGround && !_descending && _walkAskedAt is null));
+
+    private bool IsReturning => _returnAskedAt is not null;
 
     // On the way down to walk: brought down, waiting for the server's word to walk, or held by no choice of theirs
     // over ground that stands, which the next update brings them down onto.
-    private bool IsComingDown => _descending || _walkAskedAt is not null || (!_chosen && !_heldForRise && MayWalk);
+    private bool IsComingDown => _descending || _walkAskedAt is not null || (!_chosen && !_heldForRise && !IsReturning && MayWalk);
 
     // The island's ground stands in this game, the server has heard so, and the island does not rise again: a floor not
-    // yet standing is air.
-    public bool MayWalk => island.HasReportedGround && !island.Model.IsRising;
+    // yet standing is air. Where the player's own travel left them off the island none of that is under them: the land
+    // there came with the game's load.
+    public bool MayWalk => IsLeftAway || (island.HasReportedGround && !island.Model.IsRising);
+
+    private bool IsLeftAway => island.IsOff && pawn.InWorld && island.LeftAwayFor == pawn.Number;
+
+    // The player asks back onto their island, from wherever they are. What they did with the flight until now ends.
+    public void ReturnToIsland()
+    {
+        _returnAskedAt = Time.Elapsed;
+        _chosen = false;
+        _descending = false;
+        _walkAskedAt = null;
+        _heldForRise = false;
+        rpc.SendReturnToIsland();
+    }
 
     // Space twice: into the air, or, flying, down onto what is under the flyer and walking. During that descent, back
     // to flying. False when the flyer may not walk yet, and nothing changes.
@@ -124,6 +153,7 @@ internal sealed partial class Flight(
         // Held for an arrival: the server holds the character already, and the flight is the player's from here.
         if (IsArriving)
         {
+            _returnAskedAt = null;
             _chosen = true;
             return true;
         }
@@ -154,18 +184,45 @@ internal sealed partial class Flight(
         return true;
     }
 
-    private void Start() => island.BroughtBack += OnBroughtBack;
+    private void Start()
+    {
+        island.BroughtBack += OnBroughtBack;
+        island.Refused += OnRefused;
+        rpc.ReturnedArrived += OnReturned;
+    }
 
     private void Stop()
     {
         island.BroughtBack -= OnBroughtBack;
+        island.Refused -= OnRefused;
+        rpc.ReturnedArrived -= OnReturned;
         GiveCtrlBack();
+    }
+
+    // The server has the character where arrivals stand: the next update brings it down to walk.
+    private void OnReturned(int pawnNumber)
+    {
+        if (pawnNumber == pawn.Number)
+            _returnAskedAt = null;
+    }
+
+    // A refusal does not say of what. While a return waits nothing else is asked, so it is the return's: whoever flew
+    // goes on flying.
+    private void OnRefused(BuildRefusal refusal)
+    {
+        if (!IsReturning)
+            return;
+
+        _returnAskedAt = null;
+        _chosen = IsFlying;
     }
 
     private void OnBroughtBack() => _broughtBackAt = Time.Elapsed;
 
     private void Update()
     {
+        island.SeeCharacter(players.LocalMainCharacter?.Position);
+
         // Each pawn (a load, a visit) starts walking: a flight the server begins for it is not the player's choice.
         if (pawn.Number != _pawnSeen)
         {
@@ -174,6 +231,13 @@ internal sealed partial class Flight(
             _descending = false;
             _walkAskedAt = null;
             _heldForRise = false;
+            _returnAskedAt = null;
+        }
+
+        if (_returnAskedAt is { } returned && Time.Elapsed - returned >= ReturnMostSeconds)
+        {
+            _returnAskedAt = null;
+            _chosen = IsFlying;
         }
 
         var flying = IsFlying;
@@ -189,8 +253,9 @@ internal sealed partial class Flight(
             return;
         }
 
-        // A flight the player did not ask for, begun after the island stood for this pawn: a backup being brought back.
-        if (began && !_chosen && island.HasReportedGround)
+        // A flight the player did not ask for, begun after the island stood for this pawn: a backup being brought back,
+        // where it is no way back onto the island.
+        if (began && !_chosen && !IsReturning && island.HasReportedGround)
         {
             _heldForRise = true;
             _heldSince = Time.Elapsed;
@@ -219,7 +284,7 @@ internal sealed partial class Flight(
             _chosen = true;
         }
 
-        if (!_chosen && !_descending && !_heldForRise && MayWalk)
+        if (!_chosen && !_descending && !_heldForRise && !IsReturning && MayWalk)
         {
             _descending = true;
             RiseOntoLand();
@@ -228,7 +293,7 @@ internal sealed partial class Flight(
         // Brought down whatever has the keys: no key of the player's moves it.
         if (_descending)
         {
-            if (MayWalk)
+            if (MayWalk && pawn.InWorld)
                 Descend();
             return;
         }

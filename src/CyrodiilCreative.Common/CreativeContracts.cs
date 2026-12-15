@@ -14,8 +14,8 @@ public static partial class CreativeContracts
 {
     // The game asks for its island, for the pawn it has: a number of the game's own, another for each pawn (the player
     // joined, or a load ended). The server answers with IslandBegin, IslandPieces and IslandEnd, and for a pawn it had
-    // not heard of brings the character to the island, flying. A game asks again for the same pawn while the island
-    // has not come.
+    // not heard of brings the character to the island, flying, unless the player was on it already and went off it by
+    // their own travel (LeftAway). A game asks again for the same pawn while the island has not come.
     [ClientToServer]
     public static partial void AskIsland(int pawn);
 
@@ -100,6 +100,23 @@ public static partial class CreativeContracts
     // them: the player has to walk out into the open world, where the game asks again.
     [ServerToClient]
     public static partial void IslandOutOfReach();
+
+    // The player travelled off the island by the game's own map, and the server leaves the character where that load
+    // ended, for the pawn with this number: the game's own land is the ground there, so they walk and fly as they like.
+    // The island stays theirs to build on, and ReturnToIsland brings them back to it.
+    [ServerToClient]
+    public static partial void LeftAway(int pawn);
+
+    // The player, off the island they are on or anywhere on it, goes back to where its arrivals stand: through a load of
+    // their game from afar, and at once from near by. Refused (BuildRefused, tag 0) on the way to another island
+    // (OnTheWay) and too soon after a visit or the last return (TooSoon).
+    [ClientToServer]
+    public static partial void ReturnToIsland();
+
+    // The character is back where the island's arrivals stand with no load of the game, for the pawn with this number.
+    // After a return through a load the game asks for its island anew, and arrives as after any other.
+    [ServerToClient]
+    public static partial void Returned(int pawn);
 
     // New pieces, each by its key and stance.
     [ClientToServer]

@@ -17,9 +17,9 @@ const arrived = ref(false);
 let timer = 0;
 
 // Held where one arrived, a moment after a load: the arrival the banner is for. Once for each, and again where the
-// island's location changed under it.
+// island's location changed under it. Not off the island, where the place under one's feet is another.
 watch(
-  () => [Boolean(props.hud.arriving), props.hud.location ?? SCRATCH],
+  () => [Boolean(props.hud.arriving) && !props.hud.off, props.hud.location ?? SCRATCH],
   ([arriving, location], before) => {
     const [was, from] = before ?? [false, location];
     if (!arriving || (was && location === from)) return;

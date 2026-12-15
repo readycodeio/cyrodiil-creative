@@ -56,8 +56,16 @@ internal sealed class Visitor(PlayerId id, Guid account)
     // The character is on its way to the island: null once it is there, or was given up on, or has not set out.
     public Arrival? Arrival { get; set; }
 
-    // The character of that pawn reached the island.
+    // The character of that pawn reached the island, or was left where its player's own travel took it.
     public bool HasArrived { get; set; }
+
+    // The character has to be brought to the island: from the player's joining, a visit, the way home, the island's
+    // move or a return on, until it was seen there. Once it was, a load that ends off the island is the player's own
+    // travel, and nothing brings them back but they themselves (IslandHost.Return).
+    public bool IsExpected { get; set; } = true;
+
+    // The player asked back onto the island, and is told once they are there with no load (Returned).
+    public bool IsReturning { get; set; }
 
     // The platform was asked to move the player to the area their island stands in, where the server found their
     // character in another (IslandHost.Arrive). Until they are seen in that area it is not asked again: a move that

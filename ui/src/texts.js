@@ -7,6 +7,8 @@ export const TEXTS = {
   flying: "Flying",
   arriving: "Arriving",
   visiting: "Visiting",
+  // Gone off the island one is on, by the game's map or in flight: one's own or another's.
+  offIsland: "Off the island",
   coBuilding: "Co-builder",
   // The island card's name on one's own island: another's is named for its owner (visits.islandOf).
   island: "Your island",
@@ -95,6 +97,8 @@ export const TEXTS = {
     build: { keys: ["B"], does: "Build" },
     island: { keys: ["O"], does: "Island" },
     islandAway: { keys: ["O"], does: "Island, go home" },
+    // Off the island: the panel's first button brings one back.
+    islandBack: { keys: ["O"], does: "Back to island" },
     photo: { keys: ["F10"], does: "Photo mode" },
   },
   // The card of all keys (H), at the right of the screen while the game goes on under it: every key that does
@@ -265,6 +269,10 @@ export const TEXTS = {
     full: "Full",
     refresh: "Refresh",
     home: "Go home",
+    // Off the island one is on, at the top of the panel: where one is, and the button back. Whose: the owner's
+    // nickname, null for one's own.
+    off: (whose) => `You are off ${whose === null ? "your" : `${owner(whose)}'s`} island.`,
+    back: (whose) => `Back to ${whose === null ? "your" : `${owner(whose)}'s`} island`,
   },
   // The island one is on, away from home: whose it is, who else is on it and what one may do there.
   here: {

@@ -266,6 +266,14 @@ What is in:
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
   "Valen's island"; O (and B, and Tab) opens the same panel with no tabs: Go home first and largest, then who is on the island, then the islands to visit. Eight at most on an island: the
   owner's place is always kept. Under the island card, "Martin joined" as someone comes.
+- **Travelling by the game's map.** The map works on an island, with building off (M, and a place on it one has
+  found): the player goes there in the island's own world, walks and flies as they like, and nobody brings them back.
+  The chip at the top left says "Off the island", as it does for one who flew 46 m past the slab's edge or farther.
+  Building ends with the load and comes on again back on the island. The way back is the first thing in the island's
+  panel (O) while one is off it: a gold button under the panel's head, "Back to your island", or "Back to Valen's
+  island" for a guest, beside their way home. It brings one to where arrivals stand, through a load from afar and at
+  once from near by. A door into a house, and a city within its walls, are areas of the game's own: from those the
+  player is still brought back to the island at once.
 - **Inviting.** The owner invites a connected player from the access card, which lists the players connected with a
   button each, and says so in one line when nobody is. A button pressed says "Invited, 5 min". The invited player's line says so at the top
   of the screen for twenty seconds, and the invitation waits in their Visit tab for five minutes, letting them on
@@ -505,7 +513,11 @@ stands on it, and one held under the land is brought up onto it first (`IslandMo
 spawn point of their character to where the island's arrivals stand (`SpawnPoints.Set`, `IslandHost.StartAt`): the
 platform's reload of the game for the new world reads that point in place of the saved place, so the load ends on the
 island, in its area, wherever the character stood. The server still looks at the character after the load and puts it
-on the island where it is not (`Arrival`), and one it finds in another area (inside a house a door of the game's let
+on the island where it is not (`Arrival`): until it was seen there once (`Visitor.IsExpected`). A later load that ends
+off the island, in the island's area, is the player's own travel by the map, which keeps them in the area and the
+world they are in: found off the island by two looks in a row, they stay there (`LeftAway`), until they ask back
+(`ReturnToIsland`). Before 2026-12-15 every load was taken for an arrival, and the map's travel ended with a second
+load back onto the island. And one it finds in another area (inside a house a door of the game's let
 it into) the platform moves there with a load (`PlayerTeleportEvent`), once. An island its owner moves gets a world
 anew, and everyone on it is put in that one, so the move is a visit's load for each (`IslandGate.Travel`). A game
 stands a slab only for an island from scratch; anywhere else the ground stands once the game finds the landscape under
@@ -1014,7 +1026,14 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
 - **the pace of a flight**: that Shift and the wheel are heard together, building, not building and in the photo mode,
   and that the bar's slot stays meanwhile; that the game's own zoom does not move with them; how 0.25x and 2x feel,
   and at 64 m/s (2x with Shift) whether the land ahead loads in time; that the pace is there again after a restart
-  of the game.
+  of the game;
+- **travelling by the map**: that a place clicked on it is where one stays, on foot and with the keys, after one
+  load; that one who flew as they opened the map comes down to walk there; that Space twice flies and lands there at
+  once; that the chip and the row at the foot say one is off the island, and no banner names the island's place;
+  that building ended and comes on again only back on the island; that the panel's button brings one back from afar
+  through one load, and from just past the slab's edge with none, ends on foot where arrivals stand, and never leaves
+  one hanging in the air; the same for a guest on another's island, with the owner on it and away; that a door of
+  the game's still brings one back; what riding a horse does to any of it.
 
 Still open, in the order to check them:
 

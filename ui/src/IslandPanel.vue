@@ -20,7 +20,8 @@ import { NO_VISITS } from "./visits.js";
 // For the island's owner, two tabs: Your island, its sections as rows that open in place one at a time
 // (IslandSettings.vue), and Visit, the islands one may go to (IslandVisit.vue). Away from home the panel is one
 // column with no tabs: the way home first and largest, then who is on the island (IslandHere.vue), then the islands to
-// visit. At its foot, the way to the Pieces window (Tab) for one who builds now, and for the owner the "?" that shows
+// visit. For one who is off the island, their own or another's, the way back onto it stands under the head, as large as
+// the way home, and goes as they are back. At its foot, the way to the Pieces window (Tab) for one who builds now, and for the owner the "?" that shows
 // the welcome again.
 //
 // The places an island can stand at need more room than a third of the screen: Change location in the Location
@@ -37,6 +38,8 @@ const props = defineProps({
   role: { type: String, default: "owner" },
   owner: { type: String, default: "" },
   mayBuild: { type: Boolean, default: false },
+  // The player is off the island: travelled by the game's map, or flown away.
+  off: { type: Boolean, default: false },
   // The Pieces window is there to go to: the player builds now.
   piecesOffered: { type: Boolean, default: false },
   weather: { type: String, default: "" },
@@ -67,7 +70,7 @@ const props = defineProps({
 
 // pieces: the way to the Pieces window was taken. guide: the "?" was clicked. location: the place the owner moves the
 // island to, by its key. access: what the owner did on the access card, an action and its value. visit: "ask" for the
-// islands to visit, "visit" one by its owner's account, or "home". surroundings: "bring-back". update:wide: the places
+// islands to visit, "visit" one by its owner's account, "home", or "return" onto the island one is off. surroundings: "bring-back". update:wide: the places
 // show, wide over the game, or no longer do.
 const emit = defineEmits([
   "close", "pieces", "guide", "weather", "hour", "ground", "location", "surroundings", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
@@ -75,6 +78,8 @@ const emit = defineEmits([
 
 const away = computed(() => props.role !== "owner");
 const tabShown = computed(() => (props.tab === "visit" ? "visit" : "island"));
+// Whose island one is off, for the words of the way back: null for one's own.
+const whose = computed(() => (away.value ? props.owner : null));
 const hereState = computed(() => ({ role: props.role, owner: props.owner, mayBuild: props.mayBuild }));
 
 // The places show, wide: for the owner alone, and from the Location section. Every place of them shows (the picker's
@@ -186,6 +191,17 @@ onBeforeUnmount(() => {
           {{ TEXTS.close }} <KeyGlyph :name="typing ? 'Esc' : TEXTS.islandKey" />
         </button>
       </header>
+
+      <div v-if="off" class="off-island" data-test="off-island">
+        <p class="section-line">{{ TEXTS.visits.off(whose) }}</p>
+        <button type="button" class="go-home" data-sound="" data-test="return" @click="emit('visit', 'return', '')">
+          <svg class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 19.5c2.5-2 5-2 8.5-2s6 0 8.5 2" />
+            <path d="M12 3.5v10M7.5 9.5l4.5 4.5 4.5-4.5" />
+          </svg>
+          {{ TEXTS.visits.back(whose) }}
+        </button>
+      </div>
 
       <div class="panel-body">
         <template v-if="away">
