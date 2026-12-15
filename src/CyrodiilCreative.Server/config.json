@@ -32,6 +32,12 @@
   // Nobody takes harm.
   "noHarm": true,
 
+  // The game's own people and creatures are put away on every island.
+  "noNpcs": true,
+
+  // No quest of the game's runs its script, for anyone on the server.
+  "noQuests": true,
+
   // A flying player's character is drawn by nobody, their own game included; walking, it shows again. Off, the builder
   // sees their character: the mode takes building's clicks from the game, which then swings no arm at them.
   "hideFlyers": false

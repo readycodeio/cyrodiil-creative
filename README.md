@@ -58,7 +58,12 @@ What is in:
   reference does not take: they may stay. Nobody brings any of it back. What stays at Kvatch: the buildings inside
   the wall, which are no references (the Remaster draws the city from outside as one actor of merged meshes,
   `BP_CVista_Kvatch_Large`, that nothing of the platform's hides yet), the burnt trees, stumps and logs, the
-  hill's own rocks, the three guards, and the scorched ground where the gate stood, which is the land's own.
+  hill's own rocks, and the scorched ground where the gate stood, which is the land's own.
+- **Nobody of the game's own, and no quests** (`IslandQuiet`). The people and the creatures of the game's world are
+  put away on every island, at every location, so nobody walks through a build, talks or attacks: Kvatch is without
+  its guards and Water's Edge without its people. Their houses stay. No quest of the game's runs its script for
+  anyone on the server, so none starts or moves on by itself. What a player summons stays theirs. `noNpcs` and
+  `noQuests` in the config turn either off for the whole server.
 - **The game's own things removed.** At a location the place comes with what the game stands there: rocks, walls,
   ruins, houses. A builder takes one away with the hold that takes a piece away: the right mouse button held for
   half a second with the crosshair on it. The game outlines none of its own things, so the page says it: a plate
@@ -473,9 +478,16 @@ every game): what the island's location stands without, and what its builders re
 in the world's dimension (`IHiddenReferences`) and keeps that list only while the dimension lives, so `IslandWorlds`
 hides them as it makes each world, before the first player is put in it, and again as a builder removes one or
 brings one back. Such a world is not saved:
-the island is in the mode's own store. It is not seeded either (`DimensionOptions.Seed` off), so the server holds none
+the island is in the mode's own store. It is not seeded either (`DimensionOptions.Seed` off), so the server puts none
 of the game's own actors and things in it: seeded, every island's world took a copy of all of them (2,242 actors the
 one visitor's game then ran, 10,110 other refs, about two seconds of the server's one thread at each first visit).
+
+People and creatures come into such a world all the same: a visitor's game reports those it finds in the cells it
+loads, the server makes one of each, and it rolls the creatures of the spawn points that game reports. `IslandQuiet`
+puts both away with the game's own disabled state (`Presence.IsDisabled`), the first as the server makes them
+(`WorldRefs.OnActorDiscovered`), the second, which nothing announces, in a look over the worlds in use four times a
+second. Quests are stopped by one rule of the platform's for the whole server (`ScriptPolicyDefault.Quests`), which
+each game has before it loads its world.
 
 Where an island stands is its location's to say (`IslandSettings.SiteOf`): the area, the island's frame there, where
 arrivals stand, and whether it has a slab. A map marker's height is the marker's own and not the ground's: by the
@@ -653,6 +665,8 @@ writes the list beside the second).
 | `island.mostPieces` | The most pieces an island holds |
 | `island.arrivalHeight` | How high over the slab a player's feet arrive: 15 as shipped, a little over it. At a location with no slab: 1 m over its spot (`IslandLocations.ArrivalLift`) |
 | `noHarm` | Nobody takes harm |
+| `noNpcs` | The game's own people and creatures are put away on every island. On as shipped |
+| `noQuests` | No quest of the game's runs its script, for anyone on the server. On as shipped |
 | `hideFlyers` | A flying player's character is drawn by nobody. Off as shipped: the builder sees their character |
 
 ## Not checked in the game
@@ -887,8 +901,6 @@ Then what 2026-12-08 added, none of it run in the game:
     stand in the shallows);
   - Applewatch and Varus Camp, which are on the first screen for their ground, unseen: snow on a mountainside that
     rises 20 m across the room, and dry hills that rise 9 m;
-  - what the game stands at a place in a world the server holds no actors of: the people of Water's Edge and Weye,
-    animals, and whether any of them attack (nobody takes harm with `noHarm`);
   - a piece aimed at the land stands on it, the grid's lines lie on it, the view from above works over a hillside, a
     flyer lands on the land and on a piece, and past the room's edge a piece shows that it may not stand;
   - a player who walks through a door of the game's at a place (an inn, a city's gate, the strange door) is brought
@@ -982,6 +994,16 @@ Then what 2026-12-08 added, none of it run in the game:
   - that a load in the mode (sent home, the island moved) ends it, with the game's picture on arrival, and that
     going back in shows the look and the settings it was left with;
   - the sounds of the mode, which are the building's own (on, off, a step, a section, an undo).
+
+Then what players asked for, added on 2026-12-15, none of it run in the game:
+
+- **nobody of the game's own, and no quests**: that Kvatch's guards, the people of Water's Edge and the animals round
+  a place are gone, also after a while there and after a second visitor came; whether one is seen for a moment
+  before it goes, as the game finds it before the server's word is back; that a summoned creature stays; that the
+  game's log has `Skipped quest` lines and `Session defaults from the server: quests 1`, and that no quest's message
+  or journal entry comes up in a new player's first minutes (88 of the game's quests with stages start by
+  themselves, ten of them of the DLCs and the Deluxe edition); whether a trigger or a door's script still moves one
+  on, which that rule does not cover.
 
 Still open, in the order to check them:
 
