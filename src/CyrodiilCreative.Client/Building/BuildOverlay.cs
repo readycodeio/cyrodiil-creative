@@ -230,8 +230,8 @@ internal sealed partial class BuildOverlay(
             backups.Ask();
     }
 
-    // F1 while building and in the photo mode, as in Minecraft: everything of the page away, for a look at the island
-    // alone or a picture of it, and back.
+    // F1, building or not, as in Minecraft: everything of the page away, for a look at the island alone or a picture of
+    // it, and back. A load brings it back too: whoever comes onto an island sees where they are.
     public void ToggleHidden() => _hidden = !_hidden;
 
     public bool IsHidden => _hidden;
@@ -310,6 +310,7 @@ internal sealed partial class BuildOverlay(
         if (_shownFor != pawn.Number && pawn.HasSettled(OverlaySettleSeconds))
         {
             _shownFor = pawn.Number;
+            _hidden = false;
             cef.SetVisible(_viewport, true);
         }
 
@@ -522,7 +523,7 @@ internal sealed partial class BuildOverlay(
         json.WriteNumber("mostCleared", WorldRefs.MostCleared);
         json.WriteString("group", tool.Group?.Name ?? string.Empty);
         json.WriteNumber("groupPieces", tool.Group?.Keys.Length ?? 0);
-        json.WriteBoolean("hidden", _hidden && (tool.IsOn || photo.IsOn));
+        json.WriteBoolean("hidden", _hidden);
 
         // For the guides: whether a menu of the game's own or the chat's line is up (a card waits for it), and how many
         // times the builder placed and turned since the game started (the checklist).

@@ -575,13 +575,13 @@ describe("the bar over the game", () => {
     // Not building, the tool's keys are the game's again: the card is short, in one column
     game.emit("Hud", JSON.stringify({ ...HUD, building: false }));
     await flushPromises();
-    expect(does()).toEqual([rows.build.does, rows.fly.does, rows.flight.does, rows.photo.does, rows.island.does]);
+    expect(does()).toEqual([rows.build.does, rows.fly.does, rows.flight.does, rows.photo.does, rows.hide.does, rows.island.does]);
     expect(page.get('[data-test="keys-card"]').classes()).not.toContain("wide");
 
     // A guest has no use for B but the island's window, where the way home is
     game.emit("Hud", JSON.stringify({ ...HUD, building: false, mayBuild: false, role: "guest", owner: "Valen" }));
     await flushPromises();
-    expect(does()).toEqual([rows.fly.does, rows.flight.does, rows.photo.does, rows.islandGuest.does]);
+    expect(does()).toEqual([rows.fly.does, rows.flight.does, rows.photo.does, rows.hide.does, rows.islandGuest.does]);
     expect(page.get('[data-test="keys-card"]').text()).toContain(rows.islandGuest.note);
 
     // A co-builder who builds is away from home too: O says so

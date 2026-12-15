@@ -381,15 +381,16 @@ round any axis but the upright one.
 | T | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
 | F5 | The game's view: first person, third person, third person further back |
-| F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone |
+| F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone. On any island, building or not, and a load brings it back too. The game's own F1, the character's statistics, is in its menu (Tab with building off) |
 | F10 | The photo mode, and back (its keys are below). On any island, building or not |
 | H | The card of all keys, up and away again: every key that does something now, grouped by task. On any island, building or not. The game goes on under it, and it is down as the page starts |
 | P | The precise tool, and back. Right after a saved group was stamped: with its pieces picked |
 | U | The view from above at once (its keys are below) |
 
-While building, the mouse's buttons and wheel, F1, F5 and the tool's keys are taken from the game, which otherwise
-attacks and blocks on the buttons, switches the view on the middle one, and opens its menus on Tab and F1. B, Space, H
-and O are heard and still reach the game, which jumps on Space and has no use for the others. F10 is taken from the
+While building, the mouse's buttons and wheel, F5 and the tool's keys are taken from the game, which otherwise
+attacks and blocks on the buttons, switches the view on the middle one, and opens its menu on Tab. B, Space, H
+and O are heard and still reach the game, which jumps on Space and has no use for the others. F1 is taken whether one
+builds or not: the game opens the character's statistics on it. F10 is taken from the
 game at all times: the game shows its frame counter on it (`DisplayPerformanceDebugInfo`), which came on with the photo
 mode in a recording of 2026-12-10. Building off, every other key is the game's again.
 
@@ -1003,7 +1004,9 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
   game's log has `Skipped quest` lines and `Session defaults from the server: quests 1`, and that no quest's message
   or journal entry comes up in a new player's first minutes (88 of the game's quests with stages start by
   themselves, ten of them of the DLCs and the Deluxe edition); whether a trigger or a door's script still moves one
-  on, which that rule does not cover.
+  on, which that rule does not cover;
+- **F1 with building off**: that it hides the page and brings it back on foot, in flight and as a guest, and opens
+  nothing of the game's; that the page is there again after a load.
 
 Still open, in the order to check them:
 

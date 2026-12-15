@@ -775,6 +775,13 @@ describe("the card of all keys", () => {
     expect(keysOf("guest")).toContain("F10");
   });
 
+  // F1 hid the page only while building: anywhere else the game heard it, and opened the character's statistics.
+  it("says F1 hides the page whether one builds or not, and the game half takes it once, outside the tool's keys", () => {
+    for (const mode of ["building", "idle", "guest"]) expect(rowsOf(mode).find((row) => row.keys[0] === "F1")).toBe(TEXTS.keyCard.rows.hide);
+    expect([...buildKeys.matchAll(/\bKey\.F1\b/g)].length).toBe(1);
+    expect(buildKeys).toMatch(/_hideKey = input\.RegisterKeyBind\(Key\.F1, overlay\.ToggleHidden, KeySource\.BeforeGame\)/);
+  });
+
   it("says where O leads: one's own island at home, the island and the way home away", () => {
     const island = (mode, own) => rowsOf(mode, own).find((row) => row.keys[0] === "O").does;
     expect([island("building", true), island("building", false), island("idle", false), island("guest", false)]).toEqual([

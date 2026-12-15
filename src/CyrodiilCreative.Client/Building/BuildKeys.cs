@@ -42,12 +42,16 @@ namespace CyrodiilCreative.Client.Building;
 //
 // While building, the tool's keys, the mouse's buttons and its wheel are taken before the game sees them: a click
 // does not also swing the character's arm or raise its guard, the middle button (a copy) does not also switch the
-// view, Q does not also toggle the game's autorun, Tab does not also open its menu, F1 (the whole page away, as in
-// Minecraft) does not also open the character's statistics, and F5 (the next view, CameraViews) does not also save.
+// view, Q does not also toggle the game's autorun, Tab does not also open its menu, and F5 (the next view,
+// CameraViews) does not also save.
 // Such a bind fires whatever has the keyboard and the mouse, a page too, so they are the tool's only while building
 // and are given back the moment the page takes them (its catalogue, the precise tool) or the chat's line opens, or
 // building ends. A bind with no modifiers takes its key whatever modifier is held: Alt holds the height while a click
 // places, and Shift and Ctrl fly faster and down. B, Space and H are heard with any of the three held.
+//
+// F1 hides everything of the page and brings it back, as in Minecraft, on any island, building or not: it is taken
+// from the game whenever the game has the keys, whose own F1 opens the character's statistics (its menu has them too,
+// under Tab). Not in the precise tool, which is worked on the page.
 //
 // U goes up into the view from above (Overview), which is none of F5's views. There the page has the
 // mouse and keys and says what the builder does with them: none of the binds here are held then, H and O are the
@@ -58,7 +62,7 @@ namespace CyrodiilCreative.Client.Building;
 //
 // F10 goes into the photo mode (PhotoMode) and out of it, on any island, building or not. The game shows its frame
 // counter on F10, so the key is taken from it for as long as the mod runs. While it is on, the tool's keys are given back and the mode's own are taken: the arrows (up
-// and down a row of its panel, left and right what the row holds), Backspace (the look as it comes), F1 and F5 as
+// and down a row of its panel, left and right what the row holds), Backspace (the look as it comes), F5 as
 // while building, and Esc, which leaves the mode where it would open the game's menu over it. B, O and Tab do nothing
 // until the mode is left, so no window opens over a filtered game, and the mouse's buttons neither: a click by a
 // builder's habit would swing the character's arm into the picture. With the page hidden (F1) an arrow or Backspace
@@ -95,6 +99,9 @@ internal sealed partial class BuildKeys(
 
     // Tab on an island the player may not build on: held while the game has the keys there.
     private IDisposable? _awayTab;
+
+    // F1, held while the game has the keys.
+    private IDisposable? _hideKey;
 
     // The photo mode's keys, held while it is on and the game has the keys.
     private readonly List<IDisposable> _photoKeys = [];
@@ -140,6 +147,8 @@ internal sealed partial class BuildKeys(
         GiveBackPhotoKeys();
         _awayTab?.Dispose();
         _awayTab = null;
+        _hideKey?.Dispose();
+        _hideKey = null;
     }
 
     private void GiveBackPhotoKeys()
@@ -199,6 +208,17 @@ internal sealed partial class BuildKeys(
         {
             _awayTab.Dispose();
             _awayTab = null;
+        }
+
+        var mayHide = pawn.InWorld && menus.HasGameKeys && !precise.IsOn;
+        if (mayHide && _hideKey is null)
+        {
+            _hideKey = input.RegisterKeyBind(Key.F1, overlay.ToggleHidden, KeySource.BeforeGame);
+        }
+        else if (!mayHide && _hideKey is not null)
+        {
+            _hideKey.Dispose();
+            _hideKey = null;
         }
 
         // R held: the piece straight and whole again, once.
@@ -261,7 +281,6 @@ internal sealed partial class BuildKeys(
         Bind(Key.T, tool.NextSurface);
         Bind(Key.M, tool.Grab);
         Bind(Key.N, OnRowKey);
-        Bind(Key.F1, overlay.ToggleHidden);
         Bind(Key.P, precise.Enter);
         Bind(Key.U, () => overview.Enter());
         Bind(ModifierKeys.Control, Key.Z, OnUndo);
@@ -281,7 +300,6 @@ internal sealed partial class BuildKeys(
         Take(Key.LEFT_ARROW, () => ChangePhoto(() => photo.Change(-1, Time.Elapsed)));
         Take(Key.RIGHT_ARROW, () => ChangePhoto(() => photo.Change(1, Time.Elapsed)));
         Take(Key.BACKSPACE, () => ChangePhoto(photo.Reset));
-        Take(Key.F1, overlay.ToggleHidden);
         Take(Key.F5, OnViewKey);
         Take(Key.ESCAPE, photo.Leave);
         foreach (var idle in (Key[])[Key.TAB, Key.LEFT_MOUSE_BUTTON, Key.RIGHT_MOUSE_BUTTON, Key.MIDDLE_MOUSE_BUTTON])

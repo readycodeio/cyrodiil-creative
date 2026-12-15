@@ -40,9 +40,9 @@ export function keyCard(mode, own) {
     ];
   }
 
-  // Not building, every other key is the game's own again. A guest has no use for B but the island's panel, which
-  // Tab opens there too.
-  const around = [rows.fly, rows.flight, rows.photo];
+  // Not building, every other key is the game's own again, but F1. A guest has no use for B but the island's panel,
+  // which Tab opens there too.
+  const around = [rows.fly, rows.flight, rows.photo, rows.hide];
   if (mode === "idle") return [{ title: titles.views, rows: [rows.build, ...around] }, { title: titles.windows, rows: [island] }];
   return [{ title: titles.views, rows: around }, { title: titles.windows, rows: [rows.islandGuest] }];
 }
