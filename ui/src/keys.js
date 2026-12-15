@@ -23,7 +23,7 @@ export function keyCard(mode, own) {
       { title: titles.placing, rows: [rows.place, rows.remove, rows.letGo, rows.copy, rows.move, rows.nextInRow, rows.slots, rows.undo] },
       piece,
       grid,
-      { title: titles.views, rows: [rows.fly, rows.flight, rows.precise, rows.above, rows.changeView, rows.photo, rows.hide, rows.stop] },
+      { title: titles.views, rows: [rows.fly, rows.flight, rows.flightPace, rows.precise, rows.above, rows.changeView, rows.photo, rows.hide, rows.stop] },
       { title: titles.windows, rows: [rows.pieces, island] },
     ];
   }
@@ -42,7 +42,7 @@ export function keyCard(mode, own) {
 
   // Not building, every other key is the game's own again, but F1. A guest has no use for B but the island's panel,
   // which Tab opens there too.
-  const around = [rows.fly, rows.flight, rows.photo, rows.hide];
+  const around = [rows.fly, rows.flight, rows.flightPace, rows.photo, rows.hide];
   if (mode === "idle") return [{ title: titles.views, rows: [rows.build, ...around] }, { title: titles.windows, rows: [island] }];
   return [{ title: titles.views, rows: around }, { title: titles.windows, rows: [rows.islandGuest] }];
 }

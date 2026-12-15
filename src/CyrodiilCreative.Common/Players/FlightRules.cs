@@ -48,9 +48,10 @@ public static class FlightRules
 
     // Forward: the way the camera looks, pitch included. Right: to its right, level. Push: the move input, X to the
     // right and Y ahead, at most 1 long. Rise: 1 while the key for up is held, -1 for down, 0 for neither or both.
-    public static Vector3 FindStep(Vector3 forward, Vector3 right, Vector2 push, int rise, bool isHurried, float seconds)
+    // Pace: how fast the flyer chose to fly (FlightPace).
+    public static Vector3 FindStep(Vector3 forward, Vector3 right, Vector2 push, int rise, bool isHurried, float seconds, int pace = FlightPace.Usual)
     {
-        var speed = isHurried ? HurriedSpeed : Speed;
+        var speed = (isHurried ? HurriedSpeed : Speed) * pace / 100f;
         var way = forward * push.Y + right * push.X + Vector3.UnitZ * Math.Clamp(rise, -1, 1);
         if (way.LengthSquared() > 1f)
             way = Vector3.Normalize(way);

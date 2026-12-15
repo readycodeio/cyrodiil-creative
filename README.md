@@ -302,6 +302,9 @@ What is in:
   redo counts for neither), and how many visits to other islands it made. A connected player's numbers are written
   once a minute and as they leave (`AccountStats`), not with every click. What an account has seen of the guides is
   `account_guides`, by the same id. Nothing in the game shows these numbers yet: they are read from the file.
+- **A flight as fast as one likes** (`FlightPace`). Shift and the mouse wheel in flight set the pace, from 0.25x for a
+  look along a shelf to 2x over a whole valley. A plate beside the bar says it ("Speed 1.5x"), and the page keeps it
+  on the player's machine, as it does the bar. The view from above has a speed of its own, which this does not change.
 - **A flight begins with a swirl.** As anyone on the island takes off, every game there plays the game's own effect
   of a Feather spell at their feet (`FlightEffects`): dust along the ground and feathers rising. Nothing is drawn on a
   flyer for as long as the flight lasts: the platform's effects play at a point and do not follow a character.
@@ -363,6 +366,7 @@ round any axis but the upright one.
 | O | The island's panel, and away again: its sections (location, weather, time of day, ground, surroundings, backups, who may come) and the islands to visit for its owner; away from home the way home, who is on the island and the islands to visit. Esc closes it too. With the keyboard in a text field of the panel O is a letter |
 | Space twice | Fly, or come down onto what is under the flyer and walk (walking waits until the island's ground stands, some seconds after a load). The first press is the game's jump. The page writes it "2x Space" |
 | W A S D, Space, Ctrl, Shift | Fly: along the view, up, down, faster. Ctrl held down onto the ground lands there |
+| Shift and the mouse wheel, in flight | How fast one flies: 0.25x to 2x in six steps, of 9 m/s and of 32 m/s with Shift alike. Wheel up is faster. Building or not, and in the photo mode. The wheel alone goes through the bar as ever |
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up. Pressed with the crosshair on a thing of the game's own (a rock, a wall, a ruin of the island's location): that goes instead, its ring amber, and held on, the next such thing, never a piece |
 | Right mouse | Cancel what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
@@ -1006,7 +1010,11 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
   themselves, ten of them of the DLCs and the Deluxe edition); whether a trigger or a door's script still moves one
   on, which that rule does not cover;
 - **F1 with building off**: that it hides the page and brings it back on foot, in flight and as a guest, and opens
-  nothing of the game's; that the page is there again after a load.
+  nothing of the game's; that the page is there again after a load;
+- **the pace of a flight**: that Shift and the wheel are heard together, building, not building and in the photo mode,
+  and that the bar's slot stays meanwhile; that the game's own zoom does not move with them; how 0.25x and 2x feel,
+  and at 64 m/s (2x with Shift) whether the land ahead loads in time; that the pace is there again after a restart
+  of the game.
 
 Still open, in the order to check them:
 

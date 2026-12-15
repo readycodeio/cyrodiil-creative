@@ -453,6 +453,40 @@ public sealed class SharedRulesTests
         Assert.Equal(FlightRules.Speed * FlightRules.LongestStepSeconds, step.Length(), precision: 3);
     }
 
+    [Theory]
+    [InlineData(25, 0.25f)]
+    [InlineData(FlightPace.Usual, 1f)]
+    [InlineData(200, 2f)]
+    public void The_pace_a_flyer_chose_is_a_share_of_both_speeds(int pace, float share)
+    {
+        const float Seconds = 0.05f;
+        var ahead = new Vector2(0f, 1f);
+
+        var step = FlightRules.FindStep(Vector3.UnitX, Vector3.UnitY, ahead, rise: 0, isHurried: false, Seconds, pace);
+        var hurried = FlightRules.FindStep(Vector3.UnitX, Vector3.UnitY, ahead, rise: 0, isHurried: true, Seconds, pace);
+
+        Assert.Equal(FlightRules.Speed * share * Seconds, step.Length(), precision: 3);
+        Assert.Equal(FlightRules.HurriedSpeed * share * Seconds, hurried.Length(), precision: 3);
+    }
+
+    [Fact]
+    public void The_pace_goes_step_by_step_and_stops_at_both_ends()
+    {
+        Assert.Equal(150, FlightPace.Step(FlightPace.Usual, direction: 1));
+        Assert.Equal(75, FlightPace.Step(FlightPace.Usual, direction: -1));
+        Assert.Equal(FlightPace.Steps[^1], FlightPace.Step(FlightPace.Steps[^1], direction: 1));
+        Assert.Equal(FlightPace.Steps[0], FlightPace.Step(FlightPace.Steps[0], direction: -1));
+    }
+
+    // The page keeps the pace on the player's machine: what it says may be of another build, or no pace at all.
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(140, 150)]
+    [InlineData(0, 25)]
+    [InlineData(int.MinValue, 25)]
+    [InlineData(int.MaxValue, 200)]
+    public void A_pace_the_page_kept_is_the_step_nearest_to_it(int said, int taken) => Assert.Equal(taken, FlightPace.Nearest(said));
+
 
     // -- the game's own world -------------------------------------------------------------------------------------------
 

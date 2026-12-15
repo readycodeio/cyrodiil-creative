@@ -9,7 +9,7 @@
 //   #keys       the default view with the card of all keys up (H)
 //   #overviewkeys  the view from above with the card of all keys up
 //   #guestkeys  on Valen's island as a guest, with the card of all keys up
-//   #flying     the same in flight, with the flight's keys beside the bar
+//   #flying     the same in flight, with the flight's keys beside the bar and how fast one flies
 //   #overview   the view from above: the cursor is the aim
 //   #removing   the right button held on a piece: the ring closes round the crosshair (slowly here, to be looked at)
 //   #worldaim   at Kvatch with an empty hand, the aim on a rock of the game's own: the word under the crosshair says so
@@ -109,6 +109,7 @@ const BASE = {
   hourShift: 0,
   flying: false,
   arriving: false,
+  pace: 100,
   overview: false,
   slot: 1,
   held: "StoneWall01",
@@ -147,7 +148,7 @@ const SCENARIOS = {
   changed: CHANGED,
   moved: { slot: -1, held: "CastleInt4way", moving: true, surface: "BackTo" },
   placed: {},
-  crowded: { ...CHANGED, flying: true, gridPicker: true },
+  crowded: { ...CHANGED, flying: true, pace: 25, gridPicker: true },
   keys: {},
   overviewkeys: { overview: true },
   guestkeys: { ...AWAY, building: false, mayBuild: false, slot: -1, held: "" },
@@ -639,6 +640,11 @@ export function pretendGame(readym) {
         bar = args[0].split(BAR_SEPARATOR);
         if (state.slot >= 0) selectSlot(state.slot);
         break;
+      case "CreativePace":
+        // A scenario that opens on a pace of its own keeps it
+        if (!SCENARIOS[scenario]?.pace) state.pace = args[0];
+        sendHud();
+        break;
       case "CreativeSlot":
         selectSlot(args[0]);
         break;
@@ -761,6 +767,16 @@ export function pretendGame(readym) {
     clearTimeout(gridTimer);
     if (state.gridPicker) state.gridPicker = false;
     else state.grid = state.grid > 0 ? 0 : gridSize;
+    sendHud();
+  });
+
+  // Shift and the wheel in flight, as the game steps it (FlightPace.cs). A browser turns the wheel sideways with Shift.
+  const PACES = [25, 50, 75, 100, 150, 200];
+  window.addEventListener("wheel", (event) => {
+    const turned = event.deltaY || event.deltaX;
+    if (!event.shiftKey || !state.flying || state.gridPicker || turned === 0) return;
+    const at = PACES.indexOf(state.pace) - Math.sign(turned);
+    state.pace = PACES[Math.min(Math.max(at, 0), PACES.length - 1)];
     sendHud();
   });
 

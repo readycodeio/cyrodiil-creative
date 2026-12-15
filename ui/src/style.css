@@ -751,7 +751,7 @@ kbd {
 }
 
 /* The bar stands in the middle whatever stands beside it: Tab before it, and after it the row's key for a moment after
-   a placing and the flight's keys while flying. */
+   a placing, and while flying the flight's keys with how fast one flies over them. */
 .bar-row {
   position: relative;
 }
@@ -772,6 +772,12 @@ kbd {
 .bar-side.after {
   left: calc(100% + 0.5rem);
   align-items: flex-start;
+}
+
+/* Plates side by side over the flight's keys: how fast one flies, and the row's key as it comes. */
+.key-plates {
+  display: flex;
+  gap: 0.375rem;
 }
 
 /* A hint or a few that stand by themselves over the game: a small dark plate of their own. */

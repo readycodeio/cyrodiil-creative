@@ -363,7 +363,7 @@ describe("the bar over the game", () => {
     // In flight, the flight's keys stand in the row too
     game.emit("Hud", JSON.stringify({ ...HUD, building: false, flying: true }));
     await flushPromises();
-    expect(page.get('[data-test="hints"]').findAll("kbd").map((each) => each.text())).toEqual(["B", "O", "Space", "Ctrl", "Shift", "H"]);
+    expect(page.get('[data-test="hints"]').findAll("kbd").map((each) => each.text())).toEqual(["B", "O", "Space", "Ctrl", "Shift", "Shift", "H"]);
   });
 
   it("draws the mouse's buttons as a mouse and the other keys as keycaps", async () => {
@@ -563,6 +563,33 @@ describe("the bar over the game", () => {
     expect(card().exists()).toBe(false);
   });
 
+  it("says how fast one flies beside the flight's keys, building or not, and nothing of it on foot", async () => {
+    await open({ ...HUD, pace: 150 });
+    expect(page.get('[data-test="flight-pace"]').text()).toContain("Speed 1.5x");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, building: false, pace: 25 }));
+    await flushPromises();
+    expect(page.get('[data-test="hints"]').text()).toContain("Speed 0.25x");
+
+    game.emit("Hud", JSON.stringify({ ...HUD, flying: false, pace: 25 }));
+    await flushPromises();
+    expect(page.find('[data-test="flight-pace"]').exists()).toBe(false);
+  });
+
+  it("keeps the pace the player picks, and says it to the game as the page loads again", async () => {
+    await open();
+    expect(game.readSent("CreativePace")).toEqual([[100]]);
+    // What the game had before it heard is no pick
+    expect(localStorage.getItem("creative.flightPace.v1")).toBeNull();
+
+    game.emit("Hud", JSON.stringify({ ...HUD, pace: 200 }));
+    await flushPromises();
+    page.unmount();
+    await open();
+
+    expect(game.readSent("CreativePace")).toEqual([[200]]);
+  });
+
   it("lists on the card the keys of what the player does now: building, not building, and as a guest", async () => {
     await open();
     game.emit("ToggleKeys");
@@ -575,13 +602,13 @@ describe("the bar over the game", () => {
     // Not building, the tool's keys are the game's again: the card is short, in one column
     game.emit("Hud", JSON.stringify({ ...HUD, building: false }));
     await flushPromises();
-    expect(does()).toEqual([rows.build.does, rows.fly.does, rows.flight.does, rows.photo.does, rows.hide.does, rows.island.does]);
+    expect(does()).toEqual([rows.build.does, rows.fly.does, rows.flight.does, rows.flightPace.does, rows.photo.does, rows.hide.does, rows.island.does]);
     expect(page.get('[data-test="keys-card"]').classes()).not.toContain("wide");
 
     // A guest has no use for B but the island's window, where the way home is
     game.emit("Hud", JSON.stringify({ ...HUD, building: false, mayBuild: false, role: "guest", owner: "Valen" }));
     await flushPromises();
-    expect(does()).toEqual([rows.fly.does, rows.flight.does, rows.photo.does, rows.hide.does, rows.islandGuest.does]);
+    expect(does()).toEqual([rows.fly.does, rows.flight.does, rows.flightPace.does, rows.photo.does, rows.hide.does, rows.islandGuest.does]);
     expect(page.get('[data-test="keys-card"]').text()).toContain(rows.islandGuest.note);
 
     // A co-builder who builds is away from home too: O says so

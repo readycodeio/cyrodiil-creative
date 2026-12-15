@@ -484,6 +484,7 @@ internal sealed partial class BuildOverlay(
         json.WriteBoolean("overview", overview.IsOn);
         json.WriteBoolean("flying", flight.IsAloft);
         json.WriteBoolean("arriving", flight.IsArriving);
+        json.WriteNumber("pace", flight.Pace);
         json.WriteNumber("slot", tool.Slot);
         json.WriteString("held", tool.Held);
         json.WriteNumber("count", model.Count);
@@ -891,6 +892,10 @@ internal sealed partial class BuildOverlay(
     // The bar's nine pieces as the page keeps them, by key, an empty one for an empty slot.
     [ReceiveFromCef]
     private void OnCreativeBar(BrowserHandle browser, string keys) => tool.SetBar(keys.Split(BarSeparator));
+
+    // How fast the player flies, as the page kept it from an earlier session, in percent (FlightPace).
+    [ReceiveFromCef]
+    private void OnCreativePace(BrowserHandle browser, int pace) => flight.SetPace(pace);
 
     // A slot of the bar picked on the page, or -1 for the empty hand.
     [ReceiveFromCef]

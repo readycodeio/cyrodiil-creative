@@ -4,6 +4,7 @@ import { NO_ACCESS } from "./access.js";
 import { NO_SLOT, SLOTS, findSlotFor, loadBar, saveBar, withSlot } from "./bar.js";
 import Catalogue from "./Catalogue.vue";
 import { watchGameCursor } from "./cursor.js";
+import { USUAL_PACE, loadPace, savePace } from "./flight.js";
 import GuideCard from "./GuideCard.vue";
 import { aimedName, differsLine } from "./hand.js";
 import { CHECKLIST_GLOW_MS, GUIDES, NO_GUIDES, WELCOME_AFTER_MS, checklistBegins, checklistSteps, locationNow, welcomeNow } from "./guides.js";
@@ -41,6 +42,8 @@ const hud = reactive({
   // The location the island stands at, by the server's key, "" for from scratch.
   location: SCRATCH,
   flying: false,
+  // How fast the player flies, in percent of the flight's own speeds (flight.js).
+  pace: USUAL_PACE,
   // The view from above is on: the page has the mouse and keys, and the cursor is the tool's aim.
   overview: false,
   slot: NO_SLOT,
@@ -263,6 +266,17 @@ watch(
 );
 
 const bar = ref(loadBar());
+
+// The pace of the flight as it was last left, said to the game as the page loads, and kept again whenever the player
+// changes it. The first the game says is what it had before it heard, and no change.
+const keptPace = loadPace();
+let paceHeard = null;
+
+function takePace(pace) {
+  if (pace === undefined || pace === paceHeard) return;
+  if (paceHeard !== null) savePace(pace);
+  paceHeard = pace;
+}
 
 // The guides the account has seen as the game says them (guides.js), and those seen here since the page loaded: a guide
 // is only ever seen, so the game's word on its way as a card closed does not show the card again.
@@ -504,7 +518,10 @@ function showIsland() {
 }
 
 onMounted(async () => {
-  props.bridge.onHud((state) => Object.assign(hud, state));
+  props.bridge.onHud((state) => {
+    Object.assign(hud, state);
+    takePace(state.pace);
+  });
   props.bridge.onCatalogue(openCatalogue);
   props.bridge.onToast(showToast);
   props.bridge.onPrecise((state) => (precise.value = state));
@@ -531,6 +548,7 @@ onMounted(async () => {
   window.addEventListener("blur", onBlur);
   props.bridge.signalReady();
   props.bridge.setBar(bar.value);
+  props.bridge.setPace(keptPace);
 
   // The catalogue is a file of the page's own: one that does not load leaves the page without pieces, and says why
   // where a page's errors are read.

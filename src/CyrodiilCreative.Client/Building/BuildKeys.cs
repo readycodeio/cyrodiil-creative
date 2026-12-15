@@ -37,6 +37,9 @@ namespace CyrodiilCreative.Client.Building;
 // piece holds to the surface the aim is on: not at all, standing on it (a candle out from a wall), or with its back to
 // it (a torch in its holder).
 //
+// The wheel goes through the bar, and with Shift held in flight it sets how fast the flyer flies (Flight.StepPace): up
+// faster, down slower. With building off that is the one thing taken of the wheel, and only in flight.
+//
 // N stands the next piece of a row as the key comes up. Held a moment first, the piece shows where it would stand, on
 // the side of the last one nearest the way the builder looks, and stands there as the key comes up (BuildTool.AimRow).
 //
@@ -100,6 +103,9 @@ internal sealed partial class BuildKeys(
     // Tab on an island the player may not build on: held while the game has the keys there.
     private IDisposable? _awayTab;
 
+    // Shift and the wheel in flight, held while building is off: with it on, the tool's own wheel hears Shift.
+    private readonly List<IDisposable> _paceKeys = [];
+
     // F1, held while the game has the keys.
     private IDisposable? _hideKey;
 
@@ -145,6 +151,7 @@ internal sealed partial class BuildKeys(
         GiveBack();
         GiveBackLookKeys();
         GiveBackPhotoKeys();
+        GiveBackPaceKeys();
         _awayTab?.Dispose();
         _awayTab = null;
         _hideKey?.Dispose();
@@ -157,6 +164,14 @@ internal sealed partial class BuildKeys(
             bind.Dispose();
 
         _photoKeys.Clear();
+    }
+
+    private void GiveBackPaceKeys()
+    {
+        foreach (var bind in _paceKeys)
+            bind.Dispose();
+
+        _paceKeys.Clear();
     }
 
     private void GiveBackLookKeys()
@@ -210,6 +225,17 @@ internal sealed partial class BuildKeys(
             _awayTab = null;
         }
 
+        var flying = !wanted && pawn.InWorld && menus.HasGameKeys && flight.IsAloft;
+        if (flying && _paceKeys.Count == 0)
+        {
+            _paceKeys.Add(input.RegisterKeyBind(ModifierKeys.Shift, Key.MOUSE_WHEEL_UP, () => OnPaceWheel(1), KeySource.BeforeGame));
+            _paceKeys.Add(input.RegisterKeyBind(ModifierKeys.Shift, Key.MOUSE_WHEEL_DOWN, () => OnPaceWheel(-1), KeySource.BeforeGame));
+        }
+        else if (!flying && _paceKeys.Count > 0)
+        {
+            GiveBackPaceKeys();
+        }
+
         var mayHide = pawn.InWorld && menus.HasGameKeys && !precise.IsOn;
         if (mayHide && _hideKey is null)
         {
@@ -261,8 +287,8 @@ internal sealed partial class BuildKeys(
         Bind(Key.LEFT_MOUSE_BUTTON, tool.Place);
         Bind(Key.RIGHT_MOUSE_BUTTON, OnRightButton);
         Bind(Key.MIDDLE_MOUSE_BUTTON, tool.PickAimed);
-        Bind(Key.MOUSE_WHEEL_UP, () => tool.Wheel(-1));
-        Bind(Key.MOUSE_WHEEL_DOWN, () => tool.Wheel(1));
+        Bind(Key.MOUSE_WHEEL_UP, () => OnWheel(-1));
+        Bind(Key.MOUSE_WHEEL_DOWN, () => OnWheel(1));
         Bind(Key.F5, OnViewKey);
 
         // Ctrl is the tool's modifier (undo, redo) and the flight's way down, never the game's crouch while building.
@@ -335,6 +361,22 @@ internal sealed partial class BuildKeys(
 
     private void Bind(ModifierKeys modifiers, Key key, Action action)
         => _taken.Add(input.RegisterKeyBind(modifiers, key, action, KeySource.BeforeGame));
+
+    // A notch of the wheel while building, up (-1) or down: through the bar or the grid's sizes, which show while G is
+    // held, and with Shift in flight how fast the flyer flies.
+    private void OnWheel(int direction)
+    {
+        if (flight.IsAloft && !tool.IsPickingGrid && input.IsKeyDown(ModifierKeys.Shift))
+            OnPaceWheel(-direction);
+        else
+            tool.Wheel(direction);
+    }
+
+    private void OnPaceWheel(int direction)
+    {
+        if (flight.StepPace(direction))
+            sounds.Play(BuildSound.Step);
+    }
 
     private void OnRightButton()
     {

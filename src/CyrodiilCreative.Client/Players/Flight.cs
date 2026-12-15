@@ -13,7 +13,8 @@ namespace CyrodiilCreative.Client.Players;
 
 // A builder's flight. The server takes the character out of the game's physics, on the player's entity, and this moves
 // it where the camera looks for as long as the server holds it so: the move keys along the view, Space up, Ctrl down,
-// Shift faster. Ctrl held down onto the ground lands there, as in Minecraft.
+// Shift faster. Ctrl held down onto the ground lands there, as in Minecraft. How fast, the flyer picks (FlightPace):
+// Shift and the mouse wheel (BuildKeys), kept by the page from one session to the next.
 //
 // Space twice starts a flight (Toggle), and twice again brings the flyer down onto what is under it and has them walk.
 // The player walks unless they chose to fly: a flight the server began (an arrival, a backup brought back, which puts
@@ -81,6 +82,23 @@ internal sealed partial class Flight(
 
     // The binds that take Ctrl from the game while the flight has the keys.
     private readonly List<IDisposable> _ctrl = [];
+
+    // How fast the player chose to fly, in percent of the flight's own speeds (FlightPace).
+    public int Pace { get; private set; } = FlightPace.Usual;
+
+    // The pace the page kept from an earlier session.
+    public void SetPace(int pace) => Pace = FlightPace.Nearest(pace);
+
+    // A step faster (direction above 0) or slower. False at an end, where nothing changes.
+    public bool StepPace(int direction)
+    {
+        var next = FlightPace.Step(Pace, direction);
+        if (next == Pace)
+            return false;
+
+        Pace = next;
+        return true;
+    }
 
     public bool IsFlying => players.LocalPlayer is { IsFrozen: true, IgnoresCollision: true };
 
@@ -230,7 +248,7 @@ internal sealed partial class Flight(
         var chord = input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y) || turning;
         var down = _down.Read(input.IsKeyDown(ModifierKeys.Control), chord, Time.Elapsed);
         var rise = (input.IsKeyDown(Key.SPACE) ? 1 : 0) - (down ? 1 : 0);
-        var step = FlightRules.FindStep(look.Forward, look.Right, input.MoveAxis, rise, input.IsKeyDown(ModifierKeys.Shift), Time.DeltaTime);
+        var step = FlightRules.FindStep(look.Forward, look.Right, input.MoveAxis, rise, input.IsKeyDown(ModifierKeys.Shift), Time.DeltaTime, Pace);
         if (step == default)
             return;
 

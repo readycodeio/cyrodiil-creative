@@ -6,6 +6,7 @@ import AimPlates from "./AimPlates.vue";
 import { GRID_SIZES, stepMetres } from "./buildGrid.js";
 import Checklist from "./Checklist.vue";
 import { aimedName, differsLine, handChips, pieceDiffers } from "./hand.js";
+import { paceHint } from "./flight.js";
 import HoldRing from "./HoldRing.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import KeyHint from "./KeyHint.vue";
@@ -236,6 +237,10 @@ const acts = computed(() => {
   return [[{ ...all.place, dim: empty }, all.remove, { ...all.rotate, dim: empty }, all.undo], last];
 });
 
+// How fast one flies, with the keys that change it: a plate of its own over the flight's keys, which end at the edge
+// of a narrow screen.
+const flightPace = computed(() => paceHint(props.hud.pace));
+
 // Not building: the way into building and the island's panel for one who may build, and for one who may not (a
 // guest, a co-builder while the owner is away) the panel, where the way home is, and the photo mode. The flight's
 // keys while flying, and H.
@@ -243,7 +248,7 @@ const idleActs = computed(() => {
   const all = TEXTS.acts;
   const island = own.value ? all.island : all.islandAway;
   const groups = [props.hud.mayBuild ? [all.build, island] : [island, all.photo]];
-  if (props.hud.flying) groups.push(TEXTS.flightHints);
+  if (props.hud.flying) groups.push([...TEXTS.flightHints, flightPace.value]);
   groups.push([all.allKeys]);
   return groups;
 });
@@ -404,7 +409,10 @@ const photoHints = computed(() => [
             </div>
           </div>
           <div class="bar-side after">
-            <KeyHint v-if="rowHint" class="key-plate quiet" :hint="TEXTS.acts.nextInRow" data-test="next-in-row" />
+            <span class="key-plates">
+              <KeyHint v-if="hud.flying" class="key-plate" :hint="flightPace" data-test="flight-pace" />
+              <KeyHint v-if="rowHint" class="key-plate quiet" :hint="TEXTS.acts.nextInRow" data-test="next-in-row" />
+            </span>
             <span v-if="hud.flying" class="key-plate" data-test="flight-keys">
               <KeyHint v-for="hint in TEXTS.flightHints" :key="hint.does" :hint="hint" />
             </span>

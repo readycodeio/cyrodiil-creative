@@ -123,6 +123,7 @@ export const TEXTS = {
       snap: { keys: ["T"], does: "Snap to surface" },
       fly: { keys: ["2x", "Space"], does: "Fly, walk" },
       flight: { keys: ["Space", "Ctrl", "Shift"], does: "Up, down, faster", note: "in flight" },
+      flightPace: { keys: ["Shift", "+", "scroll"], does: "Flight speed", note: "in flight" },
       precise: { keys: ["P"], does: "Precise tool" },
       above: { keys: ["U"], does: "Overview" },
       changeView: { keys: ["F5"], does: "Change view" },
@@ -581,6 +582,8 @@ export const TEXTS = {
     { keys: ["Ctrl"], does: "Down" },
     { keys: ["Shift"], does: "Faster" },
   ],
+  // After them, how fast one flies, as the piece's size is said ("1.5x"), with the keys that change it.
+  flightPace: { keys: ["Shift", "+", "scroll"], does: (pace) => `Speed ${pace}x` },
   // The photo mode (F10): its panel, the looks by the game's keys (PhotoLooks.cs), the settings under them, and its
   // own keys at the foot of the screen, which the HUD says. A vignette or a grain at its first stop is left to the
   // game, whose own nothing says: "Default".

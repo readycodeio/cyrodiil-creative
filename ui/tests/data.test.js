@@ -7,6 +7,7 @@ import * as backups from "../src/backups.js";
 import * as groups from "../src/groups.js";
 import * as guides from "../src/guides.js";
 import { aimedName, differsLine, handChips, handKind, pieceDiffers } from "../src/hand.js";
+import { USUAL_PACE, loadPace, paceHint, savePace } from "../src/flight.js";
 import { keyCard, keyCardMode } from "../src/keys.js";
 import { SLOTS, STARTER_BAR, findSlotFor, loadBar, saveBar, withSlot } from "../src/bar.js";
 import { GRID_SIZES, TILE_CENTIMETRES, stepMetres } from "../src/buildGrid.js";
@@ -1084,6 +1085,29 @@ describe("the bar", () => {
     expect(findSlotFor(STARTER_BAR, 4)).toBe(4);
     expect(findSlotFor(withSlot(STARTER_BAR, 6, ""), -1)).toBe(6);
     expect(findSlotFor(STARTER_BAR, -1)).toBe(0);
+  });
+});
+
+describe("how fast one flies", () => {
+  it("is kept from one session to the next, and the usual pace before that", () => {
+    const storage = fakeStorage();
+    expect(loadPace(storage)).toBe(USUAL_PACE);
+
+    savePace(150, storage);
+
+    expect(loadPace(storage)).toBe(150);
+  });
+
+  it("is the usual pace where what was kept is none", () => {
+    for (const kept of ["fast", "", "-50", "1.5", "99999"]) expect(loadPace(fakeStorage({ "creative.flightPace.v1": kept }))).toBe(USUAL_PACE);
+    expect(loadPace(null)).toBe(USUAL_PACE);
+  });
+
+  it("goes by the game's usual pace, and is said as a piece's size is", () => {
+    const pace = readFileSync(new URL("../../src/CyrodiilCreative.Common/Players/FlightPace.cs", import.meta.url), "utf8");
+    expect(Number(/const int Usual = (\d+);/.exec(pace)[1])).toBe(USUAL_PACE);
+    expect(paceHint(25).does).toBe("Speed 0.25x");
+    expect(paceHint().does).toBe("Speed 1x");
   });
 });
 

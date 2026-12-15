@@ -34,6 +34,7 @@ export const HUD = {
   standing: 312,
   rising: false,
   flying: true,
+  pace: 100,
   slot: 1,
   held: "StoneWall01",
   count: 312,

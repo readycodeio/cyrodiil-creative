@@ -89,6 +89,9 @@
 // the aim the piece of the island it is on, by its key (aimed, "" for none, and for as long as the hand carries a piece
 // being moved or a group): the one the middle button would copy, M move and the right button, held, remove.
 //
+// The Hud says how fast the player flies, in percent of the flight's own speeds (pace), which the game changes on
+// Shift and the wheel. The page keeps it, and says what it kept as it loads (CreativePace).
+//
 // The Hud's flying is the player's own flight; arriving says they are held where they arrived until the island's
 // ground stands in the game.
 //
@@ -125,6 +128,7 @@ export function createBridge(readym) {
     signalReady: () => readym.sendCreativeReady(),
     setBar: (keys) => readym.sendCreativeBar(keys.join(BAR_SEPARATOR)),
     selectSlot: (slot) => readym.sendCreativeSlot(slot),
+    setPace: (pace) => readym.sendCreativePace(pace),
     closeCatalogue: () => readym.sendCreativeCloseCatalogue(),
     reportCursor: (shown) => readym.sendCreativeCursor(shown),
     setWeather: (weather) => readym.sendCreativeWeather(weather),
