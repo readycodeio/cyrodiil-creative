@@ -19,6 +19,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     public event Action<PlayerId, int, long[]?>? PiecesRemoveAsked;
 
+    public event Action<PlayerId>? AllPiecesRemoveAsked;
+
     public event Action<PlayerId>? UndoAsked;
 
     public event Action<PlayerId>? RedoAsked;
@@ -97,6 +99,8 @@ internal sealed partial class RpcHandlers(ILogger logger)
 
     partial void OnRemovePieces(RpcContext context, int tag, long[] ids) =>
         Run(nameof(OnRemovePieces), () => PiecesRemoveAsked?.Invoke(context.Sender, tag, ids));
+
+    partial void OnRemoveAllPieces(RpcContext context) => Run(nameof(OnRemoveAllPieces), () => AllPiecesRemoveAsked?.Invoke(context.Sender));
 
     partial void OnUndo(RpcContext context) => Run(nameof(OnUndo), () => UndoAsked?.Invoke(context.Sender));
 

@@ -33,7 +33,8 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 // At the crosshair (AimPlates.vue): a ring round the game's own, just above it the values of the piece in hand that
 // differ from plain, and under it what the aim is on when the buttons would act on it, a piece that stands or a thing
 // of the surroundings. While the right mouse button is held on a piece to take it away, a ring closes round the
-// crosshair, in another colour on a thing of the surroundings. In the view from above the crosshair's ring is gone
+// crosshair, in another colour on a thing of the surroundings. While Ctrl and Delete are held the same ring closes, and
+// the plate says how many pieces go, every one of the island. In the view from above the crosshair's ring is gone
 // (the mouse's cursor is the aim, and Overview.vue draws the plates at it). While G is held past a moment (the game
 // says so, gridPicker) the grid's five sizes stand side by side over the hand, the one in force lit, and none with
 // the grid off: the wheel then goes through them, and the plate goes as the key comes up.
@@ -362,8 +363,14 @@ const photoHints = computed(() => [
     <template v-else-if="hud.building && !hud.arriving">
       <template v-if="!hud.overview">
         <div class="reticle" :class="{ unfit: (held || group) && !hud.fits }" />
-        <HoldRing v-if="hud.removing > 0" :key="hud.holds" class="at-reticle" :class="{ world: hud.clearing }" :seconds="hud.removing" />
-        <AimPlates :differs="differs" :piece="aimed" :world="hud.world" :clearing="hud.clearing" />
+        <template v-if="hud.clearingIsland > 0">
+          <HoldRing class="at-reticle" :seconds="hud.clearingIsland" />
+          <div class="aim-plate below at-reticle clearing-island" data-test="clearing-island"><span class="aim-name">{{ TEXTS.clearIsland.holding(hud.count) }}</span></div>
+        </template>
+        <template v-else>
+          <HoldRing v-if="hud.removing > 0" :key="hud.holds" class="at-reticle" :class="{ world: hud.clearing }" :seconds="hud.removing" />
+          <AimPlates :differs="differs" :piece="aimed" :world="hud.world" :clearing="hud.clearing" />
+        </template>
       </template>
 
       <div class="dock">

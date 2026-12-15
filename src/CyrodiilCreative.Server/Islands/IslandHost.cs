@@ -130,6 +130,7 @@ internal sealed partial class IslandHost(
         rpc.PiecesPlaceAsked += (id, tag, keys, numbers) => Change(id, tag, visitor => Builds.Place(id, visitor.Account, tag, keys, numbers));
         rpc.PiecesMoveAsked += (id, tag, ids, numbers) => Change(id, tag, visitor => Builds.Move(id, visitor.Account, tag, ids, numbers));
         rpc.PiecesRemoveAsked += (id, tag, ids) => Change(id, tag, visitor => Builds.Remove(id, visitor.Account, tag, ids));
+        rpc.AllPiecesRemoveAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.RemoveAll(id, visitor.Account));
         rpc.UndoAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.Undo(id, visitor.Account));
         rpc.RedoAsked += id => Change(id, IslandBuilds.NoTag, visitor => Builds.Redo(id, visitor.Account));
         rpc.WeatherAsked += (id, weather) => Change(id, IslandBuilds.NoTag, visitor => Builds.SetWeather(id, visitor.Account, weather));

@@ -102,6 +102,10 @@
 // (clearing: its ring has another colour), and how many are removed at the island's place, of how many at most
 // (cleared, mostCleared). To the game: CreativeSurroundings with "bring-back", once the owner held the button that
 // brings all of them back.
+//
+// Every piece off the island at once: the Hud says for how many seconds Ctrl and Delete have to be held while they are
+// (clearingIsland, 0 for not), and the page draws the same ring and says how many pieces go. To the game:
+// CreativeClearIsland, once the owner held the panel's button.
 export const BAR_SEPARATOR = "|";
 
 export function createBridge(readym) {
@@ -136,6 +140,7 @@ export function createBridge(readym) {
     setHour: (hour) => readym.sendCreativeHour(hour),
     setGround: (ground) => readym.sendCreativeGround(ground),
     setLocation: (location) => readym.sendCreativeLocation(location),
+    clearIsland: () => readym.sendCreativeClearIsland(),
     surroundings: (action) => readym.sendCreativeSurroundings(action),
     setFavourite: (key, on) => readym.sendCreativeFavourite(key, on),
     backup: (action, slot, note) => readym.sendCreativeBackup(action, slot, note),

@@ -107,6 +107,16 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape shape, int
         return BuildRefusal.None;
     }
 
+    // Every piece of the island gone, as one change: none on it is no refusal, and the change comes back empty.
+    public BuildChange RemoveAll(Island island)
+    {
+        PieceEdit[] edits = [.. island.Pieces.Select(piece => new PieceEdit(piece, null))];
+        foreach (var edit in edits)
+            island.Remove(edit.Before!.Value.Id);
+
+        return new BuildChange(edits);
+    }
+
     // A reference of the game's own world cleared at the location the island stands at (WorldRefs), by its ref id and
     // where the builder's game says the line through their screen hit it, in the island's own measures. The server has
     // nothing that says where a reference stands, so the game's word for the hit is all it can hold to the island's

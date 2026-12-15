@@ -26,6 +26,8 @@ const SCENARIOS = [
   "clearing",
   "surroundings",
   "nosurroundings",
+  "clearisland",
+  "clearingisland",
   "arriving",
   "catalogue",
   "setkind",

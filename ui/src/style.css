@@ -477,6 +477,10 @@ kbd {
   box-shadow: inset 0 0 0 1px var(--warn);
 }
 
+.aim-plate.clearing-island {
+  box-shadow: inset 0 0 0 1px var(--alarm);
+}
+
 /* A piece's name may be long: the plate stays small, and a name past its width is cut with dots. */
 .aim-name {
   max-width: 22rem;
@@ -2567,6 +2571,11 @@ kbd {
   font-family: var(--serif);
   font-size: 1rem;
   color: var(--ink-quiet);
+}
+
+/* The one button of a section's foot with no count beside it. */
+.section-foot .clear-button {
+  margin-left: auto;
 }
 
 /* A count a section goes by, and the button beside it. */

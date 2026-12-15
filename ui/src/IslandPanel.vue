@@ -70,10 +70,11 @@ const props = defineProps({
 
 // pieces: the way to the Pieces window was taken. guide: the "?" was clicked. location: the place the owner moves the
 // island to, by its key. access: what the owner did on the access card, an action and its value. visit: "ask" for the
-// islands to visit, "visit" one by its owner's account, "home", or "return" onto the island one is off. surroundings: "bring-back". update:wide: the places
+// islands to visit, "visit" one by its owner's account, "home", or "return" onto the island one is off. surroundings: "bring-back". clear: every piece
+// off the island. update:wide: the places
 // show, wide over the game, or no longer do.
 const emit = defineEmits([
-  "close", "pieces", "guide", "weather", "hour", "ground", "location", "surroundings", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
+  "close", "pieces", "guide", "weather", "hour", "ground", "location", "surroundings", "clear", "backup", "access", "visit", "update:tab", "update:section", "update:wide",
 ]);
 
 const away = computed(() => props.role !== "owner");
@@ -216,6 +217,7 @@ onBeforeUnmount(() => {
           :hour-shift="hourShift"
           :ground="ground"
           :location="location"
+          :pieces="pieces"
           :cleared="cleared"
           :most-cleared="mostCleared"
           :picture-site="pictureSite"
@@ -227,6 +229,7 @@ onBeforeUnmount(() => {
           @hour="(each) => emit('hour', each)"
           @ground="(each) => emit('ground', each)"
           @surroundings="(action) => emit('surroundings', action)"
+          @clear="emit('clear')"
           @backup="(action, slot, note) => emit('backup', action, slot, note)"
           @access="(action, value) => emit('access', action, value)"
           @visit="(action, value) => emit('visit', action, value)"

@@ -8,6 +8,7 @@ import HourIcon from "./HourIcon.vue";
 import { clockOf, HOURS } from "./hours.js";
 import IslandAccess from "./IslandAccess.vue";
 import IslandBackups from "./IslandBackups.vue";
+import IslandClear from "./IslandClear.vue";
 import IslandSurroundings from "./IslandSurroundings.vue";
 import LocationPicture from "./LocationPicture.vue";
 import { SCRATCH, shortName, wordsOf } from "./locations.js";
@@ -19,20 +20,20 @@ import WeatherIcon from "./WeatherIcon.vue";
 
 // The owner's sections of the island's panel: a row each, with its name and how it stands now (the place, the weather
 // by its short name, the ground, how many things of the game's own are removed, how many backups are saved, who may
-// come), and nothing of what the game has not sent. A click opens a row in place, one at a time, and a click on the
+// come, how many pieces stand), and nothing of what the game has not sent. A click opens a row in place, one at a time, and a click on the
 // open one closes it. Under an open row's name one line says what the section changes, then come its controls: the
 // place the island stands at with the way to another (the places themselves open wide, IslandPanel.vue), the weather
 // it is held in, a key the server knows ("" for the game's own), its time of day (hours.js: a time picked is the
 // island's now and its day goes on from there, "" gives it the world's time again), the ground its slab is laid with
 // (grounds.js, "" for the plain slab), what of the game's own things at its place is removed
 // (IslandSurroundings.vue), its backups
-// (IslandBackups.vue) and who may come (IslandAccess.vue). A section the game has not sent yet says it is on its way.
+// (IslandBackups.vue), who may come (IslandAccess.vue) and the removal of every piece (IslandClear.vue). A section the game has not sent yet says it is on its way.
 // A pick goes to the server, and the island shows it once the server has said so: the game stands beside the panel, so
 // a weather, a time of day or a ground picked can be seen as it comes. Each held weather shows the catalog site's
 // picture of it, the
 // Imperial City at noon under that sky, at the site's lasting address for it.
 const props = defineProps({
-  // The section open: "location", "weather", "hour", "ground", "surroundings", "backups" or "access", "" for none.
+  // The section open: one of SECTIONS (panel.js), "" for none.
   section: { type: String, default: "" },
   weather: { type: String, required: true },
   // How many hours the island's sky is ahead of the world's clock, 0 for the world's own time.
@@ -40,6 +41,8 @@ const props = defineProps({
   ground: { type: String, default: "" },
   // The location the island stands at, by the server's key, "" for from scratch.
   location: { type: String, default: SCRATCH },
+  // How many pieces stand on the island.
+  pieces: { type: Number, default: 0 },
   // How many things of the game's own are removed at the place the island stands at, and how many may be.
   cleared: { type: Number, default: 0 },
   mostCleared: { type: Number, default: 0 },
@@ -55,7 +58,7 @@ const props = defineProps({
 
 // visit: "ask" for who is connected. places: the owner asks for the places an island can stand at, which open wide.
 // surroundings: "bring-back" everything removed at the island's place.
-const emit = defineEmits(["update:section", "weather", "hour", "ground", "backup", "access", "visit", "places", "surroundings"]);
+const emit = defineEmits(["update:section", "weather", "hour", "ground", "backup", "access", "visit", "places", "surroundings", "clear"]);
 
 const sound = inject("sound", () => {});
 
@@ -67,6 +70,7 @@ const NAMES = {
   surroundings: TEXTS.surroundings.title,
   backups: TEXTS.backups.title,
   access: TEXTS.access.title,
+  clear: TEXTS.clearIsland.title,
 };
 
 // The game's own first (key ""), then the held ones, each with its picture.
@@ -81,6 +85,7 @@ const states = computed(() => ({
   surroundings: props.cleared > 0 ? TEXTS.surroundings.state(props.cleared) : TEXTS.surroundings.none,
   backups: props.backups.ready ? TEXTS.backups.count(props.backups.slots.filter((slot) => slot.saved).length, SLOTS) : "",
   access: props.access.ready ? (TEXTS.access.modes[props.access.access]?.name ?? "") : "",
+  clear: TEXTS.clearIsland.pieces(props.pieces),
 }));
 
 // A key the page does not know shows no section: every row closed.
@@ -151,6 +156,9 @@ defineExpose({ back });
           </svg>
           <svg v-else-if="each === 'surroundings'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2.5 19.5h19M5 19.5l2.5-8 4.5-3.5 5 2 2.5 9.5M12 8l1.5 6 3.5-3.5M7.5 11.5l6 2.5-2 5.5" />
+          </svg>
+          <svg v-else-if="each === 'clear'" class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 10.5v5.5M13.5 10.5v5.5" />
           </svg>
           <svg v-else class="list-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.5 3.5 7.5l8.5 4 8.5-4z" />
@@ -253,6 +261,8 @@ defineExpose({ back });
           />
           <p v-else class="section-line" data-test="section-unread">{{ TEXTS.backups.unread }}</p>
         </template>
+
+        <IslandClear v-else-if="each === 'clear'" :pieces="pieces" @clear="emit('clear')" />
 
         <template v-else>
           <IslandAccess

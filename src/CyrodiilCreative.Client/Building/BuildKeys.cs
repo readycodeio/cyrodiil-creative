@@ -40,6 +40,9 @@ namespace CyrodiilCreative.Client.Building;
 // The wheel goes through the bar, and with Shift held in flight it sets how fast the flyer flies (Flight.StepPace): up
 // faster, down slower. With building off that is the one thing taken of the wheel, and only in flight.
 //
+// Ctrl and Delete, held together, take every piece off the island: the owner's alone, with a ring and the count of what
+// goes at the crosshair, and one step of undo (BuildTool.PressClearKey).
+//
 // N stands the next piece of a row as the key comes up. Held a moment first, the piece shows where it would stand, on
 // the side of the last one nearest the way the builder looks, and stands there as the key comes up (BuildTool.AimRow).
 //
@@ -312,6 +315,7 @@ internal sealed partial class BuildKeys(
         Bind(ModifierKeys.Control, Key.Z, OnUndo);
         Bind(ModifierKeys.Control, Key.Y, OnRedo);
         Bind(ModifierKeys.Control | ModifierKeys.Shift, Key.Z, OnRedo);
+        Bind(ModifierKeys.Control, Key.DEL, () => tool.PressClearKey(Time.Elapsed));
         Bind(Key.TAB, overlay.OpenCatalogue);
     }
 

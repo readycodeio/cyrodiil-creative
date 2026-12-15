@@ -74,6 +74,8 @@ const hud = reactive({
   // how many such holds began: held on, the button takes one piece after another, each after a hold of its own.
   removing: 0,
   holds: 0,
+  // Ctrl and Delete are held: how long until every piece of the island goes, in seconds, 0 while they are not.
+  clearingIsland: 0,
   // The surroundings, the game's own things at the island's place: whether the aim is on one the hold would take
   // (world), whether the hold that runs is on one (clearing), and how many are removed there, of how many at most.
   world: false,
@@ -147,6 +149,12 @@ function backup(action, slot, note) {
 function surroundings(action) {
   props.bridge.surroundings(action);
   if (action === "bring-back") props.bridge.closeCatalogue();
+}
+
+// The owner takes every piece off the island: the panel closes on the island empty, and a line says how they come back.
+function clearIsland() {
+  props.bridge.clearIsland();
+  props.bridge.closeCatalogue();
 }
 
 // Who may come to the island as the game says it, for its owner, and who else is on it for anyone (access.js).
@@ -670,6 +678,7 @@ onBeforeUnmount(() => {
     @ground="(ground) => bridge.setGround(ground)"
     @location="moveIsland"
     @surroundings="surroundings"
+    @clear="clearIsland"
     @backup="backup"
     @access="(action, value) => bridge.access(action, value)"
     @visit="visit"

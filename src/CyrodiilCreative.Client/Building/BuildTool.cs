@@ -547,6 +547,71 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
             Sounded?.Invoke(BuildSound.Hover);
     }
 
+    // How long Ctrl and Delete are held before every piece of the island goes, in seconds: three times a piece's own
+    // hold, with the count of what goes at the aim meanwhile.
+    public const float ClearIslandSeconds = 1.5f;
+
+    // Pieces gone within this long after the owner asked are what they asked for.
+    private const float ClearedWithinSeconds = 5f;
+
+    // Since when the two keys are held, null while they are not, and when the island was last asked to be cleared, null
+    // once the builder was told that it is.
+    private float? _clearKeySince;
+    private float? _clearAskedAt;
+
+    // Ctrl and Delete are held: the page draws the hold's ring and says how many pieces go.
+    public bool IsClearingIsland => _clearKeySince is not null;
+
+    // Ctrl and Delete went down: held on, they take every piece off the island (FollowClearKey, every frame). The owner's
+    // alone, and nothing on an island with no piece.
+    public void PressClearKey(float now)
+    {
+        if (!TryAct())
+            return;
+
+        if (island.Model.Role != IslandRole.Owner)
+            Refused?.Invoke(BuildRefusal.NotYours);
+        else if (island.Model.Count > 0)
+            _clearKeySince ??= now;
+    }
+
+    // A frame of the two keys, read from the machine: let go sooner, the island stays as it is. And once the island is
+    // clear after it was asked, the builder hears how its pieces come back.
+    public void FollowClearKey(float now)
+    {
+        if (_clearKeySince is { } since)
+        {
+            if (!CanAct || !input.IsKeyDown(Key.DEL) || !input.IsKeyDown(ModifierKeys.Control))
+                _clearKeySince = null;
+            else if (now - since >= ClearIslandSeconds)
+                ClearIsland(now);
+        }
+
+        if (_clearAskedAt is not { } asked)
+            return;
+
+        var cleared = island.Model.Count == 0;
+        if (cleared || now - asked >= ClearedWithinSeconds)
+            _clearAskedAt = null;
+
+        if (cleared)
+            Noticed?.Invoke(BuildNotice.IslandCleared);
+    }
+
+    // Every piece off the island, by the two keys or the button of the island's panel, where the page asks only once it
+    // was held long enough. What the hand carries of the island is let go first.
+    public void ClearIsland(float now)
+    {
+        _clearKeySince = null;
+        if (island.Model is not { Frame: not null, Role: IslandRole.Owner, Count: > 0 })
+            return;
+
+        CancelMove();
+        _clearAskedAt = now;
+        island.RemoveAllPieces();
+        Sounded?.Invoke(BuildSound.Remove);
+    }
+
     // L: the grid's lines shown round the piece in hand, or not. The grid itself stays as it is.
     public void ToggleGridLines()
     {
@@ -911,6 +976,7 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         AdvanceRemoval(Time.Elapsed);
         KeepTurning(Time.Elapsed);
         FollowGridKey(Time.Elapsed);
+        FollowClearKey(Time.Elapsed);
 
         // The piece in hand went from the island meanwhile (an undo, the island sent anew): nothing is left to move.
         if (_moving is { } moved && !island.Model.TryFind(moved.Id, out _))

@@ -239,6 +239,11 @@ What is in:
 - **Favourites and Recently used.** A tile's star keeps a piece in Favourites (200 at most), and Recently used lists
   the last 50 pieces placed. Both are the account's, kept on the server for every machine it plays on, over the sets
   in the catalogue, and searched and filtered as a set is.
+- **Clearing the island.** Ctrl and Delete held together for 1.5 s while building take every piece off the island, with
+  a ring and "Hold to remove all 1,420 pieces" at the crosshair meanwhile. The island's panel has the same under Clear
+  island, as a button held until its rim fills. The owner's alone, and one change: Ctrl+Z brings every piece back, for
+  as long as the owner stays on the island. Location, weather, time of day, ground and what is removed of the
+  surroundings stay as they are.
 - **Backups.** Three slots in the island's panel's Backups, one under another: a slot saves the island's pieces and its weather under a note
   (Enter saves it, Esc lets it go), says how it differs from the island now, is saved over or emptied after a question,
   and is brought back by holding its button. Bringing one back changes only what differs, for everyone on the island,
@@ -392,6 +397,7 @@ round any axis but the upright one.
 | L | The grid round the piece in hand, its pad and its lines, shown or not |
 | T | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
+| Ctrl+Delete, held 1.5 s | Every piece off the island, the owner's alone. A ring closes round the crosshair, and a plate says how many go; let go of either key sooner, all of them stay. Ctrl+Z brings them back. Not in the view from above, nor in the precise tool, where Delete removes what is picked |
 | F5 | The game's view: first person, third person, third person further back |
 | F1 | Everything of the page away, and back ("hide UI"): for a look at the island alone. On any island, building or not, and a load brings it back too. The game's own F1, the character's statistics, is in its menu (Tab with building off) |
 | F10 | The photo mode, and back (its keys are below). On any island, building or not |
@@ -1033,7 +1039,10 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
   that building ended and comes on again only back on the island; that the panel's button brings one back from afar
   through one load, and from just past the slab's edge with none, ends on foot where arrivals stand, and never leaves
   one hanging in the air; the same for a guest on another's island, with the owner on it and away; that a door of
-  the game's still brings one back; what riding a horse does to any of it.
+  the game's still brings one back; what riding a horse does to any of it;
+- **clearing the island**: that Ctrl+Delete is heard and taken from the game, that the ring closes in 1.5 s and a key
+  let go stops it; how an island of 2,000 pieces goes, and comes back on Ctrl+Z, for everyone on it (the frame rate,
+  and how long until all of it stands); that whoever stands on a piece falls with no harm.
 
 Still open, in the order to check them:
 

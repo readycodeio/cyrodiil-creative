@@ -70,6 +70,9 @@ internal sealed partial class IslandWorld(ILocalProps props, ILocalSky sky, Pawn
 
     public void RemovePieces(int tag, long[] ids) => rpc.SendRemovePieces(tag, ids);
 
+    // The owner takes every piece off the island. Nothing shows ahead of the server's answer, which is one change.
+    public void RemoveAllPieces() => rpc.SendRemoveAllPieces();
+
     // The server heard that the ground stands for the pawn the game has now: it lets the player walk.
     public bool HasReportedGround => _groundReportedFor == pawn.Number;
 

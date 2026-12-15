@@ -129,6 +129,12 @@ public static partial class CreativeContracts
     [ClientToServer]
     public static partial void RemovePieces(int tag, long[] ids);
 
+    // The owner takes every piece off the island at once, as one change, which their undo takes back. Everything else of
+    // the island stays: its place, weather, ground and what is cleared of the game's world. Refused (NotYours) to anyone
+    // else. On an island with no piece nothing happens, and nothing is said.
+    [ClientToServer]
+    public static partial void RemoveAllPieces();
+
     // The builder's newest change on the island taken back, and a change taken back made again.
     [ClientToServer]
     public static partial void Undo();

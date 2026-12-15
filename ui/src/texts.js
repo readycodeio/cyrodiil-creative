@@ -117,6 +117,7 @@ export const TEXTS = {
       nextInRow: { keys: ["N"], does: "Next in row", note: "hold to aim it" },
       slots: { keys: ["1", "to", "9"], does: "Slot", note: "or the wheel. 0: empty hand" },
       undo: { keys: ["Ctrl", "+", "Z"], does: "Undo", note: "Ctrl+Y redoes" },
+      clearIsland: { keys: ["Ctrl", "+", "Del"], does: "Remove all pieces", note: "hold" },
       rotate: { keys: ["Q", "E"], does: "Rotate", note: "with Ctrl, by 1°" },
       tilt: { keys: ["R"], does: "Tilt axis", note: "hold to reset the piece" },
       size: { keys: ["X", "C"], does: "Size" },
@@ -543,6 +544,20 @@ export const TEXTS = {
     // At the aim, over the game, before the hold that removes it (acts.remove).
     aimed: "Surroundings",
   },
+  // Every piece off the island at once, the last section of the island's panel for its owner: its line, the same by two
+  // keys held over the game and the way back, how many pieces stand (its row), and the button, held. Over the game while
+  // the two keys are held, what goes.
+  clearIsland: {
+    title: "Clear island",
+    line: "Removes every piece from your island. Undo brings them back until you leave.",
+    how: [
+      { keys: ["Ctrl", "+", "Del"], how: "hold", does: "Remove all, while building" },
+      { keys: ["Ctrl", "+", "Z"], does: "Undo" },
+    ],
+    pieces: (count) => `${count.toLocaleString("en")} ${count === 1 ? "piece" : "pieces"}`,
+    button: "Hold to remove all",
+    holding: (count) => `Hold to remove ${count === 1 ? "the only piece" : `all ${count.toLocaleString("en")} pieces`}`,
+  },
   // The island's backups, a section of the island's panel for its owner: three slots, I, II and III.
   backups: {
     title: "Backups",
@@ -821,6 +836,7 @@ export const TEXTS = {
     OnTheWay: "Wait a moment. You are on your way to another island.",
     NotOfTheWorld: "That cannot be removed.",
     ClearedFull: "You can't remove more of the surroundings here (1,000 at most). Restore some first.",
+    IslandCleared: "Every piece is gone. Ctrl+Z, while building, brings them back.",
     WorldCleared: "Removed from the surroundings. Ctrl+Z restores it.",
     // As a co-builder: whether one may build now, by the owner's name.
     MayBuildHere: (name) => `${owner(name)} lets you build here: press B.`,

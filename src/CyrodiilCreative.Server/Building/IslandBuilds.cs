@@ -83,6 +83,22 @@ internal sealed class IslandBuilds(
             Finish(builder, tag, session, desk.TryRemove(session.Island, ids, out var change), change, record: true);
     }
 
+    // The owner takes every piece off the island: one change, which their undo takes back. A co-builder may not, as they
+    // remove no more than their share at once.
+    public void RemoveAll(PlayerId builder, Guid account)
+    {
+        if (!TryFindOwn(builder, account, NoTag, out var session))
+            return;
+
+        if (account != session.Island.Owner)
+        {
+            answers.Refused(builder, NoTag, BuildRefusal.NotYours);
+            return;
+        }
+
+        Finish(builder, NoTag, session, BuildRefusal.None, desk.RemoveAll(session.Island), record: true);
+    }
+
     // The owner holds the island in a weather (IslandWeathers), or gives it back to the game's own. It is no change of
     // pieces, so no undo takes it back. A co-builder may not: the island's settings are its owner's.
     public void SetWeather(PlayerId builder, Guid account, string? weather)
@@ -287,22 +303,7 @@ internal sealed class IslandBuilds(
                 built?.Invoke(builder, stood, taken);
         }
 
-        PieceBatch.Write([.. change.Placed], out var placedIds, out var placedKeys, out var placedNumbers);
-        PieceBatch.Write([.. change.Moved], out var movedIds, out _, out var movedNumbers);
-        long[] removed = [.. change.Removed];
-        foreach (var visitor in session.Visitors)
-        {
-            var theirs = visitor == builder ? tag : NoTag;
-            if (placedIds.Length > 0)
-                answers.Placed(visitor, island, theirs, placedIds, placedKeys, placedNumbers);
-
-            if (movedIds.Length > 0)
-                answers.Moved(visitor, island, theirs, movedIds, movedNumbers);
-
-            if (removed.Length > 0)
-                answers.Removed(visitor, island, theirs, removed);
-        }
-
+        answers.Tell(session, change, builder, tag);
         if (change.Clears.Count > 0)
             cleared?.Invoke(session, change.Clears);
     }

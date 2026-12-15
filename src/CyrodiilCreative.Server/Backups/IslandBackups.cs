@@ -1,6 +1,5 @@
 using CyrodiilCreative.Common.Building;
 using CyrodiilCreative.Common.Islands;
-using CyrodiilCreative.Common.Pieces;
 using CyrodiilCreative.Server.Building;
 using CyrodiilCreative.Server.Islands;
 using CyrodiilCreative.Server.Storage;
@@ -159,7 +158,7 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
 
         store.Save(island.Id, change);
         session.ForgetHistories();
-        Tell(session, change);
+        answers.Tell(session, change);
         if (island.Weather != backup.Weather)
         {
             island.Weather = backup.Weather;
@@ -219,33 +218,6 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
         return state == BackupsRead.Read;
     }
 
-    // The change to everyone on the island under no tag, in parts a message carries: what goes first, then what stands
-    // again, then what moves.
-    private void Tell(IslandSession session, BuildChange change)
-    {
-        var island = session.Island.Id;
-        var removed = change.Removed.Chunk(PieceWire.MostPerMessage).ToList();
-        var placed = change.Placed.Chunk(PieceWire.MostPerMessage).Select(Write).ToList();
-        var moved = change.Moved.Chunk(PieceWire.MostPerMessage).Select(Write).ToList();
-        foreach (var visitor in session.Visitors)
-        {
-            foreach (var part in removed)
-                answers.Removed(visitor, island, IslandBuilds.NoTag, part);
-
-            foreach (var (ids, keys, numbers) in placed)
-                answers.Placed(visitor, island, IslandBuilds.NoTag, ids, keys, numbers);
-
-            foreach (var (ids, _, numbers) in moved)
-                answers.Moved(visitor, island, IslandBuilds.NoTag, ids, numbers);
-        }
-    }
-
-    private static Batch Write(StandingPiece[] pieces)
-    {
-        PieceBatch.Write(pieces, out var ids, out var keys, out var numbers);
-        return new Batch(ids, keys, numbers);
-    }
-
     // Each slot as it is, and how bringing it back would change the island as it is now.
     private void Show(PlayerId to, IslandSession session, int saved)
     {
@@ -265,7 +237,4 @@ internal sealed class IslandBackups(IslandSessions sessions, IslandStore store, 
     }
 
     private void Refuse(PlayerId player, BuildRefusal refusal) => answers.Refused(player, IslandBuilds.NoTag, refusal);
-
-    // Pieces as a message carries them (PieceBatch): their ids, keys, and spots as numbers.
-    private readonly record struct Batch(long[] Ids, string[] Keys, float[] Numbers);
 }

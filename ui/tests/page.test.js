@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
+import { HOLD_MS } from "../src/backups.js";
 import { SLOTS as BAR_SLOTS, STARTER_BAR } from "../src/bar.js";
 import { BAR_SEPARATOR, createBridge } from "../src/bridge.js";
 import { GROUNDS } from "../src/grounds.js";
@@ -1344,7 +1345,7 @@ describe("the island's sections", () => {
 
     // Two tabs: the island and the islands to visit
     expect(page.findAll(".tabs .tab").map((each) => each.text())).toEqual([TEXTS.tabs.island, TEXTS.tabs.visit]);
-    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "hour", "ground", "surroundings", "backups", "access"]);
+    expect(sections().map((each) => each.attributes("data-section"))).toEqual(["location", "weather", "hour", "ground", "surroundings", "backups", "access", "clear"]);
     expect(sections().map((each) => each.find(".panel-row-name").text())).toEqual([
       TEXTS.locations.title,
       TEXTS.islandSettings.weather,
@@ -1353,6 +1354,7 @@ describe("the island's sections", () => {
       TEXTS.surroundings.title,
       TEXTS.backups.title,
       TEXTS.access.title,
+      TEXTS.clearIsland.title,
     ]);
     expect(sections().map((each) => each.find(".panel-row-state").text())).toEqual([
       TEXTS.locations.places[""].short,
@@ -1362,6 +1364,7 @@ describe("the island's sections", () => {
       TEXTS.surroundings.none,
       TEXTS.backups.count(1, 3),
       "Invite only",
+      TEXTS.clearIsland.pieces(312),
     ]);
     expect(page.find('[data-test="go-home"]').exists()).toBe(false);
     expect(page.get('[data-section="access"] .access-icon').attributes("data-icon")).toBe("invited");
@@ -1402,6 +1405,7 @@ describe("the island's sections", () => {
       surroundings: TEXTS.surroundings.line,
       backups: TEXTS.backups.line,
       access: TEXTS.access.modes.invited.line,
+      clear: TEXTS.clearIsland.line,
     };
     for (const section of SECTIONS) {
       await openSection(section);
@@ -5073,6 +5077,49 @@ describe("the photo mode", () => {
     await flushPromises();
 
     expect(page.find('[data-test="guide"]').attributes("data-guide")).toBe("welcome");
+  });
+});
+
+describe("every piece off the island at once", () => {
+  const button = () => page.get('[data-test="clear-button"]');
+
+  it("goes only once the button was held, and closes the panel on the empty island", async () => {
+    await open();
+    await openIsland();
+    expect(page.get('[data-test="island-clear"]').text()).toBe(TEXTS.clearIsland.pieces(312));
+    await openSection("clear");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    await button().trigger("mousedown", { button: 0 });
+    vi.advanceTimersByTime(HOLD_MS - 1);
+    await button().trigger("mouseup");
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(game.readSent("CreativeClearIsland")).toHaveLength(0);
+
+    await button().trigger("mousedown", { button: 0 });
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(game.readSent("CreativeClearIsland")).toHaveLength(1);
+    expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
+  });
+
+  it("has nothing to hold on an island with no piece", async () => {
+    await open({ ...HUD, count: 0, standing: 0 });
+    await openIsland();
+    await openSection("clear");
+    expect(button().attributes("disabled")).toBeDefined();
+  });
+
+  it("says over the game how many go while the two keys are held, in place of what the aim is on", async () => {
+    await open({ ...HUD, clearingIsland: 1.5, aimed: "StoneWall01" });
+    expect(page.get('[data-test="clearing-island"]').text()).toBe("Hold to remove all 312 pieces");
+    expect(page.get('[data-test="hold-ring"]').attributes("style")).toContain("1.5s");
+    expect(page.find('[data-test="aimed-piece"]').exists()).toBe(false);
+  });
+
+  it("is on the card of all keys for the owner alone", () => {
+    const rows = (own) => keyCard("building", own).flatMap((section) => section.rows);
+    expect(rows(true)).toContain(TEXTS.keyCard.rows.clearIsland);
+    expect(rows(false)).not.toContain(TEXTS.keyCard.rows.clearIsland);
   });
 });
 

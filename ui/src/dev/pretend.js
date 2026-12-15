@@ -15,6 +15,8 @@
 //   #worldaim   at Kvatch with an empty hand, the aim on a rock of the game's own: the word under the crosshair says so
 //   #clearing   the same, the right button held on it: its ring closes in another colour (slowly here)
 //   #surroundings  the island's panel open at its surroundings: twelve things of the game's removed at Kvatch
+//   #clearisland  the panel open at the removal of every piece
+//   #clearingisland  building, Ctrl and Delete held: the ring closes and says how many pieces go (slowly here)
 //   #nosurroundings  the same from scratch, with nothing removed
 //   #arriving   a moment after a load: held where one arrived, the island still rising
 //   #catalogue  the Pieces window open
@@ -162,6 +164,8 @@ const SCENARIOS = {
   clearing: { slot: -1, held: "", location: "kvatch", world: true, clearing: true, removing: 6, cleared: 12 },
   surroundings: { count: 1420, weather: "clear", ground: "grass", location: "kvatch", cleared: 12 },
   nosurroundings: { count: 86, ground: "grass" },
+  clearisland: { count: 1420, weather: "clear", ground: "grass" },
+  clearingisland: { count: 1420, clearingIsland: 6 },
   arriving: { building: false, slot: -1, held: "", arriving: true, count: 1842, standing: 310, rising: true },
   catalogue: {},
   setkind: {},
@@ -377,6 +381,7 @@ const PANEL_AT = {
   ground: SECTION("ground"),
   surroundings: SECTION("surroundings"),
   nosurroundings: SECTION("surroundings"),
+  clearisland: SECTION("clear"),
   location: SECTION("location"),
   locations: [...PLACES, '[data-location="lake-rumare"]'],
   moving: [...PLACES, '[data-test="location-more"]', '[data-location="bruma"]', '[data-test="location-move"]'],
@@ -692,6 +697,12 @@ export function pretendGame(readym) {
         // As the server brings everything back: nothing of the game's is removed here any more.
         state.cleared = 0;
         sendHud();
+        break;
+      case "CreativeClearIsland":
+        // As the server does: every piece gone, and the game says how they come back
+        Object.assign(state, { count: 0, standing: 0 });
+        sendHud();
+        readym.emit("Toast", "IslandCleared");
         break;
       case "CreativeFavourite":
         account.favourites = account.favourites.filter((key) => key !== args[0]);

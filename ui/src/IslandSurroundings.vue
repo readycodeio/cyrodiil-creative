@@ -1,6 +1,6 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
 import { HOLD_MS } from "./backups.js";
+import { useHold } from "./hold.js";
 import KeyHint from "./KeyHint.vue";
 import { TEXTS } from "./texts.js";
 
@@ -17,31 +17,7 @@ defineProps({
 
 const emit = defineEmits(["bring-back"]);
 
-const holding = ref(false);
-let holdTimer = 0;
-
-// Held for the whole time, it goes; let go sooner, nothing happens.
-function hold() {
-  clearTimeout(holdTimer);
-  holding.value = true;
-  holdTimer = setTimeout(() => {
-    holding.value = false;
-    emit("bring-back");
-  }, HOLD_MS);
-}
-
-function letGo() {
-  clearTimeout(holdTimer);
-  holding.value = false;
-}
-
-// The game takes the mouse from the page as a load begins: a hold ends there.
-onMounted(() => window.addEventListener("blur", letGo));
-
-onBeforeUnmount(() => {
-  clearTimeout(holdTimer);
-  window.removeEventListener("blur", letGo);
-});
+const { holding, hold, letGo } = useHold(() => emit("bring-back"));
 </script>
 
 <template>

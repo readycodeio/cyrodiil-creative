@@ -11,7 +11,7 @@ export function keyCardMode(hud) {
 }
 
 // The card's sections for a mode, each a title and its rows. Own: on one's own island, where O opens the island's
-// sections; away from home it opens the panel the way home is in.
+// sections, and where two keys remove every piece; away from home O opens the panel the way home is in.
 export function keyCard(mode, own) {
   const { titles, rows } = TEXTS.keyCard;
   const island = own ? rows.island : rows.islandAway;
@@ -20,7 +20,7 @@ export function keyCard(mode, own) {
 
   if (mode === "building") {
     return [
-      { title: titles.placing, rows: [rows.place, rows.remove, rows.letGo, rows.copy, rows.move, rows.nextInRow, rows.slots, rows.undo] },
+      { title: titles.placing, rows: [rows.place, rows.remove, rows.letGo, rows.copy, rows.move, rows.nextInRow, rows.slots, rows.undo, ...(own ? [rows.clearIsland] : [])] },
       piece,
       grid,
       { title: titles.views, rows: [rows.fly, rows.flight, rows.flightPace, rows.precise, rows.above, rows.changeView, rows.photo, rows.hide, rows.stop] },

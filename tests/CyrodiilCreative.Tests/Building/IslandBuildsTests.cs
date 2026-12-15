@@ -166,6 +166,61 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         Assert.Equal([id], _answers.Single().Ids);
     }
 
+    [Fact]
+    public void The_owner_takes_every_piece_off_at_once_and_one_undo_brings_them_all_back()
+    {
+        long[] stood = [PlaceOne(0f), PlaceOne(100f), PlaceOne(200f)];
+        _saved.Clear();
+
+        _builds.RemoveAll(Ann, Owner);
+
+        Assert.Equal(0, Session.Island.Count);
+        Assert.Equal(stood, Assert.Single(_saved).Removed.Order());
+        Assert.Equal(nameof(IBuildAnswers.Removed), _answers.Single().What);
+        Assert.Equal(IslandBuilds.NoTag, _answers.Single().Tag);
+        Assert.Equal(stood, _answers.Single().Ids.Order());
+
+        _answers.Clear();
+        _builds.Undo(Ann, Owner);
+        Assert.Equal(stood, Session.Island.Pieces.Select(piece => piece.Id).Order());
+        Assert.Equal(nameof(IBuildAnswers.Placed), _answers.Single().What);
+    }
+
+    [Fact]
+    public void Nobody_but_the_owner_takes_every_piece_off_and_on_an_empty_island_nothing_is_said()
+    {
+        _builds.RemoveAll(Ann, Owner);
+        Assert.Empty(_answers);
+        Assert.Empty(_saved);
+
+        PlaceOne();
+        var bobs = Guid.NewGuid();
+        Session.Island.CoBuilders[bobs] = new IslandCoBuilder(bobs, "Martin", DateTimeOffset.UnixEpoch);
+        _sessions.Enter(Bob, bobs, Owner);
+        _builds.RemoveAll(Bob, bobs);
+
+        Assert.Equal(nameof(BuildRefusal.NotYours), _answers.Single().What);
+        Assert.Equal(1, Session.Island.Count);
+    }
+
+    // A whole island at once, and the undo of it, is more than one message carries: everyone gets it in parts.
+    [Fact]
+    public void A_change_of_more_pieces_than_a_message_carries_is_told_in_parts_to_everyone()
+    {
+        const int Many = PieceWire.MostPerMessage + 10;
+        _sessions.Enter(Bob, Guid.NewGuid(), Owner);
+        for (var id = 1; id <= Many; id++)
+            Session.Island.Stand(new StandingPiece(id, Wall, new PieceSpot(Vector3.Zero, Vector3.Zero, 1f)));
+
+        _builds.RemoveAll(Ann, Owner);
+
+        foreach (var visitor in (PlayerId[])[Ann, Bob])
+        {
+            var parts = _answers.Where(answer => answer.To == visitor).Select(answer => answer.Ids.Length);
+            Assert.Equal([PieceWire.MostPerMessage, 10], parts);
+        }
+    }
+
     // What a builder's own hand stood and took away counts for their account: a move, an undo and a redo for nothing.
     [Fact]
     public void A_placing_and_a_removal_are_counted_for_the_builder_and_a_move_an_undo_and_a_redo_are_not()
