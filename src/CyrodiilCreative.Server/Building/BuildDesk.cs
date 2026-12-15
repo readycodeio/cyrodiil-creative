@@ -171,8 +171,9 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape usual, int
     private static bool MayClear(Island island, uint reference) => !island.IsCleared(reference) && !IslandLocations.Without(island.Location).Contains(reference);
 
     // Makes a recorded change again, or with reversed takes it back, as far as the island still allows: a piece someone
-    // else removed or moved since is left out, and so is one that would stand over the island's limit, or outside the
-    // island, made smaller since. A piece is taken
+    // else removed or moved since is left out, and so is one that would stand over the island's limit. One that has no
+    // room on the island, made smaller since, has the whole change refused and nothing done: left out, it would be gone
+    // from the builder's undo for good. A piece is taken
     // away or moved only where it stands as the change left it: one another builder moved since is theirs to take back.
     // A reference of the game's world is cleared or brought back only at the location the change was made at: the
     // island moved since, it is not there to show it, and the change is left as it is for that place.
@@ -181,13 +182,19 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape usual, int
     {
         var wanted = reversed ? recorded.Reverse() : recorded;
         var shape = ShapeOf(island);
+        if (wanted.Edits.Any(edit => edit.After is { } stood && !shape.Contains(stood.Spot.Position) && MayStand(island, edit.Before, stood)))
+        {
+            change = Nothing;
+            return BuildRefusal.NoRoomForUndo;
+        }
+
         var edits = new List<PieceEdit>(wanted.Edits.Count);
         foreach (var edit in wanted.Edits)
         {
             switch (edit)
             {
                 case { Before: null, After: { } stood }:
-                    if (island.TryFind(stood.Id, out _) || island.Count >= mostPieces || !shape.Contains(stood.Spot.Position))
+                    if (island.TryFind(stood.Id, out _) || island.Count >= mostPieces)
                         continue;
 
                     island.Stand(stood);
@@ -203,7 +210,7 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape usual, int
                     break;
 
                 case { Before: { } from, After: { } to }:
-                    if (!island.TryFind(from.Id, out var now) || now != from || !shape.Contains(to.Spot.Position))
+                    if (!island.TryFind(from.Id, out var now) || now != from)
                         continue;
 
                     island.Stand(to);
@@ -228,6 +235,10 @@ internal sealed class BuildDesk(PieceCatalogue catalogue, IslandShape usual, int
         change = new BuildChange(edits) { Clears = clears };
         return change.IsEmpty ? BuildRefusal.NothingToUndo : BuildRefusal.None;
     }
+
+    // Whether the island, its room aside, lets a recorded edit stand this piece: it is gone, or stands as the edit left it.
+    private static bool MayStand(Island island, StandingPiece? before, StandingPiece stood) =>
+        before is { } from ? island.TryFind(from.Id, out var now) && now == from : !island.TryFind(stood.Id, out _);
 
     private static readonly BuildChange Nothing = new([]);
 }

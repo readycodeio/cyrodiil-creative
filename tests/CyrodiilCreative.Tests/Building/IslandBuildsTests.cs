@@ -40,6 +40,9 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
 
     private readonly List<string> _savedSizes = [];
 
+    // The server's clock, in seconds.
+    private float _now;
+
     // The hour of the day the world's clock says: ten in the morning until a test says otherwise.
     private float _worldHour = 10f;
 
@@ -61,7 +64,7 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds = new IslandBuilds(_sessions, desk, (_, change) => _saved.Add(change), (_, weather) => _savedWeathers.Add(weather), this,
             id => id == Ann && _ann.ChangedIsland, (builder, placed, removed) => _built.Add(new Built(builder, placed, removed)),
             (_, ground) => _savedGrounds.Add(ground), (_, clears) => _cleared.AddRange(clears), (_, shift) => _savedHourShifts.Add(shift), () => _worldHour,
-            (_, size) => _savedSizes.Add(size));
+            (_, size) => _savedSizes.Add(size), () => _now);
         _sessions.Enter(Ann, Owner);
     }
 
@@ -436,10 +439,57 @@ public sealed class IslandBuildsTests : IDisposable, IBuildAnswers
         _builds.SetSize(Ann, Owner, "small");
         Assert.Equal("small", Session.Island.Size);
 
-        // The undo of the removal would stand the piece in the water
+        // The undo of the removal would stand the piece in the water: it waits until the island is larger again
         _answers.Clear();
         _builds.Undo(Ann, Owner);
-        Assert.Equal(nameof(BuildRefusal.NothingToUndo), _answers.Single().What);
+        Assert.Equal(nameof(BuildRefusal.NoRoomForUndo), _answers.Single().What);
+        Assert.Equal(0, Session.Island.Count);
+
+        _builds.SetSize(Ann, Owner, IslandSizes.Usual);
+        _builds.Undo(Ann, Owner);
+        Assert.Equal(1, Session.Island.Count);
+    }
+
+    // Cleared, made smaller and undone: the pieces with room would come back and the rest be gone for good.
+    [Fact]
+    public void An_undo_with_room_for_some_of_its_pieces_alone_brings_back_none_until_there_is_room_for_all()
+    {
+        PlaceOne(0f);
+        PlaceOne(5_000f);
+        _builds.RemoveAll(Ann, Owner);
+        _builds.SetSize(Ann, Owner, "small");
+
+        _builds.Undo(Ann, Owner);
+        Assert.Equal(0, Session.Island.Count);
+
+        _builds.SetSize(Ann, Owner, IslandSizes.Usual);
+        _builds.Undo(Ann, Owner);
+        Assert.Equal(2, Session.Island.Count);
+    }
+
+    // Each is written piece by piece, and everyone's joins wait behind it.
+    [Fact]
+    public void The_whole_island_goes_and_comes_back_at_once_and_then_only_every_few_seconds()
+    {
+        for (var id = 1; id <= PieceWire.MostPerMessage + 1; id++)
+            Session.Island.Stand(new StandingPiece(id, Wall, new PieceSpot(Vector3.Zero, Vector3.Zero, 1f)));
+
+        _builds.RemoveAll(Ann, Owner);
+        // Ten pieces are the most this desk lets stand: what matters here is whether the undo is taken
+        _builds.Undo(Ann, Owner);
+        Assert.DoesNotContain(_answers, answer => answer.What == nameof(BuildRefusal.TooSoon));
+
+        _answers.Clear();
+        _now = 1f;
+        for (var id = 1_000; id <= 1_000 + PieceWire.MostPerMessage; id++)
+            Session.Island.Stand(new StandingPiece(id, Wall, new PieceSpot(Vector3.Zero, Vector3.Zero, 1f)));
+
+        _builds.RemoveAll(Ann, Owner);
+        Assert.Equal(nameof(BuildRefusal.TooSoon), _answers.Single().What);
+        Assert.NotEqual(0, Session.Island.Count);
+
+        _now = 6f;
+        _builds.RemoveAll(Ann, Owner);
         Assert.Equal(0, Session.Island.Count);
     }
 

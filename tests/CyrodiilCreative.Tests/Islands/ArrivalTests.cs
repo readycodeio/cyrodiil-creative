@@ -79,10 +79,18 @@ public sealed class ArrivalTests
 
         Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 0f));
         Assert.True(arrival.IsHeld);
-        // Read off the island once it is held, it is put back: it did not travel there
-        Assert.Equal(ArrivalStep.Move, arrival.Look(onIsland: false, now: 1f));
-        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 2f));
-        Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 3f));
+        Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 1f));
+    }
+
+    // The server can still read the place the load left: the traveller would be brought back for it.
+    [Fact]
+    public void A_traveller_first_read_where_they_set_out_from_stays_where_they_went()
+    {
+        var arrival = new Arrival(mayStayAway: true);
+
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 0f));
+        Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: false, now: 1f));
+        Assert.Equal(ArrivalStep.Away, arrival.Look(onIsland: false, now: 2f));
     }
 
     // Nothing held it while it read as off the island, and the ground may not have stood: where it is now, it may have
@@ -95,6 +103,8 @@ public sealed class ArrivalTests
 
         Assert.Equal(ArrivalStep.Move, arrival.Look(onIsland: true, now: 1f));
         Assert.True(arrival.IsHeld);
+        // Put there by the server, it is not travelling any more: off the island again, it is put back
+        Assert.Equal(ArrivalStep.Move, arrival.Look(onIsland: false, now: 1.5f));
         Assert.Equal(ArrivalStep.Wait, arrival.Look(onIsland: true, now: 2f));
         Assert.Equal(ArrivalStep.Arrived, arrival.Look(onIsland: true, now: 3f));
     }

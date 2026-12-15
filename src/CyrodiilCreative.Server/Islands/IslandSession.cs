@@ -43,6 +43,11 @@ internal sealed class IslandSession(Island island, Task<IReadOnlyList<IslandBack
     // island: one who comes back, or whose game reconnects, is let on as anyone is.
     private readonly HashSet<PlayerId> _staying = [];
 
+    // Changes of more pieces than one message carries, every piece removed or that taken back, on this island: two at
+    // once, so a clearing and its undo, and then one in five seconds. Each is written piece by piece, and the read of an
+    // island as its first visitor comes, which the update thread waits for, waits behind that.
+    public AskBudget WholeChanges { get; } = new(atOnce: 2, perSecond: 0.2f);
+
     public IReadOnlyCollection<PlayerId> Visitors => _visitors.Keys;
 
     public bool IsEmpty => _visitors.Count == 0;

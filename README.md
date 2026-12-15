@@ -27,7 +27,8 @@ What is in:
   island was and a new one is) or large (192 m), for everyone on it and at any location. It changes at once, with no
   load: the island keeps its middle, and a new slab lies under the old one's pieces before the old one goes. The room
   over it stays 128 m high, and every size holds 2,000 pieces. No piece is ever lost to it: a size some piece would
-  stand outside of lies flat and says how many are in the way. An arrival point that is no longer on the island goes
+  stand outside of lies flat and says how many are in the way, and an undo of pieces the island has no room for now is
+  refused and kept until it is larger. An arrival point that is no longer on the island goes
   back to the middle. A backup does not hold the size, and one whose pieces need more room than the island has is
   refused until it is larger. Nothing over 192 m: the slab lies off Anvil's lighthouse, and by the 2006 game's terrain
   one of 256 m would have a corner in its headland.
@@ -250,7 +251,8 @@ What is in:
 - **Clearing the island.** Ctrl and Delete held together for 1.5 s while building take every piece off the island, with
   a ring and "Hold to remove all 1,420 pieces" at the crosshair meanwhile. The island's panel has the same under Clear
   island, as a button held until its rim fills. The owner's alone, and one change: Ctrl+Z brings every piece back, for
-  as long as the owner stays on the island. Location, weather, time of day, ground and what is removed of the
+  as long as the owner stays on the island and restores no backup. Twice at once, then every five seconds: a change of
+  more than 250 pieces is a long write, and others' joins wait behind it. Location, weather, time of day, ground and what is removed of the
   surroundings stay as they are.
 - **Backups.** Three slots in the island's panel's Backups, one under another: a slot saves the island's pieces and its weather under a note
   (Enter saves it, Esc lets it go), says how it differs from the island now, is saved over or emptied after a question,
@@ -284,8 +286,8 @@ What is in:
   The chip at the top left says "Off the island", as it does for one who flew 46 m past the slab's edge or farther.
   Building ends with the load and comes on again back on the island. The way back is the first thing in the island's
   panel (O) while one is off it: a gold button under the panel's head, "Back to your island", or "Back to Valen's
-  island" for a guest, beside their way home. It brings one to where arrivals stand, through a load from afar and at
-  once from near by. A door into a house, and a city within its walls, are areas of the game's own: from those the
+  island" for a guest, beside their way home. It brings one to where arrivals stand, through a load but for the few
+  places within a cell of the game's (58 m) of there. A door into a house, and a city within its walls, are areas of the game's own: from those the
   player is still brought back to the island at once.
 - **Inviting.** The owner invites a connected player from the access card, which lists the players connected with a
   button each, and says so in one line when nobody is. A button pressed says "Invited, 5 min". The invited player's line says so at the top
@@ -582,7 +584,7 @@ cd ui; npm ci; npx vitest run
 The page in a browser, with a stand-in for the game behind it:
 
 ```powershell
-cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #effects, #effectkind, #handpart, #island, #weather, #hour, #ground, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
+cd ui; npm run dev      # http://127.0.0.1:5183, and #changed, #moved, #placed, #crowded, #keys, #overviewkeys, #guestkeys, #flying, #overview, #removing, #worldaim, #clearing, #surroundings, #nosurroundings, #clearisland, #clearingisland, #arriving, #catalogue, #setkind, #searching, #flatchips, #nothing, #sorted, #effects, #effectkind, #handpart, #island, #weather, #hour, #ground, #size, #location, #locations, #moving, #places, #elsewhere, #beside, #choose, #chooseall, #arrived, #backups, #saving, #replacing, #refused, #access, #makeprivate, #visit, #novisit, #invite, #visitor, #travelled, #return, #returnaway, #away, #awaybuilding, #cobuilder, #groups, #stamping, #savegroup, #welcome, #guideagain, #preciseguide, #checklist, #photo, #photofocus, #idle, #full, #empty for other scenarios
 npm run shots           # pictures of every scenario into ui/test-results/shots, "npm run shots -- all" for every size, "npm run shots -- 1366x768" for the sizes named alone, "npm run shots -- photo photofocus" for the scenarios named alone
 ```
 
@@ -1038,15 +1040,15 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
 - **F1 with building off**: that it hides the page and brings it back on foot, in flight and as a guest, and opens
   nothing of the game's; that the page is there again after a load;
 - **the pace of a flight**: that Shift and the wheel are heard together, building, not building and in the photo mode,
-  and that the bar's slot stays meanwhile; that the game's own zoom does not move with them; how 0.25x and 2x feel,
+  in each of them after the others, and that the bar's slot stays meanwhile; that the game's own zoom does not move with them; how 0.25x and 2x feel,
   and at 64 m/s (2x with Shift) whether the land ahead loads in time; that the pace is there again after a restart
   of the game;
 - **travelling by the map**: that a place clicked on it is where one stays, on foot and with the keys, after one
   load; that one who flew as they opened the map comes down to walk there; that Space twice flies and lands there at
   once; that the chip and the row at the foot say one is off the island, and no banner names the island's place;
-  that building ended and comes on again only back on the island; that the panel's button brings one back from afar
-  through one load, and from just past the slab's edge with none, ends on foot where arrivals stand, and never leaves
-  one hanging in the air; the same for a guest on another's island, with the owner on it and away; that a door of
+  that building ended and comes on again only back on the island; that the panel's button brings one back through
+  one load, and with none on a small island or with the arrival point near the edge one flew over, ends on foot where
+  arrivals stand, and never leaves one hanging in the air; the same for a guest on another's island, with the owner on it and away; that a door of
   the game's still brings one back; what riding a horse does to any of it;
 - **clearing the island**: that Ctrl+Delete is heard and taken from the game, that the ring closes in 1.5 s and a key
   let go stops it; how an island of 2,000 pieces goes, and comes back on Ctrl+Z, for everyone on it (the frame rate,

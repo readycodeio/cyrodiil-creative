@@ -76,8 +76,8 @@ internal sealed partial class IslandQuiet(IEntities entities, WorldRefs refs, Is
         if (_questsStopped)
             return;
 
-        _questsStopped = true;
         entities.World.As<ScriptPolicyDefault>().Quests = config.NoQuests ? QuestScriptPolicy.Block : QuestScriptPolicy.Run;
+        _questsStopped = true;
         if (config.NoQuests)
             logger.LogInformation("[CyrodiilCreative] No quest of the game's runs its script.");
     }

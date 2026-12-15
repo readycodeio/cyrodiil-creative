@@ -292,6 +292,11 @@ internal sealed partial class BuildKeys(
         Bind(Key.MIDDLE_MOUSE_BUTTON, tool.PickAimed);
         Bind(Key.MOUSE_WHEEL_UP, () => OnWheel(-1));
         Bind(Key.MOUSE_WHEEL_DOWN, () => OnWheel(1));
+
+        // With Shift too, by binds of its own: the platform goes to the one on exactly the modifiers held first, and
+        // keeps that combination after its last bind is gone (_paceKeys), when it declines the notch and the game has it.
+        Bind(ModifierKeys.Shift, Key.MOUSE_WHEEL_UP, () => OnWheel(-1));
+        Bind(ModifierKeys.Shift, Key.MOUSE_WHEEL_DOWN, () => OnWheel(1));
         Bind(Key.F5, OnViewKey);
 
         // Ctrl is the tool's modifier (undo, redo) and the flight's way down, never the game's crouch while building.
@@ -315,7 +320,7 @@ internal sealed partial class BuildKeys(
         Bind(ModifierKeys.Control, Key.Z, OnUndo);
         Bind(ModifierKeys.Control, Key.Y, OnRedo);
         Bind(ModifierKeys.Control | ModifierKeys.Shift, Key.Z, OnRedo);
-        Bind(ModifierKeys.Control, Key.DEL, () => tool.PressClearKey(Time.Elapsed));
+        Bind(ModifierKeys.Control, Key.DEL, OnClearKey);
         Bind(Key.TAB, overlay.OpenCatalogue);
     }
 
@@ -374,6 +379,16 @@ internal sealed partial class BuildKeys(
             OnPaceWheel(-direction);
         else
             tool.Wheel(direction);
+    }
+
+    // Ctrl and Delete: with the page hidden (F1) they bring it back and take nothing, since its ring and its count are
+    // what says that the whole island is about to go.
+    private void OnClearKey()
+    {
+        if (overlay.IsHidden)
+            overlay.ToggleHidden();
+        else
+            tool.PressClearKey(Time.Elapsed);
     }
 
     private void OnPaceWheel(int direction)

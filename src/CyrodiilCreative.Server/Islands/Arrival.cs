@@ -28,8 +28,9 @@ internal enum ArrivalStep
 //
 // A load on an island the character had arrived on already is its player's own doing (mayStayAway): the game's map took
 // them somewhere, or near enough for it to be the island still. Found off the island by two looks in a row, it stays
-// there. One found there by a single look and on the island by the next was read wrong the first time, and nothing held
-// it over ground that may not stand yet: it is put where arrivals stand.
+// there, also where the look before them still read the place it left. One found there by a single look and on the
+// island by the next was read wrong the first time, and nothing held it over ground that may not stand yet: it is put
+// where arrivals stand, and from then on is an arrival as any other.
 internal sealed class Arrival(bool moveFirst = false, bool mayStayAway = false)
 {
     public const float LookAgainSeconds = 0.75f;
@@ -59,8 +60,11 @@ internal sealed class Arrival(bool moveFirst = false, bool mayStayAway = false)
         var first = IsNew;
         IsNew = false;
         LookAgainAt = now + LookAgainSeconds;
-        if (mayStayAway && !onIsland && !IsHeld)
+        if (mayStayAway && !onIsland && _moves == 0)
+        {
+            _sightings = 0;
             return ++_awaySightings >= SightingsNeeded ? ArrivalStep.Away : ArrivalStep.Wait;
+        }
 
         IsHeld = true;
         var misread = _awaySightings > 0;

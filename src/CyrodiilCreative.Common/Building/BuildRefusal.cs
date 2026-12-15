@@ -49,7 +49,8 @@ public enum BuildRefusal
     BackupsUnread = 14,
 
     // A backup was brought back on the island a moment ago, or a slot of it saved, or a group saved, or the player
-    // visited an island or went home a moment ago (two at once, then one in five seconds).
+    // visited an island or went home a moment ago (two at once, then one in five seconds), or most of the island was
+    // removed or brought back twice in a few seconds (IslandSession.WholeChanges).
     TooSoon = 15,
 
     // The account keeps as many saved groups as it may (GroupWire.MostGroups).
@@ -114,4 +115,8 @@ public enum BuildRefusal
 
     // Pieces of the backup to bring back stood where the island, smaller since, has no room now.
     BackupOutside = 34,
+
+    // What the undo or the redo would stand again has no room on the island, made smaller since. The change is kept: it
+    // can be taken back once the island is larger.
+    NoRoomForUndo = 35,
 }

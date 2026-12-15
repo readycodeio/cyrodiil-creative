@@ -206,11 +206,11 @@ internal sealed partial class Flight(
             _returnAskedAt = null;
     }
 
-    // A refusal does not say of what. While a return waits nothing else is asked, so it is the return's: whoever flew
-    // goes on flying.
+    // A refusal does not say of what, and one who flew off the island may still be building: only what the server refuses
+    // a return with ends the wait for it. Whoever flew goes on flying.
     private void OnRefused(BuildRefusal refusal)
     {
-        if (!IsReturning)
+        if (!IsReturning || refusal is not (BuildRefusal.OnTheWay or BuildRefusal.TooSoon))
             return;
 
         _returnAskedAt = null;
@@ -308,9 +308,10 @@ internal sealed partial class Flight(
             return;
 
         // Ctrl with Z or Y is an undo or a redo, not a way down. With Q or E it is a fine turn of what a builder has
-        // in hand: with nothing to turn those are the game's own keys, and Ctrl still goes down.
+        // in hand: with nothing to turn those are the game's own keys, and Ctrl still goes down. With Delete it clears
+        // the island (BuildTool.PressClearKey).
         var turning = tool is { IsOn: true, HasInHand: true } && (input.IsKeyDown(Key.Q) || input.IsKeyDown(Key.E));
-        var chord = input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y) || turning;
+        var chord = input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y) || input.IsKeyDown(Key.DEL) || turning;
         var down = _down.Read(input.IsKeyDown(ModifierKeys.Control), chord, Time.Elapsed);
         var rise = (input.IsKeyDown(Key.SPACE) ? 1 : 0) - (down ? 1 : 0);
         var step = FlightRules.FindStep(look.Forward, look.Right, input.MoveAxis, rise, input.IsKeyDown(ModifierKeys.Shift), Time.DeltaTime, Pace);

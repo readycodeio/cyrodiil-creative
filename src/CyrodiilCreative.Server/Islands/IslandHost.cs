@@ -74,7 +74,7 @@ internal sealed partial class IslandHost(
     // shows the island they left until its load.
     private IslandBuilds Builds => _builds ??= new IslandBuilds(ledger.Sessions, ledger.Desk, ledger.Store.Save, ledger.Store.SaveWeather, this,
         id => _visitors.TryGetValue(id, out var visitor) && visitor.ChangedIsland, Stats.Built, ledger.Store.SaveGround, OnCleared,
-        ledger.Store.SaveHourShift, WorldHour, ledger.Store.SaveSize);
+        ledger.Store.SaveHourShift, WorldHour, ledger.Store.SaveSize, () => Time.Elapsed);
 
     private AccountStats? _stats;
 
@@ -529,7 +529,7 @@ internal sealed partial class IslandHost(
                 break;
             case ArrivalStep.Away:
                 // The game's own load ended there, so its land stands: the player walks and lands with no word of the
-                // island's ground.
+                // island's ground. One held in the air meanwhile is brought down by their own game, as it hears this.
                 visitor.Arrival = null;
                 visitor.HasArrived = true;
                 visitor.HasGround = true;

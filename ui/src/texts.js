@@ -849,6 +849,7 @@ export const TEXTS = {
     IslandCleared: "All pieces removed. Press Ctrl+Z while building to undo.",
     PiecesOutside: "Some pieces stand outside that size. Move or remove them first.",
     BackupOutside: "That backup needs a larger island. Change Size first.",
+    NoRoomForUndo: "Your island is too small to undo that. Change Size first.",
     WorldCleared: "Removed from the surroundings. Ctrl+Z restores it.",
     // As a co-builder: whether one may build now, by the owner's name.
     MayBuildHere: (name) => `${owner(name)} lets you build here: press B.`,

@@ -57,7 +57,8 @@ internal sealed class IslandBuilds(
     Action<IslandSession, IReadOnlyList<ClearEdit>>? cleared = null,
     Action<long, float>? saveHourShift = null,
     Func<float>? worldHour = null,
-    Action<long, string>? saveSize = null)
+    Action<long, string>? saveSize = null,
+    Func<float>? clock = null)
 {
     // The tag of a change no game asked for by a tag of its own: an undo or a redo, and what everyone else hears.
     public const int NoTag = 0;
@@ -100,7 +101,19 @@ internal sealed class IslandBuilds(
             return;
         }
 
-        Finish(builder, NoTag, session, BuildRefusal.None, desk.RemoveAll(session.Island), record: true);
+        if (TakesWholeChange(builder, session, session.Island.Count))
+            Finish(builder, NoTag, session, BuildRefusal.None, desk.RemoveAll(session.Island), record: true);
+    }
+
+    // Whether the island takes a change of this many pieces now (IslandSession.WholeChanges, by the server's clock). One
+    // a message carries is held to nothing but what a game may ask at all.
+    private bool TakesWholeChange(PlayerId builder, IslandSession session, int pieces)
+    {
+        if (pieces <= PieceWire.MostPerMessage || session.WholeChanges.TrySpend(clock?.Invoke() ?? 0f))
+            return true;
+
+        answers.Refused(builder, NoTag, BuildRefusal.TooSoon);
+        return false;
     }
 
     // The owner holds the island in a weather (IslandWeathers), or gives it back to the game's own. It is no change of
@@ -249,7 +262,8 @@ internal sealed class IslandBuilds(
     public void Redo(PlayerId builder, Guid account) => Replay(builder, account, undo: false);
 
     // The builder's newest change taken back, or the one last taken back made again. A change of which the island
-    // allows nothing any more is passed over for the one before it.
+    // allows nothing any more is passed over for the one before it, but for one the island has no room for since it was
+    // made smaller: that one waits until it is larger, and the builder hears so.
     private void Replay(PlayerId builder, Guid account, bool undo)
     {
         if (!TryFindOwn(builder, account, NoTag, out var session))
@@ -258,7 +272,16 @@ internal sealed class IslandBuilds(
         var history = session.HistoryOf(builder);
         while (undo ? history.TryPeekUndo(out var recorded) : history.TryPeekRedo(out recorded))
         {
+            if (!TakesWholeChange(builder, session, recorded.Edits.Count))
+                return;
+
             var refusal = desk.TryReplay(session.Island, recorded, reversed: undo, out var change);
+            if (refusal == BuildRefusal.NoRoomForUndo)
+            {
+                answers.Refused(builder, NoTag, refusal);
+                return;
+            }
+
             if (refusal == BuildRefusal.None)
             {
                 if (undo)
