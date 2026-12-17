@@ -514,7 +514,10 @@ internal sealed partial class IslandHost(
         switch (step)
         {
             case ArrivalStep.Move:
+                // Already in the island's area and held: a write, as a teleport would load the area again.
+#pragma warning disable READYM054
                 main.Position = site.Frame.ToWorld(spot);
+#pragma warning restore READYM054
                 if (yaw is { } look)
                     main.Rotation = look;
                 break;

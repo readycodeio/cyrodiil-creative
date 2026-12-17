@@ -117,6 +117,8 @@ internal sealed class FakeLocalProps : ILocalProps
             throw new ArgumentException("Not placed here, or removed already.", nameof(prop));
     }
 
+    public void SetPickable(LocalPropHandle prop, bool pickable) => throw new NotSupportedException();
+
     public LocalPropHandle PlaceBox(BoxOutline box)
     {
         var handle = new LocalPropHandle(++_lastHandle);

@@ -8,13 +8,14 @@ using ReadyM.SDK.Attributes;
 namespace CyrodiilCreative.Client;
 
 [ModEntry]
-internal sealed partial class Mod(IDependencyContainer services, IslandWorld island, ILogger logger)
+internal sealed partial class Mod
 {
-    private void Init()
-    {
-        // The CEF registry finds page messages through ICefRpcHandler.
-        services.RegisterSingleton<ICefRpcHandler>(services.Resolve<BuildOverlay>());
+    // The CEF registry finds page messages through ICefRpcHandler.
+    private void Register(IDependencyRegistrar services) => services.RegisterMapping<ICefRpcHandler, BuildOverlay>();
 
-        logger.LogInformation("[CyrodiilCreative] Client half up. {Pieces} pieces in the catalogue.", island.Catalogue.Count);
+    private void Init(IDependencyResolver services)
+    {
+        var island = services.Resolve<IslandWorld>();
+        services.Resolve<ILogger>().LogInformation("[CyrodiilCreative] Client half up. {Pieces} pieces in the catalogue.", island.Catalogue.Count);
     }
 }

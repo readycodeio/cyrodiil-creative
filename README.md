@@ -711,8 +711,8 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.0-rp.101c400d`, built by
-oblivion-mod's CI from `rp-framework` at `101c400d`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.2-rp.74423495`, built by
+oblivion-mod's CI from `rp-framework` at `74423495`, and the game needs that build's mod as
 well as the server its SDK:
 
 - **the island's time of day**, which the user saw work in the game on 2026-12-11 (on the platform's `ILocalSky`,
@@ -1000,8 +1000,8 @@ Then what 2026-12-08 added, none of it run in the game:
   SDK the looks change the picture, Natural gives the game's picture back and the game's log no longer says a
   filter every frame, but Portrait looked the same as Natural, a focus at 0.75 m blurred nothing and one at 0.5 m
   blurred everything. Read in the game's code since: the engine's own lens is weak at the game's wide view, and at
-  the user's graphics settings the engine draws a blur only in a narrow band of sizes. The SDK this mod is built
-  with now (`1.3.0-rp.101c400d`) gives a focus a longer lens (the platform's manual has the numbers), not seen in
+  the user's graphics settings the engine draws a blur only in a narrow band of sizes. The SDK since
+  `1.3.0-rp.101c400d` gives a focus a longer lens (the platform's manual has the numbers), not seen in
   the game: at low post-process quality a focus should blur what is far by about one amount or not at all.
   What else of this list was seen is not written down, so all of it stays here. To see:
   - F10 brings the panel and takes the HUD, the piece in hand and the grid's lines away, on one's own island and as
