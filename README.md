@@ -119,8 +119,8 @@ What is in:
   jump to the ground far under that edge, which is where the line ends and where a held piece used to go. With Alt
   held the middle button takes the height of the piece at the crosshair, and the hand keeps what it holds: what is
   in hand stands as high as that piece does, origin level with origin, as the game's kits are laid (a storey's
-  floors and walls share a height). F, V and the wheel then move the level, by the same steps, counted
-  from the island's ground. The Height chip says "locked at +366 cm", the level over the island's ground, and the
+  floors and walls share a height). F, V and the wheel then move the level and the piece's own height with it, by
+  the same steps: the piece keeps what it gained once Alt comes up, over whatever it then rests on. The Height chip says "locked at +366 cm", the level over the island's ground, and the
   plate under the crosshair says Match height where it says Copy. Players had said that building level with pieces
   stood at a height was hard: aimed at such a piece the hand's own went on top of it, and aimed beside it, down to
   the ground.
@@ -418,14 +418,14 @@ round any axis but the upright one.
 | Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands. With Alt held and something in hand: take that piece's height instead, and keep what the hand holds |
 | Mouse wheel | The next or the last slot of the bar, round. While G is held and the grid's sizes show: a size finer (down) or coarser (up), no farther than the ends, and the bar stays as it is |
 | Ctrl and the mouse wheel | Turn what is in hand a step, as a tap of Q (up) or E (down). That press of Ctrl takes a flyer no way down |
-| Alt and the mouse wheel | Raise (up) or lower what is in hand, as F and V: the level the piece is held at, since Alt holds it |
+| Alt and the mouse wheel | Raise (up) or lower what is in hand, as F and V: the level the piece is held at, since Alt holds it, and the height it keeps as Alt comes up |
 | M | Take the piece at the crosshair into the hand as itself, to put it down somewhere else. Again, or right mouse: back where it stood |
 | N | The next piece of a row: the like of the last one stood, edge to edge with it, the way the row goes (its second piece along the last one's longer side, toward where the builder looks). Held: the piece shows where it would stand, on the side of the last one nearest the way the builder looks, and stands there as the key comes up |
 | 1 to 9, 0 | A slot of the bar into the hand, 0 for the empty hand, which has a slot of its own before the nine, lit while the hand holds nothing |
 | Q, E | Turn (15 degrees on the grid, 5 off it), round the line R set. Tilt forward: E tips the top away from the builder, Q toward them. Tilt sideways: E tips the top to the builder's right, Q to their left. Both tilts go by where the builder looks, not by the piece's own front. Held: on and on, ten steps a second. With Ctrl: by 1 degree. A saved group turns round the upright line alone |
 | R | What Q and E do next: turn round the upright line, tilt forward, tilt sideways (the HUD's Tilt chip says which). Held 0.5 s: the piece reset, with no turn, at its own size and at no height (the HUD's "Reset piece") |
 | X, C | Smaller, bigger |
-| F, V | Raise, lower. With Alt held: the level the piece is held at |
+| F, V | Raise, lower. With Alt held: the level the piece is held at as well |
 | Alt (held) | Keep the piece at the height it has: it slides over that level, past the edge of what stands there |
 | G | Tapped: the grid off, and on again at the size it had (whole tiles the first time). It acts as the key comes up. Held 0.3 s: the five sizes show over the bar (two tiles, a tile, half, quarter, eighth, each with its step in metres), the one in force lit, and the mouse wheel goes through them. Letting go keeps the size. A hold never turns the grid off, and a size picked with the grid off turns it on |
 | L | The grid round the piece in hand, its pad and its lines, shown or not |
@@ -1090,7 +1090,9 @@ tests (`BuildAimTests`), the words in the page's tests and pictures:
 - **the level** (`level-lock`): that with Alt held a floor in hand slides level past the edge of a raised floor, from
   above and from under it, and does not jump down to the ground; that Alt with the middle button on a raised piece
   brings what is in hand to that piece's height, and the plate under the crosshair says Match height then; that F, V
-  and the wheel move the level while Alt is held, and the Height chip says "locked at" with the level;
+  and the wheel move the level while Alt is held, and the Height chip says "locked at" with the level; that a piece
+  raised so stays at that height as Alt comes up, with the aim still on what it rested on, and the chip then says
+  its height;
   that it holds in the view from above, where the page hears the button and the wheel;
 - **Ctrl, Alt and the wheel** (`modified-wheel`): that the platform gives the wheel's bind the notch with Ctrl or Alt
   held (the bind has no modifier, and takes its key whatever is held), that with Ctrl the piece turns a step a notch,

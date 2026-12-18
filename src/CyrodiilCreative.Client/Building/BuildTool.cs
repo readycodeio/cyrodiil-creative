@@ -497,18 +497,18 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     }
 
     // Up or down from where the piece rests, a step at a time. While its height is held (Alt) the level it is held at
-    // goes up or down instead, by the same steps counted from the island's ground: a floor is laid a storey higher
-    // without letting go of the key.
+    // goes up or down with it, by the same steps counted from the island's ground: a floor is laid a storey higher
+    // without letting go of the key. The piece's own height goes too, so that it stays where the builder brought it
+    // once the key comes up, over what it rested on: a height that went back with the key gave the builder nothing.
     public void Raise(int direction)
     {
         if ((_held is null && _group.Group is null) || direction == 0)
             return;
 
         var by = BuildSteps.LiftCentimetres(StepsPerTile > 0) * Math.Sign(direction);
+        _lift = BuildGrid.StepToward(_lift, 0f, by);
         if (_lockedZ is { } level)
             _lockedZ = BuildGrid.StepToward(level, 0f, by);
-        else
-            _lift = BuildGrid.StepToward(_lift, 0f, by);
 
         Sounded?.Invoke(BuildSound.Step);
     }
