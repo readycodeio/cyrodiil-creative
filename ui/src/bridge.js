@@ -2,7 +2,7 @@
 //
 // From the game:
 //   Hud        the tool and the island as JSON: {building, onIsland, mayBuild, role, owner, weather, flying, slot, held,
-//              count, standing, rising, most, grid, gridPicker, axis, scale, lift, locked, fits, moving, hidden}: what the player is on
+//              count, standing, rising, most, grid, gridPicker, axis, scale, lift, locked, level, fits, moving, hidden}: what the player is on
 //              the island ("owner", "guest" or "coBuilder") and its owner's nickname, the weather the island is held in by
 //              its key, and while it rises after a load how many of its pieces stand. Also the ground its slab is laid
 //              with (ground) and the location it stands at (location), each by its key, "" for the plain slab and for
@@ -78,7 +78,7 @@
 // where the cursor is in shares of the screen, "push" which way the move keys are held (right, ahead, and 1 in a hurry),
 // "orbit" a drag that turns the view, "zoom" a notch of the wheel, and the tool's own: "place", "remove-begin" and
 // "remove-end" as the right button goes down on a piece and comes up or is dragged, "copy", "grab", "let-go", "turn",
-// "axis", "size", "raise", "grid", "grid-lines", "surface",
+// "turn-once" (a way, for a notch of the wheel with Ctrl: one step), "axis", "size", "raise", "grid", "grid-lines", "surface",
 // "row", "undo", "redo", "pieces", "island" and "leave", and "spin" which way the turning keys are held (to the
 // right, and to look from higher up). "turn" is a way (-1, 1) and 1 for a fine turn: said once a press, the game goes on turning
 // while the key is down. "grid" is G going down, said once a press too: the game reads the key from there, a tap (the

@@ -517,6 +517,9 @@ internal sealed partial class BuildOverlay(
         json.WriteNumber("lift", MathF.Round(tool.Lift));
         json.WriteBoolean("locked", tool.IsHeightLocked);
 
+        // The height the piece is held at (Alt), over the island's ground, in whole centimetres.
+        json.WriteNumber("level", MathF.Round(tool.LockedLevel));
+
         // Whether the piece in hand leans (the page lights its Tilt chip), and the piece of the island the aim is on,
         // by its key, empty for none: the page names it under the crosshair with what the buttons do to it.
         json.WriteBoolean("tipped", tool.IsTipped);
@@ -859,6 +862,9 @@ internal sealed partial class BuildOverlay(
                 break;
             case "turn":
                 tool.BeginTurn(Whole(0), fine: Number(1) != 0f, Time.Elapsed);
+                break;
+            case "turn-once":
+                tool.TurnOnce(Whole(0));
                 break;
             case "axis":
                 tool.NextAxis();

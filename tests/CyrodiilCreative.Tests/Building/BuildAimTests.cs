@@ -274,6 +274,54 @@ public sealed class BuildAimTests
         Assert.Equal(365f, overARoof.Position.Z);
     }
 
+    // The wall's foot is 20 cm under its origin: held at 320, its foot is on the level 300.
+    private static PieceSpot AimHeld(Vector3? hit, Vector3 eye, Vector3 direction) =>
+        BuildAim.Find(hit, eye, Vector3.Normalize(direction), WallBox, Vector3.Zero, 1f, stepsPerTile: 0, lift: 0f, lockedZ: 320f);
+
+    [Fact]
+    public void A_held_height_slides_over_its_level_past_the_edge_of_what_stands_there()
+    {
+        // From 5 m up, down and ahead at the ground 5 m off, past the edge of a raised floor: the piece stands where
+        // the line crosses its level, 2 m off, and not over the ground far beyond
+        var past = AimHeld(new Vector3(500f, 0f, 0f), new Vector3(0f, 0f, 500f), new Vector3(1f, 0f, -1f));
+
+        Assert.Equal(200f, past.Position.X, 2);
+        Assert.Equal(320f, past.Position.Z);
+
+        // From under the level, up at the open sky: the same, from below
+        var fromBelow = AimHeld(null, new Vector3(0f, 0f, 100f), new Vector3(1f, 0f, 1f));
+
+        Assert.Equal(200f, fromBelow.Position.X, 2);
+        Assert.Equal(320f, fromBelow.Position.Z);
+    }
+
+    [Fact]
+    public void A_held_height_stays_over_what_the_line_hits_before_it_reaches_the_level()
+    {
+        // A tower's top at 4 m is in the way, 1 m off: the piece is over that, not a metre behind it
+        var spot = AimHeld(new Vector3(100f, 0f, 400f), new Vector3(0f, 0f, 500f), new Vector3(1f, 0f, -1f));
+
+        Assert.Equal(100f, spot.Position.X, 2);
+        Assert.Equal(320f, spot.Position.Z);
+    }
+
+    [Fact]
+    public void A_line_that_leaves_the_level_or_only_grazes_it_stands_the_piece_as_ever()
+    {
+        var eye = new Vector3(0f, 0f, 500f);
+
+        // Up and away from a level below: the open air, a fixed way ahead
+        var away = AimHeld(null, eye, new Vector3(1f, 0f, 1f));
+        Assert.Equal(BuildAim.FreeDistance / MathF.Sqrt(2f), away.Position.X, 1);
+        Assert.Equal(320f, away.Position.Z);
+
+        // Barely down: the level is met 200 m off, too far to build at, so the ground the line is on counts
+        var grazing = AimHeld(new Vector3(700f, 0f, 0f), eye, new Vector3(1f, 0f, -0.01f));
+        Assert.Equal(700f, grazing.Position.X, 2);
+        Assert.Null(BuildAim.FindLevel(eye, Vector3.Normalize(new Vector3(1f, 0f, -0.01f)), 300f));
+        Assert.Null(BuildAim.FindLevel(eye, Vector3.UnitX, 300f));
+    }
+
     [Fact]
     public void A_piece_laid_on_its_side_rests_on_what_is_then_its_lowest_point()
     {

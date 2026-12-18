@@ -188,6 +188,9 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
 
     public bool IsHeightLocked => _lockedZ is not null;
 
+    // The height what is in hand is held at (Alt), over the island's ground, in centimetres: 0 while none is held.
+    public float LockedLevel => _lockedZ ?? 0f;
+
     // The piece in hand is tipped: turned round another line than the upright one (R, then Q or E), or taken so from
     // one that stands tipped. The page says so, since a piece that leans is the one thing Q and E do not undo. A piece
     // tipped and brought back by the same steps reads as upright again: a tilt leaves no rounding in its pitch and
@@ -423,6 +426,13 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         _turning.Press(direction, fine, now);
     }
 
+    // A notch of the wheel with Ctrl: one step and no more, as a tap of Q (below zero) or E.
+    public void TurnOnce(int direction)
+    {
+        if (MayBuild)
+            Turn(direction);
+    }
+
     private void KeepTurning(float now)
     {
         if (_turning.Direction == 0)
@@ -486,13 +496,20 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Step);
     }
 
-    // Up or down from where the piece rests, a step at a time.
+    // Up or down from where the piece rests, a step at a time. While its height is held (Alt) the level it is held at
+    // goes up or down instead, by the same steps counted from the island's ground: a floor is laid a storey higher
+    // without letting go of the key.
     public void Raise(int direction)
     {
         if ((_held is null && _group.Group is null) || direction == 0)
             return;
 
-        _lift = BuildGrid.StepToward(_lift, 0f, BuildSteps.LiftCentimetres(StepsPerTile > 0) * Math.Sign(direction));
+        var by = BuildSteps.LiftCentimetres(StepsPerTile > 0) * Math.Sign(direction);
+        if (_lockedZ is { } level)
+            _lockedZ = BuildGrid.StepToward(level, 0f, by);
+        else
+            _lift = BuildGrid.StepToward(_lift, 0f, by);
+
         Sounded?.Invoke(BuildSound.Step);
     }
 
@@ -892,11 +909,22 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
         Sounded?.Invoke(BuildSound.Take);
     }
 
-    // The like of the piece at the crosshair into the hand, turned and sized as that one stands.
+    // The like of the piece at the crosshair into the hand, turned and sized as that one stands. With the height held
+    // (Alt) and something in hand, the hand keeps what it holds and takes that piece's level instead: what is in hand
+    // stands as high as that piece does for as long as the key stays down, its origin level with that piece's own, as
+    // the game's kits are laid (a storey's floors and walls share a height). So a floor goes on beside one that was
+    // raised, and a wall stands on the level of the one across the room.
     public void PickAimed()
     {
         if (!TryAct() || !TryFindAimed(out var piece))
             return;
+
+        if (HasInHand && input.IsKeyDown(ModifierKeys.Alt))
+        {
+            _lockedZ = piece.Spot.Position.Z;
+            Sounded?.Invoke(BuildSound.Step);
+            return;
+        }
 
         HandChoices++;
         CancelMove();
@@ -1176,7 +1204,8 @@ internal sealed partial class BuildTool(ILocalProps props, IInput input, IslandW
     }
 
     // While the key is held the piece keeps the height it had when the key went down, so a row of walls or a floor over
-    // nothing stays level whatever the crosshair passes over.
+    // nothing stays level whatever the crosshair passes over, and it slides over that level (BuildAim.Find). The middle
+    // button then takes the level of the piece at the crosshair (PickAimed), and F and V move the level (Raise).
     private void HoldHeight(bool held)
     {
         if (!held)

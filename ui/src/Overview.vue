@@ -31,6 +31,8 @@ const props = defineProps({
   // hold that runs is on one. A word by the cursor says so, as under the crosshair (Hud.vue).
   world: { type: Boolean, default: false },
   clearing: { type: Boolean, default: false },
+  // Alt holds the height of what is in hand: the middle button then takes the height of the piece under the cursor.
+  locked: { type: Boolean, default: false },
   // What differs from plain of the piece in hand, in words, and the name of the piece of the island the cursor is on,
   // each "" for none: said at the cursor, as at the crosshair.
   differs: { type: String, default: "" },
@@ -159,8 +161,15 @@ function onMouseUp(event) {
   if (!props.covered) act("let-go");
 }
 
+// The wheel brings the view nearer and farther. With Ctrl held it turns what is in hand, a notch a step, and with Alt
+// it raises and lowers it, up for higher, both as at the crosshair. The browser's own zoom on Ctrl and the wheel is
+// not wanted.
 function onWheel(event) {
-  if (!props.covered && event.deltaY !== 0) act("zoom", event.deltaY > 0 ? 1 : -1);
+  if (event.ctrlKey || event.altKey) event.preventDefault();
+  if (props.covered || event.deltaY === 0) return;
+  if (event.ctrlKey) act("turn-once", event.deltaY > 0 ? 1 : -1);
+  else if (event.altKey) act("raise", event.deltaY > 0 ? -1 : 1);
+  else act("zoom", event.deltaY > 0 ? 1 : -1);
 }
 
 // The move keys held now, by their lowered names, and what was last said of them to the game.
@@ -374,8 +383,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="overview" data-test="overview" @mousedown="onMouseDown" @wheel.passive="onWheel" @contextmenu.prevent>
+  <div class="overview" data-test="overview" @mousedown="onMouseDown" @wheel="onWheel" @contextmenu.prevent>
     <HoldRing v-if="removing > 0" :key="holds" class="at-cursor" :class="{ world: clearing }" :seconds="removing" :style="{ left: `${cursor.x}px`, top: `${cursor.y}px` }" />
-    <AimPlates :cursor="cursor" :differs="differs" :piece="aimed" :world="world" :clearing="clearing" />
+    <AimPlates :cursor="cursor" :differs="differs" :piece="aimed" :world="world" :clearing="clearing" :locked="locked" />
   </div>
 </template>

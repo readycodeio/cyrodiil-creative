@@ -155,9 +155,9 @@ public sealed class IslandSessionsTests : IDisposable
         Assert.False(IslandSession.AdmitsOnto(island, bobs));
     }
 
-    // The plan's "Done when": with seven others on, an eighth is refused, and the owner still gets back in.
+    // With the island full of others (VisitWire.MostGuests), one more is refused, and the owner still gets back in.
     [Fact]
-    public void An_island_takes_seven_others_and_always_its_owner()
+    public void An_island_takes_its_most_of_others_and_always_its_owner()
     {
         var owner = Guid.NewGuid();
         var session = _sessions.Enter(Ann, owner);
@@ -165,7 +165,7 @@ public sealed class IslandSessionsTests : IDisposable
         for (var each = 0; each < VisitWire.MostGuests; each++)
             Assert.True(_sessions.TryCome(PlayerIds.Number((ushort)(10 + each)), Guid.NewGuid(), owner, out _, out _));
 
-        Assert.False(_sessions.TryCome(PlayerIds.Number(30), Guid.NewGuid(), owner, out _, out var refused));
+        Assert.False(_sessions.TryCome(PlayerIds.Number((ushort)(10 + VisitWire.MostGuests)), Guid.NewGuid(), owner, out _, out var refused));
         Assert.Equal(EntryRefusal.Crowded, refused);
 
         _sessions.Leave(Ann);

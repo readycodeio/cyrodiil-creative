@@ -9,10 +9,18 @@ namespace CyrodiilCreative.Common.Building;
 // the slab's edge too (FindSurface): the piece slides out over the sea and does not jump back before the builder's
 // face. Only a line that does not go down is in the open air, where the piece stands a fixed way ahead, so a floor or
 // a roof can be laid over nothing.
+//
+// A piece held at a height (LockedZ) stays on that level and slides over it: it stands where the line crosses the
+// level of its foot, wherever that is nearer than what the line hits. So a floor goes on past the edge of the one
+// beside it, and does not jump to the ground far below that edge.
 public static class BuildAim
 {
     // How far ahead a piece stands when the crosshair is on nothing, in centimetres.
     public const float FreeDistance = 600f;
+
+    // How far along the line a held level is looked for: a line that only grazes the level meets it too far off to
+    // build at.
+    public const float LevelReach = 4000f;
 
     // What the aim's line is on, in the island's own measures: the point it hit, or the island's ground carried on
     // where it hit nothing, or hit the world under that ground (the seabed past the slab, which is no place to stand a
@@ -30,6 +38,20 @@ public static class BuildAim
         return origin + direction * (-origin.Z / direction.Z);
     }
 
+    // Where a line crosses a level, a height in the island's own measures, ahead of where it starts and no farther off
+    // than LevelReach. Null for a line that runs along the level or away from it.
+    public static Vector3? FindLevel(Vector3 origin, Vector3 direction, float height)
+    {
+        if (direction.Z == 0f)
+            return null;
+
+        var along = (height - origin.Z) / direction.Z;
+        if (!(along > 0f) || along * direction.Length() > LevelReach)
+            return null;
+
+        return origin + direction * along;
+    }
+
     // Hit: the point the crosshair is on, or null in the open air (FindSurface). Origin and direction: the view's line. Box: the
     // piece's bounding box at its scale, around its origin. LockedZ: the height held with the lock key, or null.
     public static PieceSpot Find(Vector3? hit, Vector3 origin, Vector3 direction, PieceBox box, Vector3 rotation, float scale, float stepsPerTile,
@@ -37,6 +59,12 @@ public static class BuildAim
     {
         var onGrid = stepsPerTile > 0;
         var point = hit ?? origin + direction * FreeDistance;
+        if (lockedZ is { } level && FindLevel(origin, direction, level + box.Turned(rotation).Min.Z) is { } crossing
+            && (hit is not { } nearer || Vector3.DistanceSquared(origin, crossing) < Vector3.DistanceSquared(origin, nearer)))
+        {
+            point = crossing;
+        }
+
         var x = BuildGrid.Snap(point.X, stepsPerTile);
         var y = BuildGrid.Snap(point.Y, stepsPerTile);
 

@@ -701,9 +701,11 @@ describe("what the hand holds, in chips", () => {
 
   it("say the height with its sign, and that Alt locks it", () => {
     expect(values({ ...PLAIN, lift: -46 }).height).toBe("-46 cm");
-    expect(values({ ...PLAIN, locked: true }).height).toBe("0, locked");
+    expect(values({ ...PLAIN, locked: true }).height).toBe("locked at 0");
     expect(lit({ ...PLAIN, locked: true })).toEqual(["height"]);
-    expect(values({ ...PLAIN, lift: 91, locked: true }).height).toBe("+91 cm, locked");
+    // The height it is held at, over the island's ground, not how far it was raised from where it rested
+    expect(values({ ...PLAIN, lift: 91, locked: true, level: 366 }).height).toBe("locked at +366 cm");
+    expect(values({ ...PLAIN, locked: true, level: -46 }).height).toBe("locked at -46 cm");
   });
 
   it("say a piece that leans by a chip of the word alone, once Q and E turn it round the upright line again", () => {
@@ -1233,10 +1235,12 @@ describe("the islands to visit, in words", () => {
   });
 
   // The owner's place is always kept.
-  it("count an island full with seven others on it, whether its owner is there or not", () => {
-    expect(visits.isFull(card({ people: 7 }))).toBe(true);
-    expect(visits.isFull(card({ people: 7, ownerHere: true }))).toBe(false);
-    expect(visits.isFull(card({ people: 8, ownerHere: true }))).toBe(true);
+  it("count an island full with 31 others on it, whether its owner is there or not", () => {
+    const others = visits.MOST_ON_ISLAND - 1;
+    expect(others).toBe(31);
+    expect(visits.isFull(card({ people: others }))).toBe(true);
+    expect(visits.isFull(card({ people: others, ownerHere: true }))).toBe(false);
+    expect(visits.isFull(card({ people: others + 1, ownerHere: true }))).toBe(true);
   });
 
   it("find an island by every word of its owner's name", () => {

@@ -86,6 +86,9 @@ internal sealed partial class PreciseTool(
     private readonly Dictionary<long, Mark> _marked = [];
 
     private Drag? _drag;
+
+    // How far the drag that goes has moved what is picked, along its arrow: the gizmo goes along with the pieces.
+    private Vector3 _dragBy;
     private bool _lookHeld;
     private float _lookSince;
     // The way the builder looked when the view was last read: it stays while they look round.
@@ -108,7 +111,12 @@ internal sealed partial class PreciseTool(
     // The gizmo's arrows and the move keys go along the picked piece's own turn, not the world's axes.
     public bool AlongPiece { get; private set; }
 
-    public float StepsPerTile { get; private set; } = BuildGrid.Sizes[BuildGrid.DefaultSize];
+    // The tool starts on quarter tiles, not on the whole ones the crosshair starts on: a drag on the gizmo goes by the
+    // grid's step, and one that waits for the mouse to have gone half a tile (0.9 m) before anything moves reads as a
+    // gizmo that does nothing.
+    public const int DefaultGridSize = 3;
+
+    public float StepsPerTile { get; private set; } = BuildGrid.Sizes[DefaultGridSize];
 
     public float TurnStep { get; private set; } = 15f;
 
@@ -412,6 +420,7 @@ internal sealed partial class PreciseTool(
     public void BeginDrag(PreciseHandle handle, float x, float y, float aspect)
     {
         CancelDrag();
+        _dragBy = Vector3.Zero;
         var pieces = PickedPieces().ToList();
         if (!CanAct || pieces.Count == 0 || island.Model.Frame is not { } frame || !TryFindPivot(out var pivot) || !(aspect > 0f)
             || _screen is not { } screen)
@@ -452,6 +461,7 @@ internal sealed partial class PreciseTool(
             return;
 
         var spots = Dragged(drag, new Vector2(x, y));
+        _dragBy = drag.Handle == PreciseHandle.Ring ? Vector3.Zero : spots[0].Position - drag.From[0].Position;
         for (var index = 0; index < drag.Ids.Length; index++)
             island.Model.Preview(drag.Ids[index], spots[index]);
     }
@@ -505,9 +515,10 @@ internal sealed partial class PreciseTool(
             return false;
         }
 
-        // While a drag goes the gizmo stays where it was grabbed: its handles do not run from under the mouse.
+        // While a drag goes the gizmo goes along with what it moves, a step of the grid at a time as the pieces do, so
+        // the builder sees the drag take and the arrow stays under the mouse. A drag round the ring leaves it in place.
         if (_drag is { } drag)
-            pivot = drag.Pivot;
+            pivot = drag.Pivot + _dragBy;
 
         var world = frame.ToWorld(pivot);
         if (!screen.TryProject(world, out var center))

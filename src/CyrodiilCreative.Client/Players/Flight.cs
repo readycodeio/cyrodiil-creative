@@ -84,6 +84,10 @@ internal sealed partial class Flight(
 
     private readonly DownKey _down = new();
 
+    // Ctrl is down for the wheel's sake (BuildKeys: Ctrl and the wheel turn what is in hand): no way down until it
+    // comes up again.
+    private bool _ctrlForWheel;
+
     // When the server was last asked to let the flyer walk, null while no answer is awaited.
     private float? _walkAskedAt;
 
@@ -219,9 +223,14 @@ internal sealed partial class Flight(
 
     private void OnBroughtBack() => _broughtBackAt = Time.Elapsed;
 
+    // Ctrl and a notch of the wheel: this press of Ctrl is no way down.
+    public void KeepCtrlForWheel() => _ctrlForWheel = true;
+
     private void Update()
     {
         island.SeeCharacter(players.LocalMainCharacter?.Position);
+        if (!input.IsKeyDown(ModifierKeys.Control))
+            _ctrlForWheel = false;
 
         // Each pawn (a load, a visit) starts walking: a flight the server begins for it is not the player's choice.
         if (pawn.Number != _pawnSeen)
@@ -309,9 +318,9 @@ internal sealed partial class Flight(
 
         // Ctrl with Z or Y is an undo or a redo, not a way down. With Q or E it is a fine turn of what a builder has
         // in hand: with nothing to turn those are the game's own keys, and Ctrl still goes down. With Delete it clears
-        // the island (BuildTool.PressClearKey).
+        // the island (BuildTool.PressClearKey), and with the wheel it turns what is in hand (KeepCtrlForWheel).
         var turning = tool is { IsOn: true, HasInHand: true } && (input.IsKeyDown(Key.Q) || input.IsKeyDown(Key.E));
-        var chord = input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y) || input.IsKeyDown(Key.DEL) || turning;
+        var chord = input.IsKeyDown(Key.Z) || input.IsKeyDown(Key.Y) || input.IsKeyDown(Key.DEL) || turning || _ctrlForWheel;
         var down = _down.Read(input.IsKeyDown(ModifierKeys.Control), chord, Time.Elapsed);
         var rise = (input.IsKeyDown(Key.SPACE) ? 1 : 0) - (down ? 1 : 0);
         var step = FlightRules.FindStep(look.Forward, look.Right, input.MoveAxis, rise, input.IsKeyDown(ModifierKeys.Shift), Time.DeltaTime, Pace);

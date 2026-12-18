@@ -227,7 +227,7 @@ public sealed class IslandGateTests : IDisposable
     }
 
     [Fact]
-    public void A_visit_to_an_island_with_seven_others_on_it_is_refused()
+    public void A_visit_to_an_island_full_of_others_is_refused()
     {
         for (var each = 0; each < VisitWire.MostGuests - 1; each++)
             Assert.True(_sessions.TryCome(PlayerIds.Number((ushort)(10 + each)), Guid.NewGuid(), _owner, out _, out _));

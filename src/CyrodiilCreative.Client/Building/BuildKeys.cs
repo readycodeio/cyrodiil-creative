@@ -38,7 +38,11 @@ namespace CyrodiilCreative.Client.Building;
 // it (a torch in its holder).
 //
 // The wheel goes through the bar, and with Shift held in flight it sets how fast the flyer flies (Flight.StepPace): up
-// faster, down slower. With building off that is the one thing taken of the wheel, and only in flight.
+// faster, down slower. With building off that is the one thing taken of the wheel, and only in flight. With Ctrl held
+// the wheel turns what is in hand, a notch a step, as a tap of Q (up) or E (down): players looked for the turn on the
+// wheel, as other building games have it, and Ctrl is the key of the fine turn already. That press of Ctrl takes a
+// flyer no way down. With Alt held, which holds the height, the wheel raises and lowers what is in hand as F and V
+// do, up for higher: one key for all that is of the height.
 //
 // Ctrl and Delete, held together, take every piece off the island: the owner's alone, with a ring and the count of what
 // goes at the crosshair, and one step of undo (BuildTool.PressClearKey).
@@ -372,13 +376,27 @@ internal sealed partial class BuildKeys(
         => _taken.Add(input.RegisterKeyBind(modifiers, key, action, KeySource.BeforeGame));
 
     // A notch of the wheel while building, up (-1) or down: through the bar or the grid's sizes, which show while G is
-    // held, and with Shift in flight how fast the flyer flies.
+    // held, with Shift in flight how fast the flyer flies, with Ctrl a turn of what is in hand, and with Alt its
+    // height, up for higher. The bind takes the wheel whatever modifier is held but Shift, which has binds of its own.
     private void OnWheel(int direction)
     {
         if (flight.IsAloft && !tool.IsPickingGrid && input.IsKeyDown(ModifierKeys.Shift))
+        {
             OnPaceWheel(-direction);
+        }
+        else if (!tool.IsPickingGrid && input.IsKeyDown(ModifierKeys.Control))
+        {
+            flight.KeepCtrlForWheel();
+            tool.TurnOnce(direction);
+        }
+        else if (!tool.IsPickingGrid && input.IsKeyDown(ModifierKeys.Alt))
+        {
+            tool.Raise(-direction);
+        }
         else
+        {
             tool.Wheel(direction);
+        }
     }
 
     // Ctrl and Delete: with the page hidden (F1) they bring it back and take nothing, since its ring and its count are

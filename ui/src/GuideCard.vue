@@ -9,7 +9,8 @@ import { TEXTS } from "./texts.js";
 // middle of the screen, a title and three short lines in large letters, their keys drawn as the HUD draws them. No
 // picture for now: the user had the first ones taken out. A guide is one page or several:
 // Space, Enter, the right arrow or a click turns to the next and closes the card after the last, the left arrow or
-// Backspace turns back, and Esc closes it from any page.
+// Backspace turns back, and Esc closes it from any page. From the second page on a button beside the one that goes on
+// says the way back, with its key: players asked how to turn back, and the keys alone were said nowhere.
 // While it is up every key and click is the card's: none reaches the catalogue or the precise tool under it, and the
 // game has none either, as the page holds them. A key acts only as it comes up again, so its release does not reach the
 // game once the page lets go (Esc would open the game's menu, Space lift the flyer). A key heard down in the first
@@ -17,7 +18,7 @@ import { TEXTS } from "./texts.js";
 const props = defineProps({
   // GUIDES.welcome or GUIDES.precise.
   guide: { type: String, required: true },
-  // Shown again from a "?": its last button says Back, and nothing says where to find it again.
+  // Shown again from a "?": its last button says Close, and nothing says where to find it again.
   again: { type: Boolean, default: false },
 });
 
@@ -161,8 +162,12 @@ onBeforeUnmount(() => {
           @click.stop="turnTo(index)"
         />
       </nav>
+      <button v-if="at > 0" type="button" class="guide-back" data-sound="" data-test="guide-back" @click.stop="turnTo(at - 1)">
+        <KeyGlyph name="left" />
+        {{ TEXTS.guides.back }}
+      </button>
       <button type="button" class="guide-begin" data-sound="" data-test="guide-begin" @click.stop="next">
-        {{ !last ? TEXTS.guides.next : again ? TEXTS.guides.back : TEXTS.guides.begin }}
+        {{ !last ? TEXTS.guides.next : again ? TEXTS.guides.close : TEXTS.guides.begin }}
         <KeyGlyph name="Enter" />
       </button>
     </div>

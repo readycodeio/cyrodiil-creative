@@ -93,13 +93,28 @@ describe("the bar over the game", () => {
   const chipValue = (id) => chip(id).get(".hand-chip-value").text();
   const chipIds = () => page.findAll('[data-test="chips"] .hand-chip').map((each) => each.attributes("data-chip"));
 
-  it("shows nine slots, the picked one marked, and what is in hand by a readable name", async () => {
+  it("shows the empty hand's slot and nine slots, the picked one marked, and what is in hand by a readable name", async () => {
     await open();
 
     const slots = page.findAll('[data-test="bar"] .slot');
-    expect(slots).toHaveLength(9);
-    expect(slots.map((slot) => slot.classes("picked"))).toEqual([false, true, false, false, false, false, false, false, false]);
+    expect(slots).toHaveLength(10);
+    expect(slots.map((slot) => slot.get(".slot-key").text())).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+    expect(slots.map((slot) => slot.classes("picked"))).toEqual([false, false, true, false, false, false, false, false, false, false]);
     expect(page.get('[data-test="hand-name"]').text()).toBe("Stone Wall 01");
+  });
+
+  it("lights the empty hand's slot while the hand holds nothing, and not for a piece or a group that is of no slot", async () => {
+    await open({ ...HUD, slot: -1, held: "" });
+    expect(page.get('[data-test="empty-slot"]').classes("picked")).toBe(true);
+    expect(page.findAll('[data-test="bar"] .slot.picked')).toHaveLength(1);
+
+    // A piece taken off the island to move, and a saved group: in hand, and of no slot of the bar
+    game.emit("Hud", JSON.stringify({ ...HUD, slot: -1, held: "StoneWall01", moving: true }));
+    await flushPromises();
+    expect(page.findAll('[data-test="bar"] .slot.picked')).toHaveLength(0);
+    game.emit("Hud", JSON.stringify({ ...HUD, slot: -1, held: "", group: "Gatehouse bay", groupPieces: 14 }));
+    await flushPromises();
+    expect(page.findAll('[data-test="bar"] .slot.picked')).toHaveLength(0);
   });
 
   it("says beside the name when the piece may not stand where it hangs, and the name stays in the middle", async () => {
@@ -122,7 +137,7 @@ describe("the bar over the game", () => {
 
     expect(chipIds()).toEqual(["grid", "snap", "height", "size"]);
     expect([chipKeys("grid"), chipKeys("snap"), chipKeys("height"), chipKeys("size")]).toEqual([["G"], ["T"], ["F", "V"], ["X", "C"]]);
-    expect(page.findAll('[data-test="chips"] .hand-chip-name').map((each) => each.text())).toEqual(["Grid", "Snap", "Height", "Size"]);
+    expect(page.findAll('[data-test="chips"] .hand-chip-name').map((each) => each.text())).toEqual(["Grid", "Attach", "Height", "Size"]);
     expect([chipValue("grid"), chipValue("snap"), chipValue("height"), chipValue("size")]).toEqual(["1.8 m", "off", "0", "1x"]);
     expect(page.findAll('[data-test="chips"] .hand-chip.lit')).toHaveLength(0);
     expect(page.find('[data-test="reset-piece"]').exists()).toBe(false);
@@ -249,10 +264,10 @@ describe("the bar over the game", () => {
   });
 
   it("lights the chips that differ from plain, never the grid's, and says the bare values just above the crosshair", async () => {
-    await open({ ...HUD, scale: 2.5, lift: -46, locked: true, grid: 0, axis: "Roll" });
+    await open({ ...HUD, scale: 2.5, lift: -46, locked: true, level: 183, grid: 0, axis: "Roll" });
 
     expect(chipIds()).toEqual(["grid", "snap", "height", "size", "tilt"]);
-    expect([chipValue("grid"), chipValue("height"), chipValue("size"), chipValue("tilt")]).toEqual(["off", "-46 cm, locked", "2.5x", "sideways"]);
+    expect([chipValue("grid"), chipValue("height"), chipValue("size"), chipValue("tilt")]).toEqual(["off", "locked at +183 cm", "2.5x", "sideways"]);
     expect(chipIds().filter((id) => chip(id).classes("lit"))).toEqual(["height", "size", "tilt"]);
     // The grid's chip has no frame to light, and a rule parts it from the chips that have one
     expect(chip("grid").classes()).toContain("plain");
@@ -2048,7 +2063,7 @@ describe("going to other islands", () => {
   const ISLANDS = [
     { owner: VALENS, name: "Valen", weather: "fog", pieces: 1420, people: 3, ownerHere: true, ownerOnline: true, invited: true, coBuilder: false },
     { owner: "b2", name: "Martin", weather: "", pieces: 312, people: 0, ownerHere: false, ownerOnline: true, invited: false, coBuilder: true },
-    { owner: "c3", name: "Jauffre", weather: "snow", pieces: 80, people: 7, ownerHere: false, invited: false, coBuilder: false },
+    { owner: "c3", name: "Jauffre", weather: "snow", pieces: 80, people: 31, ownerHere: false, invited: false, coBuilder: false },
   ];
 
   function sendIslands(state = {}) {
@@ -2073,7 +2088,7 @@ describe("going to other islands", () => {
     await flushPromises();
 
     expect(cards().map((each) => each.get('[data-test="visit-name"]').text())).toEqual(["Valen's island", "Martin's island", "Jauffre's island"]);
-    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on the island", "Martin is away", "Jauffre is offline, 7 on the island"]);
+    expect(cards().map((each) => each.get('[data-test="visit-who"]').text())).toEqual(["Valen is here, 3 on the island", "Martin is away", "Jauffre is offline, 31 on the island"]);
     expect(cards()[0].text()).toContain("1,420 pieces");
     expect(cards()[0].find('[data-test="visit-invited"]').exists()).toBe(true);
     expect(cards()[1].find('[data-test="visit-co-builder"]').exists()).toBe(true);
@@ -2091,8 +2106,8 @@ describe("going to other islands", () => {
     expect(game.readSent("CreativeCloseCatalogue")).toHaveLength(1);
   });
 
-  // The owner's place is always kept: seven others on an island, and it takes nobody else.
-  it("offers no visit to an island with seven others on it, and asks again on Refresh", async () => {
+  // The owner's place is always kept: 31 others on an island, and it takes nobody else.
+  it("offers no visit to an island with 31 others on it, and asks again on Refresh", async () => {
     await openVisit();
     sendIslands();
     await flushPromises();
@@ -3322,6 +3337,21 @@ describe("the view from above", () => {
     expect(did().slice(8)).toEqual(["aim 0.30000,0.20000"]);
   });
 
+  it("turns what is in hand on the wheel with Ctrl, a notch a step, and raises it with Alt, up for higher", async () => {
+    await openAbove();
+    const before = did().length;
+
+    // The modifier is the event's own from its making: none can be set on it after
+    const wheel = (deltaY, held) => layer().element.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true, ...held }));
+    wheel(-120, { ctrlKey: true });
+    wheel(120, { ctrlKey: true });
+    wheel(-120, { altKey: true });
+    wheel(120, { altKey: true });
+
+    // Up is Q's way and higher, and none of them brings the view nearer
+    expect(did().slice(before)).toEqual(["turn-once -1", "turn-once 1", "raise 1", "raise -1"]);
+  });
+
   it("hears a key from its first moment, and takes one held under a window over it for not its own until it comes up", async () => {
     await openAbove();
 
@@ -3810,7 +3840,8 @@ describe("the guides", () => {
     expect(guide().attributes("data-page")).toBe("2");
     // Building: the left button places, the right one held removes
     expect(guide().findAll("svg.mouse").map((mouse) => mouse.attributes("data-key"))).toEqual(["lmb", "rmb"]);
-    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["Tab", "Q", "E", "Ctrl", "Z", "Esc", "Enter"]);
+    // and the way back has its key, the left arrow, which is drawn and no letter
+    expect(guide().findAll("kbd").map((cap) => cap.text())).toEqual(["Tab", "Q", "E", "Ctrl", "Z", "Esc", "", "Enter"]);
 
     await pressAndRelease(" ");
     expect(guide().attributes("data-page")).toBe("3");
@@ -3838,6 +3869,26 @@ describe("the guides", () => {
 
     expect(guide().exists()).toBe(false);
     expect(game.readSent("CreativeGuide")).toEqual([["welcome"]]);
+  });
+
+  it("show the way back from the second page on, as a button with the left arrow on it", async () => {
+    await arrive();
+    await wait(1000);
+    await wait(600);
+    expect(guide().find('[data-test="guide-back"]').exists()).toBe(false);
+
+    await pressAndRelease("Enter");
+    await pressAndRelease("Enter");
+    const back = guide().get('[data-test="guide-back"]');
+    expect(back.text()).toContain(TEXTS.guides.back);
+    expect(back.get("kbd").attributes("data-key")).toBe("left");
+
+    await back.trigger("click");
+    // The click is the button's alone: the card under it would turn to the next page
+    expect(guide().attributes("data-page")).toBe("2");
+    await guide().get('[data-test="guide-back"]').trigger("click");
+    expect(guide().attributes("data-page")).toBe("1");
+    expect(guide().find('[data-test="guide-back"]').exists()).toBe(false);
   });
 
   it("close only as the closing key comes up again, take every key from the page under them, and are seen for good", async () => {
@@ -4011,7 +4062,7 @@ describe("the guides", () => {
     await wait(600);
     await pressAndRelease("Tab");
     for (let each = 1; each < PAGES; each++) await pressAndRelease("Enter");
-    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.back);
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.close);
     expect(guide().text()).not.toContain(TEXTS.guides.welcome.footer);
     await pressAndRelease("Enter");
 
@@ -4069,7 +4120,9 @@ describe("the guides", () => {
 
     await page.get('[data-test="precise-guide"]').trigger("click");
     expect(guide().attributes("data-guide")).toBe("precise");
-    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.back);
+    expect(guide().get('[data-test="guide-begin"]').text()).toContain(TEXTS.guides.close);
+    // A card of one page has no page before
+    expect(guide().find('[data-test="guide-back"]').exists()).toBe(false);
   });
 
   it("let the precise tool's card go unseen when the tool closes under it", async () => {

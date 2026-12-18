@@ -7,6 +7,7 @@ import { GRID_SIZES, stepMetres } from "./buildGrid.js";
 import Checklist from "./Checklist.vue";
 import { aimedName, differsLine, handChips, pieceDiffers } from "./hand.js";
 import { paceHint } from "./flight.js";
+import HandIcon from "./HandIcon.vue";
 import HoldRing from "./HoldRing.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import KeyHint from "./KeyHint.vue";
@@ -25,7 +26,9 @@ import { INVITATION_LINE_SECONDS, cameSince, islandName } from "./visits.js";
 //
 // At the bottom, the dock. Over the bar of nine, what the hand holds: its name on a line of its own, which never
 // moves sideways, and under it a chip for each setting (hand.js), the key that changes it, its name and its value,
-// lit where it differs from plain. Under the bar, the few acts of every minute in a row that keeps its place, and H.
+// lit where it differs from plain. Before the nine, a slot of the empty hand under its key, 0, lit while the hand
+// holds nothing: with an empty hand the aim picks out the piece it is on, and players asked for that mode while it
+// was a note on the card of all keys. Under the bar, the few acts of every minute in a row that keeps its place, and H.
 // Beside the bar, Tab for the pieces, and at its other side the row's key for a few seconds after a piece is placed
 // and the flight's keys while flying. With a saved group in hand, its name and pieces over the bar, and on the island
 // card how full the island would be with it.
@@ -369,7 +372,7 @@ const photoHints = computed(() => [
         </template>
         <template v-else>
           <HoldRing v-if="hud.removing > 0" :key="hud.holds" class="at-reticle" :class="{ world: hud.clearing }" :seconds="hud.removing" />
-          <AimPlates :differs="differs" :piece="aimed" :world="hud.world" :clearing="hud.clearing" />
+          <AimPlates :differs="differs" :piece="aimed" :world="hud.world" :clearing="hud.clearing" :locked="Boolean(hud.locked)" />
         </template>
       </template>
 
@@ -411,6 +414,10 @@ const photoHints = computed(() => [
         <div class="bar-row" data-test="bar-row">
           <div class="bar-side before"><KeyHint class="key-plate" :hint="TEXTS.acts.pieces" data-test="pieces-key" /></div>
           <div class="bar" data-test="bar">
+            <div class="slot empty-hand" :class="{ picked: !held && !group }" data-test="empty-slot">
+              <HandIcon />
+              <span class="slot-key">0</span>
+            </div>
             <div v-for="(piece, slot) in slots" :key="slot" class="slot" :class="{ picked: slot === hud.slot }">
               <PieceThumb :piece="piece" :thumb-base="catalogue.thumbBase" />
               <span class="slot-key">{{ slot + 1 }}</span>

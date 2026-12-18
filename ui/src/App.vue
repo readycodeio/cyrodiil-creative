@@ -67,7 +67,9 @@ const hud = reactive({
   surface: "Off",
   scale: 1,
   lift: 0,
+  // Alt holds the height of what is in hand, and the height it is held at, over the island's ground, in centimetres.
   locked: false,
+  level: 0,
   // The piece in hand leans, and the piece of the island the aim is on, by its key, "" for none.
   tipped: false,
   aimed: "",
@@ -615,6 +617,7 @@ onBeforeUnmount(() => {
     :holds="hud.holds ?? 0"
     :world="hud.world ?? false"
     :clearing="hud.clearing ?? false"
+    :locked="Boolean(hud.locked)"
     :differs="differsLine(hud)"
     :aimed="aimedName(catalogue, hud)"
     @do="(action, numbers) => bridge.overview(action, numbers)"

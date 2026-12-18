@@ -21,8 +21,9 @@ export function pieceDiffers(hud) {
 
 // The chips over the bar, in their order: { id, keys, name, value, lit, plain }. The grid's first, plain (it is never
 // lit, and has no frame to light): it holds for whatever the hand takes next. Then what applies to what the hand
-// holds: for a piece how it snaps to a surface, its height, its size, and its tilt while it has one; for a group, which
-// stands upright at its pieces' own sizes, its height alone; for an empty hand nothing.
+// holds: for a piece how it attaches to a surface, its height (while Alt holds it, the height it is locked at), its
+// size, and its tilt while it has one; for a group, which stands upright at its pieces' own sizes, its height alone;
+// for an empty hand nothing.
 export function handChips(hud) {
   const { grid, snap, height, size, tilt } = TEXTS.chips;
   const step = hud.grid > 0 ? TEXTS.gridPicker.metres(stepMetres(hud.grid)) + (hud.gridLines === false ? grid.linesHidden : "") : grid.off;
@@ -31,7 +32,7 @@ export function handChips(hud) {
   if (kind === "empty") return chips;
 
   const lifted = height.value(hud.lift);
-  const heightChip = { id: "height", keys: height.keys, name: height.name, value: hud.locked ? height.locked(lifted) : lifted, lit: hud.lift !== 0 || Boolean(hud.locked) };
+  const heightChip = { id: "height", keys: height.keys, name: height.name, value: hud.locked ? height.locked(height.value(hud.level ?? 0)) : lifted, lit: hud.lift !== 0 || Boolean(hud.locked) };
   if (kind === "group") return [...chips, heightChip];
 
   const surface = snap.values[hud.surface] ? hud.surface : "Off";

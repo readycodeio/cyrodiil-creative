@@ -20,8 +20,11 @@ public readonly record struct IslandCard(string Owner, string Name, string Weath
 // Visiting as the messages carry it, and the rules both halves hold to.
 public static class VisitWire
 {
-    // The most players on an island: its owner, whose place is always kept, and seven others.
-    public const int MostOnIsland = 8;
+    // The most players on an island: its owner, whose place is always kept, and 31 others. Nothing of the platform's
+    // asks for a low number: an island is a world of its own and takes as many as any area does. This one keeps the
+    // list of who is on an island a length a panel shows, and lets an island's 16 co-builders (MostCoBuilders) and
+    // as many guests be on it together.
+    public const int MostOnIsland = 32;
 
     public const int MostGuests = MostOnIsland - 1;
 

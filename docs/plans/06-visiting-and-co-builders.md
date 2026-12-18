@@ -16,7 +16,7 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   only while building. The key hints say "B islands". The invitation's line names the keys that reach the list from
   where the player is: B, or Tab while building, or B then Tab.
 - **Visit islands** lists as planned. A card has the weather's render as its banner, "Valen is here, 3 on the island", "Valen
-  is away" (connected, on another island) or "Valen is offline", the pieces, a tag (Invited, or You build here) and Visit, or Full with seven others on it. The catalogue's
+  is away" (connected, on another island) or "Valen is offline", the pieces, a tag (Invited, or You build here) and Visit, or Full with 31 others on it. The catalogue's
   search box narrows the cards by the owner's name while the section shows, and Refresh (the plan's Look again) asks
   anew. The store reads
   every island that is not private, the most pieces first and at most 500, with its owner's last nickname, co-builders
@@ -65,8 +65,9 @@ Built on 2026-12-02, run in no game, and never with two players. It differs from
   for a visit or the way home, and the server refuses every change of pieces, undo, redo and stamp of a player on their
   way to another island, sent home too, until their game asks for it with a new pawn (`OnTheWay`, by
   `Visitor.ChangedIsland`). Arriving never builds.
-- **At most eight on an island**, the owner and seven others (`VisitWire.MostOnIsland`), checked as anyone comes; the
-  owner always gets on.
+- **At most 32 on an island**, the owner and 31 others (`VisitWire.MostOnIsland`), checked as anyone comes; the
+  owner always gets on. The plan's 8 held until 2026-12-18: nothing of the platform's asked for it, and it was fewer
+  than the 16 co-builders an island keeps.
 - **Messages,** as the plan names them but: `AskIslands` and its answers `IslandList` and `OnlinePlayers` (whom to
   invite); `Visit(owner)`, `GoHome`, `Invite(player)`, `Invited(owner, name)`; `SetCoBuilder(player, on)` and
   `RemoveCoBuilder(account)` in place of `SetCoBuilder(account, on)`, split as a bar and its taking back are;
@@ -87,7 +88,7 @@ Of "Done when" below, in the server's tests: a private island is never listed, a
 while its owner is offline (`IslandDirectory`, on the store's read too); a visit puts the player on the island and in
 its world, marked to be put where its arrivals stand at their next pawn (the host does that, as it did for one sent
 home), and one refused or unread leaves them where they were (`IslandGate`);
-with seven others on, an eighth is refused and the owner still gets on; owner and co-builder build at once, and each
+with the island full of others, one more is refused and the owner still gets on; owner and co-builder build at once, and each
 one's undo takes back only their own, and leaves a piece the other moved since (`IslandBuilds`); nothing is built, undone
 or redone on the way to another island; as the owner leaves, the co-builder is told they may not build; one who stayed
 past their invitation, or past being let build, is refused once they left; only a player on the island is let build;

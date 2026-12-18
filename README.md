@@ -96,8 +96,12 @@ What is in:
   island they may build on. The piece in hand hangs at the crosshair where it would stand. Pieces pass through each
   other freely: nothing is ever refused for touching a neighbour.
 - **On foot from the start.** A player arrives standing on the slab (`island.arrivalHeight`), held there until the
-  island's ground stands in their game, about six seconds after a load: the HUD says ARRIVING, the keys move nothing,
-  and then they walk. Space twice in that time makes it a flight of their own.
+  island's ground stands in their game, about six seconds after a load: the HUD says "Arriving: you can walk in a
+  moment", the keys move nothing, and then they walk. Space twice in that time makes it a flight of their own. The
+  wait is the platform's: a solid prop a mod stands within moments of a load blocks nothing, so the platform stands
+  the solid ones again once the character has been in the world for 5 seconds (`PropControl::PawnSettle` in
+  oblivion-mod), and until then the slab and every floor on it are air. The mod waits a second longer
+  (`IslandWorld.GroundSettleSeconds`) and holds the character meanwhile, who would fall into the sea.
 - **A grid on the game's own measure.** A tile is 128 game units, what the game's building kits are modelled on, so a
   kit's walls and floors meet without gaps. Five sizes, from two tiles a step down to an eighth of a tile, or off.
   G tapped turns the grid off and on again at the size it had. G held shows the five sizes side by side over the bar,
@@ -106,7 +110,20 @@ What is in:
   about 4.6 m round (each as long as the circle is wide there), with a finer step's own lines across the plan
   and a step past it, a third as thick and of a duller colour, so the two read as one grid with its divisions. The lines are dark on snow and the plain slab, light on the other grounds.
 - **Turn, size, raise.** Round the upright line or tipped, sizes from 0.1x to 10x, a height that can be held while a
-  row is laid. Q or E held goes on turning by itself, and with Ctrl a turn is one degree.
+  row is laid. Q or E held goes on turning by itself, and with Ctrl a turn is one degree. With Ctrl held the wheel
+  turns too, a notch a step: players looked for the turn on the wheel, where other building games have it, and the
+  wheel alone is the bar's. F and V raise and lower, and so does the wheel with Alt held, up for higher.
+- **Building on a level** (`BuildAim.FindLevel`). Alt held keeps what is in hand at the height it has, and it slides
+  over that level: it stands where the aim's line crosses the level of its foot, wherever that is nearer than what
+  the line hits. So a floor goes on past the edge of the floor beside it, from above and from below, and does not
+  jump to the ground far under that edge, which is where the line ends and where a held piece used to go. With Alt
+  held the middle button takes the height of the piece at the crosshair, and the hand keeps what it holds: what is
+  in hand stands as high as that piece does, origin level with origin, as the game's kits are laid (a storey's
+  floors and walls share a height). F, V and the wheel then move the level, by the same steps, counted
+  from the island's ground. The Height chip says "locked at +366 cm", the level over the island's ground, and the
+  plate under the crosshair says Match height where it says Copy. Players had said that building level with pieces
+  stood at a height was hard: aimed at such a piece the hand's own went on top of it, and aimed beside it, down to
+  the ground.
 - **A tilt goes by where the builder looks** (`BuildTilt`), whatever way the piece was turned before. R picks what Q
   and E do: turn the piece round the upright line, tilt it forward, or tilt it sideways. Forward, E tips its top away
   from the builder and Q toward them. Sideways, E tips its top to their right and Q to their left. The piece turns in
@@ -175,7 +192,9 @@ What is in:
 - **The precise tool** (P): the mouse's cursor in place of the crosshair, for the builder who wants a piece exactly
   so. A click picks a piece, Ctrl and a click picks more, a drag draws a box round several. A gizmo over what is
   picked moves it along an axis or turns it round, snapped to steps the panel sets, and everything picked changes
-  together as one step of undo. Duplicate, drop to the floor, walk through, a list of the island's pieces by name. The
+  together as one step of undo. The gizmo goes along with what a drag moves, and the tool starts on quarter tiles
+  (0.46 m), not the crosshair's whole ones: a drag goes by the grid's step, and at a whole tile nothing moved until
+  the mouse had gone 0.9 m along the arrow, which players took for a gizmo that does not work. Duplicate, drop to the floor, walk through, a list of the island's pieces by name. The
   right mouse button held, or Tab, gives the mouse back to the game to look and fly.
 - **The view from above** (U, a key of its own and none of F5's views), as a city builder has it. A camera of the mode's own stands over the island, free of
   the character, which stays where it stood. The mouse's cursor is the aim in place of the crosshair: a click places
@@ -279,7 +298,7 @@ What is in:
   when the island lets its co-builders build alone), then those open to anyone (of an owner not connected only with 10 pieces or more, 50 at most, those with people on them first), each a row with
   the picture of the place it stands at (its weather's, for an island from scratch), who is on it (its owner here, away on another island, or offline, and how many others), where it stands, its pieces and Visit, and a box of its own narrows them by the owner's name. A private island is never listed. Visit loads the island,
   and the player arrives where its owner set, and walks once the island stands. Away from home the HUD says VISITING and the island card
-  "Valen's island"; O (and B, and Tab) opens the same panel with no tabs: Go home first and largest, then who is on the island, then the islands to visit. Eight at most on an island: the
+  "Valen's island"; O (and B, and Tab) opens the same panel with no tabs: Go home first and largest, then who is on the island, then the islands to visit. 32 at most on an island (`VisitWire.MostOnIsland`, 8 until 2026-12-18): the
   owner's place is always kept. Under the island card, "Martin joined" as someone comes.
 - **Travelling by the game's map.** The map works on an island, with building off (M, and a place on it one has
   found): the player goes there in the island's own world, walks and flies as they like, and nobody brings them back.
@@ -340,9 +359,12 @@ What is in:
   crosshair:
   - under the bar, one short row that keeps its place: Place, hold Remove, Rotate, Undo, and H for all keys. Tab for
     the pieces stands on a plate of its own at the bar's left. With a saved group in hand or a piece being moved the
-    row says what the same buttons do then, and with an empty hand placing and rotating are dimmed;
+    row says what the same buttons do then, and with an empty hand placing and rotating are dimmed. Before the bar's nine slots
+    stands the empty hand's, with a hand drawn in it and its key, 0, lit while the hand holds nothing: with an empty
+    hand the aim picks out the piece it is on, and players asked for such a mode while its key was a note on the
+    card of all keys;
   - over the bar, what the hand holds: its name on a line of its own, which does not move sideways, and under it a
-    chip for each setting, the key or keys, the setting's name and its value: `G Grid 0.9 m`, `T Snap off`,
+    chip for each setting, the key or keys, the setting's name and its value: `G Grid 0.9 m`, `T Attach off`,
     `F V Height 0`, `X C Size 1x`. A setting that differs from plain is lit. `R Tilt` comes only while Q and E turn
     the piece round another line than the upright one or the piece leans, and while anything of the piece differs
     (height, size, tilt) the chips end with `R hold Reset piece`: R held sets the piece's turn, size and height plain
@@ -355,14 +377,14 @@ What is in:
     group. In the view from above both stand at the cursor;
   - beside the bar's right end, `N Next in row` for six seconds after a piece is placed, and the flight's keys
     (Space, Ctrl, Shift) while flying;
-  - at the top left, nothing in the usual state. One chip for a state that is not: FLYING, ARRIVING, PRECISE,
+  - at the top left, nothing in the usual state. One chip for a state that is not: FLYING, ARRIVING (with what the wait is for), PRECISE,
     OVERVIEW, and on another's island VISITING or CO-BUILDER;
   - at the top right, the island card in one row: O, the island's name and its pieces against its most, with a bar
     that is a thin quiet line until the island is 85% full. A guest, who cannot build, is shown the island's name and
     no count.
 
   Not building, one short row stands at the foot of the screen: Build, Island and All keys for one who may build,
-  and for a guest "Island, go home", Photo mode and All keys. While the island's panel is open the dock and the card
+  and for a guest "Go home or visit", Photo mode and All keys. While the island's panel is open the dock and the card
   of all keys are away (see the island's panel above). The card of all keys (`KeysCard.vue`, `keys.js`) comes
   up at the right under the island card and goes on H again, the game going on under it; it lists the keys of what
   the player does now (building at the crosshair, the view from above, not building, a guest), grouped by task, and
@@ -393,16 +415,18 @@ round any axis but the upright one.
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Right mouse, held 0.5 s | Remove the piece at the crosshair, with nothing carried. A ring closes round the crosshair; let go sooner, the piece stays. Held on, the next piece the crosshair comes onto goes after half a second of its own, and so on until the button comes up. Pressed with the crosshair on a thing of the game's own (a rock, a wall, a ruin of the island's location): that goes instead, its ring amber, and held on, the next such thing, never a piece |
 | Right mouse | Cancel what the hand carries: a piece being moved goes back where it stood, a saved group away. It removes nothing |
-| Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands |
+| Middle mouse | Take the like of the piece at the crosshair into the hand, turned and sized as it stands. With Alt held and something in hand: take that piece's height instead, and keep what the hand holds |
 | Mouse wheel | The next or the last slot of the bar, round. While G is held and the grid's sizes show: a size finer (down) or coarser (up), no farther than the ends, and the bar stays as it is |
+| Ctrl and the mouse wheel | Turn what is in hand a step, as a tap of Q (up) or E (down). That press of Ctrl takes a flyer no way down |
+| Alt and the mouse wheel | Raise (up) or lower what is in hand, as F and V: the level the piece is held at, since Alt holds it |
 | M | Take the piece at the crosshair into the hand as itself, to put it down somewhere else. Again, or right mouse: back where it stood |
 | N | The next piece of a row: the like of the last one stood, edge to edge with it, the way the row goes (its second piece along the last one's longer side, toward where the builder looks). Held: the piece shows where it would stand, on the side of the last one nearest the way the builder looks, and stands there as the key comes up |
-| 1 to 9, 0 | A slot of the bar into the hand, 0 for the empty hand |
+| 1 to 9, 0 | A slot of the bar into the hand, 0 for the empty hand, which has a slot of its own before the nine, lit while the hand holds nothing |
 | Q, E | Turn (15 degrees on the grid, 5 off it), round the line R set. Tilt forward: E tips the top away from the builder, Q toward them. Tilt sideways: E tips the top to the builder's right, Q to their left. Both tilts go by where the builder looks, not by the piece's own front. Held: on and on, ten steps a second. With Ctrl: by 1 degree. A saved group turns round the upright line alone |
 | R | What Q and E do next: turn round the upright line, tilt forward, tilt sideways (the HUD's Tilt chip says which). Held 0.5 s: the piece reset, with no turn, at its own size and at no height (the HUD's "Reset piece") |
 | X, C | Smaller, bigger |
-| F, V | Raise, lower |
-| Alt (held) | Keep the piece at the height it has |
+| F, V | Raise, lower. With Alt held: the level the piece is held at |
+| Alt (held) | Keep the piece at the height it has: it slides over that level, past the edge of what stands there |
 | G | Tapped: the grid off, and on again at the size it had (whole tiles the first time). It acts as the key comes up. Held 0.3 s: the five sizes show over the bar (two tiles, a tile, half, quarter, eighth, each with its step in metres), the one in force lit, and the mouse wheel goes through them. Letting go keeps the size. A hold never turns the grid off, and a size picked with the grid off turns it on |
 | L | The grid round the piece in hand, its pad and its lines, shown or not |
 | T | How the piece holds to the surface at the aim: not at all, standing on it, its back to it |
@@ -444,11 +468,11 @@ In the view from above the page has the mouse and the keys, and says to the game
 | Left mouse | Place the piece in hand, or all of the saved group in hand |
 | Middle mouse | Clicked: take the like of the piece under the cursor into the hand. Held and dragged: turn and tilt the view |
 | Right mouse | Held 0.5 s on a piece, the mouse still: remove it, and held on, the next under the cursor. On a thing of the game's own: that, as at the crosshair. Held and dragged: turn and tilt the view. Clicked: let go of what the hand carries |
-| Mouse wheel | Zoom: nearer, farther. While G is held and the grid's sizes show: a size finer or coarser, and the view stays |
+| Mouse wheel | Zoom: nearer, farther. While G is held and the grid's sizes show: a size finer or coarser, and the view stays. With Ctrl: turn what is in hand a step. With Alt: raise or lower it. Both as at the crosshair |
 | W A S D; Shift | Move the view over the island; faster |
 | Arrows | Turn the view to the left and right, tilt it up and down |
 | M, Q, E, R, X, C, F, V, G, T, N, 1 to 9, 0, Ctrl+Z, Ctrl+Y | As at the crosshair, for the cursor. Q and E held turn on and on, with Ctrl by 1 degree, R held sets the piece straight, and G held shows the grid's sizes, as there. N stands the next piece the way the row goes: it is not aimed here |
-| Alt (held) | Keep the piece at the height it has, as at the crosshair |
+| Alt (held) | Keep the piece at the height it has, as at the crosshair, and with the middle button clicked take the height of the piece under the cursor |
 | Tab, O | The Pieces window, the island's panel |
 | H | The card of all keys, with this view's own |
 | U, Esc | Exit the overview, back to the game's own view |
@@ -475,7 +499,8 @@ In the precise tool the page has the mouse and the keys:
 
 On a guide's card the page has the mouse and keys: Space, Enter, the right arrow or a click turns to its next page
 and closes it after the last, the left arrow or Backspace turns back, and Esc closes it, each as the key comes up
-again. A key held as the card rose does nothing until it comes up.
+again. From its second page on a Back button with the left arrow on it stands beside Next, and the last button of a
+card shown again from a "?" says Close. A key held as the card rose does nothing until it comes up.
 
 ## Layout
 
@@ -1059,6 +1084,28 @@ Then what players asked for, added on 2026-12-15, none of it run in the game:
   and one who stands past the edge of a smaller slab falls into the sea with no harm; a larger room at a location,
   and whether the land under its edges has loaded; the same size after a load, a visit and a server restart.
 
+What the players' feedback of 2026-12-18 changed, none of it run in the game. The rules of the level are in the
+tests (`BuildAimTests`), the words in the page's tests and pictures:
+
+- **the level** (`level-lock`): that with Alt held a floor in hand slides level past the edge of a raised floor, from
+  above and from under it, and does not jump down to the ground; that Alt with the middle button on a raised piece
+  brings what is in hand to that piece's height, and the plate under the crosshair says Match height then; that F, V
+  and the wheel move the level while Alt is held, and the Height chip says "locked at" with the level;
+  that it holds in the view from above, where the page hears the button and the wheel;
+- **Ctrl, Alt and the wheel** (`modified-wheel`): that the platform gives the wheel's bind the notch with Ctrl or Alt
+  held (the bind has no modifier, and takes its key whatever is held), that with Ctrl the piece turns a step a notch,
+  up as Q and down as E, that a flyer who holds Ctrl for it does not sink, that with Alt the piece goes up on a notch
+  up, and that the game's browser does not zoom the page on Ctrl and the wheel in the view from above;
+- **the empty hand's slot and the card's Back** (`empty-slot-and-back`): seen in the page's pictures and tests
+  alone. In the game: that 0 lights the slot before the nine and a piece taken into the hand puts it out, and that a
+  click on Back turns a guide's card a page back and does not turn it on;
+- **the gizmo** (`gizmo-drag`): nobody has yet seen the gizmo work in the game, and players say it does not. Read
+  through, every step from the mouse to the piece is there (the page's drag, the platform's held buttons on a move,
+  `PreciseTool.BeginDrag`, `MoveDrag`, `EndDrag`), and the one thing found that reads as a broken gizmo is the step:
+  at whole tiles nothing moved before the mouse had gone 0.9 m along the arrow. To see: that the gizmo stands over
+  what is picked, that a short drag along an arrow moves the piece a quarter tile and the gizmo goes with it, and
+  that the ring turns. If it still does nothing, the game's log of that session is what says where it stops.
+
 Still open, in the order to check them:
 
 0. **What the cleanup of the code changed**, none of it run in the game:
@@ -1169,16 +1216,16 @@ Still open, in the order to check them:
     Visit loads the game into the other island's world and the player arrives at its spot, held there, with the island
     whole, and Go home the same at home; that the other players on it see each other and every change at
     once; that the island card says "Valen's island" and the chip VISITING or CO-BUILDER; that O, B and Tab open the island's panel
-    for a visitor, the game's own menu staying shut on Tab, and the row at the foot of the screen says "Island, go home" there; that an invitation's line shows for twenty seconds
+    for a visitor, the game's own menu staying shut on Tab, and the row at the foot of the screen says "Go home or visit" there; that an invitation's line shows for twenty seconds
     and the island waits in the Visit tab; that "Martin joined" shows as someone comes; that a co-builder builds while
     the owner is there, each one's Ctrl+Z takes back only their own; that with "Build while you are away" on (as it is
     for every island since 2026-12-08) a co-builder finds the island of an owner not connected in the Visit tab, comes
     and builds there, and goes on building as the owner leaves, and with it off building ends with a line as the owner
     leaves or drops, with nothing left in hand; that Visit and Go home end building at once and a click before the
     load places nothing on either island; that a co-builder's page never shows the owner's settings, not even for a
-    moment after the load; that an eighth guest is refused and the owner still gets on; and that the server's log has
+    moment after the load; that with 31 others on, one more is refused and the owner still gets on; and that the server's log has
     no error. The server's side runs in the tests (the list, invitations and their end, co-builders across a restart,
-    the room of eight, visits refused or unread, the roles told, nothing built on the way), the game half's in a test of
+    the room of 32, visits refused or unread, the roles told, nothing built on the way), the game half's in a test of
     the tool and of what a co-builder hears, the page in its tests and pictures.
 18. **First steps** ([plan](docs/plans/07-first-steps.md)). With a new account: that the welcome rises a moment after
     the island stands, with the game's sound of a new place found (and from the "?" with none), and not over the

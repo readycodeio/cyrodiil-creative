@@ -3,9 +3,9 @@ export const TEXTS = {
   // The one chip at the top left, there only for a state that is not the usual one (building or not, on foot, on
   // one's own island): in flight, held where one arrived until the island's ground stands in the game, and on
   // another's island, as a guest or as one who builds there. The precise tool and the view from above say their own
-  // titles there.
+  // titles there. Arriving says what the wait is for: players took the held seconds for a fault.
   flying: "Flying",
-  arriving: "Arriving",
+  arriving: "Arriving: you can walk in a moment",
   visiting: "Visiting",
   // Gone off the island one is on, by the game's map or in flight: one's own or another's.
   offIsland: "Off the island",
@@ -44,15 +44,18 @@ export const TEXTS = {
   // upright one (R). The grid's chip is never lit: every size is as usual as another.
   chips: {
     grid: { keys: ["G"], name: "Grid", off: "off", linesHidden: ", lines hidden" },
-    // How the piece snaps to the surface the aim is on (T), by the game's names for it (SurfaceHold): standing on
-    // it, or with its back to it. Not "back to surface", which reads as going back.
-    snap: { keys: ["T"], name: "Snap", values: { Off: "off", StandOn: "on its base", BackTo: "on its back" } },
-    // Over where the piece rests, in centimetres, and said so while Alt keeps the piece at the height it has.
+    // How the piece attaches to the surface the aim is on (T), by the game's names for it (SurfaceHold): standing on
+    // it, or with its back to it. Not "back to surface", which reads as going back. And not "Snap", which it was:
+    // in a game that builds, a snap is a piece clicking onto the grid or onto its neighbour's edge, and players
+    // looked for that under this key.
+    snap: { keys: ["T"], name: "Attach", values: { Off: "off", StandOn: "on its base", BackTo: "on its back" } },
+    // Over where the piece rests, in centimetres. While Alt keeps the piece at a height: that height, over the
+    // island's ground, which is what another piece has to match.
     height: {
       keys: ["F", "V"],
       name: "Height",
       value: (cm) => (cm === 0 ? "0" : `${cm > 0 ? "+" : "-"}${Math.abs(cm)} cm`),
-      locked: (value) => `${value}, locked`,
+      locked: (level) => `locked at ${level}`,
     },
     size: { keys: ["X", "C"], name: "Size", value: (scale) => `${scale}x` },
     // The line Q and E turn the piece round now, where it is not the upright one. Back at the upright one with the
@@ -92,11 +95,16 @@ export const TEXTS = {
     backDown: { keys: ["U"], does: "Exit overview" },
     nextInRow: { keys: ["N"], does: "Next in row" },
     copy: { keys: ["mmb"], does: "Copy" },
+    // Under the crosshair in Copy's place while Alt holds the height: the middle button then takes the height of the
+    // piece the aim is on, and the hand keeps what it holds.
+    matchHeight: { keys: ["mmb"], does: "Match height" },
     move: { keys: ["M"], does: "Move" },
     reset: { keys: ["R"], how: "hold", does: "Reset piece" },
     build: { keys: ["B"], does: "Build" },
     island: { keys: ["O"], does: "Island" },
-    islandAway: { keys: ["O"], does: "Island, go home" },
+    // Away from home O opens the panel whose first button is the way home, over the islands to visit. Not "Island,
+    // go home", which read as an order to the island.
+    islandAway: { keys: ["O"], does: "Go home or visit" },
     // Off the island: the panel's first button brings one back.
     islandBack: { keys: ["O"], does: "Back to island" },
     photo: { keys: ["F10"], does: "Photo mode" },
@@ -107,7 +115,7 @@ export const TEXTS = {
   keyCard: {
     title: "All keys",
     close: { keys: ["H"], does: "Close" },
-    titles: { placing: "Placing", piece: "The piece in hand", grid: "Grid and snap", views: "Views and tools", view: "The view", windows: "Windows" },
+    titles: { placing: "Placing", piece: "The piece in hand", grid: "Grid and surfaces", views: "Views and tools", view: "The view", windows: "Windows" },
     rows: {
       place: { keys: ["lmb"], does: "Place" },
       remove: { keys: ["rmb"], does: "Remove", note: "hold" },
@@ -118,14 +126,15 @@ export const TEXTS = {
       slots: { keys: ["1", "to", "9"], does: "Slot", note: "or the wheel. 0: empty hand" },
       undo: { keys: ["Ctrl", "+", "Z"], does: "Undo", note: "Ctrl+Y redoes" },
       clearIsland: { keys: ["Ctrl", "+", "Del"], does: "Remove all pieces", note: "hold" },
-      rotate: { keys: ["Q", "E"], does: "Rotate", note: "with Ctrl, by 1°" },
+      rotate: { keys: ["Q", "E"], does: "Rotate", note: "Ctrl: by 1°, or the wheel" },
       tilt: { keys: ["R"], does: "Tilt axis", note: "hold to reset the piece" },
       size: { keys: ["X", "C"], does: "Size" },
-      height: { keys: ["F", "V"], does: "Height" },
+      height: { keys: ["F", "V"], does: "Height", note: "or Alt and the wheel" },
       lockHeight: { keys: ["Alt"], does: "Lock height", note: "while held" },
+      matchHeight: { keys: ["Alt", "+", "mmb"], does: "Match height", note: "the piece you look at" },
       grid: { keys: ["G"], does: "Grid on, off", note: "hold to pick a size" },
       gridLines: { keys: ["L"], does: "Grid lines" },
-      snap: { keys: ["T"], does: "Snap to surface" },
+      snap: { keys: ["T"], does: "Attach to surface" },
       fly: { keys: ["2x", "Space"], does: "Fly, walk" },
       flight: { keys: ["Space", "Ctrl", "Shift"], does: "Up, down, faster", note: "in flight" },
       flightPace: { keys: ["Shift", "+", "scroll"], does: "Flight speed", note: "in flight" },
@@ -138,8 +147,8 @@ export const TEXTS = {
       build: { keys: ["B"], does: "Build" },
       pieces: { keys: ["Tab"], does: "Pieces" },
       island: { keys: ["O"], does: "Your island" },
-      islandAway: { keys: ["O"], does: "Island, go home" },
-      islandGuest: { keys: ["O"], does: "Island, go home", note: "or B, or Tab" },
+      islandAway: { keys: ["O"], does: "Go home or visit" },
+      islandGuest: { keys: ["O"], does: "Go home or visit", note: "or B, or Tab" },
       // In the view from above the mouse's cursor is the aim, and the wheel and the drags are the camera's.
       removeAbove: { keys: ["rmb"], does: "Remove", note: "hold, with the mouse still" },
       copyAbove: { keys: ["mmb"], does: "Copy", note: "click the piece" },
@@ -734,8 +743,11 @@ export const TEXTS = {
   // card is its words and keys in turn, a key as KeyGlyph draws it.
   guides: {
     begin: "Begin",
+    // The page before, from the second page on.
     back: "Back",
     next: "Next",
+    // The last button of a card shown again from a "?".
+    close: "Close",
     skip: "skip",
     page: (at, of) => `${at} of ${of}`,
     // The "?" in the catalogue's header and the precise tool's panel, which shows a card again.

@@ -46,11 +46,12 @@ public sealed class VisitWireTests
         Assert.False(VisitWire.TryReadRole(-1, out _));
     }
 
-    // The owner's place is always kept: seven others at most.
+    // The owner's place is always kept: 31 others at most, room for every co-builder of the island at once.
     [Fact]
-    public void An_island_takes_its_owner_and_seven_others()
+    public void An_island_takes_its_owner_and_31_others()
     {
-        Assert.Equal(8, VisitWire.MostOnIsland);
-        Assert.Equal(7, VisitWire.MostGuests);
+        Assert.Equal(32, VisitWire.MostOnIsland);
+        Assert.Equal(31, VisitWire.MostGuests);
+        Assert.True(VisitWire.MostGuests >= VisitWire.MostCoBuilders);
     }
 }
