@@ -736,8 +736,8 @@ arrives on the island, the tool's keys and Tab are heard, and the catalogue's pi
 First, the controls as they are since 2026-12-03, after the creative modes players know. One session was played with them
 on 2026-12-04: the game's log of it shows the arrival's hold ending by itself 6.5 s after the new pawn (14.6 s after
 the server froze the character), and the catalogue showed with its pictures. What else of this list was seen then is
-not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.2-rp.74423495`, built by
-oblivion-mod's CI from `rp-framework` at `74423495`, and the game needs that build's mod as
+not written down, so all of it stays here. They need the platform's build they were written against: the SDK in `.sdk/` is `1.3.2-rp.36f2cc81`, built by
+oblivion-mod's CI from `rp-framework-1.3.2` at `36f2cc81`, and the game needs that build's mod as
 well as the server its SDK:
 
 - **the island's time of day**, which the user saw work in the game on 2026-12-11 (on the platform's `ILocalSky`,
