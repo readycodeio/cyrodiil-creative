@@ -2,26 +2,20 @@
 
 ## Status
 
-Built on 2026-12-02, run in no game. The mode the guides name is the one plans 2 to 6 built: the catalogue's two tabs,
-the key hints in a column at the right (F1 hides them). It differs from the plan below in these ways:
+The first implementation dates from 2 December 2026. For the current sequence,
+see [Place your first piece](../../README.md#place-your-first-piece).
 
-- **The store** is as planned, its eighth migration (`AccountGuides`): `account_guides (account, guide, seen_at)`, by
-  the names of `Guides` in Common (`welcome`, `precise`, `checklist`). The migration marks the welcome and the
-  checklist seen for every owner whose island has pieces as the file is migrated: those are the accounts that "already
-  have pieces when this ships". After that, an owner whose island has pieces by the time the welcome would rise (one
-  who pressed B and placed within the first moment) found the mode alone: the page marks the welcome and the checklist
-  seen without showing either, so the checklist never begins, not on the island undone to no pieces nor on one cleared
-  later. Changed on 2026-12-04 at the user's word: the welcome is the account's to have seen, not a guess from the
-  island's pieces. A migration (`WelcomeAnew`) takes every account's mark for it back, the page shows it once to an
-  owner whatever their island holds, and one who reads it over an island they built on is marked for the checklist
-  too, which stays a new island's.
+- **Guide history.** The `AccountGuides` migration added `account_guides` to record which
+  guides each account had seen. It initially skipped the welcome and checklist for owners
+  who already had pieces. On 4 December, `WelcomeAnew` reset the welcome flag so every
+  owner could see the guide once. Only empty islands get the checklist.
 - **A fourth guide, `location`** (2026-12-08): where to build, asked of an owner the first time they stand on their
   island with no pieces on it (`LocationChooser.vue`, `guides.js` `locationNow`). It needs no
   migration: an account that never saw it and has an island with pieces is never asked, and finds the locations in the
   island's panel.
 - **The order: the welcome, then where to build, then the checklist.** As built on 2026-12-08 the choice of where to
-  build came before the welcome. Changed on 2026-12-11 at the owner's word, after playing it as a new player: the
-  welcome rises first and waits for nothing of the choice (`welcomeNow`). The choice rises only once the account has
+  build came before the welcome. After a playtest on 11 December, the order changed.
+  The welcome now appears first (`welcomeNow`). The choice rises only once the account has
   seen the welcome, a moment (`WELCOME_AFTER_MS`) after the welcome is closed and never in the same frame, under the
   conditions it had: the owner's own island as it stands, no pieces, from scratch, nothing else up, not asked yet. An
   account that saw the welcome earlier and stands on an empty island is asked a moment after the island stands, as
@@ -70,19 +64,15 @@ the key hints in a column at the right (F1 hides them). It differs from the plan
   says Back on its button, and closing it marks nothing, unless its guide was not seen yet: a welcome read from the "?"
   before it rose is seen, and does not rise once the catalogue closes. A card shown the first time says in its lower
   band where its "?" is.
-- **The welcome is four pages** since 2026-12-04, and not one card of three lines: the user asked, after playing, for
-  a guide to what the mode is. The island, building, getting around, and what else there is, three steps each. Space,
-  Enter, the right arrow or a click turns to the next page and closes the guide after the last, the left arrow or
-  Backspace turns back, Esc closes it from any page, and a diamond a page shows where one is. The keys act as they come
-  up, as before. Its steps name the keys of that day: Delete removes (the right mouse button no longer does), and Space
-  twice is written "2x Space". Later the same day the user had its picture taken out and its words rewritten: the page
-  stands in the middle of the screen in large letters, with no picture for now (the precise tool's card likewise), and
-  says what the mode is in plain words, with no measures and none of the mode's own names for its parts.
+- **Welcome guide.** The four pages cover the island, building, movement and visits.
+  Space, Enter, the right arrow or a click advances the guide. The left arrow or Backspace
+  goes back. Esc closes the guide. Actions take effect when the player releases the key.
+  The December redesign removed the illustrations and enlarged the text.
 - **Sound:** the welcome rises with the game's `ui_hud_area_new` (the HUD's sound of a new place found, which Cyrodiil
   Roleplay's fishing plays at a rare catch) the first time; shown again from the "?" it rises with none (`CreativeCard`
   says whether a card is shown again), and the precise tool's card always with none.
-- **Pictures** as planned, shown 32.5 rem wide (520 px at 1080p) in a dark frame turned by a degree. What of the page is
-  under a card is darkened and blurred, so no word of the catalogue stands behind the steps.
+- **Original artwork.** The first version displayed illustrations in a tilted frame
+  32.5 rem wide (520 px at 1080p). The background behind each card was darkened and blurred.
 
 None of "Done when" below has been tried in the game. The server's side runs in the tests (`AccountGuidesTests`: sent
 with every island once read, kept once on disk for the next join, a guide marked before the read, one said over and

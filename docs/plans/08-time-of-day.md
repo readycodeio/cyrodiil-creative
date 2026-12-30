@@ -2,13 +2,12 @@
 
 ## Status
 
-Built on 2026-12-11. The mod starts on a server of the platform's build that has `ILocalSky` (`tools/smoke`), and
-nothing of it was seen in the game.
+The first implementation passed a server startup test on 11 December 2026.
+A player also tried changing the time that day. The [playtest checklist](../playtesting.md)
+covers the remaining checks, including whether two players see the same sky.
 
-It was first built as a held hour: the island stood at one time of day, through a clock held in each game.
-That is gone. Read against the game's code, a game's clock cannot be held or written for this (a
-cell is reset by the total clock), and a sky held at one hour stops the game's weather from fading in (see "Why
-this way"). What is built sets the island's time of day and lets its day go on.
+The original prototype froze the clock. That could reset cells and prevent weather transitions.
+The current version shifts the sky to the selected hour and lets the day continue.
 
 ## What
 

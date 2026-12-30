@@ -2,11 +2,12 @@
 
 ## Status
 
-Built on 2026-12-02, run in no game. It differs from the plan below in these ways:
+The first implementation dates from 2 December 2026, before in-game testing.
+On 10 December, the island panel (`IslandPanel.vue`) replaced the Islands tab described below.
+Press **O** and choose **Your island** > **Backups**. See the [island guide](../islands.md#save-and-restore-a-backup).
 
-- Since 2026-12-10 the backups are a section in the island's panel (`IslandPanel.vue`), which O opens docked beside
-  the game, and no longer in a tab of the window: what is said below of the Islands tab holds of that panel. The
-  README says how the panel and the Pieces window stand now.
+### Implementation notes
+
 - The store's tables are as planned, its third migration (`IslandBackups`), but `island_backups` keeps no
   `piece_count`: the count the owner is shown is of the pieces read. A save copies the island's rows with one
   `INSERT ... SELECT` in a transaction, after every change asked before it, so the copy is the island as the server
