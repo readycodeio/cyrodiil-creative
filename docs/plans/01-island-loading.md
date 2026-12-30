@@ -1,14 +1,17 @@
 # Island loading
 
-A big island must not freeze the game and pop in whole. It rises over a few seconds at a steady frame rate: what is
-under and around the player first, then the rest outward, lights and plants last.
+Load nearby pieces first so the player can see the area around them while the rest of the
+island loads. Spread the work over several frames, leaving lights and plants until last.
 
 ## Status
 
-Built on 2026-12-02, run in no game. The platform's part is oblivion-mod's commit `b1839d42` on `rp-framework`
-(`PropControl::Tick` with `CollectWaiting` and `SpawnWaiting`, `SpawnAgain`, `PropSpawnOrder.h` with its tests), not
-pushed yet; the mod's part is here (`IslandModel.CheckRising`, the island card). It differs from the plan below in
-these ways, after two reviews of it:
+The first implementation dates from 2 December 2026. The platform changes were in
+`oblivion-mod` commit `b1839d42` on `rp-framework` (`PropControl::Tick`, `CollectWaiting`,
+`SpawnWaiting`, `SpawnAgain` and `PropSpawnOrder.h`). The mod tracks progress in
+`IslandModel.CheckRising` and displays it on the island card.
+[Large-island performance](../playtesting.md#measure-a-large-build) still needs in-game testing.
+
+### Implementation notes
 
 - The mode counts what stands itself (`ILocalProps.TryLocate` on each piece not yet seen standing, four times a second
   while the island rises) instead of reading a new count from the platform. `TryLocate` now says false for a piece

@@ -2,7 +2,10 @@
 
 ## Status
 
-Built on 2026-12-02, run in no game. It differs from the plan below in these ways:
+The first implementation dates from 2 December 2026, before in-game testing.
+See [Save a group](../building.md#save-a-group) for the current controls.
+
+### Implementation notes
 
 - The store's tables are as planned, its fourth migration (`SavedGroups`); `saved_group_pieces` is keyed by the group
   and the piece's place in it. The store gives a group its id (`IslandStore.TakeNextGroupId`) so the list shows it at

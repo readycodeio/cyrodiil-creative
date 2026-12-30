@@ -2,11 +2,12 @@
 
 ## Status
 
-Built on 2026-12-02, run in no game, and never with two players. It differs from the plan below in these ways:
+The first implementation dates from 2 December 2026, before multiplayer testing.
+On 10 December, the island panel (`IslandPanel.vue`) replaced the Islands tab described below.
+Press **O** and choose **Visit**. See the [island guide](../islands.md#visit-and-return-home).
 
-- Since 2026-12-10 the islands to visit, and away from home the way home and who is on the island, are in the island's
-  panel (`IslandPanel.vue`), which O opens docked beside the game, and no longer in a tab of the window: what is said
-  below of the Islands tab holds of that panel. The README says how the panel and the Pieces window stand now.
+### Implementation notes
+
 - **The Islands tab.** At home its left column lists Your island (Weather, Backups, Access) and Other islands (Visit
   islands). Away from home it has **Back to your island** at its top, then "Valen's island" with one section, On this
   island (who is on it, each one's role, and for a co-builder whether they build now), then Visit islands. A player who

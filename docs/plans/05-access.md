@@ -2,11 +2,12 @@
 
 ## Status
 
-Built on 2026-12-02, run in no game. It differs from the plan below in these ways:
+The first implementation dates from 2 December 2026, before in-game testing.
+On 10 December, the island panel (`IslandPanel.vue`) replaced the Islands tab described below.
+Press **O** and choose **Your island** > **Access**. See the [island guide](../islands.md#invite-a-friend).
 
-- Since 2026-12-10 who may come is a section in the island's panel (`IslandPanel.vue`), which O opens docked beside
-  the game, and no longer in a tab of the window: what is said below of the Islands tab holds of that panel. The
-  README says how the panel and the Pieces window stand now.
+### Implementation notes
+
 - Visiting was the next plan's, so in this build nobody but its owner was on an island: sending home, barring and the
   question before Private ran only in the tests and in the stand-in game (`#access`, `#makeprivate`, `#senthome`), and
   the card said so in a quiet line until [visiting](06-visiting-and-co-builders.md) was built; the line is gone with

@@ -2,12 +2,12 @@
 
 ## Status
 
-Built on 2026-12-02, run in no game. It differs from the plan below in these ways:
+The first implementation dates from 2 December 2026, before in-game testing.
+See [Choose pieces](../building.md#choose-pieces) for the current controls.
 
-- The store moved to EF Core first (`src/CyrodiilCreative.Data`, with migrations), at the user's word: the account
-  tables are its second migration, `AccountPieceLists`. A list is kept as its keys at their places
-  (`account_favourites` and `account_recent`: account, position, key), written whole when it changes. No `accounts`
-  table yet: the last nickname waits for the feature that shows it.
+- The second EF Core migration, `AccountPieceLists`, added `account_favourites` and `account_recent`.
+  Each entry stores the account, position and piece key. A change rewrites that list.
+  A later migration added the `accounts` table for nicknames.
 - The lists are read as the player joins without the update thread waiting for the disk (`AccountLists`, the
   store's `LoadAccount`), and go to the game once a join, as it first asks for its island: `AccountFavourites` and
   `AccountRecent`, the latter again after every placing of the player's own that changes it. The game keeps its copy
